@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Analyzator Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=EB+Garamond:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div class="app">
+  <aside class="side" aria-label="Navigare principală">
+    <a class="logo" href="#overview"><span class="logo-dot"></span>Analyzator <small>de AdSymphony</small></a>
+    <nav class="nav" id="nav"></nav>
+    <div class="side-foot">Machetă pentru implementare. Datele sunt ilustrative.</div>
+  </aside>
+  <div>
+    <header class="top">
+      <div class="top-in">
+        <button class="brand-pick" type="button" aria-label="Spațiu de brand: Brand Demo"><span class="avatar">BD</span>Brand Demo<span aria-hidden="true">▾</span></button>
+        <div class="top-right">
+          <a class="health" href="#sources"><span class="dot warn"></span>6 din 8 canale au date la zi</a>
+          <button class="toggle" id="dev-toggle" type="button" aria-pressed="false">Note pentru dezvoltator</button>
+          <button class="brand-pick" type="button" aria-label="Contul Client AdSymphony"><span class="avatar">CA</span>Client, cititor</button>
+        </div>
+      </div>
+      <div class="wave" aria-hidden="true">
+        <svg viewBox="0 0 1000 12" preserveAspectRatio="none"><path id="wave-path" d="" fill="none" stroke="#CFC7B8" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg>
+        <span class="wave-dot" id="wave-dot"></span>
+      </div>
+    </header>
+    <main class="page" id="main"></main>
+  </div>
+</div>
+<script src="screens.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

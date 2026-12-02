@@ -1,0 +1,29 @@
+/* Analyzator dashboard: tokenuri de design, tema deschisă. Extras din prototype/app.css. */
+:root {
+  --paper: #F6F2EA;
+  --paper-2: #ECE5D8;
+  --surface: #FBF8F2;
+  --ink: #1D2B2A;
+  --ink-soft: #4A5553;
+  --ink-mute: #6B7572;
+  --green: #1F3A36;
+  --on-green: #D9E3DF;
+  --accent: #A63F18;
+  --accent-light: #E9B08F;
+  --rule: #CFC7B8;
+  --ok: #2F6B4F;
+  --warn: #9A6A12;
+  --off: #6B7572;
+  --bad: #A63F18;
+  --c1: #A63F18; /* brand series */
+  --c2: #1F3A36;
+  --c3: #5B8278;
+  --c4: #C9B08A;
+  --c5: #8A938F;
+  --c6: #C58B2A;
+  --display: 'EB Garamond', Georgia, 'Times New Roman', serif;
+  --body: 'DM Sans', Arial, Helvetica, sans-serif;
+  --radius: 14px;
+  --shadow: 0 18px 40px -30px rgba(29, 43, 42, 0.45);
+  color-scheme: light;
+}

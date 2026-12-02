@@ -1,0 +1,71 @@
+# Plan: macheta nouă pentru site și dashboard (decembrie 2026)
+
+Sursa: pachetul din `docs/design/reference/pachet-2026-12/`. Deciziile de pornire: `docs/decisions.md`, intrarea AJ.
+
+Pachetul a fost scris din interfață, fără acces la cod. Unde pachetul și codul spun lucruri diferite, are întâietate codul, cu reîncadrările din AJ-6, AJ-7 și AJ-8.
+
+## Reguli de lucru
+
+- Fiecare etapă e un task separat, cu criterii de acceptare la început și cu gate-ul complet înainte de commit: `npm run typecheck`, `npm run test`, `npm run test:security`.
+- Rutele aplicației nu se schimbă.
+- Cifrele din machete sunt ilustrative și nu intră în aplicație, în fixtures sau în seed (regula 1).
+- Orice indicator nou are formula în SQL, rând în registrul de metrici și contract cu teste (regula 4).
+- Orice tabelă nouă vine cu migrație, `tenant_id`, `brand_id` unde e cazul, RLS și teste (regulile 3 și 5).
+- Eticheta „Nou” din machetă nu se implementează.
+
+## Etape
+
+| Etapă | Ce livrează | Stare |
+|---|---|---|
+| 0 | Deciziile AJ, pachetul ca referință, planul acesta | Făcută, 2 dec. 2026 |
+| 1 | Tokenurile și fonturile noi; bara laterală grupată pe șase straturi; bara de sus; grila de 12 coloane; tema deschisă implicită și tema închisă refăcută | Urmează |
+| 2 | Textele din `dashboard/spec/03-texte.csv`; termenii din `05-mapare-ecrane.md`; ascunderea numelor de surse pentru client, în interfață, registru, exporturi și API | |
+| 3 | Elementele din date deja colectate, pe ecrane | |
+| 4 | Ecranul Starea datelor (`/brands/{id}/sources`) și definiția ratei de implicare | |
+| 5 | Elementele care cer tabele noi sau extinderi de conector | |
+| 6 | Colectorii și sursele noi | |
+| S | Site-ul analyzator.ro, în `apps/site`, în paralel cu etapele 1 până la 6 | |
+
+### Etapa 3, pe felii
+
+Câte un PR pe felie, în ordinea aceasta:
+
+1. **Căutări și SEO:** poziția medie ponderată cu afișările, graficul de clickuri cu perioada de comparație, distribuția pozițiilor, interogările de top. Împărțirea brand și generic așteaptă `brand_terms` din etapa 5.
+2. **Trafic și conversii:** sesiuni pe zi, dispozitive, pâlnia de la vizită la acțiune, vizitele din asistenții AI, plus cele două carduri care azi nu afișează valori.
+3. **Indexare și crawling:** accesate recent și prospețimea accesării, din `lastCrawlTime`.
+4. **Experiența pe site:** timpul activ mediu, paginile cu semne de frustrare, evoluția în timp din `clarity_daily`.
+5. **Social media:** interacțiuni pe postare, evoluția urmăritorilor, harta momentelor de publicare.
+6. **Paid media și Competiție:** cheltuiala pe platformă, tabelul pe campanie, locurile pe canale, cota de voce pe canale și evoluția ei, setul de competitori.
+7. **Portofoliu, Social listening, Analize și acțiuni, AdSy AI:** cardurile noi, coada de revizuire, întrebările sugerate.
+
+### Etapa 5, în ordine
+
+1. `domain_type` și ecranul de clasificare a domeniilor citate.
+2. `brand_terms`, cota de căutare și împărțirea brand și generic.
+3. Tabla de acțiuni (grupare pe trei coloane peste stările existente) și `annotations`.
+4. `report_schedules` și `generated_reports`.
+5. `alert_rules` și trimiterea pe e-mail.
+6. Sitemap și date structurate: extinderea conectorului Google.
+
+### Etapa 6
+
+- Colectorul `robots.txt` pentru accesul roboților AI (`ai_crawler_access`). Nu depinde de nicio sursă plătită.
+- Awario pentru mențiunile din web și presă, după confirmarea accesului prin API.
+- Meta Ad Library pentru reclamele competitorilor, după verificarea datelor disponibile pentru România.
+- Activarea ChatGPT, Perplexity, Copilot și AI Mode în colectarea răspunsurilor AI, dacă se decide așa (AJ-4).
+
+### Etapa S, site-ul
+
+1. Structura și stilurile din `site/prototype/index.html`, cu tokenurile comune.
+2. Textele din `site/spec/02-texte-site.csv`.
+3. Ce lipsește din machetă: meniul de mobil, trimiterea formularului, datele structurate (`Organization`, `Service`, `FAQPage`), Open Graph, `robots.txt`, `sitemap.xml`, bannerul de cookie-uri, pagina 404.
+
+## Ce așteaptă un răspuns
+
+| Ce | Cine | Ce blochează |
+|---|---|---|
+| Platformele AI: activăm patru sau scurtăm lista de pe site (AJ-4) | Produs | Publicarea site-ului |
+| Punctele 1 până la 20 din `site/spec/03-de-confirmat-inainte-de-lansare.md` (declarația de etică AI, NIS2, certificările, datele de contact, destinația formularului) | Conducere, juridic, vânzări | Publicarea site-ului |
+| Tehnologia pentru `apps/site` și unde se găzduiește | Dezvoltator, cu proprietarul | Începutul etapei S |
+| Furnizorul de e-mail pentru alerte și rapoarte programate | Dezvoltator, cu proprietarul | Etapa 5, punctele 4 și 5 |
+| Accesul prin API la Awario și la Meta Ad Library | Produs | Etapa 6 |

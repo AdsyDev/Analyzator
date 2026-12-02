@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Analyzator Brand Intelligence</title>
+<meta name="description" content="Analyzator cartografiază tot ce se vede, se caută și se spune despre brandul tău: site și web, căutări, răspunsuri AI, social media și presă, comparat cu competitorii, cu recomandări clare.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=EB+Garamond:wght@400;500;600&display=swap">
+<style>
+:root {
+  /* Layout: one long page, 1160px column, alternating paper tones with two deep green bands; a winding line with nodes is the recurring motif. */
+  --paper: #F6F2EA;
+  --paper-2: #ECE5D8;
+  --ink: #1D2B2A;
+  --ink-soft: #4A5553;
+  --green: #1F3A36;
+  --on-green: #D9E3DF;
+  --accent: #A63F18;
+  --accent-light: #E9B08F;
+  --rule: #CFC7B8;
+  --display: 'EB Garamond', Georgia, 'Times New Roman', serif;
+  --body: 'DM Sans', Arial, Helvetica, sans-serif;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--body); font-size: 18px; line-height: 1.55; -webkit-font-smoothing: antialiased; }
+a { color: inherit; }
+img, svg { max-width: 100%; }
+.wrap { max-width: 1160px; margin: 0 auto; padding: 0 28px; }
+h1, h2, h3 { font-family: var(--display); font-weight: 500; letter-spacing: -0.01em; margin: 0; text-wrap: balance; }
+h1 { font-size: clamp(40px, 5.6vw, 72px); line-height: 1.04; letter-spacing: -0.02em; }
+h2 { font-size: clamp(32px, 3.8vw, 50px); line-height: 1.1; }
+h3 { font-size: 27px; line-height: 1.2; }
+p { margin: 0; }
+.eyebrow { font-size: 13px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); }
+.lead { font-size: clamp(19px, 1.7vw, 22px); line-height: 1.5; color: var(--ink-soft); max-width: 62ch; }
+.soft { color: var(--ink-soft); }
+section { padding: 104px 0; scroll-margin-top: 84px; }
+.alt { background: var(--paper-2); }
+.dark { background: var(--green); color: var(--paper); }
+.dark .eyebrow { color: var(--accent-light); }
+.dark .lead, .dark .soft { color: var(--on-green); }
+.head { display: grid; gap: 18px; margin-bottom: 56px; max-width: 820px; }
+
+/* header */
+.top { position: sticky; top: 0; z-index: 20; background: rgba(246, 242, 234, 0.94); backdrop-filter: blur(8px); border-bottom: 1px solid var(--rule); }
+.top-in { display: flex; align-items: center; justify-content: space-between; gap: 24px; min-height: 68px; flex-wrap: wrap; padding-top: 8px; padding-bottom: 8px; }
+.brand { font-family: var(--display); font-size: 28px; font-weight: 500; text-decoration: none; letter-spacing: -0.01em; display: flex; align-items: center; gap: 10px; }
+.brand-dot { width: 12px; height: 12px; border-radius: 50%; background: var(--accent); display: inline-block; }
+nav { display: flex; gap: 26px; flex-wrap: wrap; }
+nav a { font-size: 15px; font-weight: 500; text-decoration: none; color: var(--ink-soft); padding: 6px 0; border-bottom: 2px solid transparent; }
+nav a:hover, nav a:focus-visible { color: var(--ink); border-bottom-color: var(--accent); }
+.actions { display: flex; gap: 12px; align-items: center; }
+.btn { display: inline-block; font-family: var(--body); font-size: 15px; font-weight: 600; text-decoration: none; padding: 13px 22px; border-radius: 999px; border: 2px solid var(--ink); background: var(--ink); color: var(--paper); cursor: pointer; transition: background-color .2s, color .2s, transform .2s; }
+.btn:hover { background: var(--accent); border-color: var(--accent); transform: translateY(-1px); }
+.btn.ghost { background: transparent; color: var(--ink); }
+.btn.ghost:hover { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.btn.small { padding: 9px 16px; font-size: 14px; }
+.dark .btn { background: var(--accent-light); border-color: var(--accent-light); color: var(--ink); }
+.dark .btn:hover { background: var(--paper); border-color: var(--paper); }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+.progress { position: relative; height: 14px; overflow: hidden; }
+.progress svg { display: block; width: 100%; height: 14px; }
+.progress-dot { position: absolute; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: var(--accent); left: 0; top: 7px; }
+
+/* hero */
+.hero { padding: 84px 0 96px; }
+.hero-grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr); gap: 56px; align-items: center; }
+.hero-copy { display: grid; gap: 28px; }
+.cta-row { display: flex; gap: 14px; flex-wrap: wrap; }
+.by { font-size: 15px; color: var(--ink-soft); max-width: 52ch; padding-top: 22px; border-top: 1px solid var(--rule); }
+.by b { color: var(--ink); font-weight: 600; }
+.hero-art text { font-family: var(--body); font-size: 15px; font-weight: 600; fill: var(--ink); }
+.draw { stroke-dasharray: 1; stroke-dashoffset: 0; animation: draw 2.2s ease-out both; }
+@keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+.pop { animation: pop .5s ease-out both; }
+@keyframes pop { from { opacity: 0; } to { opacity: 1; } }
+
+/* reveal */
+@keyframes rise { from { opacity: 0; transform: translateY(22px); } to { opacity: 1; transform: translateY(0); } }
+.reveal.is-in { animation: rise .6s ease-out both; animation-delay: var(--d, 0ms); }
+
+/* grids */
+.grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px; }
+.grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 56px; }
+.item { border-top: 3px solid var(--ink); padding-top: 24px; display: grid; gap: 12px; align-content: start; }
+.dark .item { border-top-color: var(--accent-light); }
+.num { font-size: 13px; font-weight: 600; letter-spacing: 0.16em; color: var(--accent); text-transform: uppercase; }
+.dark .num { color: var(--accent-light); }
+
+/* measure */
+.measure { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 64px; align-items: start; }
+.measure + .measure { margin-top: 88px; padding-top: 88px; border-top: 1px solid var(--rule); }
+.feature-list { list-style: none; margin: 28px 0 0; padding: 0; display: grid; gap: 22px; }
+.feature-list li { display: grid; grid-template-columns: 14px 1fr; gap: 16px; }
+.feature-list li::before { content: ""; width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--accent); margin-top: 9px; }
+.feature-list b { display: block; font-weight: 600; }
+.feature-list span { color: var(--ink-soft); }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 28px; }
+.chip { font-size: 14px; font-weight: 600; padding: 7px 14px; border: 1.5px solid var(--ink); border-radius: 999px; }
+.card { background: var(--paper); border: 1px solid var(--rule); border-radius: 14px; padding: 28px; display: grid; gap: 18px; box-shadow: 0 18px 40px -28px rgba(29, 43, 42, 0.45); }
+.alt .card { background: #FBF8F2; }
+.card-top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.card-title { font-weight: 600; }
+.tag { font-size: 12px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); border: 1px solid var(--accent); border-radius: 999px; padding: 3px 10px; white-space: nowrap; }
+.bars { display: grid; gap: 14px; }
+.bar-row { display: grid; grid-template-columns: 112px 1fr 44px; gap: 12px; align-items: center; font-size: 15px; }
+.bar-track { height: 12px; border-radius: 999px; background: var(--paper-2); overflow: hidden; }
+.bar-fill { height: 100%; border-radius: 999px; background: var(--ink-soft); transform-origin: left center; }
+.bar-fill.you { background: var(--accent); }
+.is-in .bar-fill { animation: grow .9s ease-out both; animation-delay: .25s; }
+@keyframes grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.bar-val { font-variant-numeric: tabular-nums; text-align: right; font-weight: 600; }
+.qa { display: grid; gap: 12px; }
+.bubble { border-radius: 12px; padding: 14px 16px; font-size: 15.5px; }
+.bubble.q { background: var(--ink); color: var(--paper); justify-self: end; max-width: 88%; }
+.bubble.a { background: var(--paper-2); max-width: 94%; }
+.bubble.a b { font-weight: 600; }
+.miss { font-size: 14.5px; color: var(--accent); font-weight: 600; }
+.sent { display: flex; gap: 6px; height: 12px; border-radius: 999px; overflow: hidden; }
+.sent span { display: block; height: 100%; }
+.legend { display: flex; gap: 18px; flex-wrap: wrap; font-size: 14px; color: var(--ink-soft); }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; }
+
+/* layers, kpis, why */
+.layers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
+.layer { background: #FBF8F2; border: 1px solid var(--rule); border-radius: 14px; padding: 28px; display: grid; gap: 12px; align-content: start; transition: transform .25s, box-shadow .25s; }
+.layer:hover { transform: translateY(-4px); box-shadow: 0 22px 44px -30px rgba(29, 43, 42, 0.55); }
+.ask { font-size: 15.5px; padding-top: 12px; border-top: 1px solid var(--rule); }
+.ask b { font-weight: 600; color: var(--accent); }
+.chips.small { margin-top: 4px; gap: 6px; }
+.chips.small .chip { font-size: 12.5px; padding: 4px 10px; border-width: 1px; }
+.cards-3 { gap: 24px; align-items: start; }
+.kpis { margin-top: 72px; padding-top: 40px; border-top: 1px solid var(--rule); }
+.kpis dl { margin: 24px 0 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px 40px; }
+.kpis dt { font-family: var(--display); font-size: 23px; line-height: 1.2; }
+.kpis dd { margin: 6px 0 0; color: var(--ink-soft); font-size: 16px; }
+.why { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 32px; }
+@media (max-width: 960px) { .layers, .kpis dl { grid-template-columns: 1fr; } .why { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 520px) { .why { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { .layer { transition: none; } }
+
+.cmp-wrap { margin-top: 64px; overflow-x: auto; }
+.cmp { width: 100%; min-width: 760px; border-collapse: collapse; font-size: 16px; }
+.cmp caption { text-align: left; font-size: 13px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); padding-bottom: 16px; }
+.cmp th, .cmp td { text-align: left; padding: 16px 18px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+.cmp thead th { font-weight: 600; border-bottom: 3px solid var(--ink); }
+.cmp tbody th { font-weight: 600; width: 19%; }
+.cmp td { color: var(--ink-soft); }
+.cmp .us { background: var(--green); color: var(--paper); font-weight: 600; }
+.cmp thead .us { border-bottom-color: var(--accent-light); }
+
+/* steps */
+.steps { position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 32px; }
+.steps-line { display: block; width: 100%; height: 60px; margin-bottom: 8px; }
+.step { display: grid; gap: 10px; align-content: start; }
+.gets { margin-top: 72px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
+.get { background: var(--paper); border-radius: 14px; padding: 26px; display: grid; gap: 10px; border: 1px solid var(--rule); }
+
+/* roles */
+.role { background: var(--paper); border: 1px solid var(--rule); border-radius: 14px; padding: 30px; display: grid; gap: 16px; align-content: start; transition: transform .25s, box-shadow .25s; }
+.role:hover { transform: translateY(-4px); box-shadow: 0 22px 44px -30px rgba(29, 43, 42, 0.55); }
+.role ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 12px; }
+.role li { font-family: var(--display); font-size: 21px; line-height: 1.25; padding-left: 18px; border-left: 2px solid var(--accent); }
+.role .ans { font-size: 15.5px; color: var(--ink-soft); }
+
+/* trust */
+.certs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; }
+.cert { border: 1px solid rgba(217, 227, 223, 0.35); border-radius: 12px; padding: 20px; display: grid; gap: 8px; align-content: start; }
+.cert b { font-family: var(--display); font-weight: 500; font-size: 23px; line-height: 1.15; }
+.cert span { font-size: 14.5px; color: var(--on-green); }
+.trust-grid { margin-top: 64px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 56px; }
+.trust-block { display: grid; gap: 14px; align-content: start; }
+.link { font-weight: 600; text-underline-offset: 4px; }
+.ethics { margin-top: 72px; padding-top: 64px; border-top: 1px solid rgba(217, 227, 223, 0.3); }
+.principles { margin-top: 36px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px 40px; }
+.principle { display: grid; gap: 8px; align-content: start; }
+.principle b { font-weight: 600; }
+.principle span { color: var(--on-green); font-size: 16px; }
+
+/* faq */
+.faq { max-width: 860px; display: grid; gap: 0; border-top: 1px solid var(--rule); }
+details { border-bottom: 1px solid var(--rule); padding: 22px 0; }
+summary { cursor: pointer; font-family: var(--display); font-size: 25px; line-height: 1.25; list-style: none; display: flex; justify-content: space-between; gap: 20px; }
+summary::-webkit-details-marker { display: none; }
+summary::after { content: "+"; font-family: var(--body); font-size: 24px; color: var(--accent); line-height: 1.2; }
+details[open] summary::after { content: "\2212"; }
+details p { margin-top: 14px; color: var(--ink-soft); max-width: 68ch; }
+
+/* contact */
+.contact { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 64px; align-items: start; }
+.contact-info { display: grid; gap: 22px; }
+.contact-list { display: grid; gap: 10px; font-size: 17px; }
+form { background: var(--paper); border: 1px solid var(--rule); border-radius: 16px; padding: 32px; display: grid; gap: 18px; }
+.field { display: grid; gap: 6px; }
+.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+label { font-size: 14px; font-weight: 600; }
+input, textarea { font: inherit; font-size: 16px; color: var(--ink); background: #FBF8F2; border: 1.5px solid var(--rule); border-radius: 10px; padding: 12px 14px; width: 100%; }
+input:focus, textarea:focus { border-color: var(--ink); outline: none; }
+textarea { min-height: 110px; resize: vertical; }
+.form-note { font-size: 14px; color: var(--ink-soft); }
+.form-msg { font-size: 15.5px; background: var(--paper-2); border-left: 3px solid var(--accent); padding: 14px 16px; border-radius: 6px; }
+.form-msg[hidden] { display: none; }
+
+/* footer */
+footer { background: var(--green); color: var(--on-green); padding: 56px 0 40px; font-size: 15px; }
+.foot-grid { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 40px; }
+.foot-grid h3 { font-size: 22px; color: var(--paper); margin-bottom: 12px; }
+.foot-grid ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.foot-grid a { text-underline-offset: 3px; }
+.foot-bottom { margin-top: 44px; padding-top: 22px; border-top: 1px solid rgba(217, 227, 223, 0.25); display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; font-size: 14px; }
+
+@media (max-width: 960px) {
+  section { padding: 76px 0; }
+  .hero-grid, .measure, .contact, .trust-grid, .grid-2 { grid-template-columns: 1fr; gap: 44px; }
+  .grid-3, .gets, .principles { grid-template-columns: 1fr; }
+  .steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .steps-line { display: none; }
+  .certs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .foot-grid { grid-template-columns: 1fr; }
+  nav { display: none; }
+}
+@media (max-width: 520px) {
+  body { font-size: 17px; }
+  .wrap { padding: 0 18px; }
+  .steps, .certs, .two { grid-template-columns: 1fr; }
+  .bar-row { grid-template-columns: 96px 1fr 40px; }
+  .actions .ghost { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .reveal.is-in, .draw, .pop, .is-in .bar-fill { animation: none; }
+  .btn, .role { transition: none; }
+}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap top-in">
+    <a class="brand" href="#acasa"><span class="brand-dot"></span>Analyzator</a>
+    <nav aria-label="Navigare principală">
+      <a href="#ce-este">Ce este</a>
+      <a href="#ce-cartografiem">Ce cartografiem</a>
+      <a href="#cum-lucram">Cum lucrăm</a>
+      <a href="#pentru-cine">Pentru cine</a>
+      <a href="#incredere">Încredere</a>
+      <a href="#intrebari">Întrebări</a>
+    </nav>
+    <div class="actions">
+      <a class="btn ghost small" href="https://analyzator.ro/auth/login">Intră în cont</a>
+      <a class="btn small" href="#contact">Solicită o prezentare</a>
+    </div>
+  </div>
+  <div class="progress" aria-hidden="true">
+    <svg id="wave" viewBox="0 0 1000 14" preserveAspectRatio="none"><path id="wave-path" d="" fill="none" stroke="#CFC7B8" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg>
+    <span class="progress-dot" id="wave-dot"></span>
+  </div>
+</header>
+
+<main>
+
+<section class="hero" id="acasa">
+  <div class="wrap hero-grid">
+    <div class="hero-copy">
+      <p class="eyebrow reveal">Brand intelligence</p>
+      <h1 class="reveal" style="--d:80ms">Harta completă a brandului tău în mediul digital.</h1>
+      <p class="lead reveal" style="--d:160ms">Analyzator cartografiază tot ce se vede, se caută și se spune despre brand: site-ul și amprenta lui pe web, căutările, răspunsurile asistenților AI, conversațiile din social media și presa. Primești o singură imagine, comparată cu a competitorilor, și recomandări clare.</p>
+      <div class="cta-row reveal" style="--d:240ms">
+        <a class="btn" href="#contact">Solicită o prezentare</a>
+        <a class="btn ghost" href="#ce-cartografiem">Vezi ce cartografiem</a>
+      </div>
+      <p class="by reveal" style="--d:320ms"><b>Un proiect AdSymphony.</b> Agenție full-service de marketing digital și publicitate, înființată în 1993.</p>
+    </div>
+    <div class="hero-art">
+      <svg viewBox="0 0 520 640" role="img" aria-label="Ilustrație animată: un traseu care leagă site-ul, căutările, răspunsurile AI, conversațiile și presa, până la decizii">
+        <path id="hero-path" class="draw" pathLength="1" d="M 70 50 C 220 50, 330 70, 330 140 S 120 180, 120 250 S 360 280, 360 350 S 140 390, 140 460 S 300 580, 420 580" fill="none" stroke="#1D2B2A" stroke-width="3"/>
+        <g class="pop" style="animation-delay:.1s"><circle cx="70" cy="50" r="14" fill="#F6F2EA" stroke="#1D2B2A" stroke-width="3"/><text x="94" y="32">Site și web</text></g>
+        <g class="pop" style="animation-delay:.5s"><circle cx="330" cy="140" r="14" fill="#F6F2EA" stroke="#1D2B2A" stroke-width="3"/><text x="356" y="146">Căutări</text></g>
+        <g class="pop" style="animation-delay:.9s"><circle cx="120" cy="250" r="14" fill="#F6F2EA" stroke="#1D2B2A" stroke-width="3"/><text x="146" y="256">Răspunsuri AI</text></g>
+        <g class="pop" style="animation-delay:1.3s"><circle cx="360" cy="350" r="14" fill="#F6F2EA" stroke="#1D2B2A" stroke-width="3"/><text x="386" y="356">Conversații</text></g>
+        <g class="pop" style="animation-delay:1.7s"><circle cx="140" cy="460" r="14" fill="#F6F2EA" stroke="#1D2B2A" stroke-width="3"/><text x="166" y="466">Presă</text></g>
+        <g class="pop" style="animation-delay:2.1s"><circle cx="420" cy="580" r="21" fill="#A63F18"/><text x="330" y="618">Decizii de marketing</text></g>
+        <circle r="8" fill="#A63F18"><animateMotion dur="10s" begin="0s" repeatCount="indefinite"><mpath href="#hero-path"/></animateMotion></circle>
+      </svg>
+    </div>
+  </div>
+</section>
+
+<section class="dark" id="context">
+  <div class="wrap">
+    <div class="head">
+      <p class="eyebrow reveal">De ce acum</p>
+      <h2 class="reveal" style="--d:80ms">Brandul tău trăiește în mai multe locuri decât arată un raport.</h2>
+      <p class="lead reveal" style="--d:160ms">Un client te întâlnește într-o căutare, într-o recenzie, într-un articol, într-o discuție de pe un forum și, tot mai des, în răspunsul unui asistent AI. Fiecare loc spune ceva despre brand. Rareori le vede cineva pe toate împreună.</p>
+    </div>
+    <div class="grid-3">
+      <div class="item reveal">
+        <p class="num">01</p>
+        <h3>Semnalele sunt împrăștiate</h3>
+        <p class="soft">Site-ul, căutările, social media, presa și AI&#8209;ul au fiecare instrumentul și raportul lor. Imaginea de ansamblu rămâne de făcut manual, dacă o face cineva.</p>
+      </div>
+      <div class="item reveal" style="--d:120ms">
+        <p class="num">02</p>
+        <h3>Canalele se hrănesc unul pe altul</h3>
+        <p class="soft">Ce scrie presa și ce se discută online ajunge în răspunsurile AI. O problemă dintr-un loc apare, peste câteva luni, în toate celelalte.</p>
+      </div>
+      <div class="item reveal" style="--d:240ms">
+        <p class="num">03</p>
+        <h3>A apărut un canal nemăsurat</h3>
+        <p class="soft">Asistenții AI recomandă branduri și își aleg singuri sursele. Rapoartele de trafic și de social media nu arată nimic din ce se întâmplă acolo.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="ce-este">
+  <div class="wrap">
+    <div class="head">
+      <p class="eyebrow reveal">Ce este brand intelligence</p>
+      <h2 class="reveal" style="--d:80ms">Monitorizarea spune ce se întâmplă. Brand intelligence spune ce înseamnă și ce e de făcut.</h2>
+      <p class="lead reveal" style="--d:160ms">Brand intelligence este analiza sistematică a felului în care este văzut un brand în tot mediul digital, comparat cu competitorii lui, cu scopul de a lua decizii de marketing mai bune. Are trei părți.</p>
+    </div>
+    <div class="grid-3">
+      <div class="item reveal">
+        <p class="num">Percepție</p>
+        <h3>Cum este văzut brandul</h3>
+        <p class="soft">Ce găsesc, ce citesc și ce spun oamenii despre brand, pe toate canalele unde îl întâlnesc.</p>
+      </div>
+      <div class="item reveal" style="--d:120ms">
+        <p class="num">Competiție</p>
+        <h3>Cum stă față de ceilalți</h3>
+        <p class="soft">Aceleași măsurători, făcute și pentru competitori, ca fiecare cifră să aibă un termen de comparație.</p>
+      </div>
+      <div class="item reveal" style="--d:240ms">
+        <p class="num">Acțiune</p>
+        <h3>Ce merită făcut</h3>
+        <p class="soft">Concluzii și priorități formulate de specialiști în marketing, nu doar grafice de interpretat.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="alt" id="ce-cartografiem">
+  <div class="wrap">
+    <div class="head">
+      <p class="eyebrow reveal">Ce cartografiem</p>
+      <h2 class="reveal" style="--d:80ms">Șase straturi ale aceleiași hărți.</h2>
+      <p class="lead reveal" style="--d:160ms">Fiecare strat răspunde la o întrebare de business. Împreună arată unde este brandul puternic, unde lipsește și de unde vin problemele.</p>
+    </div>
+    <div class="layers">
+      <div class="layer reveal">
+        <p class="num">Stratul 1</p>
+        <h3>Site-ul și amprenta web</h3>
+        <p class="soft">Parcurgem site-ul și paginile care vorbesc despre brand așa cum o fac motoarele de căutare și roboții AI. Vedem ce informații găsesc, ce le lipsește și ce înțeleg greșit.</p>
+        <p class="ask"><b>Întrebarea:</b> ce pot afla despre brand un motor de căutare și un asistent AI?</p>
+      </div>
+      <div class="layer reveal" style="--d:100ms">
+        <p class="num">Stratul 2</p>
+        <h3>Căutările</h3>
+        <p class="soft">Analizăm ce caută oamenii despre brand și despre categorie, cum formulează și cum evoluează interesul. Urmărim cota de căutare față de competitori și prezența în rezultate.</p>
+        <p class="ask"><b>Întrebarea:</b> cât de căutat este brandul și pentru ce?</p>
+      </div>
+      <div class="layer reveal" style="--d:200ms">
+        <p class="num">Stratul 3</p>
+        <h3>Răspunsurile AI</h3>
+        <p class="soft">Punem asistenților AI întrebările clienților din categorie și măsurăm mențiunile, citările, cota de voce și sursele pe care se sprijină răspunsurile.</p>
+        <p class="ask"><b>Întrebarea:</b> ce spune AI&#8209;ul când cineva cere o recomandare?</p>
+        <div class="chips small" aria-label="Platforme AI urmărite">
+          <span class="chip">ChatGPT</span><span class="chip">Gemini</span><span class="chip">Perplexity</span><span class="chip">Copilot</span><span class="chip">AI Overviews</span><span class="chip">AI Mode</span>
+        </div>
+      </div>
+      <div class="layer reveal">
+        <p class="num">Stratul 4</p>
+        <h3>Conversațiile</h3>
+        <p class="soft">Social listening în rețele sociale, forumuri, bloguri și recenzii: despre ce se vorbește, pe ce ton, cine vorbește și ce teme revin.</p>
+        <p class="ask"><b>Întrebarea:</b> ce spun oamenii când brandul nu este de față?</p>
+      </div>
+      <div class="layer reveal" style="--d:100ms">
+        <p class="num">Stratul 5</p>
+        <h3>Presa și publicațiile</h3>
+        <p class="soft">Mențiunile din presa online și din publicațiile de specialitate: unde apare brandul, în ce context și cu ce ecou.</p>
+        <p class="ask"><b>Întrebarea:</b> ce surse de autoritate vorbesc despre brand?</p>
+      </div>
+      <div class="layer reveal" style="--d:200ms">
+        <p class="num">Stratul 6</p>
+        <h3>Competitorii</h3>
+        <p class="soft">Toate straturile de mai sus, măsurate și pentru competitorii aleși împreună, cu aceeași metodă și în aceeași perioadă.</p>
+        <p class="ask"><b>Întrebarea:</b> cine conduce în categorie și pe ce canal?</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="imagine">
+  <div class="wrap">
+    <div class="head">
+      <p class="eyebrow reveal">O singură imagine</p>
+      <h2 class="reveal" style="--d:80ms">Aceiași indicatori, pe toate canalele, alături de competitori.</h2>
+      <p class="lead reveal" style="--d:160ms">Cifrele de mai jos sunt exemple, ca să vezi cum arată rezultatul. Datele reale se văd în dashboardul fiecărui client.</p>
+    </div>
+    <div class="grid-3 cards-3">
+      <div class="card reveal">
+        <div class="card-top"><span class="card-title">Cota de voce a brandului, pe canale</span><span class="tag">Date ilustrative</span></div>
+        <div class="bars">
+          <div class="bar-row"><span>Căutări</span><div class="bar-track"><div class="bar-fill you" style="width:22%"></div></div><span class="bar-val">22%</span></div>
+          <div class="bar-row"><span>Răspunsuri AI</span><div class="bar-track"><div class="bar-fill you" style="width:18%"></div></div><span class="bar-val">18%</span></div>
+          <div class="bar-row"><span>Social media</span><div class="bar-track"><div class="bar-fill you" style="width:31%"></div></div><span class="bar-val">31%</span></div>
+          <div class="bar-row"><span>Presă</span><div class="bar-track"><div class="bar-fill you" style="width:26%"></div></div><span class="bar-val">26%</span></div>
+        </div>
+        <p class="soft" style="font-size:15.5px">Brandul este prezent în conversații, dar rămâne în urmă exact acolo unde se formează recomandările.</p>
+      </div>
+      <div class="card reveal" style="--d:120ms">
+        <div class="card-top"><span class="card-title">Un răspuns AI, citit ca un client</span><span class="tag">Exemplu ilustrativ</span></div>
+        <div class="qa">
+          <p class="bubble q">Ce brand îmi recomanzi în această categorie?</p>
+          <p class="bubble a">Cele mai des recomandate sunt <b>Competitor A</b> și <b>Competitor B</b>. Primul este apreciat pentru preț, al doilea pentru calitate.</p>
+          <p class="miss">Brandul tău nu este menționat. Sursele citate: două articole de comparație și un forum.</p>
+        </div>
+      </div>
+      <div class="card reveal" style="--d:240ms">
+        <div class="card-top"><span class="card-title">Tonul conversațiilor despre brand</span><span class="tag">Date ilustrative</span></div>
+        <div class="sent" role="img" aria-label="Pozitiv 46 la sută, neutru 38 la sută, negativ 16 la sută">
+          <span style="width:46%; background:#1F3A36"></span><span style="width:38%; background:#CFC7B8"></span><span style="width:16%; background:#A63F18"></span>
+        </div>
+        <div class="legend">
+          <span><i style="background:#1F3A36"></i>Pozitiv 46%</span>
+          <span><i style="background:#CFC7B8"></i>Neutru 38%</span>
+          <span><i style="background:#A63F18"></i>Negativ 16%</span>
+        </div>
+        <p class="soft" style="font-size:15.5px">Cifrele spun cât. Analiza noastră spune de ce: ce teme trag tonul în jos și ce se poate corecta.</p>
+      </div>
+    </div>
+
+    <div class="kpis reveal">
+      <p class="num">Indicatorii urmăriți</p>
+      <dl>
+        <div><dt>Cota de voce</dt><dd>Cât din vizibilitatea unei categorii revine brandului, pe fiecare canal.</dd></div>
+        <div><dt>Cota de căutare</dt><dd>Căutările după brand, raportate la căutările după toate brandurile din categorie.</dd></div>
+        <div><dt>Rata de mențiune în AI</dt><dd>În câte răspunsuri, dintr-un set definit de întrebări, apare brandul.</dd></div>
+        <div><dt>Rata de citare în AI</dt><dd>Cât de des sunt folosite ca sursă paginile brandului.</dd></div>
+        <div><dt>Sentimentul</dt><dd>Tonul conversațiilor și al articolelor, urmărit în timp.</dd></div>
+        <div><dt>Sursele și temele</dt><dd>Cine vorbește despre brand, pe ce subiecte și cu ce ecou.</dd></div>
+      </dl>
+    </div>
+  </div>
+</section>
+
+<section class="alt" id="cum-lucram">
+  <div class="wrap">
+    <div class="head">
+      <p class="eyebrow reveal">Cum lucrăm</p>
+      <h2 class="reveal" style="--d:80ms">De la date împrăștiate la decizii de marketing.</h2>
+      <p class="lead reveal" style="--d:160ms">Analyzator este configurat separat pentru fiecare brand. Datele sunt citite de oameni care lucrează zilnic în marketing, iar concluziile ajung la tine ca priorități.</p>
+    </div>
+    <svg class="steps-line" viewBox="0 0 1100 60" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M 10 40 C 150 40, 150 14, 290 14 S 430 46, 570 46 S 710 14, 850 14 S 990 40, 1090 40" fill="none" stroke="#1D2B2A" stroke-opacity=".45" stroke-width="2" vector-effect="non-scaling-stroke"/>
+    </svg>
+    <div class="steps">
+      <div class="step reveal"><p class="num">Pasul 1</p><h3>Configurare</h3><p class="soft">Stabilim împreună brandul, competitorii, piețele, canalele și întrebările care contează în categoria ta.</p></div>
+      <div class="step reveal" style="--d:110ms"><p class="num">Pasul 2</p><h3>Cartografiere</h3><p class="soft">Colectăm datele din toate cele șase straturi, cu aceeași metodă pentru brand și pentru competitori.</p></div>
+      <div class="step reveal" style="--d:220ms"><p class="num">Pasul 3</p><h3>Analiză</h3><p class="soft">Specialiștii noștri verifică datele, leagă semnalele între canale și aleg ce contează cu adevărat pentru brand.</p></div>
+      <div class="step reveal" style="--d:330ms"><p class="num">Pasul 4</p><h3>Recomandări</h3><p class="soft">Primești priorități clare: ce conținut lipsește, ce surse merită câștigate și ce mesaje trebuie corectate.</p></div>
+    </div>
+    <div class="gets">
+      <div class="get reveal"><p class="num">Ce primești</p><h3>Dashboard personalizat</h3><p class="soft">Indicatorii brandului, competitorii și evoluția în timp, pe toate canalele, într-un singur loc.</p></div>
+      <div class="get reveal" style="--d:110ms"><p class="num">Ce primești</p><h3>Raport cu concluzii</h3><p class="soft">Ce s-a schimbat, de ce contează și ce recomandăm, pe înțelesul întregii echipe.</p></div>
+      <div class="get reveal" style="--d:220ms"><p class="num">Ce primești</p><h3>Discuție cu echipa</h3><p class="soft">Parcurgem împreună rezultatele și stabilim ce intră în planul de marketing.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="pentru-cine">
+  <div class="wrap">
+    <div class="head">
+      <p class="eyebrow reveal">Pentru cine</p>
+      <h2 class="reveal" style="--d:80ms">Răspunsuri la întrebările pe care le ai deja.</h2>
+    </div>
+    <div class="grid-3">
+      <div class="role reveal">
+        <p class="num">Product manager</p>
+        <ul><li>Ce se spune despre produsul meu și ce i se reproșează?</li><li>Apare când cineva caută sau cere o recomandare în categorie?</li></ul>
+        <p class="ans">Vezi ce calități și ce defecte îi sunt atribuite produsului în recenzii, discuții și răspunsuri AI, și ce informații lipsesc din sursele care contează.</p>
+      </div>
+      <div class="role reveal" style="--d:120ms">
+        <p class="num">Brand manager</p>
+        <ul><li>Cum este perceput brandul și pe ce ton se vorbește despre el?</li><li>Cine conduce conversația din categorie?</li></ul>
+        <p class="ans">Urmărești imaginea brandului pe toate canalele, alături de competitori, și afli ce teme o construiesc sau o strică.</p>
+      </div>
+      <div class="role reveal" style="--d:240ms">
+        <p class="num">Marketing manager</p>
+        <ul><li>Unde merită investit bugetul de conținut, PR și social media?</li><li>Cum arăt progresul conducerii, de la o lună la alta?</li></ul>
+        <p class="ans">Primești o singură imagine în locul mai multor rapoarte, cu priorități susținute de date și indicatori pe care îi poți prezenta mai departe.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="alt" id="de-ce">
+  <div class="wrap">
+    <div class="head">
+      <p class="eyebrow reveal">De ce Analyzator</p>
+      <h2 class="reveal" style="--d:80ms">Un serviciu, în locul unui instrument în plus.</h2>
+    </div>
+    <div class="why">
+      <div class="item reveal"><h3>O singură imagine</h3><p class="soft">Web, căutări, AI, social media și presă, citite împreună. Nu mai ai de pus cap la cap cinci rapoarte.</p></div>
+      <div class="item reveal" style="--d:100ms"><h3>Analiză făcută de oameni</h3><p class="soft">Nu primești acces la o platformă pe care trebuie să o înveți. Primești concluzii formulate de o echipă de marketing.</p></div>
+      <div class="item reveal" style="--d:200ms"><h3>Gândit pentru piața locală</h3><p class="soft">Lucrăm în limba română, cu sursele, publicațiile și comunitățile care contează pentru publicul tău.</p></div>
+      <div class="item reveal" style="--d:300ms"><h3>Recomandări aplicabile</h3><p class="soft">Echipa din spatele Analyzator face zilnic campanii, conținut și PR digital. Știe ce se poate pune în practică.</p></div>
+    </div>
+
+    <div class="cmp-wrap reveal">
+      <table class="cmp">
+        <caption>Analyzator față de alternativele obișnuite</caption>
+        <thead><tr><th scope="col"></th><th scope="col">Instrument de monitorizare</th><th scope="col">Monitorizare de presă</th><th scope="col">Instrument de vizibilitate AI</th><th scope="col" class="us">Analyzator</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Canale acoperite</th><td>De obicei social media</td><td>Presă</td><td>Răspunsuri AI</td><td class="us">Web, căutări, AI, social media, presă</td></tr>
+          <tr><th scope="row">Competitori</th><td>Depinde de configurare</td><td>Depinde de abonament</td><td>Da</td><td class="us">Da, pe toate canalele</td></tr>
+          <tr><th scope="row">Cine interpretează datele</th><td>Echipa ta</td><td>Echipa ta</td><td>Echipa ta</td><td class="us">Specialiștii noștri</td></tr>
+          <tr><th scope="row">Ce primești</th><td>Acces la platformă</td><td>Apariții și alerte</td><td>Un scor și grafice</td><td class="us">Concluzii și recomandări</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="dark" id="incredere">
+  <div class="wrap">
+    <div class="head">
+      <p class="eyebrow reveal">Încredere</p>
+      <h2 class="reveal" style="--d:80ms">Datele brandului tău, tratate după standarde auditate.</h2>
+      <p class="lead reveal" style="--d:160ms">Analyzator este un proiect AdSymphony. Certificările de mai jos sunt emise pentru Prodins SRL, compania care operează agenția și platforma, și sunt verificate anual prin audit.</p>
+    </div>
+    <div class="certs">
+      <div class="cert reveal"><b>ISO 9001</b><span>Managementul calității</span></div>
+      <div class="cert reveal" style="--d:80ms"><b>ISO 14001</b><span>Managementul mediului</span></div>
+      <div class="cert reveal" style="--d:160ms"><b>ISO/IEC 20000-1</b><span>Managementul serviciilor IT</span></div>
+      <div class="cert reveal" style="--d:240ms"><b>ISO/IEC 27001:2022</b><span>Securitatea informației</span></div>
+      <div class="cert reveal" style="--d:320ms"><b>ISO 27701</b><span>Protecția datelor cu caracter personal</span></div>
+    </div>
+    <div class="trust-grid">
+      <div class="trust-block reveal">
+        <p class="num">Securitate cibernetică</p>
+        <h3>Conformitate NIS2</h3>
+        <p class="soft">AdSymphony își publică angajamentele privind cerințele Directivei NIS2 pe o pagină dedicată. Acolo găsești măsurile aplicate și datele de contact pentru subiecte de securitate.</p>
+        <p><a class="link" href="https://adsymphony.ro/conformitate-nis2-la-adsymphony/">Citește pagina despre conformitatea NIS2</a></p>
+      </div>
+      <div class="trust-block reveal" style="--d:120ms">
+        <p class="num">Parteneriate</p>
+        <h3>Agenție parteneră Google, Meta și TikTok</h3>
+        <p class="soft">Echipa din spatele Analyzator lucrează zilnic cu platformele pe care se construiesc brandurile. De aceea recomandările pot fi puse în practică, nu rămân într-un raport.</p>
+      </div>
+    </div>
+
+    <div class="ethics" id="etica-ai">
+      <div class="head" style="margin-bottom:0">
+        <p class="eyebrow reveal">Declarație de etică în utilizarea AI</p>
+        <h2 class="reveal" style="--d:80ms">Folosim inteligența artificială cu reguli clare.</h2>
+        <p class="lead reveal" style="--d:160ms">AI&#8209;ul ne ajută să colectăm și să ordonăm volume mari de informație. Răspunderea pentru concluzii rămâne a oamenilor.</p>
+      </div>
+      <div class="principles">
+        <div class="principle reveal"><b>Oamenii decid</b><span>Fiecare analiză și fiecare recomandare este verificată de un specialist înainte să ajungă la tine.</span></div>
+        <div class="principle reveal" style="--d:80ms"><b>Transparență</b><span>Spunem deschis unde folosim AI, ce surse stau la baza unei concluzii și care sunt limitele datelor.</span></div>
+        <div class="principle reveal" style="--d:160ms"><b>Date publice și agregate</b><span>Analizăm conținut public și date agregate. Nu urmărim persoane și nu construim profiluri individuale.</span></div>
+        <div class="principle reveal"><b>Confidențialitate</b><span>Informațiile primite de la clienți sunt folosite doar pentru proiectul lor și nu sunt folosite la antrenarea modelelor AI.</span></div>
+        <div class="principle reveal" style="--d:80ms"><b>Acuratețe</b><span>Răspunsurile AI pot varia și pot conține erori. Le măsurăm repetat, în timp, și semnalăm ce nu poate fi confirmat.</span></div>
+        <div class="principle reveal" style="--d:160ms"><b>Respectarea legii</b><span>Lucrăm în acord cu GDPR și cu Regulamentul european privind inteligența artificială.</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="intrebari">
+  <div class="wrap">
+    <div class="head">
+      <p class="eyebrow reveal">Întrebări frecvente</p>
+      <h2 class="reveal" style="--d:80ms">Pe scurt, ce vrei să știi înainte de o discuție.</h2>
+    </div>
+    <div class="faq reveal">
+      <details open>
+        <summary>Ce înseamnă brand intelligence?</summary>
+        <p>Este analiza sistematică a felului în care este văzut un brand în tot mediul digital, comparat cu competitorii lui. Acoperă site-ul și amprenta web, căutările, răspunsurile asistenților AI, conversațiile din social media și presa. Rezultatul sunt concluzii și recomandări de marketing, nu doar cifre.</p>
+      </details>
+      <details>
+        <summary>Cu ce diferă de monitorizare sau de social listening?</summary>
+        <p>Monitorizarea și social listeningul arată ce se spune, de obicei pe un singur tip de canal. Brand intelligence le include, adaugă celelalte canale și competitorii, apoi merge un pas mai departe: explică ce înseamnă datele pentru brand și ce merită făcut.</p>
+      </details>
+      <details>
+        <summary>Ce surse acoperiți?</summary>
+        <p>Site-ul brandului și paginile publice care vorbesc despre el, datele de căutare, răspunsurile principalilor asistenți AI, conținutul public din rețele sociale, forumuri, bloguri și recenzii, presa online. Nu avem acces la conversații private, la grupuri închise sau la discuțiile individuale ale utilizatorilor cu asistenții AI, și spunem acest lucru în fiecare raport.</p>
+      </details>
+      <details>
+        <summary>De ce contează cum este citit site-ul de roboții AI?</summary>
+        <p>Asistenții AI și motoarele de căutare își iau informațiile din ce pot parcurge. Dacă paginile brandului sunt greu de citit sau nu răspund la întrebările clienților, răspunsurile se construiesc din alte surse. De aceea harta începe cu site-ul și cu amprenta lui pe web.</p>
+      </details>
+      <details>
+        <summary>Cum aflați ce răspunde AI&#8209;ul despre un brand?</summary>
+        <p>Punem asistenților AI întrebările pe care le pun de obicei clienții dintr-o categorie, pe mai multe platforme și în mod repetat. Răspunsurile diferă de la o rulare la alta, așa că urmărim tendințe pe un set mare de întrebări, nu un singur răspuns.</p>
+      </details>
+      <details>
+        <summary>Pot influența ce spune AI&#8209;ul despre brandul meu?</summary>
+        <p>Indirect, da. Asistenții AI se sprijină pe sursele pe care le găsesc: site-ul tău, articole, recenzii, discuții. Când știi ce surse sunt citate și ce informații lipsesc, poți publica conținut clar și poți corecta ce este greșit. Nimeni nu poate garanta un anumit răspuns, dar direcția poate fi schimbată.</p>
+      </details>
+      <details>
+        <summary>Nu pot întreba direct un asistent AI despre brandul meu?</summary>
+        <p>Poți, dar un singur răspuns nu este o măsurătoare. Aceeași întrebare primește răspunsuri diferite de la o rulare la alta și de la o platformă la alta. Ca să vezi o tendință reală este nevoie de zeci de întrebări, rulate repetat, și de comparația cu competitorii.</p>
+      </details>
+      <details>
+        <summary>Avem deja un instrument de monitorizare. Mai are sens?</summary>
+        <p>Da. Analyzator nu înlocuiește neapărat ce folosești, ci adaugă canalele care lipsesc, leagă semnalele între ele și îți dă interpretarea și recomandările. Multe echipe au deja datele. Le lipsește timpul să le citească împreună.</p>
+      </details>
+      <details>
+        <summary>Lucrați cu date personale?</summary>
+        <p>Analizăm conținut public și date agregate despre brand și categorie. Nu urmărim persoane și nu construim profiluri individuale. Securitatea informației și protecția datelor sunt acoperite de certificările ISO/IEC 27001:2022 și ISO 27701.</p>
+      </details>
+      <details>
+        <summary>Cât costă?</summary>
+        <p>Depinde de brand, de numărul de competitori, de canale și de piețele urmărite. Pornim de la o discuție despre ce vrei să afli, apoi îți trimitem o ofertă construită pe nevoia ta.</p>
+      </details>
+    </div>
+  </div>
+</section>
+
+<section class="alt" id="contact">
+  <div class="wrap contact">
+    <div class="contact-info">
+      <p class="eyebrow reveal">Contact</p>
+      <h2 class="reveal" style="--d:80ms">Vezi harta digitală a brandului tău.</h2>
+      <p class="lead reveal" style="--d:160ms">Spune-ne despre ce brand și ce categorie este vorba. Îți arătăm, într-o prezentare, ce putem cartografia și cum ar arăta rezultatele.</p>
+      <div class="contact-list reveal" style="--d:240ms">
+        <span><b>E-mail:</b> <a href="mailto:hi@adsymphony.ro">hi@adsymphony.ro</a></span>
+        <span><b>Telefon:</b> <a href="tel:+40725933033">+40 725 933 033</a></span>
+        <span><b>Adresă:</b> Tache Ionescu 5, Sector 1, București</span>
+      </div>
+    </div>
+    <form id="lead-form" class="reveal" style="--d:120ms" novalidate>
+      <div class="two">
+        <div class="field"><label for="f-name">Nume</label><input id="f-name" name="name" type="text" autocomplete="name" required></div>
+        <div class="field"><label for="f-company">Companie</label><input id="f-company" name="company" type="text" autocomplete="organization" required></div>
+      </div>
+      <div class="two">
+        <div class="field"><label for="f-email">E-mail de serviciu</label><input id="f-email" name="email" type="email" autocomplete="email" required></div>
+        <div class="field"><label for="f-brand">Brandul sau categoria</label><input id="f-brand" name="brand" type="text"></div>
+      </div>
+      <div class="field"><label for="f-msg">Ce ai vrea să afli?</label><textarea id="f-msg" name="message"></textarea></div>
+      <button class="btn" type="submit">Solicită o prezentare</button>
+      <p class="form-note">Folosim datele doar ca să îți răspundem la această cerere.</p>
+      <p class="form-msg" id="form-msg" hidden role="status"></p>
+    </form>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="foot-grid">
+      <div>
+        <h3>Analyzator</h3>
+        <p>Brand intelligence pentru echipele de marketing: harta completă a brandului în mediul digital, de la site și căutări la răspunsuri AI, social media și presă. Un proiect AdSymphony.</p>
+      </div>
+      <div>
+        <h3>Platforma</h3>
+        <ul>
+          <li><a href="#ce-este">Ce este brand intelligence</a></li>
+          <li><a href="#ce-cartografiem">Ce cartografiem</a></li>
+          <li><a href="#cum-lucram">Cum lucrăm</a></li>
+          <li><a href="#pentru-cine">Pentru cine</a></li>
+          <li><a href="https://analyzator.ro/auth/login">Intră în cont</a></li>
+        </ul>
+      </div>
+      <div>
+        <h3>Conformitate</h3>
+        <ul>
+          <li><a href="#incredere">Certificări ISO</a></li>
+          <li><a href="https://adsymphony.ro/conformitate-nis2-la-adsymphony/">Conformitate NIS2</a></li>
+          <li><a href="#etica-ai">Declarație de etică în utilizarea AI</a></li>
+          <li><a href="https://adsymphony.ro/termeni-si-conditii/">Termeni și condiții</a></li>
+          <li><a href="https://adsymphony.ro/">AdSymphony</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="foot-bottom">
+      <span>© 2026 AdSymphony. Analyzator este operat de Prodins SRL.</span>
+      <span>Tache Ionescu 5, Sector 1, București</span>
+    </div>
+  </div>
+</footer>
+
+<script>
+(function () {
+  // reveal on enter
+  var items = Array.prototype.slice.call(document.querySelectorAll('.reveal'));
+  if ('IntersectionObserver' in window) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (e.isIntersecting) { e.target.classList.add('is-in'); io.unobserve(e.target); }
+      });
+    }, { threshold: 0.12 });
+    items.forEach(function (el) { io.observe(el); });
+  }
+
+  // wavy scroll progress
+  var path = document.getElementById('wave-path');
+  var dot = document.getElementById('wave-dot');
+  function waveY(t) { return 7 + 4 * Math.sin(t * Math.PI * 2 * 9); }
+  var d = '';
+  for (var i = 0; i <= 200; i++) { var t = i / 200; d += (i ? ' L' : 'M') + (t * 1000).toFixed(1) + ' ' + waveY(t).toFixed(2); }
+  path.setAttribute('d', d);
+  function onScroll() {
+    var max = document.documentElement.scrollHeight - window.innerHeight;
+    var t = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+    dot.style.left = (t * 100) + '%';
+    dot.style.top = waveY(t) + 'px';
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  window.addEventListener('resize', onScroll);
+  onScroll();
+
+  // in-page links
+  Array.prototype.forEach.call(document.querySelectorAll('a[href^="#"]'), function (a) {
+    a.addEventListener('click', function (ev) {
+      var target = document.getElementById(a.getAttribute('href').slice(1));
+      if (target) { ev.preventDefault(); target.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    });
+  });
+
+  // form: prototype only, nothing is sent
+  var form = document.getElementById('lead-form');
+  var msg = document.getElementById('form-msg');
+  form.addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var missing = ['f-name', 'f-company', 'f-email'].filter(function (id) { return !document.getElementById(id).value.trim(); });
+    msg.hidden = false;
+    if (missing.length) {
+      msg.textContent = 'Completează numele, compania și adresa de e-mail, ca să îți putem răspunde.';
+      document.getElementById(missing[0]).focus();
+      return;
+    }
+    msg.textContent = 'Aceasta este macheta site-ului: formularul nu trimite încă mesaje. Până la lansare, scrie-ne la hi@adsymphony.ro sau sună la +40 725 933 033.';
+  });
+})();
+</script>
+</body>
+</html>
