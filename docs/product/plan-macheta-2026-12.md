@@ -48,7 +48,7 @@ Câte un PR pe felie, în ordinea aceasta:
 6. Sitemap și date structurate: extinderea conectorului Google.
 7. Trafic pe dispozitive și sesiunile cu eveniment cheie: extinderea conectorului de trafic (sesiuni pe `deviceCategory`; sesiuni cu cel puțin un eveniment cheie), pentru blocurile „Dispozitive” și „De la vizită la acțiune” din Trafic și conversii (mutate aici din etapa 3, decizia AN-9).
 8. Timpul activ mediu din Experiența pe site: probă pe date reale pentru câmpurile de timp ale sursei, maparea în conector și definiția în registru (mutat aici din etapa 3, decizia AP-1).
-9. Revizuirea sentimentului din aplicație: jurnalul `mention_reviews` (inserare prin RLS, trigger care pune eticheta pe mențiune, ca la tranzițiile analizelor), coada de revizuire din Social listening și „Timp până la revizuire” (mutate aici din etapa 3, deciziile AT-11 și AT-12). Cere hotărârea de mai jos despre cine revizuiește.
+9. Revizuirea sentimentului din aplicație: jurnalul `mention_reviews` (inserare prin RLS, trigger care pune eticheta pe mențiune, ca la tranzițiile analizelor), coada de revizuire din Social listening și „Timp până la revizuire” (mutate aici din etapa 3, deciziile AT-11 și AT-12). Revizuiesc strategistul și administratorul agenției (AU-1).
 10. Tipul sursei unei mențiuni (presă, forum, rețea socială), pentru blocul „De unde vin mențiunile” (decizia AT-13).
 
 ### Etapa 6
@@ -56,7 +56,7 @@ Câte un PR pe felie, în ordinea aceasta:
 - Colectorul `robots.txt` pentru accesul roboților AI (`ai_crawler_access`). Nu depinde de nicio sursă plătită.
 - Awario pentru mențiunile din web și presă, după confirmarea accesului prin API.
 - Meta Ad Library pentru reclamele competitorilor, după verificarea datelor disponibile pentru România.
-- Activarea ChatGPT, Perplexity, Copilot și AI Mode în colectarea răspunsurilor AI, dacă se decide așa (AJ-4).
+- Activarea ChatGPT, Perplexity, Copilot și AI Mode în colectarea răspunsurilor AI. Hotărât de proprietar pe 3 dec. 2026 (AU-2): le activăm pe toate patru.
 
 ### Etapa S, site-ul
 
@@ -68,12 +68,10 @@ Câte un PR pe felie, în ordinea aceasta:
 
 | Ce | Cine | Ce blochează |
 |---|---|---|
-| Platformele AI: activăm patru sau scurtăm lista de pe site (AJ-4) | Produs | Publicarea site-ului |
 | Punctele 1 până la 20 din `site/spec/03-de-confirmat-inainte-de-lansare.md` (declarația de etică AI, NIS2, certificările, datele de contact, destinația formularului) | Conducere, juridic, vânzări | Publicarea site-ului |
 | Tehnologia pentru `apps/site` și unde se găzduiește | Dezvoltator, cu proprietarul | Începutul etapei S |
 | Furnizorul de e-mail pentru alerte și rapoarte programate | Dezvoltator, cu proprietarul | Etapa 5, punctele 4 și 5 |
 | „Utilizatori activi” în restul săptămânii: colectare zilnică doar pentru acest raport, sau cardul arată ultimul raport de aceeași lungime, cu data lui (AN-2) | Produs | Cardul are valoare doar în ziua colectării și pe „ultimele date înregistrate” |
 | Indicatorii de comportament: număr de sesiuni (registrul de azi) sau pondere din sesiuni (macheta) (AP-2) | Produs | Cardurile din capul paginii „Experiența pe site” și harta pe dispozitiv |
-| „Rata medie de mențiune în AI” din Portofoliu: acceptăm o funcție care citește toate brandurile cititorului, cu o excepție nouă (E11) în inventarul de securitate, sau cardul rămâne afară (AT-2) | Produs, cu dezvoltatorul | Cardul și coloana cu linia de evoluție din Portofoliu |
-| Cine are voie să revizuiască sentimentul unei mențiuni din aplicație: toată echipa agenției sau doar strategistul și administratorul (AT-11) | Produs | Etapa 5, punctul 9 |
+| „Rata medie de mențiune în AI” din Portofoliu: acceptăm o funcție care citește toate brandurile cititorului, cu o excepție nouă (E11) în inventarul de securitate, sau cardul rămâne afară (AT-2). Proprietarul revine cu răspunsul (3 dec. 2026) | Produs, cu dezvoltatorul | Cardul și coloana cu linia de evoluție din Portofoliu |
 | Accesul prin API la Awario și la Meta Ad Library | Produs | Etapa 6 |
