@@ -72,10 +72,12 @@ const NOTE_TEXT: Record<string, (w: MetricWarning) => string | null> = {
   base_zero: () => 'Baza de comparație e 0.',
 }
 
-/** Note secundare (avertismente care nu sunt motivul principal). Coduri necunoscute se ignoră. */
-export function notesFor(m: MetricItem): string[] {
+/** Note secundare (avertismente care nu sunt motivul principal). Coduri necunoscute se ignoră. `hideStale`: fără nota de întârziere. */
+export function notesFor(m: MetricItem, opts: { hideStale?: boolean } = {}): string[] {
   const out: string[] = []
   for (const w of m.warnings) {
+    // Decizia AV: clientului nu i se spune că datele sunt întârziate.
+    if (opts.hideStale && w.code === 'stale') continue
     // Condiția care a devenit status e deja în motivul principal.
     if (w.code === m.status) continue
     // Codurile cu rol de motiv principal nu se repetă ca note.

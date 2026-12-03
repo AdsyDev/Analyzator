@@ -6,7 +6,7 @@ import { StatCard } from '../../components/StatCard'
 import { StatusChip, type ChipTone } from '../../components/ui/Chip'
 import { SortableTable, type Column } from '../../components/ui/SortableTable'
 import { formatDate, formatInteger } from '../../lib/format'
-import { metricView } from '../../lib/metricView'
+import { useMetricView } from '../../components/Audience'
 import { brandPath } from '../../lib/navigation'
 import { Section } from '../shared/Section'
 
@@ -115,6 +115,7 @@ const RATE_KEY = 'ai_mention_rate'
  * Bara desenează procentul pe o axă fixă de la 0 la 100; ordinea e de la cea mai mare rată.
  */
 export function MentionRateBars({ rows, label, search, className }: { rows: PortfolioRow[]; label: string; search: string; className?: string }) {
+  const viewOf = useMetricView()
   const entries = rows.map((r) => ({ row: r, item: r.items?.find((i) => i.metric_key === RATE_KEY) ?? null }))
   const withValue = entries
     .flatMap((e) => (e.item && e.item.value !== null && e.item.unit === 'percent' ? [{ brand: e.row.brand, item: e.item, value: e.item.value }] : []))
@@ -122,7 +123,7 @@ export function MentionRateBars({ rows, label, search, className }: { rows: Port
   const loading = rows.some((r) => r.items === undefined)
   const without = entries.filter((e) => e.row.items !== undefined && !withValue.some((w) => w.brand.id === e.row.brand.id))
   const unread = without.filter((e) => e.row.items === null).length
-  const reason = without.map((e) => (e.item ? metricView(e.item).emptyReason : null)).find((r) => r) ?? null
+  const reason = without.map((e) => (e.item ? viewOf(e.item).emptyReason : null)).find((r) => r) ?? null
 
   return (
     <Section id="mention-rate" title={`${label}, pe branduri`} description="Valorile sunt cele din tabel, pe perioada aleasă." className={className}>
@@ -131,7 +132,7 @@ export function MentionRateBars({ rows, label, search, className }: { rows: Port
           <ReadyMark />
           <ul aria-label={`${label}, pe branduri`} className="flex flex-col gap-3">
             {withValue.map(({ brand, item, value }) => {
-              const v = metricView(item)
+              const v = viewOf(item)
               return (
                 <li key={brand.id} data-testid="rate-row" className="grid grid-cols-[minmax(0,8.5rem)_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 max-sm:grid-cols-[minmax(0,1fr)_auto]" title={v.deltaText ? `${brand.name}: ${v.valueText}, ${v.deltaText} față de perioada de comparație` : `${brand.name}: ${v.valueText}`}>
                   <Link to={{ pathname: brandPath(brand.id, 'overview'), search }} className="truncate text-[13.5px] font-semibold text-accent-text hover:underline">

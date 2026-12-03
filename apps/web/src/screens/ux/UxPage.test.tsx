@@ -48,13 +48,22 @@ describe('User experience: comportament (Clarity), mutat din Trafic', () => {
     await waitFor(() => expect(where()).toBe('/admin/clients/brand-urinal?source=clarity'))
   })
 
-  it.each(['strategist', 'client_viewer'] as const)('%s vede bannerul, fără detaliul tehnic și fără acțiunea spre Surse', async (role) => {
-    renderApp({ route: ROUTE, role })
+  it('strategist vede bannerul, fără detaliul tehnic și fără acțiunea spre Surse', async () => {
+    renderApp({ route: ROUTE, role: 'strategist' })
     await open()
     const alert = await within(section('Comportament pe dispozitiv')).findByRole('alert')
     expect(alert).toHaveTextContent(/Colectarea are probleme\. .*Afișăm ultimele date importate/)
     expect(alert).not.toHaveTextContent(/Token|Clarity/)
     expect(within(alert).queryByRole('button')).toBeNull()
+  })
+
+  it('client_viewer nu vede bannerul de colectare (decizia AV); tabelul cu ultimele date importate rămâne', async () => {
+    renderApp({ route: ROUTE, role: 'client_viewer' })
+    await open()
+    const behavior = section('Comportament pe dispozitiv')
+    await within(behavior).findByRole('table')
+    expect(within(behavior).queryByRole('alert')).toBeNull()
+    expect(behavior).not.toHaveTextContent(/Colectarea are probleme|ultimele date importate|Învechit/)
   })
 
   it('tabelul: patru metrici din registru, coloanele Toate + device, definiții provizorii marcate, stare Învechit', async () => {

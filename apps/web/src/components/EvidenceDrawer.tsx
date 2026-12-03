@@ -1,7 +1,8 @@
 import { CopyIcon } from '@phosphor-icons/react'
 import type { Evidence, MetricDefinition, MetricItem, ProviderResult } from '../contracts'
 import { formatDate, formatDateTime, formatRange } from '../lib/format'
-import { coveragePercent, metricView } from '../lib/metricView'
+import { coveragePercent } from '../lib/metricView'
+import { useMetricView } from './Audience'
 import { channelName } from '../lib/sources'
 import { CoverageBadge } from './CoverageBadge'
 import { EmptyState } from './EmptyState'
@@ -41,7 +42,8 @@ function Row({ term, children }: { term: string; children: React.ReactNode }) {
 
 /** Dovada din spatele unui indicator: definiție, canal, interval, acoperire, formulă și înregistrări. */
 export function EvidenceDrawer({ open, onClose, page, label, metric, definition, period, evidence, onRetry, connectAction, onCopyHash, showInternals = false }: EvidenceDrawerProps) {
-  const view = metric ? metricView(metric) : null
+  const viewOf = useMetricView()
+  const view = metric ? viewOf(metric) : null
   // Canalul, nu instrumentul (decizia AJ-2). O sursă fără canal cunoscut nu se afișează.
   const channel = metric?.source ? channelName(metric.source, metric.metric_key) : null
 

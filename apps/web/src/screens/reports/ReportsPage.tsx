@@ -6,7 +6,8 @@ import { ctxKey, useDefinitions, useMetrics } from '../../data/hooks'
 import { useAsync } from '../../data/useAsync'
 import { csvFileName, downloadCsv, toCsv } from '../../lib/csv'
 import { formatDate, formatDateTime, formatRange } from '../../lib/format'
-import { metricView } from '../../lib/metricView'
+import { useAgencyView, useMetricView } from '../../components/Audience'
+import type { MetricView } from '../../lib/metricView'
 import { comparisonRange } from '../../lib/period'
 import { useLayout } from '../../routing/AppLayout'
 import { ProviderProblem } from '../../routing/pages'
@@ -24,10 +25,12 @@ export function ReportsPage() {
   return <Report brand={brand} ctx={ctx} withKeys={isAgencyRole(user.role)} />
 }
 
-const stateText = (m: MetricItem): string => {
-  const v = metricView(m)
-  return v.hasValue ? (v.caveat ?? 'Complet') : [v.emptyTitle, v.emptyReason].filter(Boolean).join(': ')
-}
+/**
+ * Textul coloanei „Stare”. `quiet` = o metrică întârziată în vederea clientului (decizia AV): celula rămâne goală, fiindcă
+ * nici „Complet” n-ar fi adevărat.
+ */
+const stateText = (v: MetricView, quiet: boolean): string =>
+  v.hasValue ? (v.caveat ?? (quiet ? '' : 'Complet')) : [v.emptyTitle, v.emptyReason].filter(Boolean).join(': ')
 
 /**
  * `withKeys`: coloana „Cheie” din CSV (identificatorul metricii) apare doar pentru rolurile de agenție. Cheile poartă numele
@@ -35,6 +38,7 @@ const stateText = (m: MetricItem): string => {
  */
 function Report({ brand, ctx, withKeys }: { brand: Brand; ctx: QueryContext; withKeys: boolean }) {
   const providers = useProviders()
+  const agency = useAgencyView()
   const metrics = useMetrics(ctx, REPORT_KEYS)
   const { byKey } = useDefinitions(REPORT_KEYS)
   const insights = useAsync(() => providers.insights.list(ctx), [providers, ctxKey(ctx)])
@@ -48,7 +52,7 @@ function Report({ brand, ctx, withKeys }: { brand: Brand; ctx: QueryContext; wit
     const rows = REPORT_GROUPS.flatMap((g) =>
       g.keys.map((key) => {
         const m = items.find((i) => i.metric_key === key)
-        return [g.title, nameOf(key), ...(withKeys ? [key] : []), m?.value ?? null, m?.unit ?? null, m?.currency ?? null, m?.comparison_value ?? null, m?.absolute_change ?? null, m?.relative_change ?? null, m?.status ?? 'not_connected']
+        return [g.title, nameOf(key), ...(withKeys ? [key] : []), m?.value ?? null, m?.unit ?? null, m?.currency ?? null, m?.comparison_value ?? null, m?.absolute_change ?? null, m?.relative_change ?? null, !agency && m?.status === 'stale' ? null : (m?.status ?? 'not_connected')]
       }),
     )
     downloadCsv(
@@ -111,6 +115,8 @@ function Report({ brand, ctx, withKeys }: { brand: Brand; ctx: QueryContext; wit
 }
 
 function IndicatorTable({ title, keys, items, byKey }: { title: string; keys: readonly string[]; items: MetricItem[]; byKey: Map<string, MetricDefinition> }) {
+  const viewOf = useMetricView()
+  const agency = useAgencyView()
   return (
     <div className="break-inside-avoid overflow-hidden rounded-xl border border-border">
       {/* Lățimi fixe: coloanele stau aliniate de la un grup la altul, pe ecran și la tipărire. */}
@@ -133,13 +139,13 @@ function IndicatorTable({ title, keys, items, byKey }: { title: string; keys: re
         <tbody>
           {keys.map((key) => {
             const m = items.find((i) => i.metric_key === key)
-            const v = m ? metricView(m) : null
+            const v = m ? viewOf(m) : null
             return (
               <tr key={key} className="border-b border-border last:border-b-0" data-status={m?.status ?? 'not_connected'}>
                 <th scope="row" className="px-4 py-2 text-left font-medium">{byKey.get(key)?.label ?? 'Indicator fără definiție'}</th>
                 <td className="px-4 py-2 text-right tabular-nums">{v?.hasValue ? v.valueText : <span className="text-text-3">Fără date</span>}</td>
                 <td className="px-4 py-2 text-right tabular-nums">{v?.deltaText ?? <span className="text-text-3">N/A</span>}</td>
-                <td className="px-4 py-2 text-[12.5px] text-text-2">{m ? stateText(m) : 'Fără date'}</td>
+                <td className="px-4 py-2 text-[12.5px] text-text-2">{m && v ? stateText(v, !agency && m.status === 'stale') : 'Fără date'}</td>
               </tr>
             )
           })}

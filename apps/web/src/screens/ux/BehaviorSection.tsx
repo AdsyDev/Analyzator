@@ -12,7 +12,7 @@ import type { AsyncState } from '../../data/useAsync'
 import { formatDate, formatMetricValue } from '../../lib/format'
 import { sitePath } from '../../lib/navigation'
 import { useLayout } from '../../routing/AppLayout'
-import { metricView } from '../../lib/metricView'
+import { useAgencyView, useMetricView } from '../../components/Audience'
 import { Resolved } from '../shared/Resolved'
 import { Section } from '../shared/Section'
 import { definitionText } from '../shared/slots'
@@ -47,7 +47,9 @@ export function BehaviorSection({ devices, items, definitions, source, canManage
   const navigate = useNavigate()
   const { brand } = useLayout()
   const phone = useIsPhone()
-  const problem = source && (source.state === 'error' || source.state === 'stale')
+  const viewOf = useMetricView()
+  // Decizia AV: starea colectării e pentru echipă. Clientul vede ultimele date importate, fără anunț.
+  const problem = useAgencyView() && source && (source.state === 'error' || source.state === 'stale')
 
   return (
     <Section id="behavior" title="Comportament pe dispozitiv" description="Aceiași indicatori, pe tipul de dispozitiv. Prima coloană e pe toate dispozitivele." className={className}>
@@ -70,7 +72,7 @@ export function BehaviorSection({ devices, items, definitions, source, canManage
             const item = items.find((i) => i.metric_key === key) ?? null
             const def = definitions.get(key) ?? null
             const row = d.rows.find((r) => r.metric_key === key)
-            const view = item ? metricView(item) : null
+            const view = item ? viewOf(item) : null
             const unitOf = item?.unit ?? def?.unit ?? 'count'
             return {
               key,
