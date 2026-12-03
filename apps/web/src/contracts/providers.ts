@@ -1,7 +1,7 @@
 import type { AiAnswerDetail, AiAnswerSummary, AiCitedSource, AiEngineStat, AiEngineTrend, AiFilters, AiTopicMatrix } from './ai'
 import type { AiPolicyInput, AiPreferenceInput, AiDraftResult, AiReply, BrandDocument, NewBrandDocument, AiServerStatus, AiSettings } from './assistant'
 import type { Brand, CompetitorSet } from './brand'
-import type { CompetitionGap, CompetitionMatrix, CompetitorAdsPage } from './competition'
+import type { CompetitionChannels, CompetitionGap, CompetitionMatrix, CompetitorAdsPage } from './competition'
 import type { BrandId, ProviderResult, TenantId } from './common'
 import type { ActionTransition, Insight, InsightDraft, InsightTransition, NewAction, NewRecommendation, ClientResponseKind } from './insight'
 import type { ListeningOverview, MentionPage, MentionQuery, Page, PvFlag, PvItemRef, PvLogEntry, PvSnapshot, SentimentDistribution } from './mention'
@@ -189,6 +189,8 @@ export interface SocialProvider {
 /** Competiție (spec cap. 20): matricea comparativă și tabelul „Unde apare competiția și noi lipsim". */
 export interface CompetitionProvider {
   matrix(ctx: QueryContext): Promise<ProviderResult<CompetitionMatrix>>
+  /** Locurile pe canale, cota de voce pe canale, evoluția ei în AI și setul de competitori (decizia AS). */
+  channels(ctx: QueryContext): Promise<ProviderResult<CompetitionChannels>>
   gaps(ctx: QueryContext): Promise<ProviderResult<CompetitionGap[]>>
   /** Reclamele competitorilor afișate în România în perioadă (Google Ads Transparency), paginate pe server. */
   ads(ctx: QueryContext, page: { page: number; page_size: number }): Promise<ProviderResult<CompetitorAdsPage>>

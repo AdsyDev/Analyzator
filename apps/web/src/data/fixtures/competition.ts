@@ -4,6 +4,8 @@ import {
   notConnected,
   ready,
   type CompetitionCell,
+  type CompetitionChannel,
+  type CompetitionChannelCell,
   type CompetitionEntity,
   type CompetitionGap,
   type CompetitionGroup,
@@ -15,7 +17,7 @@ import {
   type SearchProvider,
   type SocialProvider,
 } from '../../contracts'
-import { daysBetween } from '../../lib/period'
+import { addDays, daysBetween } from '../../lib/period'
 import type { AiFixtures } from './ai'
 
 const r1 = (n: number) => Math.round(n * 10) / 10
@@ -149,6 +151,93 @@ export function createCompetitionFixtures({ allowed, ai, search, social, mention
       }
 
       return ready({ entities, groups, set_version: set.version, effective_from: set.effective_from, data_as_of: ctx.period.to })
+    },
+
+    // Stand-in de previzualizare pentru `brand_competition_channels`: aceleași reguli (cota doar între entitățile cu
+    // date, locul după numărul de valori mai mari), compuse din celelalte seturi de fixtures.
+    channels: async (ctx) => {
+      if (!allowed.has(ctx.brandId)) return denied
+      const set = setFor(ctx.brandId)
+      const entities = entitiesFor(ctx.brandId)
+      const brand = entities[0]
+      if (!set || !brand) return notConnected('Setul de competitori nu e configurat pentru acest brand.')
+      const absent = (reason: string | null = null): CompetitionChannelCell => ({ value: null, share_pct: null, included: false, reason })
+      const sum = (values: Map<string, number>) => [...values.values()].reduce((a, v) => a + v, 0)
+      const cellsOf = (values: Map<string, number>, reason: string | null) => {
+        const total = sum(values)
+        return Object.fromEntries(entities.map((e) => [e.id, values.has(e.id) && total > 0 ? { value: values.get(e.id) ?? null, share_pct: pct(values.get(e.id) ?? 0, total), included: true, reason: null } : absent(reason)]))
+      }
+      const rankOf = (values: Map<string, number>) => {
+        const own = values.get(brand.id)
+        return own === undefined ? null : { position: 1 + [...values.values()].filter((v) => v > own).length, of: values.size }
+      }
+      const off = (key: CompetitionChannel['key'], reason: string): CompetitionChannel => ({ key, status: 'unavailable', reason, data_as_of: null, total: null, cells: Object.fromEntries(entities.map((e) => [e.id, absent()])), rank: null })
+
+      // AI: o colectare pe săptămână, cel mult 13; ultima cerută e sfârșitul perioadei, ca pagina de AI să rămână pe ea.
+      const collections: string[] = []
+      for (let d = ctx.period.to; d >= ctx.period.from && collections.length < 13; d = addDays(d, -7)) collections.unshift(d)
+      const perCollection = collections.map((d) => ai.rates(ctx.brandId, d).mentioned)
+      const aiValues = new Map(entities.map((e) => [e.id, perCollection.reduce((a, m) => a + (m[e.id] ?? 0), 0)]))
+      const aiTotal = sum(aiValues)
+      const aiChannel: CompetitionChannel =
+        aiTotal > 0
+          ? { key: 'ai', status: 'ok', reason: null, data_as_of: ctx.period.to, total: aiTotal, cells: cellsOf(aiValues, null), rank: rankOf(aiValues) }
+          : off('ai', 'Nicio apariție a brandului sau a competitorilor în răspunsurile din perioadă.')
+      const trend = {
+        collections: aiTotal > 0 ? collections : [],
+        series: entities.map((e) => ({
+          entity_id: e.id,
+          values: aiTotal > 0 ? perCollection.map((m) => pct(m[e.id] ?? 0, entities.reduce((a, x) => a + (m[x.id] ?? 0), 0))) : [],
+        })),
+      }
+
+      // Social: interacțiunile totale ale competitorilor se reconstituie din ritm și media pe postare (doar în fixtures).
+      let socialChannel = off('social', 'Nu există date sociale importate pentru acest brand, deci nici comparația publică.')
+      const sPosts = await social.posts(ctx, { platform: null, format: null })
+      const sComp = await social.competitors(ctx)
+      if (sPosts.kind === 'ready' && sComp.kind === 'ready') {
+        const weeks = (daysBetween(ctx.period.from, ctx.period.to) + 1) / 7
+        const withPerf = sPosts.data.filter((p) => p.interactions !== null)
+        const byLabel = new Map(sComp.data.map((c) => [c.label, c]))
+        const totals = new Map<string, number>()
+        const perPost = new Map<string, number>()
+        if (withPerf.length) {
+          const own = withPerf.reduce((a, p) => a + (p.interactions ?? 0), 0)
+          totals.set(brand.id, own)
+          perPost.set(brand.id, Math.round(own / withPerf.length))
+        }
+        for (const e of entities.slice(1)) {
+          const c = byLabel.get(e.label)
+          if (!c || c.public_interactions_per_post === null) continue
+          perPost.set(e.id, c.public_interactions_per_post)
+          if (c.posts_per_week !== null) totals.set(e.id, Math.round(c.public_interactions_per_post * c.posts_per_week * weeks))
+        }
+        const usable = totals.has(brand.id) && totals.size >= 2 && sum(totals) > 0
+        const partial = usable && totals.size < entities.length
+        socialChannel = {
+          key: 'social',
+          status: !usable ? 'unavailable' : partial ? 'partial' : 'ok',
+          reason: !usable ? 'Niciun competitor nu are profilurile colectate pe toată perioada.' : partial ? 'Intră doar entitățile cu profilurile colectate pe toată perioada.' : null,
+          data_as_of: null,
+          total: usable ? sum(totals) : null,
+          cells: usable ? cellsOf(totals, 'Nu avem date publice pentru acest competitor.') : Object.fromEntries(entities.map((e) => [e.id, absent()])),
+          rank: rankOf(perPost),
+        }
+      }
+
+      return ready({
+        entities: entities.map((e) => ({ ...e, since: set.effective_from })),
+        set_version: set.version,
+        effective_from: set.effective_from,
+        set_changed_in_period: set.effective_from > ctx.period.from,
+        channels: [
+          aiChannel,
+          off('search', 'Cota de căutare se calculează din căutările după numele fiecărui brand, iar lista acestor cuvinte nu este încă configurată.'),
+          off('conversations', 'Mențiunile competitorilor nu fac parte din datele de previzualizare.'),
+          socialChannel,
+        ],
+        ai_trend: trend,
+      })
     },
 
     gaps: async (ctx) => {

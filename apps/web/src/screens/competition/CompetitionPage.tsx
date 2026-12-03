@@ -11,6 +11,7 @@ import { useAsync, type AsyncState } from '../../data/useAsync'
 import { formatDate, formatInteger } from '../../lib/format'
 import { useLayout } from '../../routing/AppLayout'
 import { Resolved } from '../shared/Resolved'
+import { Channels } from './Channels'
 import { Section } from '../shared/Section'
 import { useExportName } from '../shared/useExportName'
 
@@ -149,7 +150,7 @@ function Ads({ state, page, onPage, onRetry }: { state: AsyncState<ProviderResul
   )
 }
 
-/** Competiție (spec cap. 20; „Concurență” până la 24 nov. 2026): matricea comparativă, „Unde apare concurența și noi lipsim" și reclamele competitorilor. Fiecare secțiune are stările ei. */
+/** Competiție (spec cap. 20; „Concurență” până la 24 nov. 2026): locurile și cota de voce pe canale (decizia AS), matricea comparativă, „Unde apare concurența și noi lipsim" și reclamele competitorilor. Fiecare secțiune are stările ei. */
 export function CompetitionPage() {
   const { brand, ctx } = useLayout()
   if (!brand || !ctx) return null
@@ -159,10 +160,12 @@ export function CompetitionPage() {
 function CompetitionContent({ ctx }: { brand: Brand; ctx: QueryContext }) {
   const providers = useProviders()
   const key = ctxKey(ctx)
+  const channels = useAsync(() => providers.competition.channels(ctx), [providers, key])
   const matrix = useAsync(() => providers.competition.matrix(ctx), [providers, key])
   const gaps = useAsync(() => providers.competition.gaps(ctx), [providers, key])
   return (
     <div className="flex flex-col gap-5">
+      <Channels state={channels.state} onRetry={channels.reload} />
       <Matrix state={matrix.state} onRetry={matrix.reload} />
       <Gaps state={gaps.state} onRetry={gaps.reload} />
       <AdsSection key={key} ctx={ctx} />

@@ -115,6 +115,7 @@ KPI-urile `listening_mentions`, `listening_sov`, `listening_negative_share` nu s
 |---|---|---|
 | `matrix(ctx)` | `CompetitionMatrix` | Entități (brand + competitori validați), grupuri AI / SEO / Social public / Listening, `set_version`, `effective_from`, `data_as_of`. Fiecare celulă are `status`, `coverage` și `reason`; N/A cu motiv, niciodată zero. |
 | `gaps(ctx)` | `CompetitionGap[]` | Subiecte AI și căutări SEO în care apare un competitor și brandul lipsește sau e mai slab. |
+| `channels(ctx)` | `CompetitionChannels` | „Locul în…”, „Cota de voce pe canale”, „Evoluția cotei de voce în AI” și „Setul de competitori” (decizia AS), dintr-o singură cerere. `entities` (cu `since`), `set_version`, `effective_from`, `set_changed_in_period`, `channels` (`ai`, `search`, `conversations`, `social`: `status`, `reason`, `data_as_of`, `total`, `cells[id]` cu `value`, `share_pct`, `included`, `reason`, și `rank` cu `position` și `of`), `ai_trend` (`collections`, `series`). Locul și cotele vin de la server; `null` = lipsă, nu zero. Contractul: `docs/contracts/competition-channels.md`. |
 
 Filtre Listening în URL: `sentiment`, `source`.
 

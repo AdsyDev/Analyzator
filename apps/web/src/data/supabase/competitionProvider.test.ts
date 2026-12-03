@@ -63,4 +63,77 @@ describe('createSupabaseCompetition', () => {
       expect((await createSupabaseCompetition(bad.client).ads(ctx, { page: 1, page_size: 20 })).kind).toBe('error')
     })
   })
+
+  describe('locurile și cota de voce pe canale (decizia AS)', () => {
+    const none = { value: null, share_pct: null, included: false, reason: null }
+    const channels = {
+      has_set: true, set_version: 2, effective_from: '2026-09-01', set_changed_in_period: false,
+      entities: [
+        { id: 'b1', name: 'Urinal', kind: 'brand', label: 'Urinal', since: '2026-03-01' },
+        { id: 'c1', name: 'Uronova', kind: 'competitor', label: 'C1', since: '2026-09-01' },
+      ],
+      channels: [
+        { key: 'ai', data_as_of: '2026-10-06', total: 80, min_sample: 50, status: 'ok', reason: null, rank: { position: 1, of: 2 },
+          cells: { b1: { value: 50, share_pct: '62.5', included: true, reason: null }, c1: { value: 30, share_pct: 37.5, included: true, reason: null } } },
+        { key: 'search', data_as_of: null, total: null, min_sample: null, status: 'unavailable', reason: 'Lista de cuvinte nu este configurată.', rank: null, cells: { b1: none, c1: none } },
+        { key: 'conversations', data_as_of: null, total: null, min_sample: null, status: 'unavailable', reason: null, rank: null, cells: { b1: none, c1: none } },
+        { key: 'social', data_as_of: null, total: null, min_sample: null, status: 'unavailable', reason: 'Niciun competitor nu are profilurile colectate pe toată perioada.', rank: null, cells: { b1: none, c1: { ...none, reason: 'Profiluri necolectate.' } } },
+      ],
+      ai_trend: { collections: ['2026-09-29', '2026-10-06'], series: [{ entity_id: 'b1', values: ['60', 62.5] }, { entity_id: 'c1', values: [40, null] }] },
+    }
+    const call = (data: unknown) => {
+      const fake = fakeDataClient({ rpc: () => ({ data }) })
+      return { fake, result: createSupabaseCompetition(fake.client).channels(ctx) }
+    }
+
+    it('cere funcția cu brandul și perioada și normalizează numerele; lipsa rămâne null, nu zero', async () => {
+      const { fake, result } = call(channels)
+      const r = await result
+      expect(fake.rpcs).toEqual([{ fn: 'brand_competition_channels', args: { p_brand_id: 'b1', p_start: '2026-09-10', p_end: '2026-10-07' } }])
+      expect(r.kind).toBe('ready')
+      if (r.kind !== 'ready') return
+      expect(r.data.channels.map((c) => c.key)).toEqual(['ai', 'search', 'conversations', 'social'])
+      expect(r.data.channels[0]).toMatchObject({ status: 'ok', total: 80, rank: { position: 1, of: 2 }, cells: { b1: { value: 50, share_pct: 62.5, included: true } } })
+      expect(r.data.channels[1]).toMatchObject({ status: 'unavailable', rank: null, total: null, cells: { b1: { value: null, share_pct: null, included: false } } })
+      expect(r.data.channels[3]!.cells.c1!.reason).toBe('Profiluri necolectate.')
+      expect(r.data.ai_trend).toEqual({ collections: ['2026-09-29', '2026-10-06'], series: [{ entity_id: 'b1', values: [60, 62.5] }, { entity_id: 'c1', values: [40, null] }] })
+      expect(r.data.entities[1]).toEqual({ id: 'c1', name: 'Uronova', kind: 'competitor', label: 'C1', since: '2026-09-01' })
+      // Câmpurile pe care contractul UI nu le are nu trec mai departe.
+      expect(r.data.channels[0]).not.toHaveProperty('min_sample')
+      expect(r.data).not.toHaveProperty('has_set')
+    })
+
+    it('fără set de competitori: lipsă cu motiv, nu eroare', async () => {
+      const r = await call({ has_set: false }).result
+      expect(r).toMatchObject({ kind: 'not_connected', reason: expect.stringContaining('set de competitori') })
+    })
+
+    it('accesul refuzat de server e eroare, cu mesajul de acces', async () => {
+      const { client } = fakeDataClient({ rpc: () => ({ data: null, error: { code: '42501', message: 'x' } }) })
+      expect(await createSupabaseCompetition(client).channels(ctx)).toEqual({ kind: 'error', message: 'Nu ai acces la acest spațiu de brand.' })
+    })
+
+    it.each([
+      ['răspuns gol', null],
+      ['fără has_set', { ...channels, has_set: undefined }],
+      ['canal necunoscut', { ...channels, channels: [{ ...channels.channels[0], key: 'presa' }] }],
+      ['stare necunoscută', { ...channels, channels: [{ ...channels.channels[0], status: 'bun' }] }],
+      ['același canal de două ori', { ...channels, channels: [channels.channels[0], channels.channels[0]] }],
+      ['celulă pentru o entitate din afara setului', { ...channels, channels: [{ ...channels.channels[0], cells: { x9: none } }] }],
+      ['cotă care nu e număr', { ...channels, channels: [{ ...channels.channels[0], cells: { b1: { value: 1, share_pct: 'mult', included: true, reason: null } } }] }],
+      ['cotă lipsă din celulă', { ...channels, channels: [{ ...channels.channels[0], cells: { b1: { value: 1, included: true, reason: null } } }] }],
+      ['loc mai mare decât numărul de entități', { ...channels, channels: [{ ...channels.channels[0], rank: { position: 3, of: 2 } }] }],
+      ['loc zero', { ...channels, channels: [{ ...channels.channels[0], rank: { position: 0, of: 2 } }] }],
+      ['serie cu alt număr de valori decât colectările', { ...channels, ai_trend: { ...channels.ai_trend, series: [{ entity_id: 'b1', values: [60] }] } }],
+      ['serie pentru o entitate din afara setului', { ...channels, ai_trend: { ...channels.ai_trend, series: [{ entity_id: 'x9', values: [1, 2] }] } }],
+      ['colectare care nu e dată', { ...channels, ai_trend: { collections: ['ieri', '2026-10-06'], series: [] } }],
+      ['două branduri în set', { ...channels, entities: [channels.entities[0], { ...channels.entities[0], id: 'b2' }] }],
+      ['dată de intrare invalidă', { ...channels, entities: [{ ...channels.entities[0], since: '01.03.2026' }, channels.entities[1]] }],
+      ['versiune de set invalidă', { ...channels, set_version: 0 }],
+      ['fără semnalul de schimbare a setului', { ...channels, set_changed_in_period: undefined }],
+    ])('răspuns în afara contractului (%s): eroare, nu date și nu lipsă', async (_name, data) => {
+      const r = await call(data).result
+      expect(r.kind).toBe('error')
+    })
+  })
 })

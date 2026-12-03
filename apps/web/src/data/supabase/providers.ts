@@ -212,6 +212,7 @@ const clients: ClientsProvider = {
 
 const competition: CompetitionProvider = {
   matrix: async () => notConnected('Datele despre competitori nu sunt încă disponibile pentru acest brand.'),
+  channels: async () => notConnected('Datele despre competitori nu sunt încă disponibile pentru acest brand.'),
   gaps: async () => notConnected('Datele despre competitori nu sunt încă disponibile pentru acest brand.'),
   ads: async () => notConnected('Datele despre competitori nu sunt încă disponibile pentru acest brand.'),
 }
