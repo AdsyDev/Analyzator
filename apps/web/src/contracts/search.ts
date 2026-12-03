@@ -107,6 +107,10 @@ export interface SearchFilters {
 export const INDEX_STATES = ['indexed', 'not_indexed', 'unknown'] as const
 export type IndexState = (typeof INDEX_STATES)[number]
 
+/** Prospețimea accesării: zilele dintre ultima accesare Google și ziua inspecției paginii. Intervalul îl dă serverul. */
+export const CRAWL_BUCKETS = ['within_7', 'within_14', 'within_30', 'older', 'unknown'] as const
+export type CrawlBucket = (typeof CRAWL_BUCKETS)[number]
+
 export interface IndexedUrl {
   url: string
   /** URL din lista agenției; `false` = inspectat pentru că e printre paginile cu cele mai multe clickuri. */
@@ -120,6 +124,10 @@ export interface IndexedUrl {
   page_fetch_state: string | null
   crawled_as: string | null
   last_crawl_time: IsoDateTime | null
+  /** Zilele dintre ultima accesare și ziua inspecției; `null` fără dată de accesare (nu 0). */
+  crawl_age_days: number | null
+  /** `within_14` = între 8 și 14 zile, `within_30` = între 15 și 30; `unknown` = fără dată de accesare. */
+  crawl_bucket: CrawlBucket
   google_canonical: string | null
   user_canonical: string | null
   /** `null` când Google sau pagina nu declară un canonical: necunoscut, nu „diferit”. */
@@ -139,6 +147,11 @@ export interface IndexStatus {
   inspected_on: IsoDate | null
   /** Numere de URL-uri din lista inspectată, nu din tot site-ul. */
   summary: { total: number; indexed: number; not_indexed: number; unknown: number; canonical_mismatch: number }
+  /**
+   * Paginile pe intervale de prospețime; cele cinci intervale se adună la `summary.total`.
+   * `recent` = accesate în cele 14 zile dinaintea inspecției (`within_7` + `within_14`), numărat de server.
+   */
+  crawl: Record<CrawlBucket, number> & { recent: number }
   urls: IndexedUrl[]
   priority_urls: PriorityUrl[]
 }

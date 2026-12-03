@@ -83,6 +83,8 @@ KPI-uri; „Mention Rate pe engine" (card per engine, cu variație și număr de
 
 **Etapa 3 (11 nov. 2026, L).** Submeniu al SEO, fără bară de perioadă (arată ultima stare cunoscută). „Starea indexării”: cinci numere din lista inspectată (URL-uri inspectate, În index, În afara indexului, Stare necunoscută, Canonical diferit), cu ziua inspecției; fără inspecții: „Nicio inspecție încă”. „URL-uri inspectate”: tabel cu URL, Prioritar, Stare, Motiv (Google), Ultima accesare, Canonical, Canonical ales de Google, Inspectat la; export CSV. „URL-uri prioritare”: lista agenției, cu „Neinspectat încă” pe cele noi; echipa agenției adaugă și șterge, clientul doar vede.
 
+**După macheta din decembrie 2026 (decizia AO).** Sus, „Rezumatul inspecției”: cinci carduri (URL-uri inspectate, În index, În afara indexului, Canonical diferit, Accesate recent). Apoi, pe grila de 12: „Starea indexării” (6: o bară împărțită pe cele trei stări și lista lor, cu nume și număr; „Stare necunoscută” e hașurată) lângă „Prospețimea accesării” (6: patru bare pe intervale de zile; paginile fără dată de accesare se spun într-un rând separat). Urmează tabelul și lista prioritară, neschimbate. Fără nicio inspecție, în locul cardurilor și al graficelor apare explicația „Nicio inspecție încă”. „Accesul roboților AI” și „Sitemap și date structurate” din machetă nu sunt pe pagină: cer colectori noi (etapele 6 și 5).
+
 ## Trafic și conversii (`/brands/:id/traffic`)
 
 Filtre Device și Canal; „Canale" (sessions, pondere, variație); „AI referrals" (sursă, sessions, key events, rată); „Tracking quality" (listă de verificări zilnice cu titlu, notă, status).

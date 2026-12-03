@@ -165,13 +165,17 @@ describe('createSupabaseSearch', () => {
   })
 
   it('indexarea: starea și numerele vin clasificate de server; lipsa rămâne null', async () => {
-    const url = { url: 'https://site.test/a', priority: true, state: 'not_indexed', verdict: 'NEUTRAL', coverage_state: 'Crawled - currently not indexed', indexing_state: '', robots_txt_state: null, page_fetch_state: null, crawled_as: null, last_crawl_time: null, google_canonical: null, user_canonical: null, canonical_matches: null, inspected_on: '2026-11-10' }
-    const data = { connected: true, inspected_on: '2026-11-10', summary: { total: 1, indexed: 0, not_indexed: 1, unknown: 0, canonical_mismatch: 0 }, urls: [url], priority_urls: [{ id: 'p1', url: 'https://site.test/a', inspected: true }] }
+    const url = { url: 'https://site.test/a', priority: true, state: 'not_indexed', verdict: 'NEUTRAL', coverage_state: 'Crawled - currently not indexed', indexing_state: '', robots_txt_state: null, page_fetch_state: null, crawled_as: null, last_crawl_time: null, crawl_age_days: null, crawl_bucket: 'unknown', google_canonical: null, user_canonical: null, canonical_matches: null, inspected_on: '2026-11-10' }
+    const fresh = { ...url, url: 'https://site.test/b', last_crawl_time: '2026-11-07T08:00:00+00:00', crawl_age_days: '3', crawl_bucket: 'within_7' }
+    const data = { connected: true, inspected_on: '2026-11-10', summary: { total: 2, indexed: 0, not_indexed: 2, unknown: 0, canonical_mismatch: 0 }, crawl: { within_7: 1, within_14: 0, within_30: 0, older: 0, unknown: '1', recent: 1 }, urls: [url, fresh], priority_urls: [{ id: 'p1', url: 'https://site.test/a', inspected: true }] }
     const { client, rpcs } = fakeDataClient({ rpc: () => ({ data }) })
     const r = await createSupabaseSearch(client).indexStatus('b1')
     expect(rpcs[0]).toEqual({ fn: 'brand_index_status', args: { p_brand_id: 'b1' } })
     if (r.kind !== 'ready') throw new Error('așteptam date')
-    expect(r.data.summary).toEqual({ total: 1, indexed: 0, not_indexed: 1, unknown: 0, canonical_mismatch: 0 })
+    expect(r.data.summary).toEqual({ total: 2, indexed: 0, not_indexed: 2, unknown: 0, canonical_mismatch: 0 })
+    // Prospețimea accesării: intervalele și zilele vin de la server; fără dată de accesare, zilele rămân null (nu 0).
+    expect(r.data.crawl).toEqual({ within_7: 1, within_14: 0, within_30: 0, older: 0, unknown: 1, recent: 1 })
+    expect(r.data.urls.map((u) => [u.crawl_age_days, u.crawl_bucket])).toEqual([[null, 'unknown'], [3, 'within_7']])
     expect(r.data.urls[0]).toMatchObject({ state: 'not_indexed', indexing_state: null, canonical_matches: null, priority: true })
     expect(r.data.priority_urls).toEqual([{ id: 'p1', url: 'https://site.test/a', inspected: true }])
   })
@@ -179,11 +183,21 @@ describe('createSupabaseSearch', () => {
   it('indexarea: neconectat, stare necunoscută și sumar incomplet', async () => {
     const off = fakeDataClient({ rpc: () => ({ data: { connected: false } }) })
     expect((await createSupabaseSearch(off.client).indexStatus('b1')).kind).toBe('not_connected')
-    const base = { connected: true, inspected_on: null, priority_urls: [] }
+    const crawl = { within_7: 0, within_14: 0, within_30: 0, older: 0, unknown: 1, recent: 0 }
+    const base = { connected: true, inspected_on: null, priority_urls: [], crawl }
     const badState = fakeDataClient({ rpc: () => ({ data: { ...base, summary: { total: 1, indexed: 0, not_indexed: 0, unknown: 1, canonical_mismatch: 0 }, urls: [{ url: 'https://site.test/a', state: 'inventat', inspected_on: '2026-11-10' }] } }) })
     expect((await createSupabaseSearch(badState.client).indexStatus('b1')).kind).toBe('error')
     const noSummary = fakeDataClient({ rpc: () => ({ data: { ...base, summary: { total: 0 }, urls: [] } }) })
     expect((await createSupabaseSearch(noSummary.client).indexStatus('b1')).kind).toBe('error')
+    // Prospețimea: fără `crawl`, cu un interval lipsă sau cu un interval necunoscut pe URL, răspunsul e respins, nu completat cu zero.
+    const summary = { total: 1, indexed: 0, not_indexed: 0, unknown: 1, canonical_mismatch: 0 }
+    const url = { url: 'https://site.test/a', state: 'unknown', inspected_on: '2026-11-10', crawl_age_days: null, crawl_bucket: 'unknown' }
+    const run = (data: unknown) => createSupabaseSearch(fakeDataClient({ rpc: () => ({ data }) }).client).indexStatus('b1')
+    expect((await run({ ...base, summary, urls: [url] })).kind).toBe('ready')
+    expect((await run({ ...base, crawl: undefined, summary, urls: [url] })).kind).toBe('error')
+    expect((await run({ ...base, crawl: { ...crawl, older: null }, summary, urls: [url] })).kind).toBe('error')
+    expect((await run({ ...base, summary, urls: [{ ...url, crawl_bucket: 'demult' }] })).kind).toBe('error')
+    expect((await run({ ...base, summary, urls: [{ ...url, crawl_bucket: undefined }] })).kind).toBe('error')
   })
 
   it('lista prioritară: scrierea trimite brandul, clientul și autorul; md5-ul îl calculează baza', async () => {

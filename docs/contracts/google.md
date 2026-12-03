@@ -129,7 +129,8 @@ Regimul E8 (`SECURITY INVOKER`, `has_brand_access` în corp). Nu depinde de peri
   "connected": true,
   "inspected_on": "2026-11-10",
   "summary": { "total": 5, "indexed": 2, "not_indexed": 2, "unknown": 1, "canonical_mismatch": 1 },
-  "urls": [{ "url": "…", "priority": true, "state": "indexed", "verdict": "PASS", "coverage_state": "…", "last_crawl_time": "…", "google_canonical": "…", "user_canonical": "…", "canonical_matches": true, "inspected_on": "2026-11-10" }],
+  "crawl": { "within_7": 2, "within_14": 1, "within_30": 0, "older": 1, "unknown": 1, "recent": 3 },
+  "urls": [{ "url": "…", "priority": true, "state": "indexed", "verdict": "PASS", "coverage_state": "…", "last_crawl_time": "…", "crawl_age_days": 3, "crawl_bucket": "within_7", "google_canonical": "…", "user_canonical": "…", "canonical_matches": true, "inspected_on": "2026-11-10" }],
   "priority_urls": [{ "id": "…", "url": "…", "inspected": false }]
 }
 ```
@@ -137,6 +138,7 @@ Regimul E8 (`SECURITY INVOKER`, `has_brand_access` în corp). Nu depinde de peri
 - `state` vine din `metrics.index_state(verdict)`: `PASS` = `indexed`; `FAIL` și `NEUTRAL` = `not_indexed`; orice altceva, inclusiv lipsa verdictului = `unknown`.
 - `canonical_matches` e `null` când Google sau pagina nu declară un canonical.
 - `summary` numără URL-urile din lista inspectată, nu din tot site-ul. Nu există o metrică de registru „rată de indexare”.
+- **Prospețimea accesării (decizia AO, migrația `20261203120000_index_crawl_freshness.sql`).** `crawl_age_days` = zilele dintre ziua ultimei accesări (`last_crawl_time`, în Europe/Bucharest) și ziua inspecției acelei pagini (`metrics.crawl_age_days`); `null` fără dată de accesare, 0 dacă accesarea e din ziua inspecției sau de după. `crawl_bucket` (`metrics.crawl_age_bucket`): `within_7` (0–7 zile), `within_14` (8–14), `within_30` (15–30), `older` (peste 30), `unknown` (fără dată de accesare; nu se trece la „peste 30”). `crawl` numără paginile pe intervale; cele cinci intervale se adună la `summary.total`, iar `recent` = `within_7` + `within_14` (cardul „Accesate recent”).
 - `connected: false` când brandul nu are Search Console conectat.
 
 De confirmat la prima rulare reală: valorile `verdict` și clasificarea lor, limba în care vine `coverageState` cu `languageCode = ro`, comportamentul la proprietăți `sc-domain:` și timpul unei rulări de 200 de URL-uri.

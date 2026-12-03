@@ -1,4 +1,4 @@
-import { DEVICES, failed, INDEX_STATES, METRIC_STATUSES, notConnected, ready, type AiReferralSeries, type AiReferralWeek, type AiReferralWeeks, type AiReferrals, type ClarityDevices, type Device, type IndexState, type IndexStatus, type IndexedUrl, type LandingPage, type RankCounts, type RankWeek, type SearchKeyword, type SearchProvider, type SearchQueryRow, type TrackingCheck, type TrackingQuality, type TrackingStatus, type TrafficChannels, type TrafficProvider } from '../../contracts'
+import { CRAWL_BUCKETS, DEVICES, failed, INDEX_STATES, type CrawlBucket, METRIC_STATUSES, notConnected, ready, type AiReferralSeries, type AiReferralWeek, type AiReferralWeeks, type AiReferrals, type ClarityDevices, type Device, type IndexState, type IndexStatus, type IndexedUrl, type LandingPage, type RankCounts, type RankWeek, type SearchKeyword, type SearchProvider, type SearchQueryRow, type TrackingCheck, type TrackingQuality, type TrackingStatus, type TrafficChannels, type TrafficProvider } from '../../contracts'
 import { formatDate, formatMetricValue } from '../../lib/format'
 import { serverPeriodKind } from '../../lib/period'
 import type { DataClient } from './dataClient'
@@ -281,17 +281,25 @@ export function createSupabaseSearch(client: DataClient): SearchProvider {
       const count = (k: string) => num(s[k])
       const summary = { total: count('total'), indexed: count('indexed'), not_indexed: count('not_indexed'), unknown: count('unknown'), canonical_mismatch: count('canonical_mismatch') }
       if (Object.values(summary).some((v) => v === null)) return failed(CONTRACT)
+      // Intervalele de prospețime le numără serverul; un răspuns fără ele nu se completează cu zero.
+      const c = (d as { crawl?: Record<string, unknown> }).crawl
+      if (!c) return failed(CONTRACT)
+      const crawl = { within_7: num(c.within_7), within_14: num(c.within_14), within_30: num(c.within_30), older: num(c.older), unknown: num(c.unknown), recent: num(c.recent) }
+      if (Object.values(crawl).some((v) => v === null)) return failed(CONTRACT)
       const str = (v: unknown) => (typeof v === 'string' && v !== '' ? v : null)
       try {
         const out: IndexStatus = {
           inspected_on: str(d.inspected_on),
           summary: summary as IndexStatus['summary'],
+          crawl: crawl as IndexStatus['crawl'],
           urls: d.urls.map((u): IndexedUrl => {
             if (typeof u.url !== 'string' || typeof u.inspected_on !== 'string' || !(INDEX_STATES as readonly string[]).includes(String(u.state))) throw new Error(CONTRACT)
+            if (!(CRAWL_BUCKETS as readonly string[]).includes(String(u.crawl_bucket))) throw new Error(CONTRACT)
             return {
               url: u.url, priority: u.priority === true, state: u.state as IndexState,
               verdict: str(u.verdict), coverage_state: str(u.coverage_state), indexing_state: str(u.indexing_state), robots_txt_state: str(u.robots_txt_state),
               page_fetch_state: str(u.page_fetch_state), crawled_as: str(u.crawled_as), last_crawl_time: str(u.last_crawl_time),
+              crawl_age_days: num(u.crawl_age_days), crawl_bucket: u.crawl_bucket as CrawlBucket,
               google_canonical: str(u.google_canonical), user_canonical: str(u.user_canonical),
               canonical_matches: typeof u.canonical_matches === 'boolean' ? u.canonical_matches : null, inspected_on: u.inspected_on,
             }

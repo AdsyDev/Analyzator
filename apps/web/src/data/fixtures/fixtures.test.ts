@@ -260,6 +260,15 @@ describe('fixtures: interogări și distribuția pozițiilor (previzualizare)', 
     expect((await p.traffic.aiReferralWeeks(ctx('brand-strain'))).kind).toBe('error')
   })
 
+  it('indexarea: intervalele de prospețime se adună la totalul inspectat, iar „recent” e primele două', async () => {
+    const r = await make().search.indexStatus('brand-urinal')
+    if (r.kind !== 'ready') throw new Error('previzualizarea nu a răspuns')
+    const { crawl, summary, urls } = r.data
+    expect(crawl.within_7 + crawl.within_14 + crawl.within_30 + crawl.older + crawl.unknown).toBe(summary.total)
+    expect(crawl.recent).toBe(crawl.within_7 + crawl.within_14)
+    for (const u of urls) expect(u.crawl_bucket === 'unknown').toBe(u.last_crawl_time === null && u.crawl_age_days === null)
+  })
+
   it('un brand străin e refuzat și la blocurile noi', async () => {
     expect((await make().search.queries(ctx('brand-strain'))).kind).toBe('error')
     expect((await make().search.rankDistribution(ctx('brand-strain'))).kind).toBe('error')

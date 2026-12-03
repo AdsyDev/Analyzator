@@ -1,6 +1,6 @@
 import brandsFile from '../../../../../tests/fixtures/ui/brands.json'
 import searchFile from '../../../../../tests/fixtures/ui/search.json'
-import { failed, notConnected, ready, type ContentGap, type IndexState, type IndexedUrl, type LandingPage, type PriorityUrl, type RankCounts, type RankWeek, type SearchKeyword, type SearchProvider, type SearchQueryRow } from '../../contracts'
+import { failed, notConnected, ready, type ContentGap, type CrawlBucket, type IndexState, type IndexedUrl, type LandingPage, type PriorityUrl, type RankCounts, type RankWeek, type SearchKeyword, type SearchProvider, type SearchQueryRow } from '../../contracts'
 import { addDays, daysBetween, lastCompleteDay, weekStart } from '../../lib/period'
 import { unit } from './rng'
 
@@ -158,21 +158,26 @@ export function createSearchFixtures(allowed: Set<string>): SearchProvider {
         const r = unit(`${brandId}:index:${p.url}`)
         const state: IndexState = r < 0.7 ? 'indexed' : r < 0.9 ? 'not_indexed' : 'unknown'
         const mismatch = state === 'indexed' && unit(`${brandId}:canonical:${p.url}`) < 0.15
+        // Zilele de la ultima accesare: fictive, între 0 și 44, ca toate intervalele să apară în previzualizare.
+        const age = state === 'unknown' ? null : Math.round(r * r * 55)
+        const bucket: CrawlBucket = age === null ? 'unknown' : age <= 7 ? 'within_7' : age <= 14 ? 'within_14' : age <= 30 ? 'within_30' : 'older'
         return {
           url, priority: list.some((u) => u.url === url), state,
           verdict: state === 'indexed' ? 'PASS' : state === 'not_indexed' ? 'NEUTRAL' : null,
           coverage_state: state === 'indexed' ? 'Trimisă și indexată' : state === 'not_indexed' ? 'Accesată cu crawlere, momentan neindexată' : null,
           indexing_state: state === 'unknown' ? null : 'INDEXING_ALLOWED', robots_txt_state: state === 'unknown' ? null : 'ALLOWED', page_fetch_state: state === 'unknown' ? null : 'SUCCESSFUL',
-          crawled_as: state === 'unknown' ? null : 'MOBILE', last_crawl_time: state === 'unknown' ? null : `${addDays(day, -Math.round(r * 10))}T04:12:00+00:00`,
+          crawled_as: state === 'unknown' ? null : 'MOBILE', last_crawl_time: age === null ? null : `${addDays(day, -age)}T04:12:00+00:00`, crawl_age_days: age, crawl_bucket: bucket,
           google_canonical: state === 'unknown' ? null : mismatch ? `${url}?ref=canonic` : url, user_canonical: state === 'unknown' ? null : url,
           canonical_matches: state === 'unknown' ? null : !mismatch, inspected_on: day,
         }
       })
       const known = new Set(urls.map((u) => u.url))
       const count = (s: IndexState) => urls.filter((u) => u.state === s).length
+      const crawled = (b: CrawlBucket) => urls.filter((u) => u.crawl_bucket === b).length
       return ready({
         inspected_on: urls.length ? day : null,
         summary: { total: urls.length, indexed: count('indexed'), not_indexed: count('not_indexed'), unknown: count('unknown'), canonical_mismatch: urls.filter((u) => u.canonical_matches === false).length },
+        crawl: { within_7: crawled('within_7'), within_14: crawled('within_14'), within_30: crawled('within_30'), older: crawled('older'), unknown: crawled('unknown'), recent: crawled('within_7') + crawled('within_14') },
         urls,
         priority_urls: list.map((u) => ({ ...u, inspected: known.has(u.url) })),
       })
