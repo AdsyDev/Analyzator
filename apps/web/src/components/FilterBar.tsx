@@ -239,7 +239,7 @@ export function FilterBar({ value, onChange, onReset, filterDefs = [], yearAgoAv
   const [sheetOpen, setSheetOpen] = useState(false)
   // Același număr ca al chipurilor de sub buton: perioada, comparația și filtrele modulului diferite de implicit.
   const activeCount = chips.length
-  const triggerCls = 'h-9 rounded-[10px] border border-border bg-surface px-3 text-[13px] font-medium text-text hover:border-border-strong'
+  const triggerCls = 'h-9 rounded-full border border-border bg-surface px-3.5 text-[13.5px] font-medium text-text hover:border-border-strong'
 
   return (
     <section aria-label="Filtre" className="flex flex-col gap-2.5">
@@ -249,7 +249,7 @@ export function FilterBar({ value, onChange, onReset, filterDefs = [], yearAgoAv
         onClick={() => setSheetOpen(true)}
         aria-haspopup="dialog"
         aria-label={`Filtre: ${PRESET_LABELS[period.preset]}, ${formatRange(period.from, period.to)}, vs ${COMPARISON_LABELS[comparison]}${activeCount ? `, ${activeFiltersLabel(activeCount)}` : ''}`}
-        className="flex min-h-12 w-full items-center gap-3 rounded-xl border border-border bg-surface px-3 py-2 text-left shadow-1 sm:hidden"
+        className="flex min-h-12 w-full items-center gap-3 rounded-xl border border-border bg-surface px-3 py-2 text-left sm:hidden"
       >
         <FunnelSimpleIcon size={18} className="flex-none text-text-2" aria-hidden="true" />
         <span className="min-w-0 flex-1 leading-snug">

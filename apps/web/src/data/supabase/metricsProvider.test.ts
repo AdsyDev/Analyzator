@@ -37,6 +37,37 @@ describe('createSupabaseMetrics', () => {
     await expect(createSupabaseMetrics(bad.client).trends(ctx, ['x'])).rejects.toThrow(/status invalid/)
   })
 
+  it('seriile cu comparație: a doua cerere pe perioada de comparație, aceeași funcție; fără opțiune, o singură cerere', async () => {
+    const serie = (points: Array<{ date: string; value: number | null }>) => [{ metric_key: 'gsc_clicks', label: 'Clickuri', unit: 'count', status: 'ok', points }]
+    const rpc = (_fn: string, args: unknown) => ({ data: (args as { p_start: string }).p_start === '2026-09-10' ? serie([{ date: '2026-09-10', value: 5 }, { date: '2026-09-11', value: 7 }]) : serie([{ date: '2026-08-13', value: 3 }, { date: '2026-08-14', value: null }]) })
+    const plain = fakeDataClient({ rpc })
+    const [a] = await createSupabaseMetrics(plain.client).trends(ctx, ['gsc_clicks'])
+    expect(plain.rpcs).toHaveLength(1)
+    expect(a!.comparison_points).toBeNull()
+
+    const both = fakeDataClient({ rpc })
+    const [b] = await createSupabaseMetrics(both.client).trends(ctx, ['gsc_clicks'], { comparison: true })
+    expect(both.rpcs.map((r) => r.fn)).toEqual(['brand_metric_trends', 'brand_metric_trends'])
+    expect(both.rpcs.map((r) => r.args)).toEqual([
+      { p_brand_id: 'b1', p_metric_keys: ['gsc_clicks'], p_start: '2026-09-10', p_end: '2026-10-07', p_device: null },
+      { p_brand_id: 'b1', p_metric_keys: ['gsc_clicks'], p_start: '2026-08-13', p_end: '2026-09-09', p_device: null },
+    ])
+    expect(b!.points.map((p) => p.value)).toEqual([5, 7])
+    expect(b!.comparison_points).toEqual([{ date: '2026-08-13', value: 3 }, { date: '2026-08-14', value: null }])
+
+    const yoy = fakeDataClient({ rpc })
+    await createSupabaseMetrics(yoy.client).trends({ ...ctx, comparison: 'year_ago' }, ['gsc_clicks'], { comparison: true })
+    expect(yoy.rpcs[1]!.args).toMatchObject({ p_start: '2025-09-10', p_end: '2025-10-07' })
+  })
+
+  it('seriile cu comparație: o perioadă de comparație fără nicio valoare dă `null`, iar o cerere căzută oprește seria', async () => {
+    const empty = fakeDataClient({ rpc: (_fn, args) => ({ data: [{ metric_key: 'gsc_clicks', label: 'Clickuri', unit: 'count', status: 'ok', points: (args as { p_start: string }).p_start === '2026-09-10' ? [{ date: '2026-09-10', value: 5 }] : [{ date: '2026-08-13', value: null }] }] }) })
+    const [s] = await createSupabaseMetrics(empty.client).trends(ctx, ['gsc_clicks'], { comparison: true })
+    expect(s!.comparison_points).toBeNull()
+    const broken = fakeDataClient({ rpc: (_fn, args) => ((args as { p_start: string }).p_start === '2026-09-10' ? { data: [] } : { error: { code: 'XX000', message: 'x' } }) })
+    await expect(createSupabaseMetrics(broken.client).trends(ctx, ['gsc_clicks'], { comparison: true })).rejects.toThrow('Seriile nu au putut fi încărcate. Reîncearcă.')
+  })
+
   describe('dovezi (brand_metric_evidence)', () => {
     const q = { metric_key: 'meta_ads_spend', version: 2, brand_id: 'b1', period: { start: '2026-09-10', end: '2026-10-07' }, comparison_period: { start: '2026-08-13', end: '2026-09-09' } }
 
@@ -68,7 +99,7 @@ describe('createSupabaseMetrics', () => {
 
     it('sursă neconectată, interval fără observații și eroare de acces sunt trei răspunsuri diferite', async () => {
       const ask = async (rpc: () => { data?: unknown; error?: unknown }) => createSupabaseMetrics(fakeDataClient({ rpc }).client).evidence('b1', q)
-      expect(await ask(() => ({ data: { status: 'not_connected', aggregation: null, total_records: 0, records: [] } }))).toEqual({ kind: 'not_connected', reason: 'Indicatorul nu are o sursă conectată pentru acest brand.' })
+      expect(await ask(() => ({ data: { status: 'not_connected', aggregation: null, total_records: 0, records: [] } }))).toEqual({ kind: 'not_connected', reason: 'Indicatorul nu are încă o colectare activă pentru acest brand.' })
       const empty = await ask(() => ({ data: { status: 'unavailable', aggregation: 'sum', total_records: 0, records: [] } }))
       expect(empty.kind === 'ready' && empty.data.records).toEqual([])
       expect(await ask(() => ({ error: { code: '42501', message: 'x' } }))).toEqual({ kind: 'error', message: 'Nu ai acces la acest spațiu de brand.' })

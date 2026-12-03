@@ -24,6 +24,25 @@ Sesiunile GA4 venite din asistenți AI, pe domeniu, din `web_daily`.
 - `key_events` e `null` când raportul de evenimente cheie (`web_key_events`) nu are date în perioadă, ca la canale (regula 8).
 - `conversion_rate` e mereu `null`: „rata sesiunilor cu key event” nu are definiție în registru (G-1), iar evenimente / sesiuni nu e acea rată. Interfața ascunde coloana cât timp e goală.
 
+## `brand_ai_referral_weeks(p_brand_id, p_start, p_end, p_top default 4)`
+
+Aceleași sesiuni, pe săptămâni și pe sursă, pentru graficul „Vizite din asistenții AI” (decizia AN, migrația `20261203110000_traffic_engagement_rate_ai_weeks.sql`). Același regim E8.
+
+```json
+{
+  "connected": true,
+  "rules_version": "v1",
+  "weeks": [{ "week_start": "2026-10-05", "week_end": "2026-10-11", "collected_days": 7 }],
+  "series": [{ "domain": "chatgpt.com", "sessions": 13, "values": [13] }],
+  "other": { "domains": 2, "sessions": 3, "values": [3] }
+}
+```
+
+- Săptămâna începe luni; prima și ultima sunt tăiate la capetele perioadei. `collected_days` = câte zile ale săptămânii au trafic colectat.
+- `series`: primele `p_top` surse după sesiunile perioadei (1–8, altfel `22023`), în ordine descrescătoare. `other`: restul surselor, adunate; `null` când nu există. Interfața cere `p_top = 3`.
+- Fiecare șir `values` are câte o valoare pe săptămână: `null` pentru o săptămână fără nicio zi colectată, `0` pentru o săptămână colectată fără vizite din sursă (regula 8).
+- Clasificarea și versiunea regulilor sunt cele din `brand_ai_referrals`; suma unei surse pe săptămâni este `sessions` al ei de acolo (verificat în `41_traffic_engagement_ai_weeks.test.sql`).
+
 ## `brand_tracking_quality(p_brand_id, p_start, p_end)`
 
 Verificări ale măsurării GA4, calculate la cerere din datele deja colectate.
@@ -81,3 +100,24 @@ Pragurile stau în `metrics.tracking_thresholds()` (10 % pentru ambele cote) și
 - `data_as_of`: ultima zi cu cost din plan. `elapsed_days` se numără până la ea, ca cele două procente să se refere la aceeași zi.
 - `currency_mismatch: true` când costul e în altă monedă decât planul sau în mai multe monede: `spent` și `spend_pct` sunt `null`. Monedele nu se convertesc.
 - `spend_pct` = 100 × cost / buget; `time_pct` = 100 × zile trecute / zile planificate, ambele prin `metrics.ratio`. Sunt repere liniare, fără verdict.
+
+## `brand_paid_breakdown(p_brand_id, p_start, p_end, p_platform default null, p_limit default 200)`
+
+Decizia AR, migrația `20261203150000_paid_breakdown.sql`. `SECURITY INVOKER`, cu accesul la brand verificat în corp și filtru explicit pe `tenant_id` și `brand_id`. Aceleași rânduri ca `brand_paid`: fără defalcare, din platformele cu colectare, cu filtrul de platformă.
+
+```json
+{
+  "connected": true, "currency": "RON", "mixed_currency": false, "total_spend": 200, "total_campaigns": 3,
+  "platforms": [{ "platform": "meta_ads", "currency": "RON", "spend": 150, "share_pct": 75, "campaigns": 2 }],
+  "campaigns": [{ "platform": "meta_ads", "account": "Cont", "campaign_id": "m1", "campaign": "Toamna", "currency": "RON", "days": 3,
+                  "spend": 100, "impressions": 4000, "clicks": 50, "ctr": 1.25, "cpc": 2, "share_pct": 50 }]
+}
+```
+
+- `{"connected": false}` când nicio platformă cerută nu are colectare.
+- `share_pct` = 100 × costul platformei sau al campaniei / `total_spend`, prin `metrics.ratio`. `ctr` și `cpc` se calculează din totalurile campaniei.
+- Cu mai multe monede în perioadă: `mixed_currency: true`, `currency`, `total_spend` și toate `share_pct` sunt `null`. Platforma cu o singură monedă își păstrează `spend` și `currency`; cea cu mai multe le are `null`. Monedele nu se convertesc.
+- `spend: null` înseamnă că sursa nu a trimis niciun cost pentru rândurile respective; nu e zero.
+- `campaign` și `account` sunt numele din cea mai recentă zi a perioadei. `days` = zile din perioadă cu rânduri pentru campanie.
+- Campaniile vin în ordinea costului, cel mult `p_limit` (1–500); `total_campaigns` e numărul real din perioadă.
+- Obiectivul campaniei nu e în datele colectate și nu apare în răspuns.

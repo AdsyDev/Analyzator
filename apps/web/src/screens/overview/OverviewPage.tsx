@@ -50,7 +50,7 @@ function OverviewContent({ brand, ctx, user, aiPanel }: { brand: Brand; ctx: Que
   const agency = isAgencyRole(user.role)
   const search = sharedSearch(params)
   const href = (segment: string) => `${brandPath(brand.id, segment)}${search}`
-  const openEvidence = (query: EvidenceTarget['query'], label: string) => setTarget({ page: 'Overview', label, query })
+  const openEvidence = (query: EvidenceTarget['query'], label: string) => setTarget({ page: 'Imagine de ansamblu', label, query })
   const items = metrics.state.status === 'done' ? metrics.state.value.items : null
 
   return (
@@ -59,7 +59,7 @@ function OverviewContent({ brand, ctx, user, aiPanel }: { brand: Brand; ctx: Que
       <div className="@container flex min-w-0 flex-col gap-5">
         <OverviewKpis brand={brand} search={search} metrics={metrics.state} definitions={byKey} registryLoaded={registryLoaded} sentiment={sentiment.state} matrix={matrix.state} onRetry={metrics.reload} onOpen={setTarget} />
         <div className="grid grid-cols-1 gap-5 @5xl:grid-cols-3">
-          <AiTrendCard ctx={ctx} trends={trends.state} label={byKey.get(AI_TREND_KEY)?.label ?? 'AI Share of Voice'} onRetry={trends.reload} href={href('ai')} />
+          <AiTrendCard ctx={ctx} trends={trends.state} label={byKey.get(AI_TREND_KEY)?.label ?? 'Cota de voce în AI'} onRetry={trends.reload} href={href('ai')} />
           <PlatformsCard state={engines.state} onRetry={engines.reload} href={href('ai')} />
         </div>
         <div className="grid grid-cols-1 gap-5 @4xl:grid-cols-3">
@@ -72,7 +72,7 @@ function OverviewContent({ brand, ctx, user, aiPanel }: { brand: Brand; ctx: Que
           metrics={metrics.state}
           definitions={byKey}
           insights={insights.state}
-          onOpenMetric={(s) => setTarget({ page: 'Overview', label: s.definition.label, query: s.item.evidence_query, item: s.item, definition: s.definition })}
+          onOpenMetric={(s) => setTarget({ page: 'Imagine de ansamblu', label: s.definition.label, query: s.item.evidence_query, item: s.item, definition: s.definition })}
           onOpenEvidence={openEvidence}
         />
         <Opportunities state={insights.state} onRetry={insights.reload} onOpenEvidence={openEvidence} />

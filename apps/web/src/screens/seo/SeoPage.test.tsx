@@ -1,24 +1,24 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
-import { failed } from '../../contracts'
+import { failed, notConnected, ready, type DataProviders, type RankCounts, type RankWeek } from '../../contracts'
 import { createSupabaseProviders } from '../../data/supabase/providers'
 import { pageReady, renderApp, where } from '../../test/renderApp'
 import { expectNoSourceDisconnected, missingNotice, missingWith } from '../../test/missing'
 
 const section = (name: string) => screen.getByRole('heading', { level: 2, name }).closest('section')!
 const ROUTE = '/brands/brand-urinal/seo'
-const open = () => pageReady('SEO și Search')
-const kwRows = () => within(within(section('Keywords urmărite')).getByRole('table')).getAllByRole('row').slice(1)
+const open = () => pageReady('Căutări și SEO')
+const kwRows = () => within(within(section('Cuvinte-cheie urmărite')).getByRole('table')).getAllByRole('row').slice(1)
 
 describe('SEO și Search: KPI din registru', () => {
   it('cardurile cu sursă, cu etichetele din registru; cel fără sursă e numit în mesajul paginii (decizia AG)', async () => {
     renderApp({ route: ROUTE })
     await open()
     const grid = screen.getByTestId('kpi-grid')
-    expect(within(grid).getAllByRole('article')).toHaveLength(5)
-    expect(await missingNotice()).toHaveTextContent('Visibility SEOmonitor (ultima observație)')
-    for (const n of ['Clicks (Search Console)', 'Impressions (Search Console)', 'CTR (Search Console)', 'Keywords în Top 3', 'Keywords în Top 10']) {
+    expect(within(grid).getAllByRole('article')).toHaveLength(6)
+    expect(await missingNotice()).toHaveTextContent('Vizibilitate în căutări')
+    for (const n of ['Clickuri', 'Afișări', 'Rata de click', 'Poziția medie', 'Cuvinte în Top 3', 'Cuvinte în Top 10']) {
       expect(within(grid).getByRole('article', { name: n })).toBeInTheDocument()
     }
   })
@@ -26,18 +26,20 @@ describe('SEO și Search: KPI din registru', () => {
   it('stările parțial, învechit și neconectat, cu definiția din registru chiar și când sursa lipsește', async () => {
     renderApp({ route: ROUTE })
     await open()
-    expect(screen.getByRole('article', { name: 'CTR (Search Console)' })).toHaveAttribute('data-status', 'partial')
-    expect(screen.getByRole('article', { name: 'Impressions (Search Console)' })).toHaveAttribute('data-status', 'stale')
+    expect(screen.getByRole('article', { name: 'Rata de click' })).toHaveAttribute('data-status', 'partial')
+    expect(screen.getByRole('article', { name: 'Afișări' })).toHaveAttribute('data-status', 'stale')
     // Fără sursă: cardul nu apare; pagina îl numește, cu motivul în tooltip (decizia AG).
-    expect(screen.queryByRole('article', { name: 'Visibility SEOmonitor (ultima observație)' })).toBeNull()
-    expect(await missingWith(/SEOmonitor/)).toHaveTextContent('Visibility SEOmonitor (ultima observație)')
+    expect(screen.queryByRole('article', { name: 'Vizibilitate în căutări' })).toBeNull()
+    const missing = await missingWith(/Canalul „Poziții în căutări” nu are încă o colectare activă/)
+    expect(missing).toHaveTextContent('Vizibilitate în căutări')
+    expect(missing.getAttribute('title')).not.toMatch(/SEOmonitor/)
     expectNoSourceDisconnected()
   })
 
   it('CTR-ul e în procente, iar variația lui în puncte procentuale', async () => {
     renderApp({ route: ROUTE })
     await open()
-    const c = screen.getByRole('article', { name: 'CTR (Search Console)' })
+    const c = screen.getByRole('article', { name: 'Rata de click' })
     expect(within(c).getByText(/^\d+(,\d)?\s%$/)).toBeInTheDocument()
     expect(within(c).getByText(/p\.p\./)).toBeInTheDocument()
   })
@@ -45,7 +47,7 @@ describe('SEO și Search: KPI din registru', () => {
   it('Proenzi: CTR-ul fără numitor e „Nu se poate calcula", nu 0', async () => {
     renderApp({ route: '/brands/brand-proenzi/seo' })
     await open()
-    const c = screen.getByRole('article', { name: 'CTR (Search Console)' })
+    const c = screen.getByRole('article', { name: 'Rata de click' })
     expect(within(c).getByText('Nu se poate calcula')).toBeInTheDocument()
     expect(within(c).queryByText(/^0/)).toBeNull()
   })
@@ -53,9 +55,9 @@ describe('SEO și Search: KPI din registru', () => {
   it('un KPI deschide EvidenceDrawer cu pagina „SEO și Search"', async () => {
     renderApp({ route: ROUTE })
     await open()
-    await userEvent.click(within(screen.getByRole('article', { name: 'Clicks (Search Console)' })).getByRole('button', { name: /Deschide dovezile/ }))
+    await userEvent.click(within(screen.getByRole('article', { name: 'Clickuri' })).getByRole('button', { name: /Deschide dovezile/ }))
     const dlg = await screen.findByRole('dialog', { name: 'Dovezi' })
-    expect(dlg).toHaveTextContent('SEO și Search')
+    expect(dlg).toHaveTextContent('Căutări și SEO')
     expect(await within(dlg).findByText(/Cele mai recente 10 din/)).toBeInTheDocument()
   })
 })
@@ -64,8 +66,8 @@ describe('SEO și Search: tabelul de keywords', () => {
   it('coloanele din spec și 8 rânduri pe pagină din 12', async () => {
     renderApp({ route: ROUTE })
     await open()
-    const s = section('Keywords urmărite')
-    for (const h of ['Keyword', 'Volum', 'Rank mobil', 'Rank desktop', 'Trend mobil', 'Competitor prezent']) expect(within(s).getByRole('columnheader', { name: new RegExp(h) })).toBeInTheDocument()
+    const s = section('Cuvinte-cheie urmărite')
+    for (const h of ['Cuvânt-cheie', 'Volum', 'Rank mobil', 'Rank desktop', 'Trend mobil', 'Competitor prezent']) expect(within(s).getByRole('columnheader', { name: new RegExp(h) })).toBeInTheDocument()
     expect(kwRows()).toHaveLength(8)
     expect(within(s).getByText('1-8 din 12')).toBeInTheDocument()
   })
@@ -73,8 +75,8 @@ describe('SEO și Search: tabelul de keywords', () => {
   it('rank absent e „Fără rank", niciodată 100', async () => {
     renderApp({ route: ROUTE })
     await open()
-    await userEvent.click(within(section('Keywords urmărite')).getByRole('button', { name: 'Înainte' }))
-    const s = section('Keywords urmărite')
+    await userEvent.click(within(section('Cuvinte-cheie urmărite')).getByRole('button', { name: 'Înainte' }))
+    const s = section('Cuvinte-cheie urmărite')
     expect(within(s).getAllByText('Fără rank').length).toBeGreaterThan(0)
     expect(within(s).queryByText(/^100$/)).toBeNull()
     expect(within(s).queryByText('Peste 100')).toBeNull()
@@ -83,7 +85,7 @@ describe('SEO și Search: tabelul de keywords', () => {
   it('sortare după rank mobil: crescător cu „Fără rank" la sfârșit, și în sens descrescător', async () => {
     renderApp({ route: '/brands/brand-minimartieni/seo' })
     await open()
-    const s = section('Keywords urmărite')
+    const s = section('Cuvinte-cheie urmărite')
     const th = within(s).getByRole('columnheader', { name: /Rank mobil/ })
     await userEvent.click(within(th).getByRole('button'))
     let cells = kwRows().map((r) => within(r).getAllByRole('cell')[2]!.textContent)
@@ -105,7 +107,7 @@ describe('SEO și Search: tabelul de keywords', () => {
   it('trendul are text pentru cititoare de ecran (poziții câștigate / pierdute) și „—" fără comparație', async () => {
     renderApp({ route: ROUTE })
     await open()
-    const s = section('Keywords urmărite')
+    const s = section('Cuvinte-cheie urmărite')
     expect(within(s).getAllByText(/poziții câștigate/).length).toBeGreaterThan(0)
     expect(within(s).getAllByText(/poziții pierdute/).length).toBeGreaterThan(0)
     await userEvent.click(within(s).getByRole('button', { name: 'Înainte' }))
@@ -115,8 +117,8 @@ describe('SEO și Search: tabelul de keywords', () => {
   it('URL-ul partajat între branduri e marcat', async () => {
     renderApp({ route: ROUTE })
     await open()
-    await userEvent.click(within(section('Keywords urmărite')).getByRole('button', { name: 'Înainte' }))
-    expect(within(section('Keywords urmărite')).getByText('URL partajat')).toBeInTheDocument()
+    await userEvent.click(within(section('Cuvinte-cheie urmărite')).getByRole('button', { name: 'Înainte' }))
+    expect(within(section('Cuvinte-cheie urmărite')).getByText('URL partajat')).toBeInTheDocument()
   })
 
   it('volumul se afișează formatat, cu data furnizorului în tooltip', async () => {
@@ -130,26 +132,26 @@ describe('SEO și Search: tabelul de keywords', () => {
   it('filtrul brand/nonbrand vine din URL și din meniu', async () => {
     renderApp({ route: `${ROUTE}?kw=brand` })
     await open()
-    expect(within(await screen.findByRole('group', { name: 'Filtre active' })).getByText('Keywords: Brand')).toBeInTheDocument()
+    expect(within(await screen.findByRole('group', { name: 'Filtre active' })).getByText('Cuvinte-cheie: Brand')).toBeInTheDocument()
     await waitFor(() => expect(kwRows()).toHaveLength(4))
-    await userEvent.click(screen.getByRole('button', { name: 'Keywords' }))
-    await userEvent.click(screen.getByRole('menuitemradio', { name: 'Nonbrand' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Cuvinte-cheie' }))
+    await userEvent.click(screen.getByRole('menuitemradio', { name: 'Generice' }))
     await waitFor(() => expect(where()).toBe('/brands/brand-urinal/seo?kw=nonbrand'))
     await waitFor(() => expect(kwRows()).toHaveLength(8))
-    expect(within(section('Keywords urmărite')).queryByRole('navigation', { name: 'Paginare' })).toBeNull()
+    expect(within(section('Cuvinte-cheie urmărite')).queryByRole('navigation', { name: 'Paginare' })).toBeNull()
   })
 
   it('o valoare necunoscută a filtrului e ignorată', async () => {
     renderApp({ route: `${ROUTE}?kw=evil` })
     await open()
     expect(screen.queryByRole('group', { name: 'Filtre active' })).toBeNull()
-    expect(within(section('Keywords urmărite')).getByText('1-8 din 12')).toBeInTheDocument()
+    expect(within(section('Cuvinte-cheie urmărite')).getByText('1-8 din 12')).toBeInTheDocument()
   })
 
   it('niciun keyword pentru filtru: stare goală explicată', async () => {
     renderApp({ route: `${ROUTE}?kw=brand`, wrap: (b) => ({ ...b, search: { ...b.search, keywords: async () => ({ kind: 'ready', data: [] }) } }) })
     await open()
-    expect(await within(section('Keywords urmărite')).findByText('Niciun keyword pentru filtrele alese.')).toBeInTheDocument()
+    expect(await within(section('Cuvinte-cheie urmărite')).findByText('Niciun cuvânt-cheie pentru filtrele alese.')).toBeInTheDocument()
   })
 })
 
@@ -157,7 +159,7 @@ describe('SEO și Search: landing pages', () => {
   it('rânduri cu clicks, impressions, CTR, poziție; „Nemapat" pentru key events nevalidate, nu 0', async () => {
     renderApp({ route: ROUTE })
     await open()
-    const s = section('Landing pages din search')
+    const s = section('Pagini de destinație din căutări')
     const rows = within(within(s).getByRole('table')).getAllByRole('row').slice(1)
     expect(rows).toHaveLength(5)
     const byUrl = (u: string) => rows.find((r) => within(r).queryByText(u) !== null)!
@@ -167,11 +169,11 @@ describe('SEO și Search: landing pages', () => {
     expect(within(byUrl('/')).getAllByRole('cell')[3]).toHaveTextContent(/\d+(,\d)?\s%/)
   })
 
-  it('se sortează după clicks', async () => {
+  it('se sortează după clickuri', async () => {
     renderApp({ route: ROUTE })
     await open()
-    const s = section('Landing pages din search')
-    const th = within(s).getByRole('columnheader', { name: /Clicks/ })
+    const s = section('Pagini de destinație din căutări')
+    const th = within(s).getByRole('columnheader', { name: /Clickuri/ })
     await userEvent.click(within(th).getByRole('button'))
     const vals = within(within(s).getByRole('table')).getAllByRole('row').slice(1).map((r) => Number(within(r).getAllByRole('cell')[1]!.textContent!.replace(/\./g, '')))
     expect(vals).toEqual([...vals].sort((a, b) => a - b))
@@ -182,7 +184,7 @@ describe('SEO și Search: content gaps', () => {
   it('căutări cu volum formatat, competitor cu nume și poziție', async () => {
     renderApp({ route: ROUTE })
     await open()
-    const s = section('Content gaps')
+    const s = section('Subiecte acoperite de competitori')
     expect(within(s).getAllByRole('listitem')).toHaveLength(4)
     expect(within(s).getByText('d-manoza sau merisor').closest('li')).toHaveTextContent(/2\.400 căutări pe lună/)
     expect(within(s).getByText('d-manoza sau merisor').closest('li')).toHaveTextContent(/Cisticare.*C2.*poziția 4/)
@@ -190,21 +192,198 @@ describe('SEO și Search: content gaps', () => {
   })
 })
 
+describe('Căutări și SEO: blocurile din macheta din decembrie 2026 (decizia AM)', () => {
+  const week = (start: string, end: string, c: Partial<RankCounts> | null): RankWeek => {
+    if (!c) return { week_start: start, week_end: end, observed_on: null, counts: null }
+    const counts = { top3: 0, top10: 0, top20: 0, beyond: 0, unranked: 0, unreadable: 0, ...c }
+    return { week_start: start, week_end: end, observed_on: end, counts: { ...counts, total: counts.top3 + counts.top10 + counts.top20 + counts.beyond + counts.unranked + counts.unreadable } }
+  }
+  const withDistribution = (weeks: RankWeek[], device: 'desktop' | 'mobile' = 'desktop') => (b: DataProviders): DataProviders => ({ ...b, search: { ...b.search, rankDistribution: async () => ready({ device, weeks }) } })
+  const THREE_WEEKS = [week('2026-11-02', '2026-11-08', { top3: 1, top10: 2, top20: 1, beyond: 1, unranked: 1 }), week('2026-11-09', '2026-11-15', null), week('2026-11-16', '2026-11-22', { top3: 2, top10: 2, unranked: 1 })]
+
+  it('cardul „Poziția medie” vine din registru, cu o zecimală și explicația lui', async () => {
+    renderApp({ route: ROUTE })
+    await open()
+    const c = screen.getByRole('article', { name: 'Poziția medie' })
+    expect(within(c).getByText(/^\d+,\d$/)).toBeInTheDocument()
+    expect(within(c).getByText('Average position')).toBeInTheDocument()
+  })
+
+  it('graficul de clickuri: perioada aleasă și perioada anterioară, cu comutator de indicator', async () => {
+    renderApp({ route: ROUTE })
+    await open()
+    const s = section('Clickuri din căutări')
+    const series = await within(s).findByRole('group', { name: 'Serii afișate' })
+    expect(within(series).getAllByRole('button').map((b) => b.textContent)).toEqual(['Perioada aleasă', 'Perioada anterioară'])
+    expect(s).toHaveTextContent(/Pe zi, față de perioada anterioară \(.+, linia punctată\)\./)
+    const pick = within(s).getByRole('group', { name: 'Indicatorul din grafic' })
+    expect(within(pick).getByRole('button', { name: 'Clickuri' })).toHaveAttribute('aria-pressed', 'true')
+
+    await userEvent.click(within(pick).getByRole('button', { name: 'Rata de click' }))
+    const ctr = section('Rata de click în căutări')
+    expect(screen.queryByRole('heading', { level: 2, name: 'Clickuri din căutări' })).toBeNull()
+    await userEvent.click(within(ctr).getByRole('button', { name: 'Vezi ca tabel' }))
+    const cells = within(within(ctr).getByRole('table')).getAllByRole('cell').map((c) => c.textContent ?? '')
+    expect(cells.some((t) => /^\d+,\d\s%$/.test(t))).toBe(true)
+    expect(cells.every((t) => t === 'Fără date' || /%$/.test(t))).toBe(true)
+
+    await userEvent.click(within(ctr).getByRole('group', { name: 'Indicatorul din grafic' }).querySelector('button:nth-child(2)')!)
+    expect(section('Afișări în căutări')).toBeInTheDocument()
+  })
+
+  it('graficul de clickuri: comparația cu anul trecut își spune numele', async () => {
+    renderApp({ route: `${ROUTE}?compare=year_ago` })
+    await open()
+    const s = section('Clickuri din căutări')
+    expect(await within(s).findByRole('button', { name: 'Aceeași perioadă, anul trecut' })).toBeInTheDocument()
+    expect(s).toHaveTextContent(/față de aceeași perioadă de anul trecut/)
+  })
+
+  it('graficul de clickuri: fără date în perioada de comparație nu apare a doua linie și textul nu o promite', async () => {
+    renderApp({ route: ROUTE, wrap: (b) => ({ ...b, metrics: { ...b.metrics, trends: async (c, k, o) => (await b.metrics.trends(c, k, o)).map((t) => ({ ...t, comparison_points: null })) } }) })
+    await open()
+    const s = section('Clickuri din căutări')
+    const series = await within(s).findByRole('group', { name: 'Serii afișate' })
+    expect(within(series).getAllByRole('button').map((b) => b.textContent)).toEqual(['Perioada aleasă'])
+    expect(s).not.toHaveTextContent(/linia punctată/)
+  })
+
+  it('graficul de clickuri: fără colectare nu se desenează, iar pagina îl numește', async () => {
+    renderApp({ route: ROUTE, wrap: (b) => ({ ...b, metrics: { ...b.metrics, trends: async (c, k, o) => (await b.metrics.trends(c, k, o)).map((t) => (t.metric_key.startsWith('gsc_') ? { ...t, points: [], comparison_points: null, status: 'not_connected' as const } : t)) } }) })
+    await open()
+    expect(await missingNotice()).toHaveTextContent('Clickuri din căutări')
+    expect(screen.getByRole('heading', { level: 2, name: 'Clickuri din căutări', hidden: true }).closest('section')).not.toBeVisible()
+    expectNoSourceDisconnected()
+  })
+
+  it('distribuția pozițiilor: o coloană pe săptămână, legenda intervalelor și dispozitivul spus în text', async () => {
+    renderApp({ route: ROUTE })
+    await open()
+    const s = section('Distribuția pozițiilor')
+    await within(s).findByRole('list', { name: 'Legendă' })
+    expect(within(within(s).getByRole('list', { name: 'Legendă' })).getAllByRole('listitem').map((l) => l.textContent)).toEqual(['Top 3', 'Pozițiile 4-10', 'Pozițiile 11-20', 'Peste 20', 'Fără poziție'])
+    expect(within(s).getAllByTestId('rank-week').length).toBeGreaterThanOrEqual(4)
+    expect(s).toHaveTextContent('Poziții pe desktop, la ultima colectare a fiecărei săptămâni.')
+  })
+
+  it('distribuția pozițiilor: săptămâna fără colectare e hașurată și „Fără colectare” în tabel, nu zero', async () => {
+    renderApp({ route: ROUTE, wrap: withDistribution(THREE_WEEKS) })
+    await open()
+    const s = section('Distribuția pozițiilor')
+    await within(s).findByRole('list', { name: 'Legendă' })
+    const cols = within(s).getAllByTestId('rank-week')
+    expect(cols).toHaveLength(3)
+    expect(within(cols[1]!).getByTestId('rank-gap')).toBeInTheDocument()
+    // Un interval cu zero cuvinte nu desenează segment; celelalte apar de jos în sus, în ordinea pozițiilor.
+    expect([...cols[2]!.querySelectorAll('[data-bucket]')].map((e) => e.getAttribute('data-bucket'))).toEqual(['top3', 'top10', 'unranked'])
+    expect(within(s).getByText('O săptămână fără colectare apare hașurată, nu ca zero.')).toBeInTheDocument()
+
+    await userEvent.click(within(s).getByRole('button', { name: 'Vezi ca tabel' }))
+    const rows = within(within(s).getByRole('table')).getAllByRole('row').slice(1)
+    expect(within(rows[0]!).getAllByRole('cell').map((c) => c.textContent)).toEqual(['1', '2', '1', '1', '1', '6'])
+    expect(within(rows[1]!).getAllByRole('cell').map((c) => c.textContent)).toEqual(['Fără colectare'])
+    expect(within(rows[2]!).getAllByRole('cell').map((c) => c.textContent)).toEqual(['2', '2', '0', '0', '1', '5'])
+  })
+
+  it('distribuția pozițiilor: cu tastatura, fiecare săptămână își arată numerele', async () => {
+    renderApp({ route: ROUTE, wrap: withDistribution(THREE_WEEKS) })
+    await open()
+    const s = section('Distribuția pozițiilor')
+    const plot = await within(s).findByRole('group', { name: /Folosește săgețile pentru a parcurge săptămânile/ })
+    plot.focus()
+    await userEvent.keyboard('{ArrowRight}')
+    const tip = within(s).getByRole('tooltip')
+    expect(tip).toHaveTextContent(/Top 3\s*1/)
+    expect(tip).toHaveTextContent(/Cuvinte urmărite\s*6/)
+    await userEvent.keyboard('{ArrowRight}')
+    expect(within(s).getByRole('tooltip')).toHaveTextContent('Fără colectare în această săptămână.')
+    await userEvent.keyboard('{Escape}')
+    expect(within(s).queryByRole('tooltip')).toBeNull()
+  })
+
+  it('distribuția pozițiilor: pozițiile necitite apar separat doar când există; pe mobil, textul spune mobil', async () => {
+    renderApp({ route: ROUTE, wrap: withDistribution([week('2026-11-02', '2026-11-08', { top3: 1, unreadable: 2 })], 'mobile') })
+    await open()
+    const s = section('Distribuția pozițiilor')
+    expect(await within(s).findByText('Poziție necitită')).toBeInTheDocument()
+    expect(s).toHaveTextContent('Poziții pe mobil')
+  })
+
+  it('distribuția pozițiilor: nicio colectare în perioadă e spusă, fără grafic gol; fără colectare activă, blocul dispare', async () => {
+    renderApp({ route: ROUTE, wrap: withDistribution([week('2026-11-02', '2026-11-08', null)]) })
+    await open()
+    expect(await within(section('Distribuția pozițiilor')).findByText('Nicio colectare a pozițiilor în perioada aleasă.')).toBeInTheDocument()
+    expect(screen.queryByTestId('rank-week')).toBeNull()
+    cleanup()
+
+    renderApp({ route: ROUTE, wrap: (b) => ({ ...b, search: { ...b.search, rankDistribution: async () => notConnected('Pozițiile în căutări nu sunt încă colectate pentru acest brand.') } }) })
+    await open()
+    await waitFor(async () => expect(await missingNotice()).toHaveTextContent('Distribuția pozițiilor'))
+    expect(screen.getByRole('heading', { level: 2, name: 'Distribuția pozițiilor', hidden: true }).closest('section')).not.toBeVisible()
+  })
+
+  it('distribuția pozițiilor: eroarea are „Reîncearcă” și nu oprește restul paginii', async () => {
+    let n = 0
+    renderApp({ route: ROUTE, wrap: (b) => ({ ...b, search: { ...b.search, rankDistribution: async (c) => (++n === 1 ? failed('Distribuția nu a putut fi citită.') : b.search.rankDistribution(c)) } }) })
+    await open()
+    const s = section('Distribuția pozițiilor')
+    expect(await within(s).findByText('Distribuția nu a putut fi citită.')).toBeInTheDocument()
+    expect(kwRows().length).toBeGreaterThan(0)
+    await userEvent.click(within(s).getByRole('button', { name: 'Reîncearcă' }))
+    expect(await within(s).findByRole('list', { name: 'Legendă' })).toBeInTheDocument()
+  })
+
+  it('„Ce caută oamenii”: interogările după clickuri, fără coloana „Tip”, cu nota despre interogările neraportate', async () => {
+    renderApp({ route: ROUTE })
+    await open()
+    const s = section('Ce caută oamenii')
+    const table = await within(s).findByRole('table')
+    expect(within(table).getAllByRole('columnheader').map((h) => h.textContent?.replace(/[^\p{L} ]/gu, '').trim())).toEqual(['Interogare', 'Clickuri', 'Afișări', 'Rata de click', 'Poziție'])
+    const clicks = within(table).getAllByRole('row').slice(1).map((r) => Number(within(r).getAllByRole('cell')[1]!.textContent!.replace(/\./g, '')))
+    expect(clicks).toHaveLength(10)
+    expect(clicks).toEqual([...clicks].sort((a, b) => b - a))
+    expect(s).toHaveTextContent(/Primele 12 interogări după clickuri, din \d+\. Google nu raportează interogările rare/)
+  })
+
+  it('„Ce caută oamenii”: poziția lipsă e „Fără date”, zero clickuri rămâne 0; fără total mai mare, nota nu spune „primele”', async () => {
+    renderApp({ route: ROUTE, wrap: (b) => ({ ...b, search: { ...b.search, queries: async () => ready({ total_queries: 2, rows: [{ query: 'urinal', clicks: 20, impressions: 500, ctr: 4, position: 4.8 }, { query: 'fara clickuri', clicks: 0, impressions: 40, ctr: 0, position: null }] }) } }) })
+    await open()
+    const s = section('Ce caută oamenii')
+    const rows = within(await within(s).findByRole('table')).getAllByRole('row').slice(1)
+    const cellsOf = (r: HTMLElement) => within(r).getAllByRole('cell').map((c) => (c.textContent ?? '').replace(/\u00a0/g, ' '))
+    expect(cellsOf(rows[0]!)).toEqual(['urinal', '20', '500', '4 %', '4,8'])
+    expect(cellsOf(rows[1]!)).toEqual(['fara clickuri', '0', '40', '0 %', 'Fără date'])
+    expect(s).not.toHaveTextContent(/Primele/)
+    expect(s).toHaveTextContent('Google nu raportează interogările rare')
+  })
+
+  it('„Ce caută oamenii”: fără colectare, blocul dispare și pagina îl numește; perioadă fără interogări e o stare goală', async () => {
+    renderApp({ route: ROUTE, wrap: (b) => ({ ...b, search: { ...b.search, queries: async () => notConnected('Căutările Google nu sunt încă colectate pentru acest brand.') } }) })
+    await open()
+    await waitFor(async () => expect(await missingNotice()).toHaveTextContent('Ce caută oamenii'))
+    cleanup()
+
+    renderApp({ route: ROUTE, wrap: (b) => ({ ...b, search: { ...b.search, queries: async () => ready({ total_queries: 0, rows: [] }) } }) })
+    await open()
+    expect(await within(section('Ce caută oamenii')).findByText('Nicio interogare cu date în perioada aleasă.')).toBeInTheDocument()
+  })
+})
+
 describe('SEO și Search: izolarea secțiunilor și providerul real', () => {
   it('keywords căzute: mesaj cu „Reîncearcă", iar landing pages și content gaps se încarcă', async () => {
     let n = 0
     renderApp({ route: ROUTE, wrap: (b) => ({ ...b, search: { ...b.search, keywords: async (c, f) => (++n === 1 ? failed('Furnizor indisponibil.') : b.search.keywords(c, f)) } }) })
-    await screen.findByRole('heading', { level: 1, name: 'SEO și Search' })
+    await screen.findByRole('heading', { level: 1, name: 'Căutări și SEO' })
     expect(await screen.findByText('Furnizor indisponibil.')).toBeInTheDocument()
-    expect(within(await screen.findByRole('heading', { level: 2, name: 'Content gaps' }).then((h) => h.closest('section')!)).getAllByRole('listitem').length).toBeGreaterThan(0)
-    await userEvent.click(within(section('Keywords urmărite')).getByRole('button', { name: 'Reîncearcă' }))
-    expect(await within(section('Keywords urmărite')).findByRole('table')).toBeInTheDocument()
+    expect(within(await screen.findByRole('heading', { level: 2, name: 'Subiecte acoperite de competitori' }).then((h) => h.closest('section')!)).getAllByRole('listitem').length).toBeGreaterThan(0)
+    await userEvent.click(within(section('Cuvinte-cheie urmărite')).getByRole('button', { name: 'Reîncearcă' }))
+    expect(await within(section('Cuvinte-cheie urmărite')).findByRole('table')).toBeInTheDocument()
   })
 
   it('cu providerul real (neconectat), listele explică lipsa sursei', async () => {
     renderApp({ route: ROUTE, wrap: (b) => ({ ...b, search: createSupabaseProviders().search }) })
     await open()
-    expect(await missingWith('Datele de search nu sunt încă disponibile pentru acest brand.')).toBeInTheDocument()
+    expect(await missingWith('Datele din căutări nu sunt încă disponibile pentru acest brand.')).toBeInTheDocument()
     expect(screen.queryByRole('table')).toBeNull()
   })
 

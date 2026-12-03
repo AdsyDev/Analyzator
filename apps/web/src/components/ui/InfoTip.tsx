@@ -3,7 +3,7 @@ import { useInViewportShift } from './useInViewportShift'
 
 /**
  * Tooltipul „?" din indicatori. Se deschide la hover, la focus și la click (alternativă pentru
- * tastatură și touch); Esc îl închide. Popoverul e singura parte de sticlă a componentei.
+ * tastatură și touch); Esc îl închide. Popoverul e o suprafață plină, cu bordură și umbră.
  */
 export function InfoTip({ label = 'Ce înseamnă indicatorul', children }: { label?: string; children: ReactNode }) {
   const [hover, setHover] = useState(false)

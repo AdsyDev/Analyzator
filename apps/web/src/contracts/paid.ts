@@ -78,6 +78,46 @@ export interface PaidSeries {
   results_label: string
 }
 
+/** Costul perioadei pe o platformă (decizia AR). `spend` e `null` când platforma are mai multe monede sau niciun cost primit. */
+export interface PaidPlatformSpend {
+  platform: PaidPlatform
+  currency: string | null
+  spend: number | null
+  /** Pondere din costul total al filtrelor, în procente; `null` cu monede diferite sau fără cost. */
+  share_pct: number | null
+  campaigns: number
+}
+
+/** O campanie, cu totalurile perioadei. Ratele vin recalculate din totaluri; `null` nu e zero. */
+export interface PaidCampaign {
+  platform: PaidPlatform
+  account: string
+  campaign_id: string
+  /** Numele din cea mai recentă zi a perioadei. */
+  campaign: string
+  currency: string
+  /** Zile din perioadă cu rânduri pentru campanie. */
+  days: number
+  spend: number | null
+  impressions: number | null
+  clicks: number | null
+  ctr: number | null
+  cpc: number | null
+  share_pct: number | null
+}
+
+export interface PaidBreakdown {
+  /** Moneda comună; `null` cu monede diferite sau fără rânduri. */
+  currency: string | null
+  mixed_currency: boolean
+  total_spend: number | null
+  /** În ordinea serverului (costul, descrescător). */
+  platforms: PaidPlatformSpend[]
+  campaigns: PaidCampaign[]
+  /** Câte campanii există în perioadă; lista poate fi tăiată de server. */
+  total_campaigns: number
+}
+
 export interface PaidRow {
   /** Ziua în fusul orar al exportului. */
   date: IsoDate

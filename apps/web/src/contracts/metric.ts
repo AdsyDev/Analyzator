@@ -65,12 +65,16 @@ export type MetricLifecycle = 'draft' | 'active' | 'retired'
 export interface MetricDefinition {
   metric_key: string
   version: number
-  /** `name_ro`. */
+  /** `name_ro`: numele în română, fără numele instrumentului de colectare (decizia AL). */
   label: string
-  /** `formula_ro`: textul „Cum se calculează" și tooltipul indicatorului. */
+  /** `tech_label`: termenul de marketing uzual, în engleză („Clicks”, „CTR”), afișat sub nume. `null` = nu se afișează nimic. */
+  tech_label: string | null
+  /** `help_ro`: explicația pe scurt din tooltip. `null` la definițiile fără explicație: tooltipul arată doar formula. */
+  help: string | null
+  /** `formula_ro`: textul „Cum se calculează", în tooltip sub explicație și în sertarul de dovezi. */
   formula: string
   unit: MetricUnit
-  /** `primary_source`. */
+  /** `primary_source`: identificator intern. În modulele de brand se afișează canalul (`channelName`), nu numele sursei. */
   source: string
   /** `aggregation_label`, de ex. „medie în perioadă", „ultima observație". */
   aggregation_label: string | null
@@ -88,12 +92,17 @@ export interface TrendPoint {
   value: number | null
 }
 
+export interface TrendOptions {
+  /** Cere și seria perioadei de comparație a contextului (anterioară sau anul trecut). Implicit nu. */
+  comparison?: boolean
+}
+
 export interface TrendSeries {
   metric_key: string
   label: string
   unit: MetricUnit
   points: TrendPoint[]
-  /** Perioada de comparație, aliniată pe zi relativă; opțională. */
+  /** Perioada de comparație, aliniată pe zi relativă (a n-a zi cu a n-a zi); `null` când nu a fost cerută sau nu are date. */
   comparison_points: TrendPoint[] | null
   status: MetricStatus
 }

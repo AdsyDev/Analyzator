@@ -26,7 +26,7 @@ describe('Rapoarte', () => {
     expect(within(s).getAllByRole('table').map((t) => t.querySelector('caption')?.textContent)).toEqual(REPORT_GROUPS.map((g) => g.title))
     expect(within(s).getAllByRole('row').filter((r) => r.hasAttribute('data-status'))).toHaveLength(REPORT_KEYS.length)
     // Urinal nu are Paid conectat în fixtures: rândurile rămân, cu starea lor.
-    const paid = within(s).getByRole('table', { name: 'Paid Media' })
+    const paid = within(s).getByRole('table', { name: 'Paid media' })
     for (const row of within(paid).getAllByRole('row').slice(1)) {
       expect(within(row).getByText('Fără date')).toBeInTheDocument()
       expect(row).toHaveAttribute('data-status', 'not_connected')
@@ -38,12 +38,12 @@ describe('Rapoarte', () => {
   it('aceeași valoare ca pe cardul din Overview', async () => {
     renderApp({ route: ROUTE })
     await open()
-    const row = (await within(section('Indicatori')).findAllByRole('row')).find((r) => within(r).queryByRole('rowheader', { name: 'Clicks (Search Console)' }))!
+    const row = (await within(section('Indicatori')).findAllByRole('row')).find((r) => within(r).queryByRole('rowheader', { name: 'Clickuri' }))!
     const value = within(row).getAllByRole('cell')[0]!.textContent!
     expect(value).toMatch(/\d/)
-    await userEvent.click(screen.getByRole('link', { name: 'Overview' }))
+    await userEvent.click(screen.getByRole('link', { name: 'Imagine de ansamblu' }))
     await pageReady('Imaginea completă a brandului')
-    const card = await screen.findByRole('article', { name: 'Clicks (Search Console)' })
+    const card = await screen.findByRole('article', { name: 'Clickuri' })
     expect(card.textContent).toContain(value)
   })
 

@@ -1,4 +1,5 @@
 import type { Brand, Insight, MetricDefinition, MetricItem, QueryContext } from '../../contracts'
+import { isAgencyRole } from '../../contracts'
 import { Button } from '../../components/ui/Button'
 import { useProviders } from '../../data/DataProvidersContext'
 import { ctxKey, useDefinitions, useMetrics } from '../../data/hooks'
@@ -18,9 +19,9 @@ import { REPORT_GROUPS, REPORT_KEYS } from './slots'
  * indicatorilor în CSV. Pagina nu calculează nimic: arată aceleași valori ca restul aplicației, din aceleași RPC-uri.
  */
 export function ReportsPage() {
-  const { brand, ctx } = useLayout()
+  const { brand, ctx, user } = useLayout()
   if (!brand || !ctx) return null
-  return <Report brand={brand} ctx={ctx} />
+  return <Report brand={brand} ctx={ctx} withKeys={isAgencyRole(user.role)} />
 }
 
 const stateText = (m: MetricItem): string => {
@@ -28,13 +29,18 @@ const stateText = (m: MetricItem): string => {
   return v.hasValue ? (v.caveat ?? 'Complet') : [v.emptyTitle, v.emptyReason].filter(Boolean).join(': ')
 }
 
-function Report({ brand, ctx }: { brand: Brand; ctx: QueryContext }) {
+/**
+ * `withKeys`: coloana „Cheie” din CSV (identificatorul metricii) apare doar pentru rolurile de agenție. Cheile poartă numele
+ * sursei (`gsc_clicks`), iar exporturile clientului nu numesc instrumente (decizia AJ-2).
+ */
+function Report({ brand, ctx, withKeys }: { brand: Brand; ctx: QueryContext; withKeys: boolean }) {
   const providers = useProviders()
   const metrics = useMetrics(ctx, REPORT_KEYS)
   const { byKey } = useDefinitions(REPORT_KEYS)
   const insights = useAsync(() => providers.insights.list(ctx), [providers, ctxKey(ctx)])
   const cmp = comparisonRange(ctx.period, ctx.comparison)
-  const nameOf = (key: string) => byKey.get(key)?.label ?? key
+  // Fără definiție în registru, numele nu se înlocuiește cu cheia internă (care poartă numele sursei) decât pentru agenție.
+  const nameOf = (key: string) => byKey.get(key)?.label ?? (withKeys ? key : 'Indicator fără definiție')
   const items = metrics.state.status === 'done' ? metrics.state.value.items : null
 
   function exportIndicators() {
@@ -42,12 +48,12 @@ function Report({ brand, ctx }: { brand: Brand; ctx: QueryContext }) {
     const rows = REPORT_GROUPS.flatMap((g) =>
       g.keys.map((key) => {
         const m = items.find((i) => i.metric_key === key)
-        return [g.title, nameOf(key), key, m?.value ?? null, m?.unit ?? null, m?.currency ?? null, m?.comparison_value ?? null, m?.absolute_change ?? null, m?.relative_change ?? null, m?.status ?? 'not_connected']
+        return [g.title, nameOf(key), ...(withKeys ? [key] : []), m?.value ?? null, m?.unit ?? null, m?.currency ?? null, m?.comparison_value ?? null, m?.absolute_change ?? null, m?.relative_change ?? null, m?.status ?? 'not_connected']
       }),
     )
     downloadCsv(
       csvFileName('indicatori', brand.name, ctx.period.from, ctx.period.to),
-      toCsv(['Grup', 'Indicator', 'Cheie', 'Valoare', 'Unitate', 'Monedă', 'Valoare de comparație', 'Variație absolută', 'Variație relativă (%)', 'Stare'], rows),
+      toCsv(['Grup', 'Indicator', ...(withKeys ? ['Cheie'] : []), 'Valoare', 'Unitate', 'Monedă', 'Valoare de comparație', 'Variație absolută', 'Variație relativă (%)', 'Stare'], rows),
     )
   }
 
@@ -70,7 +76,7 @@ function Report({ brand, ctx }: { brand: Brand; ctx: QueryContext }) {
         </div>
       </section>
 
-      <Section id="report-indicators" title="Indicatori" description="Aceleași valori ca în modulele aplicației, pentru perioada aleasă. O valoare lipsă e explicată, nu înlocuită cu zero.">
+      <Section id="report-indicators" title="Indicatori" description="Aceleași valori ca în modulele aplicației, pentru perioada aleasă. O valoare lipsă este explicată, nu înlocuită cu zero.">
         {metrics.state.status === 'loading' ? (
           <div role="status" aria-label="Se încarcă indicatorii" className="h-64 rounded-xl bg-skeleton" />
         ) : metrics.state.status === 'failed' ? (
@@ -130,7 +136,7 @@ function IndicatorTable({ title, keys, items, byKey }: { title: string; keys: re
             const v = m ? metricView(m) : null
             return (
               <tr key={key} className="border-b border-border last:border-b-0" data-status={m?.status ?? 'not_connected'}>
-                <th scope="row" className="px-4 py-2 text-left font-medium">{byKey.get(key)?.label ?? key}</th>
+                <th scope="row" className="px-4 py-2 text-left font-medium">{byKey.get(key)?.label ?? 'Indicator fără definiție'}</th>
                 <td className="px-4 py-2 text-right tabular-nums">{v?.hasValue ? v.valueText : <span className="text-text-3">Fără date</span>}</td>
                 <td className="px-4 py-2 text-right tabular-nums">{v?.deltaText ?? <span className="text-text-3">N/A</span>}</td>
                 <td className="px-4 py-2 text-[12.5px] text-text-2">{m ? stateText(m) : 'Fără date'}</td>
@@ -148,7 +154,7 @@ const STAGE: Record<string, string> = { open: 'Deschisă', in_progress: 'În luc
 function InsightBlock({ insight: i }: { insight: Insight }) {
   return (
     <div className="flex break-inside-avoid flex-col gap-2 border-b border-border pb-4 last:border-b-0 last:pb-0">
-      <h3 className="font-display text-[15px] font-semibold">{i.title}</h3>
+      <h3 className="text-[15px] font-semibold">{i.title}</h3>
       <p className="text-[12px] text-text-2">
         Perioada <span className="font-mono text-[11.5px] text-text">{formatRange(i.period.from, i.period.to)}</span>
         {i.published_at && <> · publicată la <span className="font-mono text-[11.5px] text-text">{formatDate(i.published_at.slice(0, 10))}</span></>}

@@ -18,7 +18,7 @@ export interface SocialFilters {
   format: SocialFormat | null
 }
 
-export type SocialKpiKey = 'posts' | 'followers' | 'net_growth' | 'interactions' | 'reach'
+export type SocialKpiKey = 'posts' | 'followers' | 'net_growth' | 'interactions' | 'interactions_per_post' | 'reach'
 
 export interface SocialKpi {
   key: SocialKpiKey
@@ -34,6 +34,57 @@ export interface SocialSummary {
   kpis: SocialKpi[]
   imported_at: IsoDateTime
   data_as_of: IsoDate
+}
+
+/** O săptămână din „Evoluția urmăritorilor”: luni până duminică, tăiată la capetele perioadei. */
+export interface SocialFollowersWeek {
+  week_start: IsoDate
+  week_end: IsoDate
+}
+
+export interface SocialFollowersSeries {
+  platform: SocialPlatform
+  /** Conturile platformei cu urmăritori observați în perioadă. */
+  accounts: number
+  /** Ultima valoare nenulă din serie. */
+  latest: number | null
+  /** Urmăritorii la sfârșitul fiecărei săptămâni; `null` = săptămână în care lipsește observația unui cont. */
+  values: Array<number | null>
+}
+
+export interface SocialFollowers {
+  weeks: SocialFollowersWeek[]
+  /** În ordinea serverului: ultima valoare, descrescător. */
+  series: SocialFollowersSeries[]
+  data_as_of: IsoDate | null
+}
+
+/** Intervalele orare din „Când reacționează publicul”, în ora României; indexul e `slot`. */
+export const SOCIAL_TIMING_SLOTS = ['08-11', '11-14', '14-17', '17-20', '20-23'] as const
+
+export interface SocialTimingCell {
+  /** 1 = luni … 7 = duminică. */
+  weekday: number
+  /** Indexul din `SOCIAL_TIMING_SLOTS`. */
+  slot: number
+  posts: number
+  /** Media calculată de server; `null` sub pragul de postări (`min_posts`). */
+  interactions_per_post: number | null
+}
+
+export interface SocialTiming {
+  /** Fereastra fixă de calcul, independentă de perioada aleasă în pagină. */
+  window: DateRange
+  /** Sub acest număr de postări, celula nu are medie. */
+  min_posts: number
+  /** Postările mai noi de atâtea zile nu intră. */
+  maturity_days: number
+  /** Postările luate în calcul. */
+  posts: number
+  /** Dintre ele, cele publicate în afara intervalelor orare. */
+  outside_posts: number
+  /** Doar celulele cu cel puțin o postare. */
+  cells: SocialTimingCell[]
 }
 
 export interface SocialPost {

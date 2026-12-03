@@ -34,8 +34,10 @@ Filtrele ecranului: `engine` (`chatgpt`, `gemini`, `perplexity`, `aio`) și `gro
 | `keywords(ctx, {keywordType})` | `SearchKeyword[]` | Lista de mărime de pilot; sortarea și paginarea sunt în UI. `rank_*` și `change_mobile` pot fi `null`; `competitor` cu etichetă și poziție; `shared` pentru URL comun mai multor branduri. |
 | `landingPages(ctx)` | `LandingPage[]` | `clicks`, `impressions`, `ctr` (calculat de server), `position`, `key_events` (`null` dacă maparea nu e validată), `shared`. |
 | `contentGaps(ctx)` | `ContentGap[]` | Keyword, volum, competitor și poziție. |
+| `queries(ctx)` | `SearchQueries` | „Ce caută oamenii” (AM-8). `rows`: primele 50 de interogări după clickuri, cu `clicks`, `impressions`, `ctr` și `position` calculate de server (`brand_search_queries`); `total_queries` spune câte sunt în perioadă. `position` poate fi `null`. |
+| `rankDistribution(ctx)` | `RankDistribution` | „Distribuția pozițiilor” (AM-4). `device` și câte o intrare pe săptămână; `counts: null` când săptămâna nu are nicio colectare (lipsă, nu zero). Numărătoarea e în `brand_rank_distribution`. |
 
-Filtrul ecranului: `kw` (`brand`, `nonbrand`), în URL. KPI-urile vin din registru (`gsc_*`, `seomonitor_*`).
+Filtrul ecranului: `kw` (`brand`, `nonbrand`), în URL. KPI-urile vin din registru (`gsc_*`, `seomonitor_*`). Graficul de clickuri citește `metrics.trends(ctx, keys, { comparison: true })`: seriile zilnice și, în `comparison_points`, aceleași serii pe perioada de comparație (AM-3).
 
 ## Ce lipsește din registrul de metrici
 
@@ -49,13 +51,16 @@ Interfețele sunt `TrafficProvider`, `PaidProvider` și `SocialProvider`. Acelea
 
 ## Trafic și conversii
 
-KPI-urile GA4 vin din registru (`ga4_sessions`, `ga4_active_users`, `ga4_engaged_sessions`, `ga4_key_events`). `ga4_engagement_rate` nu e în registru: cardul rămâne „Sursă neconectată" (rata nu se calculează în UI din două metrici).
+KPI-urile vin din registru (`ga4_sessions`, `ga4_active_users`, `ga4_engaged_sessions`, `ga4_engagement_rate`, `ga4_key_events`). Rata de implicare e în registru din decizia AN și vine calculată de server, din totaluri. Graficul „Sesiuni pe zi” citește `metrics.trends(ctx, keys, { comparison: true })`, ca graficul de clickuri din Căutări și SEO.
 
 | Cerere | Răspuns | Note |
 |---|---|---|
 | `channels(ctx, device)` | `TrafficChannels` | Pe grup de canale GA4: `sessions`, `share_pct` (cota în totalul filtrat), `change_pct` (relativă, în %), `engagement_rate`, `key_events`. Filtrul `device` (`desktop`, `mobile`, `tablet`) se aplică doar canalelor; KPI-urile rămân pe toate device-urile (UI-ul o spune explicit). |
 | `aiReferrals(ctx)` | `AiReferrals` | Surse cu `sessions`, `key_events`, `conversion_rate` (calculată de server; `null` cât timp rata nu are definiție, J-2); `rules_version` și `rules_effective_from` (regulile sunt versionate, spec cap. 16). Construit: `docs/contracts/traffic-quality-budget.md`. |
+| `aiReferralWeeks(ctx)` | `AiReferralWeeks` | „Vizite din asistenții AI”, pe săptămâni (AN-6). `weeks` (`week_start`, `week_end`, `collected_days`), `series` (primele trei surse, cu `sessions` și câte o valoare pe săptămână; `null` = săptămână fără colectare, `0` = fără vizite), `other` (restul surselor, adunate; `null` când nu există), `rules_version`. Construit: `brand_ai_referral_weeks`, `docs/contracts/traffic-quality-budget.md`. |
 | `clarityDevices(ctx)` | `ClarityDevices` | Defalcarea pe device pentru cele patru metrici `clarity_*`. Coloana „Toate" vine din registru; `clarity_daily` are dimensiunea `device`, dar view-ul de observații o exclude, deci defalcarea cere un view nou. |
+| `uxTrend(ctx)` | `UxTrend` | „Evoluția semnelor de frustrare”, pe săptămâni (AP-3…AP-5). `weeks`: `week_start`, `week_end`, `collected_days`, `sessions`, `dead_click_pct`, `rage_click_pct` (ponderi din totalurile săptămânii; `null` = fără valoare confirmată, `0` = zero măsurat). Construit: `brand_ux_trend`, `docs/contracts/clarity.md`. |
+| `uxPages(ctx)` | `UxPages` | „Pagini cu cele mai multe semne de frustrare” (AP-7…AP-9). `min_sessions`, `total_pages`, `eligible_pages`, `pages` (în ordinea serverului: `url`, `sessions`, `dead_click_pct`, `rage_click_pct`, `scroll_depth`), `data_as_of`. Pragul, ordinea și limita sunt ale serverului; interfața nu filtrează și nu recalculează. Construit: `brand_ux_pages`. |
 | `trackingQuality(ctx)` | `TrackingQuality` | Verificări cu `status` (`ok`, `warning`, `problem`, `unknown`), titlu și notă, plus `checked_at`. Construit: cinci verificări din datele GA4 colectate (J-3). |
 
 Starea sincronizării Clarity (bannerul „Sincronizarea Clarity are probleme") se citește din `SourcesProvider.statuses`, nu dintr-o cerere nouă.
@@ -70,6 +75,7 @@ Starea sincronizării Clarity (bannerul „Sincronizarea Clarity are probleme") 
 | `budget(ctx)` | `PaidBudget` | `approved_budget` (încărcat de agenție), `spent`, zile trecute/planificate, `spend_pct` și `time_pct` calculate de server. UI-ul arată cele două procente fără verdict. |
 | `series(ctx, {platform})` | `PaidSeries` | Spend și rezultate separate, cu zile `null` unde nu există import. |
 | `rows(ctx, {platform})` | `PaidRow[]` | Câte un rând pe zi, platformă, cont, campanie, cu `attribution_window`. `conversions` și `cpa` sunt `null` unde nu se aplică. |
+| `breakdown(ctx, {platform})` | `PaidBreakdown` | „Cheltuială pe platformă” și „Campanii, pe toată perioada” (decizia AR), dintr-o singură cerere. `currency`, `mixed_currency`, `total_spend`, `platforms` (`platform`, `currency`, `spend`, `share_pct`, `campaigns`), `campaigns` în ordinea costului (`platform`, `account`, `campaign_id`, `campaign`, `currency`, `days`, `spend`, `impressions`, `clicks`, `ctr`, `cpc`, `share_pct`), `total_campaigns`. Cu monede diferite, totalul și ponderile sunt `null`. |
 
 Nu sunt în UI (nu au contract): „Observații" (modificări de campanie notate de echipă) și „Creatives proprii" (după lansare; designul cere explicit fără galerie).
 
@@ -79,11 +85,13 @@ Nu sunt în UI (nu au contract): „Observații" (modificări de campanie notate
 
 | Cerere | Răspuns | Note |
 |---|---|---|
-| `summary(ctx, filters)` | `SocialSummary` | Cinci KPI (`posts`, `followers`, `net_growth`, `interactions`, `reach`) cu `definition`, `status` și `note`. Reach din raportul pe interval (nu se însumează); followers la sfârșit de interval. |
+| `summary(ctx, filters)` | `SocialSummary` | Șase KPI (`posts`, `followers`, `net_growth`, `interactions`, `interactions_per_post`, `reach`) cu `definition`, `status` și `note`. `interactions_per_post` vine din câmpul cu același nume al răspunsului, nu din `kpis` (AQ-1…AQ-4); nota lui spune din câte postări e media. Reach din raportul pe interval (nu se însumează); followers la sfârșit de interval. |
 | `posts(ctx, filters)` | `SocialPost[]` | `mature` (fereastra comună de maturizare, 7 zile) decisă de server; `reach` și `interactions` `null` când lipsesc datele de performanță; `permalink` validat în UI. |
 | `groups(ctx, filters)` | `SocialGroups` | Pe topic și pe format: `n`, `posts_per_week`, `median_interactions`. Mediana include doar postările mature cu date; perioada de observare e în răspuns. |
 | `calendar(ctx, filters)` | `SocialCalendarItem[]` | Publicări observate; postările fără analytics rămân, cu `has_performance: false`. |
 | `competitors(ctx)` | `SocialCompetitor[]` | Doar date publice (cadence, followers, interacțiuni pe postare); fără reach privat. |
+| `followers(ctx, filters)` | `SocialFollowers` | „Evoluția urmăritorilor” (AQ-6, AQ-7). `weeks` (`week_start`, `week_end`), `series` în ordinea serverului (`platform`, `accounts`, `latest`, `values` cu câte o valoare pe săptămână; `null` = săptămână în care lipsește observația unui cont), `data_as_of`. Fără serii: mesaj, nu grafic gol. |
+| `timing(ctx, filters)` | `SocialTiming` | „Când reacționează publicul” (AQ-8…AQ-11). `window` (90 de zile, fixă), `min_posts`, `maturity_days`, `posts`, `outside_posts`, `cells` (`weekday` 1-7, `slot` 0-4, `posts`, `interactions_per_post` sau `null` sub prag). Depinde de brand și de platformă, nu de perioadă. |
 
 Filtrele ecranului în URL: `platform` (`facebook`, `instagram`, `linkedin`) și `format` (`image`, `video`, `carousel`, `story`). La Paid: `platform` (`google_ads`, `meta_ads`).
 
@@ -107,6 +115,7 @@ KPI-urile `listening_mentions`, `listening_sov`, `listening_negative_share` nu s
 |---|---|---|
 | `matrix(ctx)` | `CompetitionMatrix` | Entități (brand + competitori validați), grupuri AI / SEO / Social public / Listening, `set_version`, `effective_from`, `data_as_of`. Fiecare celulă are `status`, `coverage` și `reason`; N/A cu motiv, niciodată zero. |
 | `gaps(ctx)` | `CompetitionGap[]` | Subiecte AI și căutări SEO în care apare un competitor și brandul lipsește sau e mai slab. |
+| `channels(ctx)` | `CompetitionChannels` | „Locul în…”, „Cota de voce pe canale”, „Evoluția cotei de voce în AI” și „Setul de competitori” (decizia AS), dintr-o singură cerere. `entities` (cu `since`), `set_version`, `effective_from`, `set_changed_in_period`, `channels` (`ai`, `search`, `conversations`, `social`: `status`, `reason`, `data_as_of`, `total`, `cells[id]` cu `value`, `share_pct`, `included`, `reason`, și `rank` cu `position` și `of`), `ai_trend` (`collections`, `series`). Locul și cotele vin de la server; `null` = lipsă, nu zero. Contractul: `docs/contracts/competition-channels.md`. |
 
 Filtre Listening în URL: `sentiment`, `source`.
 
@@ -129,6 +138,8 @@ Reguli de derivare a stării (clasificare, nu metrică): fără conexiune → `n
 ### Analize și acțiuni — `InsightsProvider`
 
 Doar citire. Nu există tabele pentru analize și acțiuni în `supabase/migrations`, deci providerul `supabase` rămâne `not_connected`. Ecranul funcționează pe fixtures în previzualizare. Server: clientul primește doar `published` (RLS); acțiunile vin împreună cu analiza lor.
+
+**Decizia AT (3 dec. 2026).** `InsightsProvider.summary(brandId)` → `InsightsSummary` (`brand_insights_summary`): `as_of`, `window { days, from, to }`, `published`, `actions { open, in_progress, closed, overdue }`. `BrandsProvider.portfolioStatus(ctx, keys)` → `PortfolioStatus` (`brand_portfolio_status`), chemat de Portofoliu o dată pe brand, cu indicatorii din tabel: `status` (`growing`, `watch`, `stable` sau `null`), `up`, `down`, `compared`, `open_actions { value, open, in_progress, overdue }`, `actions[] { id, title, due_date, state, overdue }`. Contract: `docs/contracts/portfolio-status.md`. Cardul „De revizuit” din Social listening citește `unreviewed` și `total` din `MentionsProvider.sentiment`, iar întrebările sugerate din AdSy AI citesc `MetricsProvider.metrics` cu indicatorii de pe cardurile din Imagine de ansamblu: niciuna nu are cerere nouă.
 
 ## Administrare → Utilizatori și Configurare (UI-6, seria 2)
 

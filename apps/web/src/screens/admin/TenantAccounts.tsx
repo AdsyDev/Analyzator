@@ -31,7 +31,7 @@ function CardHeader({ title, subtitle, connection }: { title: string; subtitle: 
   return (
     <header className="flex flex-wrap items-start gap-x-3 gap-y-1">
       <div className="min-w-0 flex-1">
-        <h3 className="font-display text-[14.5px] font-semibold leading-tight">{title}</h3>
+        <h3 className="text-[14.5px] font-semibold leading-tight">{title}</h3>
         <p className="text-[12.5px] text-text-2">{subtitle}</p>
       </div>
       <StatusChip tone={cred.tone}>{cred.label}</StatusChip>

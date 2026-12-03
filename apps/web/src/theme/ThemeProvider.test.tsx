@@ -37,11 +37,11 @@ describe('ThemeProvider', () => {
   })
 
 
-  it('pornește pe tema închisă când nu există alegere salvată, indiferent de tema sistemului', () => {
-    mockSystem(false)
+  it('pornește pe tema deschisă când nu există alegere salvată, indiferent de tema sistemului (decizia AJ-1)', () => {
+    mockSystem(true)
     render(<ThemeProvider><Probe /></ThemeProvider>)
-    expect(screen.getByRole('button').textContent).toBe('dark:sistem')
-    expect(attr()).toBe('dark')
+    expect(screen.getByRole('button').textContent).toBe('light:sistem')
+    expect(attr()).toBe('light')
   })
 
   it('nu urmărește tema sistemului', () => {
@@ -49,29 +49,30 @@ describe('ThemeProvider', () => {
     render(<ThemeProvider><Probe /></ThemeProvider>)
     act(() => sys.set(true))
     act(() => sys.set(false))
-    expect(attr()).toBe('dark')
+    act(() => sys.set(true))
+    expect(attr()).toBe('light')
   })
 
   it('persistă alegerea explicită', async () => {
-    mockSystem(true)
+    mockSystem(false)
     render(<ThemeProvider><Probe /></ThemeProvider>)
     await userEvent.click(screen.getByRole('button'))
-    expect(screen.getByRole('button').textContent).toBe('light:explicit')
-    expect(window.localStorage.getItem('az-theme')).toBe('light')
-    expect(attr()).toBe('light')
+    expect(screen.getByRole('button').textContent).toBe('dark:explicit')
+    expect(window.localStorage.getItem('az-theme')).toBe('dark')
+    expect(attr()).toBe('dark')
   })
 
-  it('citește tema salvată la pornire', () => {
-    mockSystem(true)
-    window.localStorage.setItem('az-theme', 'light')
+  it('citește tema salvată la pornire: cine alesese tema închisă o păstrează', () => {
+    mockSystem(false)
+    window.localStorage.setItem('az-theme', 'dark')
     render(<ThemeProvider><Probe /></ThemeProvider>)
-    expect(attr()).toBe('light')
+    expect(attr()).toBe('dark')
   })
 
   it('ignoră o valoare salvată invalidă', () => {
     mockSystem(false)
     window.localStorage.setItem('az-theme', 'neon')
     render(<ThemeProvider><Probe /></ThemeProvider>)
-    expect(screen.getByRole('button').textContent).toBe('dark:sistem')
+    expect(screen.getByRole('button').textContent).toBe('light:sistem')
   })
 })

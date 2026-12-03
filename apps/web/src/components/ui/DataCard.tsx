@@ -20,7 +20,7 @@ export function DataCardList({ label, children }: { label: string; children: Rea
 /** Un rând de tabel, pe telefon: titlul (prima coloană), opțional un element în dreapta, apoi perechi etichetă: valoare. */
 export function DataCard({ title, aside, fields, onClick }: { title: ReactNode; aside?: ReactNode; fields: DataField[]; onClick?: () => void }) {
   return (
-    <li onClick={onClick} className={cn('flex flex-col gap-2.5 rounded-xl border border-border bg-surface p-3.5 shadow-1', onClick && 'cursor-pointer active:bg-surface-2')}>
+    <li onClick={onClick} className={cn('flex flex-col gap-2.5 rounded-xl border border-border bg-surface p-3.5', onClick && 'cursor-pointer active:bg-surface-2')}>
       <div className="flex items-start gap-2">
         <div className="min-w-0 flex-1 text-[14px] font-medium leading-snug text-text [overflow-wrap:anywhere]">{title}</div>
         {aside && <div className="flex-none">{aside}</div>}

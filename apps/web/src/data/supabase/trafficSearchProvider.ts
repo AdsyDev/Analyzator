@@ -1,4 +1,4 @@
-import { DEVICES, failed, INDEX_STATES, METRIC_STATUSES, notConnected, ready, type AiReferrals, type ClarityDevices, type Device, type IndexState, type IndexStatus, type IndexedUrl, type LandingPage, type SearchKeyword, type SearchProvider, type TrackingCheck, type TrackingQuality, type TrackingStatus, type TrafficChannels, type TrafficProvider } from '../../contracts'
+import { CRAWL_BUCKETS, DEVICES, failed, INDEX_STATES, type CrawlBucket, METRIC_STATUSES, notConnected, ready, type AiReferralSeries, type AiReferralWeek, type AiReferralWeeks, type AiReferrals, type ClarityDevices, type Device, type UxPageRow, type UxTrendWeek, type IndexState, type IndexStatus, type IndexedUrl, type LandingPage, type RankCounts, type RankWeek, type SearchKeyword, type SearchProvider, type SearchQueryRow, type TrackingCheck, type TrackingQuality, type TrackingStatus, type TrafficChannels, type TrafficProvider } from '../../contracts'
 import { formatDate, formatMetricValue } from '../../lib/format'
 import { serverPeriodKind } from '../../lib/period'
 import type { DataClient } from './dataClient'
@@ -8,7 +8,12 @@ const CONTRACT = 'Răspunsul serverului nu respectă contractul așteptat. Reîn
 const rpcError = (e: { code?: string } | null) => (e?.code === '42501' ? 'Nu ai acces la acest spațiu de brand.' : QUERY_FAILED)
 const num = (v: unknown): number | null => (v === null || v === undefined ? null : Number.isFinite(Number(v)) ? Number(v) : null)
 
-const GA4_OFF = 'Google Analytics 4 nu este conectat pentru acest brand.'
+const GA4_OFF = 'Traficul pe site nu este încă colectat pentru acest brand.'
+const UX_OFF = 'Comportamentul pe site nu este încă colectat pentru acest brand.'
+/** `null` (lipsă) sau un număr; orice altceva (text, obiect, câmp absent) încalcă contractul. */
+const nullableNumber = (v: unknown): boolean => v === null || (v !== undefined && v !== '' && typeof v !== 'boolean' && typeof v !== 'object' && Number.isFinite(Number(v)))
+/** Câte surse AI au linie proprie în grafic; restul vin adunate de server. */
+const AI_TOP_SOURCES = 3
 const TRACKING_STATUSES: readonly TrackingStatus[] = ['ok', 'warning', 'problem', 'unknown']
 const pct = (v: unknown) => formatMetricValue(num(v), 'percent') ?? 'necunoscut'
 const days = (n: number) => (n === 1 ? '1 zi' : `${n} ${n % 100 === 0 || n % 100 >= 20 ? 'de ' : ''}zile`)
@@ -26,25 +31,25 @@ function trackingCheck(c: Record<string, unknown>): TrackingCheck {
       const n = num(c.event_names) ?? 0
       return {
         id, status, title: 'Evenimente cheie (key events)',
-        note: n > 0 ? `${n === 1 ? 'Un eveniment cheie a' : `${n} evenimente cheie au`} înregistrat date în perioadă.` : 'Niciun eveniment cheie cu date în perioadă: conversiile din GA4 nu pot fi măsurate până sunt definite key events în proprietate.',
+        note: n > 0 ? `${n === 1 ? 'Un eveniment cheie a' : `${n} evenimente cheie au`} înregistrat date în perioadă.` : 'Niciun eveniment cheie cu date în perioadă: conversiile nu pot fi măsurate până sunt definite evenimente cheie pe site.',
       }
     }
     case 'daily_coverage': {
       const covered = num(c.covered_days) ?? 0
       const expected = num(c.expected_days) ?? 0
       const note =
-        status === 'unknown' ? 'Perioada aleasă nu are încă zile colectate din GA4.'
+        status === 'unknown' ? 'Perioada aleasă nu are încă zile colectate.'
         : status === 'ok' ? `Toate cele ${days(expected)} colectate au sesiuni.`
-        : `${days(expected - covered)} din ${expected} fără nicio sesiune: fie nu a existat trafic, fie tagul GA4 nu a trimis date în acele zile.`
+        : `${days(expected - covered)} din ${expected} fără nicio sesiune: fie nu a existat trafic, fie tagul de măsurare nu a trimis date în acele zile.`
       return { id, status, title: 'Zile cu sesiuni înregistrate', note }
     }
     case 'reconciliation': {
       const range = typeof c.period_start === 'string' && typeof c.period_end === 'string' ? ` (${formatDate(c.period_start)} - ${formatDate(c.period_end)})` : ''
       const note =
         status === 'unknown' ? 'Nu există o reconciliere a sesiunilor pentru perioada aleasă.'
-        : status === 'ok' ? `Totalul nostru de sesiuni se potrivește cu cel raportat de GA4${range}, în toleranța de ${pct(c.tolerance_pct)}.`
-        : `Totalul nostru de sesiuni diferă cu ${pct(Math.abs(num(c.difference_pct) ?? 0))} de cel raportat de GA4${range}, peste toleranța de ${pct(c.tolerance_pct)}.`
-      return { id, status, title: 'Reconciliere cu totalul GA4', note }
+        : status === 'ok' ? `Totalul nostru de sesiuni se potrivește cu cel raportat de platforma de măsurare${range}, în toleranța de ${pct(c.tolerance_pct)}.`
+        : `Totalul nostru de sesiuni diferă cu ${pct(Math.abs(num(c.difference_pct) ?? 0))} de cel raportat de platforma de măsurare${range}, peste toleranța de ${pct(c.tolerance_pct)}.`
+      return { id, status, title: 'Reconciliere cu totalul raportat', note }
     }
     case 'unassigned':
       return {
@@ -54,7 +59,7 @@ function trackingCheck(c: Record<string, unknown>): TrackingCheck {
     case 'landing_not_set':
       return {
         id, status, title: 'Sesiuni fără landing page',
-        note: status === 'unknown' ? 'Fără sesiuni în perioadă.' : `${pct(c.share_pct)} din sesiuni nu au landing page (prag de avertizare: ${pct(c.threshold_pct)}). Apar când GA4 primește evenimente fără nicio afișare de pagină.`,
+        note: status === 'unknown' ? 'Fără sesiuni în perioadă.' : `${pct(c.share_pct)} din sesiuni nu au landing page (prag de avertizare: ${pct(c.threshold_pct)}). Apar când site-ul trimite evenimente fără nicio afișare de pagină.`,
       }
     default:
       throw new Error(CONTRACT)
@@ -66,7 +71,7 @@ export function createSupabaseTraffic(client: DataClient): TrafficProvider {
   return {
     async channels(ctx, device) {
       // GA4 nu e colectat pe device: nu arătăm canale nefiltrate sub un filtru de device.
-      if (device) return notConnected('Defalcarea pe device nu e colectată din GA4; canalele sunt disponibile doar pentru toate device-urile.')
+      if (device) return notConnected('Defalcarea pe dispozitiv nu este colectată; canalele sunt disponibile doar pentru toate dispozitivele.')
       const { data, error } = await client.rpc('brand_traffic_channels', { p_brand_id: ctx.brandId, p_start: ctx.period.from, p_end: ctx.period.to, p_kind: serverPeriodKind(ctx.period.preset, ctx.comparison) })
       if (error) return failed(rpcError(error))
       const d = data as { connected?: boolean; channels?: Array<Record<string, unknown>>; data_as_of?: string | null } | null
@@ -100,12 +105,88 @@ export function createSupabaseTraffic(client: DataClient): TrafficProvider {
       return ready(out)
     },
 
+    // Aceleași vizite, pe săptămâni: gruparea, primele surse și restul adunat vin din `brand_ai_referral_weeks`.
+    async aiReferralWeeks(ctx) {
+      const { data, error } = await client.rpc('brand_ai_referral_weeks', { p_brand_id: ctx.brandId, p_start: ctx.period.from, p_end: ctx.period.to, p_top: AI_TOP_SOURCES })
+      if (error) return failed(rpcError(error))
+      const d = data as { connected?: boolean; weeks?: unknown; series?: unknown; other?: unknown; rules_version?: unknown } | null
+      if (!d || typeof d.connected !== 'boolean') return failed(CONTRACT)
+      if (!d.connected) return notConnected(GA4_OFF)
+      if (!Array.isArray(d.weeks) || !Array.isArray(d.series) || typeof d.rules_version !== 'string') return failed(CONTRACT)
+      const n = d.weeks.length
+      // O valoare pe săptămână; `null` rămâne `null` (săptămână fără colectare), nu devine zero.
+      const values = (v: unknown): Array<number | null> | null => (Array.isArray(v) && v.length === n && v.every((x) => x === null || Number.isFinite(Number(x))) ? v.map((x) => (x === null ? null : Number(x))) : null)
+      const weeks: AiReferralWeek[] = []
+      for (const w of d.weeks as Array<Record<string, unknown>>) {
+        const days = num(w.collected_days)
+        if (typeof w.week_start !== 'string' || typeof w.week_end !== 'string' || days === null) return failed(CONTRACT)
+        weeks.push({ week_start: w.week_start, week_end: w.week_end, collected_days: days })
+      }
+      const series: AiReferralSeries[] = []
+      for (const s of d.series as Array<Record<string, unknown>>) {
+        const v = values(s.values)
+        const total = num(s.sessions)
+        if (typeof s.domain !== 'string' || v === null || total === null) return failed(CONTRACT)
+        series.push({ domain: s.domain, sessions: total, values: v })
+      }
+      let other: AiReferralWeeks['other'] = null
+      if (d.other !== null && d.other !== undefined) {
+        const o = d.other as Record<string, unknown>
+        const v = values(o.values)
+        const total = num(o.sessions)
+        const domains = num(o.domains)
+        if (v === null || total === null || domains === null) return failed(CONTRACT)
+        other = { domains, sessions: total, values: v }
+      }
+      return ready({ weeks, series, other, rules_version: d.rules_version })
+    },
+
+    // Ponderile pe săptămâni vin calculate din `brand_ux_trend`; `null` rămâne `null` (fără valoare confirmată), nu devine zero.
+    async uxTrend(ctx) {
+      const { data, error } = await client.rpc('brand_ux_trend', { p_brand_id: ctx.brandId, p_start: ctx.period.from, p_end: ctx.period.to })
+      if (error) return failed(rpcError(error))
+      const d = data as { connected?: boolean; weeks?: unknown } | null
+      if (!d || typeof d.connected !== 'boolean') return failed(CONTRACT)
+      if (!d.connected) return notConnected(UX_OFF)
+      if (!Array.isArray(d.weeks)) return failed(CONTRACT)
+      const weeks: UxTrendWeek[] = []
+      for (const w of d.weeks as Array<Record<string, unknown>>) {
+        const days = num(w.collected_days)
+        if (typeof w.week_start !== 'string' || typeof w.week_end !== 'string' || days === null) return failed(CONTRACT)
+        if (!nullableNumber(w.sessions) || !nullableNumber(w.dead_click_pct) || !nullableNumber(w.rage_click_pct)) return failed(CONTRACT)
+        weeks.push({ week_start: w.week_start, week_end: w.week_end, collected_days: days, sessions: num(w.sessions), dead_click_pct: num(w.dead_click_pct), rage_click_pct: num(w.rage_click_pct) })
+      }
+      return ready({ weeks })
+    },
+
+    // Pragul, ordinea și ponderile vin din `brand_ux_pages`; aici nu se filtrează și nu se recalculează nimic.
+    async uxPages(ctx) {
+      const { data, error } = await client.rpc('brand_ux_pages', { p_brand_id: ctx.brandId, p_start: ctx.period.from, p_end: ctx.period.to })
+      if (error) return failed(rpcError(error))
+      const d = data as { connected?: boolean; min_sessions?: unknown; total_pages?: unknown; eligible_pages?: unknown; pages?: unknown; data_as_of?: unknown } | null
+      if (!d || typeof d.connected !== 'boolean') return failed(CONTRACT)
+      if (!d.connected) return notConnected(UX_OFF)
+      const min = num(d.min_sessions)
+      const total = num(d.total_pages)
+      const eligible = num(d.eligible_pages)
+      if (min === null || total === null || eligible === null || !Array.isArray(d.pages)) return failed(CONTRACT)
+      if (d.data_as_of !== null && d.data_as_of !== undefined && typeof d.data_as_of !== 'string') return failed(CONTRACT)
+      const pages: UxPageRow[] = []
+      for (const p of d.pages as Array<Record<string, unknown>>) {
+        const sessions = num(p.sessions)
+        if (typeof p.url !== 'string' || p.url === '' || sessions === null) return failed(CONTRACT)
+        if (!nullableNumber(p.dead_click_pct) || !nullableNumber(p.rage_click_pct) || !nullableNumber(p.scroll_depth)) return failed(CONTRACT)
+        pages.push({ url: p.url, sessions, dead_click_pct: num(p.dead_click_pct), rage_click_pct: num(p.rage_click_pct), scroll_depth: num(p.scroll_depth) })
+      }
+      return ready({ min_sessions: min, total_pages: total, eligible_pages: eligible, pages, data_as_of: (d.data_as_of as string | null | undefined) ?? null })
+    },
+
     async clarityDevices(ctx) {
       const { data, error } = await client.rpc('brand_clarity_devices', { p_brand_id: ctx.brandId, p_start: ctx.period.from, p_end: ctx.period.to })
       if (error) return failed(rpcError(error))
       const d = data as { connected?: boolean; rows?: Array<{ metric_key: string; cells: Record<string, { value: unknown; status: unknown }> }>; data_as_of?: string | null } | null
       if (!d || typeof d.connected !== 'boolean') return failed(CONTRACT)
-      if (!d.connected) return notConnected('Microsoft Clarity nu este conectat pentru acest brand.')
+      if (!d.connected) return notConnected(UX_OFF)
       try {
         const out: ClarityDevices = {
           data_as_of: d.data_as_of ?? null,
@@ -133,7 +214,7 @@ export function createSupabaseTraffic(client: DataClient): TrafficProvider {
       const d = data as { connected?: boolean; checked_at?: string | null; checks?: Array<Record<string, unknown>> } | null
       if (!d || typeof d.connected !== 'boolean') return failed(CONTRACT)
       if (!d.connected) return notConnected(GA4_OFF)
-      if (!d.checked_at || !Array.isArray(d.checks) || d.checks.length === 0) return notConnected('Google Analytics 4 e conectat, dar nu are încă nicio colectare: verificările apar după prima sincronizare.')
+      if (!d.checked_at || !Array.isArray(d.checks) || d.checks.length === 0) return notConnected('Traficul pe site e conectat, dar nu are încă nicio colectare: verificările apar după prima sincronizare.')
       try {
         const out: TrackingQuality = { checks: d.checks.map(trackingCheck), checked_at: d.checked_at }
         return ready(out)
@@ -153,6 +234,10 @@ function indexWriteError(e: { code?: string; message?: string }, fallback: strin
 }
 
 /** SEO din SQL (D-14): keywords SEOmonitor și landing pages Search Console. */
+/** Câte interogări cere tabelul „Ce caută oamenii”; serverul spune câte sunt în total. */
+const QUERY_LIMIT = 50
+const RANK_KEYS = ['top3', 'top10', 'top20', 'beyond', 'unranked', 'unreadable', 'total'] as const satisfies ReadonlyArray<keyof RankCounts>
+
 export function createSupabaseSearch(client: DataClient): SearchProvider {
   return {
     async keywords(ctx, f) {
@@ -160,7 +245,7 @@ export function createSupabaseSearch(client: DataClient): SearchProvider {
       if (error) return failed(rpcError(error))
       const d = data as { connected?: boolean; keywords?: Array<Record<string, unknown>> } | null
       if (!d || typeof d.connected !== 'boolean') return failed(CONTRACT)
-      if (!d.connected) return notConnected('SEOmonitor nu este conectat (sau grupurile nu sunt mapate) pentru acest brand.')
+      if (!d.connected) return notConnected('Pozițiile în căutări nu sunt încă colectate pentru acest brand.')
       return ready(
         (d.keywords ?? []).map<SearchKeyword>((k) => ({
           id: String(k.id), keyword: String(k.keyword), url: String(k.url ?? ''), volume: num(k.volume),
@@ -176,12 +261,52 @@ export function createSupabaseSearch(client: DataClient): SearchProvider {
       if (error) return failed(rpcError(error))
       const d = data as { connected?: boolean; pages?: Array<Record<string, unknown>> } | null
       if (!d || typeof d.connected !== 'boolean') return failed(CONTRACT)
-      if (!d.connected) return notConnected('Search Console nu este conectat pentru acest brand.')
+      if (!d.connected) return notConnected('Căutările Google nu sunt încă colectate pentru acest brand.')
       return ready(
         (d.pages ?? []).map<LandingPage>((p) => ({
           url: String(p.url), clicks: num(p.clicks), impressions: num(p.impressions), ctr: num(p.ctr), position: num(p.position), key_events: num(p.key_events), shared: p.shared === true,
         })),
       )
+    },
+
+    // „Ce caută oamenii”: adunarea, rata de click și poziția ponderată vin din `brand_search_queries`.
+    async queries(ctx) {
+      const { data, error } = await client.rpc('brand_search_queries', { p_brand_id: ctx.brandId, p_start: ctx.period.from, p_end: ctx.period.to, p_limit: QUERY_LIMIT })
+      if (error) return failed(rpcError(error))
+      const d = data as { connected?: boolean; total_queries?: unknown; queries?: unknown } | null
+      if (!d || typeof d.connected !== 'boolean') return failed(CONTRACT)
+      if (!d.connected) return notConnected('Căutările Google nu sunt încă colectate pentru acest brand.')
+      const total = num(d.total_queries)
+      if (total === null || !Array.isArray(d.queries)) return failed(CONTRACT)
+      const rows: SearchQueryRow[] = []
+      for (const q of d.queries as Array<Record<string, unknown>>) {
+        if (typeof q.query !== 'string') return failed(CONTRACT)
+        rows.push({ query: q.query, clicks: num(q.clicks), impressions: num(q.impressions), ctr: num(q.ctr), position: num(q.position) })
+      }
+      return ready({ total_queries: total, rows })
+    },
+
+    // „Distribuția pozițiilor”: numărătoarea pe intervale e în `brand_rank_distribution`, pe dispozitivul cardurilor.
+    async rankDistribution(ctx) {
+      const { data, error } = await client.rpc('brand_rank_distribution', { p_brand_id: ctx.brandId, p_start: ctx.period.from, p_end: ctx.period.to, p_device: ctx.filters?.device === 'mobile' ? 'mobile' : 'desktop' })
+      if (error) return failed(rpcError(error))
+      const d = data as { connected?: boolean; device?: unknown; weeks?: unknown } | null
+      if (!d || typeof d.connected !== 'boolean') return failed(CONTRACT)
+      if (!d.connected) return notConnected('Pozițiile în căutări nu sunt încă colectate pentru acest brand.')
+      if ((d.device !== 'desktop' && d.device !== 'mobile') || !Array.isArray(d.weeks)) return failed(CONTRACT)
+      const weeks: RankWeek[] = []
+      for (const w of d.weeks as Array<Record<string, unknown>>) {
+        if (typeof w.week_start !== 'string' || typeof w.week_end !== 'string') return failed(CONTRACT)
+        // Săptămâna fără colectare vine cu `observed_on` null și fără numere: rămâne lipsă, nu devine zero.
+        if (w.observed_on === null || w.observed_on === undefined) {
+          weeks.push({ week_start: w.week_start, week_end: w.week_end, observed_on: null, counts: null })
+          continue
+        }
+        const c = Object.fromEntries(RANK_KEYS.map((k) => [k, num(w[k])])) as Record<keyof RankCounts, number | null>
+        if (typeof w.observed_on !== 'string' || Object.values(c).some((v) => v === null)) return failed(CONTRACT)
+        weeks.push({ week_start: w.week_start, week_end: w.week_end, observed_on: w.observed_on, counts: c as RankCounts })
+      }
+      return ready({ device: d.device, weeks })
     },
 
     // SEOmonitor nu dă pozițiile organice ale concurenților (doar în AI Search): golurile nu se pot calcula încă.
@@ -193,23 +318,31 @@ export function createSupabaseSearch(client: DataClient): SearchProvider {
       if (error) return failed(rpcError(error))
       const d = data as { connected?: boolean; inspected_on?: string | null; summary?: Record<string, unknown>; urls?: Array<Record<string, unknown>>; priority_urls?: Array<Record<string, unknown>> } | null
       if (!d || typeof d.connected !== 'boolean') return failed(CONTRACT)
-      if (!d.connected) return notConnected('Search Console nu este conectat pentru acest brand.')
+      if (!d.connected) return notConnected('Căutările Google nu sunt încă colectate pentru acest brand.')
       const s = d.summary
       if (!s || !Array.isArray(d.urls) || !Array.isArray(d.priority_urls)) return failed(CONTRACT)
       const count = (k: string) => num(s[k])
       const summary = { total: count('total'), indexed: count('indexed'), not_indexed: count('not_indexed'), unknown: count('unknown'), canonical_mismatch: count('canonical_mismatch') }
       if (Object.values(summary).some((v) => v === null)) return failed(CONTRACT)
+      // Intervalele de prospețime le numără serverul; un răspuns fără ele nu se completează cu zero.
+      const c = (d as { crawl?: Record<string, unknown> }).crawl
+      if (!c) return failed(CONTRACT)
+      const crawl = { within_7: num(c.within_7), within_14: num(c.within_14), within_30: num(c.within_30), older: num(c.older), unknown: num(c.unknown), recent: num(c.recent) }
+      if (Object.values(crawl).some((v) => v === null)) return failed(CONTRACT)
       const str = (v: unknown) => (typeof v === 'string' && v !== '' ? v : null)
       try {
         const out: IndexStatus = {
           inspected_on: str(d.inspected_on),
           summary: summary as IndexStatus['summary'],
+          crawl: crawl as IndexStatus['crawl'],
           urls: d.urls.map((u): IndexedUrl => {
             if (typeof u.url !== 'string' || typeof u.inspected_on !== 'string' || !(INDEX_STATES as readonly string[]).includes(String(u.state))) throw new Error(CONTRACT)
+            if (!(CRAWL_BUCKETS as readonly string[]).includes(String(u.crawl_bucket))) throw new Error(CONTRACT)
             return {
               url: u.url, priority: u.priority === true, state: u.state as IndexState,
               verdict: str(u.verdict), coverage_state: str(u.coverage_state), indexing_state: str(u.indexing_state), robots_txt_state: str(u.robots_txt_state),
               page_fetch_state: str(u.page_fetch_state), crawled_as: str(u.crawled_as), last_crawl_time: str(u.last_crawl_time),
+              crawl_age_days: num(u.crawl_age_days), crawl_bucket: u.crawl_bucket as CrawlBucket,
               google_canonical: str(u.google_canonical), user_canonical: str(u.user_canonical),
               canonical_matches: typeof u.canonical_matches === 'boolean' ? u.canonical_matches : null, inspected_on: u.inspected_on,
             }

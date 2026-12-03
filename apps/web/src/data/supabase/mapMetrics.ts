@@ -167,6 +167,9 @@ export function parseDefinitions(rows: unknown): MetricDefinition[] {
       metric_key: str(o.metric_key, `${path}.metric_key`),
       version,
       label: str(o.name_ro, `${path}.name_ro`),
+      // Coloanele adăugate de decizia AL pot lipsi (null) la o definiție fără etichetă tehnică sau fără explicație.
+      tech_label: strOrNull(o.tech_label ?? null, `${path}.tech_label`),
+      help: strOrNull(o.help_ro ?? null, `${path}.help_ro`),
       formula: str(o.formula_ro, `${path}.formula_ro`),
       unit: oneOf(o.unit, METRIC_UNITS, `${path}.unit`),
       source: str(o.primary_source, `${path}.primary_source`),

@@ -1,4 +1,4 @@
-import type { MetricDefinition, MetricsBundle, ProviderResult, QueryContext, TrendSeries } from '../contracts'
+import type { MetricDefinition, MetricsBundle, ProviderResult, QueryContext, TrendOptions, TrendSeries } from '../contracts'
 import { useProviders } from './DataProvidersContext'
 import { useAsync, type AsyncState } from './useAsync'
 
@@ -24,7 +24,8 @@ export function useMetrics(ctx: QueryContext, keys: readonly string[]): { state:
   return useAsync(() => metrics.metrics(ctx, keys), [metrics, ctxKey(ctx), keys.join(',')])
 }
 
-export function useTrends(ctx: QueryContext, keys: readonly string[]): { state: AsyncState<TrendSeries[]>; reload: () => void } {
+export function useTrends(ctx: QueryContext, keys: readonly string[], opts?: TrendOptions): { state: AsyncState<TrendSeries[]>; reload: () => void } {
   const { metrics } = useProviders()
-  return useAsync(() => metrics.trends(ctx, keys), [metrics, ctxKey(ctx), keys.join(',')])
+  const comparison = opts?.comparison === true
+  return useAsync(() => metrics.trends(ctx, keys, { comparison }), [metrics, ctxKey(ctx), keys.join(','), comparison])
 }

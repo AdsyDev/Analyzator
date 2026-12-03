@@ -253,3 +253,83 @@ describe('AdSy AI: documente aprobate', () => {
   })
 })
 
+
+describe('AdSy AI: întrebările sugerate (decizia AT)', () => {
+  /** Variațiile relative ale indicatorilor principali, puse de test; restul câmpurilor rămân cele din fixtures. */
+  const moving = (changes: Record<string, number | null>, seen: string[][] = []) => (b: DataProviders): DataProviders => ({
+    ...b,
+    metrics: {
+      ...b.metrics,
+      metrics: async (c, keys) => {
+        seen.push([...keys])
+        const bundle = await b.metrics.metrics(c, keys)
+        return { ...bundle, items: bundle.items.map((i) => (i.metric_key in changes ? { ...i, relative_change: changes[i.metric_key] ?? null } : { ...i, relative_change: null })) }
+      },
+    },
+  })
+  const suggestions = () => within(section('Întreabă AdSy AI')).queryByRole('group', { name: 'Întrebări sugerate' })
+
+  it('cel mult trei, pentru indicatorii cu cele mai mari variații, de la cea mai mare; fără cifre în întrebare', async () => {
+    const seen: string[][] = []
+    renderApp({ route: ROUTE, wrap: moving({ gsc_clicks: -12, ai_sov: 30, ai_mention_rate: 8, seomonitor_visibility_latest: 45 }, seen) })
+    await open()
+    const group = await within(section('Întreabă AdSy AI')).findByRole('group', { name: 'Întrebări sugerate' })
+    const buttons = within(group).getAllByRole('button').map((b) => b.textContent)
+    expect(buttons).toEqual([
+      'Ce explică creșterea indicatorului „Vizibilitate în căutări” în perioada aleasă?',
+      'Ce explică creșterea indicatorului „Cota de voce în AI” în perioada aleasă?',
+      'Ce explică scăderea indicatorului „Clickuri” în perioada aleasă?',
+    ])
+    for (const b of buttons) expect(b).not.toMatch(/\d/)
+    expect(seen.at(-1)).toEqual(['ai_sov', 'ai_mention_rate', 'seomonitor_visibility_latest', 'gsc_clicks'])
+  })
+
+  it('o întrebare aleasă ajunge în câmp și nu pleacă singură', async () => {
+    const asked: string[] = []
+    renderApp({
+      route: ROUTE,
+      wrap: (b) => {
+        const w = moving({ gsc_clicks: -12 })(b)
+        return { ...w, assistant: { ...w.assistant, ask: async (c, q) => (asked.push(q), b.assistant.ask(c, q)) } }
+      },
+    })
+    await open()
+    const s = section('Întreabă AdSy AI')
+    await userEvent.click(await within(s).findByRole('button', { name: /scăderea indicatorului „Clickuri”/ }))
+    const field = within(s).getByLabelText('Întrebarea ta')
+    expect(field).toHaveValue('Ce explică scăderea indicatorului „Clickuri” în perioada aleasă?')
+    expect(field).toHaveFocus()
+    expect(asked).toEqual([])
+    await userEvent.click(within(s).getByRole('button', { name: 'Întreabă' }))
+    await waitFor(() => expect(asked).toEqual(['Ce explică scăderea indicatorului „Clickuri” în perioada aleasă?']))
+  })
+
+  it('fără variații peste prag, blocul nu se desenează', async () => {
+    renderApp({ route: ROUTE, wrap: moving({ gsc_clicks: -4.9, ai_sov: 2, ai_mention_rate: null }) })
+    await open()
+    await within(section('Întreabă AdSy AI')).findByLabelText('Întrebarea ta')
+    await waitFor(() => expect(suggestions()).toBeNull())
+  })
+
+  it('dacă indicatorii nu pot fi citiți, chatul rămâne utilizabil, fără sugestii', async () => {
+    renderApp({ route: ROUTE, wrap: (b) => ({ ...b, metrics: { ...b.metrics, metrics: async () => Promise.reject(new Error('Timeout')) } }) })
+    await open()
+    expect(await within(section('Întreabă AdSy AI')).findByLabelText('Întrebarea ta')).toBeEnabled()
+    expect(suggestions()).toBeNull()
+  })
+
+  it('cu chatul oprit, nu se citește nimic și nu apare nicio sugestie', async () => {
+    const seen: string[][] = []
+    renderApp({
+      route: ROUTE,
+      wrap: (b) => {
+        const w = moving({ gsc_clicks: -12 }, seen)(b)
+        return { ...w, assistant: { ...w.assistant, settings: async (id) => { const r = await b.assistant.settings(id); return r.kind === 'ready' ? { ...r, data: { ...r.data, effective: { ...r.data.effective, chat: false } } } : r } } }
+      },
+    })
+    await open()
+    expect(await within(section('Întreabă AdSy AI')).findByText('AdSy AI e oprit')).toBeInTheDocument()
+    expect(suggestions()).toBeNull()
+    expect(seen).toEqual([])
+  })
+})

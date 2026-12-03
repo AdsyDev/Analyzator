@@ -4,7 +4,6 @@ import type { MetricDirection, MetricItem, TrendPoint } from '../contracts'
 import { formatDate } from '../lib/format'
 import { cn } from '../lib/cn'
 import { coveragePercent, isGoodChange, metricView, type DeltaDirection } from '../lib/metricView'
-import { sourceName } from '../lib/sources'
 import { sparkPaths } from '../lib/spark'
 import { CoverageBadge } from './CoverageBadge'
 import { Button } from './ui/Button'
@@ -13,8 +12,12 @@ import { useMissingOnPage } from './MissingData'
 
 export interface KpiCardProps {
   label: string
-  /** Tooltipul „Ce înseamnă", din registrul de metrici. */
+  /** Formula din registrul de metrici („cum se calculează”), în tooltip. */
   definition: string
+  /** Explicația pe scurt din registru (`help_ro`), primul rând al tooltipului. Fără ea, tooltipul arată doar formula. */
+  help?: string | null
+  /** Eticheta tehnică din registru (`tech_label`, de ex. „Clicks”), afișată discret lângă nume. Niciodată numele sursei. */
+  tech?: string | null
   /** `null` cât timp se încarcă. */
   metric: MetricItem | null
   loading?: boolean
@@ -52,7 +55,7 @@ const DELTA_ICON: Record<DeltaDirection, typeof ArrowUpRightIcon> = {
   flat: MinusIcon,
 }
 
-export function KpiCard({ label, definition, metric, loading = false, error = null, spark, direction = 'higher_is_better', qualifier = null, compareLabel, emptyReason = null, emptyTitle = null, category, extra = null, detail = null, onOpen, onRetry }: KpiCardProps) {
+export function KpiCard({ label, definition, help = null, tech = null, metric, loading = false, error = null, spark, direction = 'higher_is_better', qualifier = null, compareLabel, emptyReason = null, emptyTitle = null, category, extra = null, detail = null, onOpen, onRetry }: KpiCardProps) {
   const base = metric ? metricView(metric) : null
   const view = base && !base.hasValue ? { ...base, emptyReason: emptyReason ?? base.emptyReason, emptyTitle: emptyTitle ?? base.emptyTitle } : base
   const paths = spark ? sparkPaths(spark) : { line: '', area: '' }
@@ -63,13 +66,14 @@ export function KpiCard({ label, definition, metric, loading = false, error = nu
   if (missing) return null
 
   // Sub `sm` (telefon), cardul e compact, pe două rânduri: eticheta și acoperirea sus, valoarea, variația și un
-  // sparkline mic jos. Sursa, „Date până la" și perioada de comparație rămân în EvidenceDrawer; stările nu se schimbă.
+  // sparkline mic jos. „Date până la" și perioada de comparație rămân în EvidenceDrawer; stările nu se schimbă.
+  // Cardul nu afișează sursa (decizia AJ-2): canalul e în EvidenceDrawer, instrumentul doar în paginile agenției.
   return (
     <article
       aria-label={label}
       data-state={state}
       data-status={metric?.status}
-      className="group relative flex h-full flex-col gap-3 rounded-xl border border-border bg-surface px-4 pb-3 pt-4 shadow-1 transition-[box-shadow,transform,border-color] duration-200 hover:-translate-y-0.5 hover:border-border-strong hover:shadow-2 max-sm:grid max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:items-start max-sm:gap-x-3 max-sm:gap-y-2 max-sm:pt-3"
+      className="az-rise group relative flex h-full flex-col gap-3 rounded-xl border border-border bg-surface px-[18px] pb-4 pt-[18px] transition-[box-shadow,transform] duration-[250ms] hover:-translate-y-[3px] hover:shadow-2 print:break-inside-avoid max-sm:grid max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:items-start max-sm:gap-x-3 max-sm:gap-y-2 max-sm:pt-3"
     >
       <button
         type="button"
@@ -84,10 +88,20 @@ export function KpiCard({ label, definition, metric, loading = false, error = nu
             {detail && <span className="pointer-events-auto relative z-10 flex-none">{detail}</span>}
           </span>
         )}
-        <span className="text-[13px] font-semibold leading-snug text-text-2">{label}</span>
+        <span className="text-[13.5px] font-semibold leading-snug text-text">{label}</span>
+        {tech && tech !== label && <span className="text-[11.5px] leading-snug text-text-3">{tech}</span>}
         {qualifier && <span className="text-[11.5px] leading-snug text-text-3">{qualifier}</span>}
         <span className="pointer-events-auto relative z-10">
-          <InfoTip>{definition}</InfoTip>
+          <InfoTip>
+            {help ? (
+              <>
+                <span className="block">{help}</span>
+                <span className="mt-1.5 block text-text-2">{definition}</span>
+              </>
+            ) : (
+              definition
+            )}
+          </InfoTip>
         </span>
       </div>
 
@@ -102,7 +116,7 @@ export function KpiCard({ label, definition, metric, loading = false, error = nu
 
         {state === 'error' && (
           <div className="flex flex-1 flex-col justify-center gap-2 max-sm:col-span-2">
-            <div className="flex items-center gap-2 font-display text-[15px] font-semibold text-text">
+            <div className="flex items-center gap-2 font-display text-[20px] leading-tight text-text">
               <WarningCircleIcon size={18} className="text-neg-text" aria-hidden="true" />
               Nu am putut încărca datele
             </div>
@@ -117,7 +131,7 @@ export function KpiCard({ label, definition, metric, loading = false, error = nu
 
         {state === 'ready' && view && !view.hasValue && (
           <div className="flex flex-1 flex-col justify-center gap-1.5 py-1 max-sm:col-span-2 max-sm:py-0">
-            <div className="flex items-center gap-2 font-display text-[15px] font-semibold text-text">
+            <div className="flex items-center gap-2 font-display text-[20px] leading-tight text-text">
               <PlugsIcon size={18} className="text-text-2" aria-hidden="true" />
               {view.emptyTitle}
             </div>
@@ -132,7 +146,7 @@ export function KpiCard({ label, definition, metric, loading = false, error = nu
           <>
             <div className="flex flex-col gap-1.5">
               <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
-                <span className="font-display text-[34px] font-semibold leading-none tracking-[-0.02em] tabular-nums text-text max-sm:text-[26px]">{view.valueText}</span>
+                <span className="font-display text-[34px] leading-none tabular-nums text-text max-sm:text-[28px]">{view.valueText}</span>
                 {view.deltaText && view.deltaDirection && (() => {
                   const Icon = DELTA_ICON[view.deltaDirection]
                   return (
@@ -171,7 +185,6 @@ export function KpiCard({ label, definition, metric, loading = false, error = nu
       </div>
 
       <div className="pointer-events-none relative mt-auto flex min-w-0 items-center gap-2 whitespace-nowrap border-t border-border pt-2.5 text-[11.5px] text-text-2 max-sm:col-start-2 max-sm:row-start-1 max-sm:mt-0 max-sm:min-h-6 max-sm:border-t-0 max-sm:pt-0">
-        {metric?.source && <span className="flex-none font-semibold text-text max-sm:hidden">{sourceName(metric.source)}</span>}
         {metric?.data_as_of && (
           <span className="min-w-0 overflow-hidden text-ellipsis max-sm:hidden">
             Date până la <span className="font-mono text-[11px]">{formatDate(metric.data_as_of)}</span>

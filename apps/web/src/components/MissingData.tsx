@@ -6,7 +6,8 @@ import { createContext, useCallback, useContext, useEffect, useId, useMemo, useR
  * neconectată»; nu-mi arăta boxul și pune un mesaj că pentru perioada selectată…”).
  *
  * O secțiune sau un card fără sursă nu se mai desenează. Pagina adună titlurile lor într-un singur mesaj, sub titlul ei:
- * „Pentru perioada selectată nu avem date pentru: …”. Motivul tehnic rămâne în atributul `title` al numelui, pentru echipă.
+ * „Pentru perioada selectată nu avem date pentru: …”. Motivul tehnic rămâne în atributul `title` al numelui, doar pentru
+ * rolurile de agenție (`showReason`, decizia AJ-2): clientul vede numele, fără motiv.
  * Erorile (nu am putut citi datele) nu trec pe aici: rămân vizibile, cu „Reîncearcă” (regula 8: lipsă ≠ eroare).
  *
  * Mecanism: o „cutie” (Section, card de pe Overview, card KPI) e un `MissingScope`. Un descendent fără sursă (`MissingData`)
@@ -20,7 +21,7 @@ const PageCtx = createContext<{ set: (id: string, entry: Entry | null) => void }
 const ScopeCtx = createContext<{ report: (id: string, kind: 'missing' | 'ready' | null, reason?: string | null) => void } | null>(null)
 
 /** Mesajul paginii, sub titlu și filtre. Fără intrări nu desenează nimic. */
-export function MissingDataProvider({ children }: { children: ReactNode }) {
+export function MissingDataProvider({ children, showReason = false }: { children: ReactNode; showReason?: boolean }) {
   const [entries, setEntries] = useState<Array<[string, Entry]>>([])
   const set = useCallback((id: string, entry: Entry | null) => {
     setEntries((list) => {
@@ -45,7 +46,7 @@ export function MissingDataProvider({ children }: { children: ReactNode }) {
             {labels.map((e, i) => (
               <span key={e.label}>
                 {i > 0 && (i === labels.length - 1 ? ' și ' : ', ')}
-                <span className="font-medium text-text" title={e.reason ?? undefined}>{e.label}</span>
+                <span className="font-medium text-text" title={showReason ? (e.reason ?? undefined) : undefined}>{e.label}</span>
               </span>
             ))}
             .

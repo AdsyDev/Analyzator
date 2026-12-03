@@ -25,7 +25,7 @@ describe('toCsv', () => {
 
 describe('csvFileName', () => {
   it('fără diacritice și fără caractere speciale; părțile goale se sar', () => {
-    expect(csvFileName('Keywords urmărite', 'Minimarțieni', null, '2026-10-01', '2026-10-31')).toBe('keywords-urmarite_minimartieni_2026-10-01_2026-10-31.csv')
+    expect(csvFileName('Cuvinte-cheie urmărite', 'Minimarțieni', null, '2026-10-01', '2026-10-31')).toBe('cuvinte-cheie-urmarite_minimartieni_2026-10-01_2026-10-31.csv')
     expect(csvFileName('', null)).toBe('export.csv')
     expect(csvFileName('../../etc/passwd')).toBe('etc-passwd.csv')
   })

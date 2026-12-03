@@ -1,5 +1,5 @@
 import { useId, useState, type FormEvent } from 'react'
-import type { Brand, IndexState, IndexStatus, IndexedUrl } from '../../contracts'
+import type { Brand, CrawlBucket, IndexState, IndexStatus, IndexedUrl } from '../../contracts'
 import { EmptyState } from '../../components/EmptyState'
 import { Button } from '../../components/ui/Button'
 import { StatusChip, type ChipTone } from '../../components/ui/Chip'
@@ -10,6 +10,7 @@ import { csvFileName } from '../../lib/csv'
 import { formatDate, formatInteger } from '../../lib/format'
 import { safeUrl } from '../../lib/safeUrl'
 import { useLayout } from '../../routing/AppLayout'
+import { BarList } from '../shared/BarList'
 import { Resolved } from '../shared/Resolved'
 import { Section } from '../shared/Section'
 
@@ -21,9 +22,10 @@ const STATE: Record<IndexState, { label: string; tone: ChipTone }> = {
 const missing = <span className="text-text-3">Fără date</span>
 
 /**
- * Indexare (Etapa 3, L): starea în Google a URL-urilor prioritare ale brandului și a paginilor cu cele mai multe
- * clickuri, după ultima inspecție Search Console. Numerele sunt din lista inspectată, nu din tot site-ul; clasificarea
- * („în index”, „în afara indexului”) vine de pe server.
+ * Indexare și crawling (Etapa 3, L; macheta din decembrie 2026, decizia AO): starea în Google a URL-urilor prioritare
+ * ale brandului și a paginilor cu cele mai multe clickuri, după ultima inspecție, și de când nu au mai fost accesate.
+ * Numerele sunt din lista inspectată, nu din tot site-ul; clasificarea („în index”, „în afara indexului”) și
+ * intervalele de prospețime vin de pe server.
  */
 export function IndexingPage() {
   const { brand, user } = useLayout()
@@ -38,7 +40,17 @@ function Indexing({ brand, canEdit }: { brand: Brand; canEdit: boolean }) {
     <Resolved state={status.state} onRetry={status.reload} loadingLabel="Se încarcă starea indexării" skeletonClass="h-64">
       {(d) => (
         <div className="flex flex-col gap-5">
-          <Summary status={d} />
+          {d.summary.total === 0 ? (
+            <NoInspection />
+          ) : (
+            <>
+              <Summary status={d} />
+              <div className="az-grid az-pair">
+                <StateSplit status={d} className="az-s6" />
+                <CrawlFreshness status={d} className="az-s6" />
+              </div>
+            </>
+          )}
           <UrlTable status={d} brandName={brand.name} />
           <PriorityList status={d} canEdit={canEdit} onAdd={async (url) => done(await providers.search.addIndexUrl(brand, url), status.reload)} onRemove={async (id) => done(await providers.search.removeIndexUrl(id), status.reload)} />
         </div>
@@ -56,29 +68,94 @@ function done(r: { kind: 'ready' } | { kind: 'error'; message: string } | { kind
   return r.kind === 'error' ? r.message : r.reason
 }
 
+/** Înainte de prima inspecție nu există numere: pagina explică, nu arată zerouri. */
+function NoInspection() {
+  return (
+    <Section id="index-summary" title="Starea indexării" description="Numerele sunt din lista inspectată, nu din tot site-ul.">
+      <EmptyState compact title="Nicio inspecție încă" text="Inspecția rulează săptămânal, marțea, pentru URL-urile prioritare și pentru paginile cu cele mai multe clickuri din căutările Google." />
+    </Section>
+  )
+}
+
 function Summary({ status: d }: { status: IndexStatus }) {
   const tiles: Array<{ label: string; value: number; hint: string }> = [
     { label: 'URL-uri inspectate', value: d.summary.total, hint: 'Lista agenției și paginile cu cele mai multe clickuri.' },
     { label: 'În index', value: d.summary.indexed, hint: 'Google le poate arăta în rezultate.' },
     { label: 'În afara indexului', value: d.summary.not_indexed, hint: 'Excluse sau cu erori de indexare.' },
-    { label: 'Stare necunoscută', value: d.summary.unknown, hint: 'Google nu a dat un verdict la inspecție.' },
-    { label: 'Canonical diferit', value: d.summary.canonical_mismatch, hint: 'Google a ales alt canonical decât cel declarat.' },
+    { label: 'Canonical diferit', value: d.summary.canonical_mismatch, hint: 'Google a ales altă adresă decât cea declarată.' },
+    { label: 'Accesate recent', value: d.crawl.recent, hint: 'Accesate de Google în cele 14 zile dinaintea inspecției.' },
   ]
   return (
-    <Section id="index-summary" title="Starea indexării" description={d.inspected_on ? `După inspecția din ${formatDate(d.inspected_on)}. Numerele sunt din lista inspectată, nu din tot site-ul.` : 'Numerele sunt din lista inspectată, nu din tot site-ul.'}>
-      {d.summary.total === 0 ? (
-        <EmptyState compact title="Nicio inspecție încă" text="Inspecția rulează săptămânal, marțea, pentru URL-urile prioritare și pentru paginile cu cele mai multe clickuri din Search Console." />
-      ) : (
-        <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
-          {tiles.map((t) => (
-            <div key={t.label} className="rounded-xl border border-border bg-surface-2 px-4 py-3">
-              <dt className="text-[12.5px] font-medium text-text-2">{t.label}</dt>
-              <dd className="mt-1 font-display text-[24px] font-semibold tabular-nums">{formatInteger(t.value)}</dd>
-              <p className="mt-0.5 text-[12px] leading-snug text-text-2">{t.hint}</p>
-            </div>
+    <Section plain id="index-summary" title="Rezumatul inspecției" description={d.inspected_on ? `După inspecția din ${formatDate(d.inspected_on)}. Numerele sunt din lista inspectată, nu din tot site-ul.` : 'Numerele sunt din lista inspectată, nu din tot site-ul.'}>
+      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
+        {tiles.map((t) => (
+          <div key={t.label} className="rounded-xl border border-border bg-surface px-4 py-3">
+            <dt className="text-[12.5px] font-medium text-text-2">{t.label}</dt>
+            <dd className="mt-1 font-display text-[24px] font-semibold tabular-nums">{formatInteger(t.value)}</dd>
+            <p className="mt-0.5 text-[12px] leading-snug text-text-2">{t.hint}</p>
+          </div>
+        ))}
+      </dl>
+    </Section>
+  )
+}
+
+/** Stările sunt culori de stare, însoțite mereu de nume și număr; „necunoscut” e hașurat, ca lipsa să nu pară o a treia stare. */
+const STATE_PARTS: ReadonlyArray<{ key: IndexState; label: string; hint: string; fill: string }> = [
+  { key: 'indexed', label: 'În index', hint: 'Google le poate arăta în rezultate.', fill: 'var(--pos)' },
+  { key: 'not_indexed', label: 'În afara indexului', hint: 'Excluse sau cu erori de indexare.', fill: 'var(--neg)' },
+  { key: 'unknown', label: 'Stare necunoscută', hint: 'Google nu a dat un verdict la inspecție.', fill: 'repeating-linear-gradient(135deg, var(--border-strong) 0 2px, transparent 2px 6px)' },
+]
+
+/** „Starea indexării”: aceleași trei numere ca pe carduri, ca părți din lista inspectată. */
+function StateSplit({ status: d, className }: { status: IndexStatus; className?: string }) {
+  const parts = STATE_PARTS.map((p) => ({ ...p, value: d.summary[p.key] }))
+  return (
+    <Section id="index-state" title="Starea indexării" description={d.inspected_on ? `După inspecția din ${formatDate(d.inspected_on)}.` : undefined} className={className}>
+      <div className="flex flex-col gap-3.5">
+        {/* Lățimea fiecărei părți e partea ei din total: geometria graficului, nu un procent afișat. */}
+        <div aria-hidden="true" className="flex h-3 gap-0.5">
+          {parts
+            .filter((p) => p.value > 0)
+            .map((p) => (
+              <span key={p.key} data-testid="state-part" data-state={p.key} title={`${p.label}: ${formatInteger(p.value)}`} className="h-full min-w-[4px] rounded-[3px]" style={{ flexGrow: p.value, flexBasis: 0, background: p.fill, boxShadow: p.key === 'unknown' ? 'inset 0 0 0 1px var(--border-strong)' : undefined }} />
+            ))}
+        </div>
+        <ul aria-label="Starea indexării, pe stări" className="flex flex-col divide-y divide-border">
+          {parts.map((p) => (
+            <li key={p.key} className="flex items-center gap-2.5 py-2 text-[13.5px]">
+              <span aria-hidden="true" className="size-2.5 flex-none rounded-[3px]" style={{ background: p.fill, boxShadow: p.key === 'unknown' ? 'inset 0 0 0 1px var(--border-strong)' : undefined }} />
+              <span className="min-w-0 flex-1">
+                <span className="font-medium">{p.label}</span>
+                <span className="block text-[12px] leading-snug text-text-2">{p.hint}</span>
+              </span>
+              <span className="font-display text-[20px] font-semibold tabular-nums">{formatInteger(p.value)}</span>
+            </li>
           ))}
-        </dl>
-      )}
+        </ul>
+      </div>
+    </Section>
+  )
+}
+
+const CRAWL_ROWS: ReadonlyArray<{ key: Exclude<CrawlBucket, 'unknown'>; label: string }> = [
+  { key: 'within_7', label: 'În ultimele 7 zile' },
+  { key: 'within_14', label: 'Între 8 și 14 zile' },
+  { key: 'within_30', label: 'Între 15 și 30 de zile' },
+  { key: 'older', label: 'Peste 30 de zile' },
+]
+
+/** „Prospețimea accesării”: intervalele le numără serverul, din ultima accesare și ziua inspecției fiecărei pagini. */
+function CrawlFreshness({ status: d, className }: { status: IndexStatus; className?: string }) {
+  const none = d.crawl.unknown
+  return (
+    <Section id="index-crawl" title="Prospețimea accesării" description="De când nu a mai trecut Googlebot pe fiecare pagină, la data inspecției ei." className={className}>
+      <div className="flex flex-col gap-2.5">
+        <BarList label="Pagini după ultima accesare" testId="crawl-bar" labelWidth="9.5rem" format={formatInteger} items={CRAWL_ROWS.map((r) => ({ key: r.key, label: r.label, value: d.crawl[r.key] }))} />
+        {/* Fără dată de accesare nu e „peste 30 de zile” și nici zero: se spune separat. */}
+        {none > 0 && <p className="text-[12.5px] leading-snug text-text-2">{none === 1 ? 'O pagină nu are' : `${formatInteger(none)} pagini nu au`} o dată de accesare raportată de Google.</p>}
+        <p className="text-[12px] leading-snug text-text-2">Paginile neaccesate de peste 30 de zile merită verificate: linkuri interne, sitemap, viteză.</p>
+      </div>
     </Section>
   )
 }
@@ -125,7 +202,7 @@ const columns: Column<IndexedUrl>[] = [
 
 function UrlTable({ status: d, brandName }: { status: IndexStatus; brandName: string }) {
   return (
-    <Section id="index-urls" title="URL-uri inspectate" description="Ultima inspecție a fiecărui URL. Motivul e cel raportat de Google, neschimbat.">
+    <Section id="index-urls" title="URL-uri inspectate" description="Ultima inspecție a fiecărei adrese. Motivul este cel raportat de Google, neschimbat.">
       <SortableTable caption="URL-uri inspectate" columns={columns} rows={d.urls} rowKey={(u) => u.url} pageSize={15} emptyText="Niciun URL inspectat încă." exportFileName={csvFileName('indexare', brandName, d.inspected_on)} />
     </Section>
   )
@@ -155,7 +232,7 @@ function PriorityList({ status: d, canEdit, onAdd, onRemove }: { status: IndexSt
   }
 
   return (
-    <Section id="index-priority" title="URL-uri prioritare" description="Paginile pe care agenția le urmărește mereu, pe lângă cele cu cele mai multe clickuri. Un URL adăugat intră la următoarea inspecție.">
+    <Section id="index-priority" title="URL-uri prioritare" description="Paginile pe care agenția le urmărește mereu, pe lângă cele cu cele mai multe clickuri. O adresă adăugată intră la următoarea inspecție.">
       {d.priority_urls.length === 0 ? (
         <p className="text-[13px] text-text-2">Niciun URL prioritar. Inspecția acoperă doar paginile cu cele mai multe clickuri.</p>
       ) : (
@@ -176,7 +253,7 @@ function PriorityList({ status: d, canEdit, onAdd, onRemove }: { status: IndexSt
             <input id={`${id}-url`} type="url" inputMode="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://" maxLength={2048} className="w-full rounded-lg border border-border-strong bg-surface px-3 py-2 text-[13.5px] text-text outline-none focus-visible:border-accent" />
           </div>
           <Button variant="primary" type="submit" loading={busy}>Adaugă</Button>
-          <p className="basis-full text-[12px] leading-snug text-text-2">Cel mult 150 de URL-uri pe brand. Adresa trebuie să țină de proprietatea Search Console a site-ului.</p>
+          <p className="basis-full text-[12px] leading-snug text-text-2">Cel mult 150 de URL-uri pe brand. Adresa trebuie să țină de site-ul brandului.</p>
         </form>
       )}
       {error && <p role="alert" className="rounded-lg bg-neg-soft px-3 py-2 text-[12.5px] leading-snug text-neg-text">{error}</p>}

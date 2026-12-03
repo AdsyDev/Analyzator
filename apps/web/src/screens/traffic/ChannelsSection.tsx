@@ -23,13 +23,27 @@ function Change({ value }: { value: number | null }) {
   )
 }
 
+/** Ponderea trimisă de server, cu o bară de aceeași lungime (0-100 %) lângă cifră. */
+function Share({ value }: { value: number | null }) {
+  const text = formatMetricValue(value, 'percent')
+  if (value === null || text === null) return <span className="text-text-3">Fără date</span>
+  return (
+    <span className="inline-flex items-center justify-end gap-2">
+      <span aria-hidden="true" data-testid="share-bar" className="hidden h-1.5 w-14 overflow-hidden rounded-full bg-neutral-soft sm:block">
+        <span className="block h-full rounded-full bg-accent" style={{ width: `${Math.min(100, Math.max(0, value))}%` }} />
+      </span>
+      <span className="tabular-nums">{text}</span>
+    </span>
+  )
+}
+
 const columns: Column<TrafficChannel>[] = [
   { key: 'channel', header: 'Canal', sortValue: (c) => c.channel, render: (c) => <span className="font-medium">{c.channel}</span> },
   { key: 'sessions', header: 'Sesiuni', align: 'right', sortValue: (c) => c.sessions, render: (c) => num(c.sessions) },
-  { key: 'share', header: 'Pondere', align: 'right', sortValue: (c) => c.share_pct, render: (c) => formatMetricValue(c.share_pct, 'percent') ?? <span className="text-text-3">Fără date</span> },
+  { key: 'share', header: 'Pondere', align: 'right', sortValue: (c) => c.share_pct, render: (c) => <Share value={c.share_pct} /> },
   { key: 'change', header: 'Variație', align: 'right', sortValue: (c) => c.change_pct, render: (c) => <Change value={c.change_pct} /> },
-  { key: 'engagement', header: 'Engagement', align: 'right', sortValue: (c) => c.engagement_rate, render: (c) => formatMetricValue(c.engagement_rate, 'percent') ?? <span className="text-text-3">Fără date</span> },
-  { key: 'key_events', header: 'Key events', align: 'right', sortValue: (c) => c.key_events, render: (c) => num(c.key_events) },
+  { key: 'engagement', header: 'Implicare', align: 'right', sortValue: (c) => c.engagement_rate, render: (c) => formatMetricValue(c.engagement_rate, 'percent') ?? <span className="text-text-3">Fără date</span> },
+  { key: 'key_events', header: 'Evenimente cheie', align: 'right', sortValue: (c) => c.key_events, render: (c) => num(c.key_events) },
 ]
 
 interface Props {
@@ -44,7 +58,7 @@ export function ChannelsSection({ state, onRetry, deviceLabel }: Props) {
     <Section
       id="channels"
       title="Canale"
-      description={deviceLabel ? `Filtrat pe device: ${deviceLabel}. Indicatorii de sus rămân pe toate device-urile.` : 'Sesiunile pe grupurile de canale GA4, cu pondere și variație față de comparație.'}
+      description={deviceLabel ? `Filtrat pe dispozitiv: ${deviceLabel}. Indicatorii de sus rămân pe toate dispozitivele.` : 'Sesiunile pe grupuri de canale, cu pondere și variație față de perioada de comparație.'}
     >
       <Resolved state={state} onRetry={onRetry} loadingLabel="Se încarcă canalele" skeletonClass="h-64">
         {(d) => <SortableTable caption="Canale" exportFileName={exportName} columns={columns} rows={d.channels} rowKey={(c) => c.channel} pageSize={10} emptyText="Niciun canal cu date în perioada aleasă." />}

@@ -77,7 +77,7 @@ describe('Listening → Farmacovigilență (E-2, varianta a)', () => {
     const pvLog = vi.fn()
     renderApp({ route: ROUTE, role, wrap: (b) => ({ ...b, mentions: { ...b.mentions, pvLog } }) })
     await waitFor(() => expect(where()).toBe('/brands/brand-urinal/listening'))
-    await pageReady('Listening')
+    await pageReady('Social listening')
     expect(screen.queryByRole('heading', { name: 'Jurnal de farmacovigilență' })).toBeNull()
     expect(pvLog).not.toHaveBeenCalled()
   })

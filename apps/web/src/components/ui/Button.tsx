@@ -10,8 +10,8 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const VARIANTS: Record<ButtonVariant, string> = {
-  primary: 'bg-accent-btn text-on-accent border-transparent hover:brightness-110',
-  secondary: 'bg-surface text-text border-border-strong hover:bg-surface-2',
+  primary: 'bg-accent-btn text-on-accent border-accent-btn hover:bg-accent hover:border-accent',
+  secondary: 'bg-transparent text-text border-text hover:bg-text hover:text-bg',
   ghost: 'bg-transparent text-text-2 border-transparent hover:bg-neutral-soft hover:text-text',
   pv: 'bg-pv-btn text-white border-transparent hover:brightness-110',
 }
@@ -23,7 +23,7 @@ export function Button({ variant = 'secondary', loading = false, icon, disabled,
       disabled={disabled || loading}
       aria-busy={loading || undefined}
       className={cn(
-        'inline-flex h-9 items-center justify-center gap-2 whitespace-nowrap rounded-[10px] border px-3.5 text-[13.5px] font-semibold transition-[background-color,filter,transform] duration-150 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100',
+        'inline-flex h-9 items-center justify-center gap-2 whitespace-nowrap rounded-full border px-4 text-[13.5px] font-semibold transition-[background-color,border-color,color,filter,transform] duration-150 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100',
         VARIANTS[variant],
         className,
       )}

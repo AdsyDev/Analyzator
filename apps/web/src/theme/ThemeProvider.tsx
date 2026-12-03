@@ -3,7 +3,7 @@ import { applyTheme, DEFAULT_THEME, readStoredTheme, storeTheme, type Theme } fr
 
 interface ThemeContextValue {
   theme: Theme
-  /** `true` dacă utilizatorul a ales explicit tema; altfel e tema implicită (închisă). */
+  /** `true` dacă utilizatorul a ales explicit tema; altfel e tema implicită (deschisă). */
   explicit: boolean
   setTheme: (theme: Theme) => void
   toggleTheme: () => void

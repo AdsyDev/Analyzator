@@ -66,7 +66,7 @@ function Table({ title, rows, label }: { title: string; rows: SocialGroupStat[];
 export function GroupsSection({ state, onRetry }: { state: AsyncState<ProviderResult<SocialGroups>>; onRetry: () => void }) {
   return (
     <Section id="groups" title="Topic și format" description="Frecvența și performanța mediană pe postare. Mediana include doar postările mature (cel puțin 7 zile) cu date de performanță; n e numărul lor.">
-      <Resolved state={state} onRetry={onRetry} loadingLabel="Se încarcă topicurile" skeletonClass="h-48">
+      <Resolved state={state} onRetry={onRetry} loadingLabel="Se încarcă grupurile" skeletonClass="h-48">
         {(g) => (
           <div className="flex flex-col gap-3">
             <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">

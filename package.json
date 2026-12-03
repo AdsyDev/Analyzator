@@ -8,6 +8,7 @@
     "typecheck": "tsc -p tsconfig.json && npm --prefix apps/web run typecheck",
     "test": "npm run test:connectors && npm --prefix apps/web run test",
     "test:db": "supabase test db supabase/tests/database",
+    "test:db:local": "scripts/test-db-local.sh",
     "db:reset": "supabase db reset",
     "test:security": "scripts/test-security.sh",
     "probe:clarity": "node --experimental-strip-types --env-file-if-exists=.env.local connectors/clarity/probe.ts",

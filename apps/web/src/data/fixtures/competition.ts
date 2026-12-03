@@ -4,6 +4,8 @@ import {
   notConnected,
   ready,
   type CompetitionCell,
+  type CompetitionChannel,
+  type CompetitionChannelCell,
   type CompetitionEntity,
   type CompetitionGap,
   type CompetitionGroup,
@@ -15,7 +17,7 @@ import {
   type SearchProvider,
   type SocialProvider,
 } from '../../contracts'
-import { daysBetween } from '../../lib/period'
+import { addDays, daysBetween } from '../../lib/period'
 import type { AiFixtures } from './ai'
 
 const r1 = (n: number) => Math.round(n * 10) / 10
@@ -71,12 +73,12 @@ export function createCompetitionFixtures({ allowed, ai, search, social, mention
       const aiStatus = cov !== null && cov < 1 ? ('partial' as const) : ('ok' as const)
       groups.push({
         dimension: 'ai',
-        title: 'AI',
-        source: 'SEOmonitor',
+        title: 'Vizibilitate în AI',
+        source: 'Răspunsuri AI',
         rows: [
-          row('ai_mention', 'Mention Rate', 'Procentul de răspunsuri valide în care apare entitatea, pe aceleași întrebări și engine-uri.', 'higher_is_better', all((e) => cell(pct(rates.mentioned[e.id] ?? 0, rates.valid), 'percent', { status: aiStatus, coverage: cov }))),
-          row('ai_recommendation', 'Recommendation Rate', 'Procentul de răspunsuri valide care recomandă explicit entitatea.', 'higher_is_better', all((e) => cell(pct(rates.recommended[e.id] ?? 0, rates.valid), 'percent', { status: aiStatus, coverage: cov }))),
-          row('ai_owned_citation', 'Owned Citation Rate', 'Procentul de răspunsuri valide cu cel puțin o citare a domeniului propriu. Pentru competitori, domeniile nu sunt confirmate.', 'higher_is_better', all((e) => (e.kind === 'brand' ? cell(pct(rates.ownedCited, rates.valid), 'percent', { status: aiStatus, coverage: cov }) : cell(null, 'percent', { reason: 'Domeniile competitorilor nu sunt confirmate; nu putem recunoaște citările lor owned.' })))),
+          row('ai_mention', 'Rata de mențiune', 'Procentul de răspunsuri valide în care apare entitatea, pe aceleași întrebări și platforme.', 'higher_is_better', all((e) => cell(pct(rates.mentioned[e.id] ?? 0, rates.valid), 'percent', { status: aiStatus, coverage: cov }))),
+          row('ai_recommendation', 'Rata de recomandare', 'Procentul de răspunsuri valide care recomandă explicit entitatea.', 'higher_is_better', all((e) => cell(pct(rates.recommended[e.id] ?? 0, rates.valid), 'percent', { status: aiStatus, coverage: cov }))),
+          row('ai_owned_citation', 'Citarea site-ului propriu', 'Procentul de răspunsuri valide cu cel puțin o citare a domeniului propriu. Pentru competitori, domeniile nu sunt confirmate.', 'higher_is_better', all((e) => (e.kind === 'brand' ? cell(pct(rates.ownedCited, rates.valid), 'percent', { status: aiStatus, coverage: cov }) : cell(null, 'percent', { reason: 'Domeniile competitorilor nu sunt confirmate; nu putem recunoaște citările lor owned.' })))),
         ],
       })
 
@@ -89,11 +91,11 @@ export function createCompetitionFixtures({ allowed, ai, search, social, mention
         const of = (label: string) => kw.data.filter((k) => k.competitor?.label === label)
         groups.push({
           dimension: 'seo',
-          title: 'SEO',
-          source: 'SEOmonitor',
+          title: 'Căutări și SEO',
+          source: 'Poziții în căutări',
           rows: [
-            row('seo_top10', 'Keywords în Top 10', 'Numărul de keywords urmărite în care entitatea e pe pozițiile 1-10 (mobil).', 'higher_is_better', all((e) => (e.kind === 'brand' ? cell(own.filter((k) => (k.rank_mobile ?? 99) <= 10).length, 'count') : cell(of(e.label).filter((k) => (k.competitor?.position ?? 99) <= 10).length, 'count', { status: 'partial', reason: partial })))),
-            row('seo_position', 'Poziție medie', 'Poziția medie pe keywords în care entitatea apare. O valoare mai mică e mai bună.', 'lower_is_better', all((e) => {
+            row('seo_top10', 'Cuvinte în Top 10', 'Numărul de cuvinte-cheie urmărite în care entitatea e pe pozițiile 1-10 (mobil).', 'higher_is_better', all((e) => (e.kind === 'brand' ? cell(own.filter((k) => (k.rank_mobile ?? 99) <= 10).length, 'count') : cell(of(e.label).filter((k) => (k.competitor?.position ?? 99) <= 10).length, 'count', { status: 'partial', reason: partial })))),
+            row('seo_position', 'Poziție medie', 'Poziția medie pe cuvintele-cheie în care entitatea apare. O valoare mai mică e mai bună.', 'lower_is_better', all((e) => {
               if (e.kind === 'brand') return cell(ownPos === null ? null : r1(ownPos), 'position')
               const mine = of(e.label)
               return cell(mine.length ? r1(mine.reduce((a, k) => a + (k.competitor?.position ?? 0), 0) / mine.length) : null, 'position', { status: mine.length ? 'partial' : 'unavailable', reason: mine.length ? partial : 'Competitorul nu apare în keywordurile urmărite.' })
@@ -115,11 +117,11 @@ export function createCompetitionFixtures({ allowed, ai, search, social, mention
         const comp = (e: CompetitionEntity) => byLabel.get(e.label)
         groups.push({
           dimension: 'social',
-          title: 'Social public',
-          source: 'Date publice, Planable',
+          title: 'Social media',
+          source: 'Profiluri publice',
           rows: [
             row('social_cadence', 'Postări / săptămână', 'Ritmul de publicare observat pe profilurile publice.', 'higher_is_better', all((e) => (e.kind === 'brand' ? cell(r1(sPosts.data.length / weeks), 'count') : cell(comp(e)?.posts_per_week ?? null, 'count', { reason: none })))),
-            row('social_followers', 'Followers', 'Followers observați la data ultimei observații publice.', 'higher_is_better', all((e) => (e.kind === 'brand' ? cell(followers, 'count') : cell(comp(e)?.followers ?? null, 'count', { reason: none })))),
+            row('social_followers', 'Urmăritori', 'Urmăritorii observați la data ultimei observații publice.', 'higher_is_better', all((e) => (e.kind === 'brand' ? cell(followers, 'count') : cell(comp(e)?.followers ?? null, 'count', { reason: none })))),
             row('social_interactions', 'Interacțiuni publice pe postare', 'Interacțiunile publice pe postare; reach-ul nu e public pentru competitori.', 'higher_is_better', all((e) => (e.kind === 'brand' ? cell(withPerf.length ? Math.round(withPerf.reduce((a, p) => a + (p.interactions ?? 0), 0) / withPerf.length) : null, 'count') : cell(comp(e)?.public_interactions_per_post ?? null, 'count', { reason: none })))),
           ],
         })
@@ -127,8 +129,8 @@ export function createCompetitionFixtures({ allowed, ai, search, social, mention
         const reason = 'Nu există date sociale importate pentru acest brand, deci nici comparația publică.'
         groups.push({
           dimension: 'social',
-          title: 'Social public',
-          source: 'Date publice, Planable',
+          title: 'Social media',
+          source: 'Profiluri publice',
           rows: [row('social_cadence', 'Postări / săptămână', 'Ritmul de publicare observat pe profilurile publice.', 'higher_is_better', all(() => cell(null, 'count', { status: 'not_connected', reason })))],
         })
       }
@@ -139,16 +141,103 @@ export function createCompetitionFixtures({ allowed, ai, search, social, mention
         const noComp = 'Pentru competitori nu există sursă de Listening conectată.'
         groups.push({
           dimension: 'listening',
-          title: 'Listening',
+          title: 'Social listening',
           source: null,
           rows: [
-            row('listening_mentions', 'Mențiuni eligibile', 'Numărul de mențiuni eligibile în perioadă, în aceleași surse.', 'neutral', all((e) => (e.kind === 'brand' ? cell(dist.data.total + dist.data.unreviewed, 'count') : cell(null, 'count', { status: 'not_connected', reason: noComp })))),
+            row('listening_mentions', 'Mențiuni eligibile', 'Numărul de mențiuni eligibile în perioadă, pe aceleași canale.', 'neutral', all((e) => (e.kind === 'brand' ? cell(dist.data.total + dist.data.unreviewed, 'count') : cell(null, 'count', { status: 'not_connected', reason: noComp })))),
             row('listening_negative', 'Pondere negative', 'Procentul de mențiuni cu sentiment negativ revizuit, din mențiunile revizuite.', 'lower_is_better', all((e) => (e.kind === 'brand' ? cell(dist.data.shares.negative, 'percent') : cell(null, 'percent', { status: 'not_connected', reason: noComp })))),
           ],
         })
       }
 
       return ready({ entities, groups, set_version: set.version, effective_from: set.effective_from, data_as_of: ctx.period.to })
+    },
+
+    // Stand-in de previzualizare pentru `brand_competition_channels`: aceleași reguli (cota doar între entitățile cu
+    // date, locul după numărul de valori mai mari), compuse din celelalte seturi de fixtures.
+    channels: async (ctx) => {
+      if (!allowed.has(ctx.brandId)) return denied
+      const set = setFor(ctx.brandId)
+      const entities = entitiesFor(ctx.brandId)
+      const brand = entities[0]
+      if (!set || !brand) return notConnected('Setul de competitori nu e configurat pentru acest brand.')
+      const absent = (reason: string | null = null): CompetitionChannelCell => ({ value: null, share_pct: null, included: false, reason })
+      const sum = (values: Map<string, number>) => [...values.values()].reduce((a, v) => a + v, 0)
+      const cellsOf = (values: Map<string, number>, reason: string | null) => {
+        const total = sum(values)
+        return Object.fromEntries(entities.map((e) => [e.id, values.has(e.id) && total > 0 ? { value: values.get(e.id) ?? null, share_pct: pct(values.get(e.id) ?? 0, total), included: true, reason: null } : absent(reason)]))
+      }
+      const rankOf = (values: Map<string, number>) => {
+        const own = values.get(brand.id)
+        return own === undefined ? null : { position: 1 + [...values.values()].filter((v) => v > own).length, of: values.size }
+      }
+      const off = (key: CompetitionChannel['key'], reason: string): CompetitionChannel => ({ key, status: 'unavailable', reason, data_as_of: null, total: null, cells: Object.fromEntries(entities.map((e) => [e.id, absent()])), rank: null })
+
+      // AI: o colectare pe săptămână, cel mult 13; ultima cerută e sfârșitul perioadei, ca pagina de AI să rămână pe ea.
+      const collections: string[] = []
+      for (let d = ctx.period.to; d >= ctx.period.from && collections.length < 13; d = addDays(d, -7)) collections.unshift(d)
+      const perCollection = collections.map((d) => ai.rates(ctx.brandId, d).mentioned)
+      const aiValues = new Map(entities.map((e) => [e.id, perCollection.reduce((a, m) => a + (m[e.id] ?? 0), 0)]))
+      const aiTotal = sum(aiValues)
+      const aiChannel: CompetitionChannel =
+        aiTotal > 0
+          ? { key: 'ai', status: 'ok', reason: null, data_as_of: ctx.period.to, total: aiTotal, cells: cellsOf(aiValues, null), rank: rankOf(aiValues) }
+          : off('ai', 'Nicio apariție a brandului sau a competitorilor în răspunsurile din perioadă.')
+      const trend = {
+        collections: aiTotal > 0 ? collections : [],
+        series: entities.map((e) => ({
+          entity_id: e.id,
+          values: aiTotal > 0 ? perCollection.map((m) => pct(m[e.id] ?? 0, entities.reduce((a, x) => a + (m[x.id] ?? 0), 0))) : [],
+        })),
+      }
+
+      // Social: interacțiunile totale ale competitorilor se reconstituie din ritm și media pe postare (doar în fixtures).
+      let socialChannel = off('social', 'Nu există date sociale importate pentru acest brand, deci nici comparația publică.')
+      const sPosts = await social.posts(ctx, { platform: null, format: null })
+      const sComp = await social.competitors(ctx)
+      if (sPosts.kind === 'ready' && sComp.kind === 'ready') {
+        const weeks = (daysBetween(ctx.period.from, ctx.period.to) + 1) / 7
+        const withPerf = sPosts.data.filter((p) => p.interactions !== null)
+        const byLabel = new Map(sComp.data.map((c) => [c.label, c]))
+        const totals = new Map<string, number>()
+        const perPost = new Map<string, number>()
+        if (withPerf.length) {
+          const own = withPerf.reduce((a, p) => a + (p.interactions ?? 0), 0)
+          totals.set(brand.id, own)
+          perPost.set(brand.id, Math.round(own / withPerf.length))
+        }
+        for (const e of entities.slice(1)) {
+          const c = byLabel.get(e.label)
+          if (!c || c.public_interactions_per_post === null) continue
+          perPost.set(e.id, c.public_interactions_per_post)
+          if (c.posts_per_week !== null) totals.set(e.id, Math.round(c.public_interactions_per_post * c.posts_per_week * weeks))
+        }
+        const usable = totals.has(brand.id) && totals.size >= 2 && sum(totals) > 0
+        const partial = usable && totals.size < entities.length
+        socialChannel = {
+          key: 'social',
+          status: !usable ? 'unavailable' : partial ? 'partial' : 'ok',
+          reason: !usable ? 'Niciun competitor nu are profilurile colectate pe toată perioada.' : partial ? 'Intră doar entitățile cu profilurile colectate pe toată perioada.' : null,
+          data_as_of: null,
+          total: usable ? sum(totals) : null,
+          cells: usable ? cellsOf(totals, 'Nu avem date publice pentru acest competitor.') : Object.fromEntries(entities.map((e) => [e.id, absent()])),
+          rank: rankOf(perPost),
+        }
+      }
+
+      return ready({
+        entities: entities.map((e) => ({ ...e, since: set.effective_from })),
+        set_version: set.version,
+        effective_from: set.effective_from,
+        set_changed_in_period: set.effective_from > ctx.period.from,
+        channels: [
+          aiChannel,
+          off('search', 'Cota de căutare se calculează din căutările după numele fiecărui brand, iar lista acestor cuvinte nu este încă configurată.'),
+          off('conversations', 'Mențiunile competitorilor nu fac parte din datele de previzualizare.'),
+          socialChannel,
+        ],
+        ai_trend: trend,
+      })
     },
 
     gaps: async (ctx) => {
@@ -185,7 +274,7 @@ export function createCompetitionFixtures({ allowed, ai, search, social, mention
     // Reclamele competitorilor nu au fixtures: previzualizarea arată starea fără sursă, ca la un brand fără colectare.
     ads: async (ctx) => {
       if (!allowed.has(ctx.brandId)) return denied
-      return notConnected('Reclamele competitorilor (Google Ads Transparency) nu fac parte din datele de previzualizare.')
+      return notConnected('Reclamele competitorilor nu fac parte din datele de previzualizare.')
     },
   }
 }

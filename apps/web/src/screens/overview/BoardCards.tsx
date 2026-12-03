@@ -14,6 +14,7 @@ import { trendReason } from '../../lib/warnings'
 import { ProviderProblem } from '../../routing/pages'
 import { MissingData, MissingScope, ReadyMark } from '../../components/MissingData'
 import { positionRows } from './position'
+import { definitionText } from '../shared/slots'
 import { AI_TREND_KEY, ORGANIC_TREND_KEY } from './slots'
 
 /**
@@ -24,11 +25,11 @@ function Card({ id, title, description, action, children, className }: { id: str
   return (
     <MissingScope label={title}>
       {(hidden) => (
-    <section hidden={hidden} aria-labelledby={id} className={`flex min-w-0 flex-col gap-3 rounded-xl border border-border bg-surface p-4 shadow-1 ${className ?? ''}`}>
+    <section hidden={hidden} aria-labelledby={id} className={`az-rise flex min-w-0 flex-col gap-3 rounded-xl border border-border bg-surface px-4 py-[18px] sm:px-5 print:break-inside-avoid ${className ?? ''}`}>
       <header className="flex flex-wrap items-start gap-2">
         <div className="min-w-0 flex-1">
-          <h2 id={id} className="font-display text-[15px] font-semibold tracking-[-0.01em]">{title}</h2>
-          {description && <p className="mt-0.5 text-[12px] leading-snug text-text-2">{description}</p>}
+          <h2 id={id} className="font-display text-[21px] leading-[1.15]">{title}</h2>
+          {description && <p className="mt-1 text-[13px] leading-snug text-text-2">{description}</p>}
         </div>
         {action}
       </header>
@@ -67,7 +68,7 @@ const QUICK_PERIODS = [
 function QuickPeriod({ ctx }: { ctx: QueryContext }) {
   const { changeFilters } = useLayout()
   return (
-    <div role="group" aria-label="Perioada paginii" className="flex flex-none items-center gap-0.5 rounded-[10px] border border-border bg-surface-2 p-0.5">
+    <div role="group" aria-label="Perioada paginii" className="flex flex-none items-center gap-0.5 rounded-full border border-border bg-surface-2 p-0.5">
       {QUICK_PERIODS.map((p) => {
         const on = ctx.period.preset === p.preset
         return (
@@ -91,7 +92,7 @@ export function AiTrendCard({ ctx, trends, label, onRetry, href }: { ctx: QueryC
   const hasData = !!series?.points.some((p) => p.value !== null)
   const hasComparison = !!series?.comparison_points?.some((p) => p.value !== null)
   return (
-    <Card id="ai-trend" title="Evoluția vizibilității AI" description={`${label}, ${formatRange(ctx.period.from, ctx.period.to)}.${hasComparison ? ' Linia punctată e perioada de comparație.' : ''}`} action={<div className="flex flex-wrap items-center gap-3"><QuickPeriod ctx={ctx} />{more(href, 'Vizibilitate AI')}</div>} className="@5xl:col-span-2">
+    <Card id="ai-trend" title="Evoluția vizibilității în AI" description={`${label}, ${formatRange(ctx.period.from, ctx.period.to)}.${hasComparison ? ' Linia punctată e perioada de comparație.' : ''}`} action={<div className="flex flex-wrap items-center gap-3"><QuickPeriod ctx={ctx} />{more(href, 'Vizibilitate în AI')}</div>} className="@5xl:col-span-2">
       <TrendChart
         title={`Evoluție: ${label}`}
         labels={chart.labels}
@@ -120,7 +121,7 @@ export function PlatformsCard({ state, onRetry, href }: { state: AsyncState<Prov
   else if (state.value.data.length === 0) body = <p className="text-[13px] text-text-2">Niciun engine cu răspunsuri colectate în perioada aleasă.</p>
   else {
     body = (
-      <ul aria-label="AI Mention Rate pe platformă" className="flex flex-col gap-0.5">
+      <ul aria-label="Rata de mențiune în AI, pe platformă" className="flex flex-col gap-0.5">
         {[...state.value.data]
           .sort((a, b) => (b.mention_rate ?? -1) - (a.mention_rate ?? -1))
           .map((e) => (
@@ -130,7 +131,7 @@ export function PlatformsCard({ state, onRetry, href }: { state: AsyncState<Prov
     )
   }
   return (
-    <Card id="ai-platforms" title="Vizibilitate pe platforme" description="AI Mention Rate pe fiecare engine, din răspunsurile valide ale perioadei." action={more(href, 'Engine-uri')}>
+    <Card id="ai-platforms" title="Vizibilitate pe platforme AI" description="Rata de mențiune pe fiecare platformă, din răspunsurile valide ale perioadei." action={more(href, 'Platforme')}>
       {body}
     </Card>
   )
@@ -139,7 +140,7 @@ export function PlatformsCard({ state, onRetry, href }: { state: AsyncState<Prov
 function Row({ label, item, definition }: { label: string; item: MetricItem | null; definition: MetricDefinition | undefined }) {
   const v = item ? metricView(item) : null
   return (
-    <div className="flex items-baseline gap-3 border-t border-border py-2 text-[13px]" title={definition?.formula}>
+    <div className="flex items-baseline gap-3 border-t border-border py-2 text-[13px]" title={definition ? definitionText(definition) : undefined}>
       <dt className="min-w-0 flex-1 truncate text-text-2">{definition?.label ?? label}</dt>
       <dd className="tabular-nums">
         {v?.hasValue ? (
@@ -159,9 +160,9 @@ export function SeoTrafficCard({ metrics, definitions, trends, onRetry, onRetryT
   const items = metrics.status === 'done' ? metrics.value.items : []
   const item = (key: string) => items.find((i) => i.metric_key === key) ?? null
   const series = trends.status === 'done' ? trends.value.find((t) => t.metric_key === ORGANIC_TREND_KEY) : undefined
-  const name = definitions.get(ORGANIC_TREND_KEY)?.label ?? 'Clicks (Search Console)'
+  const name = definitions.get(ORGANIC_TREND_KEY)?.label ?? 'Clickuri'
   return (
-    <Card id="seo-traffic" title="SEO și trafic" description={`${name}, pe zi.`} action={more(href, 'SEO și Search')}>
+    <Card id="seo-traffic" title="Căutări și trafic" description={`${name} din rezultatele Google, pe zi.`} action={more(href, 'Căutări și SEO')}>
       {trends.status === 'loading' ? (
         skeleton('Se încarcă evoluția clickurilor', 'h-[72px]')
       ) : trends.status === 'failed' ? (
@@ -186,8 +187,8 @@ export function SeoTrafficCard({ metrics, definitions, trends, onRetry, onRetryT
       ) : (
         <dl>
           {items.some((i) => metricView(i).hasValue) && <ReadyMark />}
-          <Row label="Keywords în Top 10" item={item('seomonitor_keywords_top10')} definition={definitions.get('seomonitor_keywords_top10')} />
-          <Row label="CTR (Search Console)" item={item('gsc_ctr')} definition={definitions.get('gsc_ctr')} />
+          <Row label="Cuvinte în Top 10" item={item('seomonitor_keywords_top10')} definition={definitions.get('seomonitor_keywords_top10')} />
+          <Row label="Rata de click" item={item('gsc_ctr')} definition={definitions.get('gsc_ctr')} />
           <Row label="Sesiuni" item={item('ga4_sessions')} definition={definitions.get('ga4_sessions')} />
         </dl>
       )}
@@ -218,7 +219,7 @@ function Donut({ shares, center, caption }: { shares: SentimentDistribution['sha
         offset += len
         return el
       })}
-      <text x="55" y="53" textAnchor="middle" className="fill-[var(--text)] font-display text-[17px] font-semibold">{center}</text>
+      <text x="55" y="53" textAnchor="middle" className="fill-[var(--text)] font-display text-[20px]">{center}</text>
       <text x="55" y="68" textAnchor="middle" className="fill-[var(--text-2)] text-[9px]">{caption}</text>
     </svg>
   )
@@ -255,7 +256,7 @@ export function ListeningCard({ sentiment, mentions, onRetry, href }: { sentimen
     )
   }
   return (
-    <Card id="social-listening" title="Social listening" description="Mențiunile perioadei și sentimentul lor, după revizuirea umană." action={more(href, 'Mention feed')}>
+    <Card id="social-listening" title="Social listening" description="Mențiunile perioadei și sentimentul lor, după revizuirea umană." action={more(href, 'Mențiuni')}>
       {body}
     </Card>
   )
@@ -272,7 +273,7 @@ export function CompetitorsCard({ matrix, onRetry, href }: { matrix: AsyncState<
     const row = positionRows(m).find((p) => p.dimension === 'ai')?.row
     if (!row) body = <p className="text-[13px] text-text-2">Matricea de Competiție nu are un indicator AI pentru acest brand.</p>
     else {
-      description = `Brand / ${row.label}. Ce sursa nu oferă rămâne N/A, nu zero.`
+      description = `Brand / ${row.label}. Ce nu este disponibil rămâne N/A, nu zero.`
       const rows = m.entities.map((e) => ({ e, cell: row.cells[e.id] })).sort((a, b) => (b.cell?.value ?? -1) - (a.cell?.value ?? -1))
       body = (
         <ul aria-label={`Competitori după ${row.label}`} className="flex flex-col gap-0.5">

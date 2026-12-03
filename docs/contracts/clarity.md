@@ -71,6 +71,22 @@ Sursa: [Clarity Data Export API](https://learn.microsoft.com/en-us/clarity/setup
 - **Exemplul din documentație** (`metricName: "Traffic"`): câmpurile `totalSessionCount`, `totalBotSessionCount`, `distantUserCount` vin ca **string**, iar `PagesPerSessionPercentage` ca număr; dimensiunea apare ca o cheie cu numele ei (de exemplu `"OS": "Android"`). **De confirmat în fixtures.**
 - **Erori documentate:** 400 parametri invalizi · 401 token lipsă, invalid sau expirat · 403 token fără drept pe operație · 429 limită zilnică depășită. Nu sunt documentate `Retry-After` sau 5xx.
 
+## Ce citește interfața (decizia AP, migrația `20261203130000_ux_trend_pages.sql`)
+
+Două funcții `SECURITY INVOKER`, cu accesul la brand verificat în corp și filtru explicit pe `tenant_id` și `brand_id`. Ambele citesc doar zilele reale (`window_days = 1`) și întorc `{"connected": false}` când brandul nu are colectarea activă.
+
+- **`brand_ux_trend(p_brand_id, p_start, p_end)`** → `{connected, weeks: [{week_start, week_end, collected_days, sessions, dead_click_pct, rage_click_pct}]}`. Din rândurile `dimension = 'all'`. Săptămâna începe luni; prima și ultima sunt tăiate la capetele perioadei. `collected_days` = zilele cu numărul de sesiuni primit.
+- **`brand_ux_pages(p_brand_id, p_start, p_end, p_min_sessions = 50, p_limit = 50)`** → `{connected, min_sessions, total_pages, eligible_pages, pages: [{url, sessions, dead_click_pct, rage_click_pct, scroll_depth}], data_as_of}`. Din rândurile `dimension = 'page'`, fără `(unknown)`. `total_pages` = paginile cu sesiuni în perioadă; `eligible_pages` = cele cu cel puțin `p_min_sessions`; `pages` = primele `p_limit`, după ponderea clickurilor fără efect (descrescător, lipsa la urmă), apoi după sesiuni.
+
+Reguli de calcul, aceleași în ambele:
+
+- **Ponderea** = 100 × sesiuni cu semnul / sesiuni, din totalurile intervalului (`metrics.ratio`), nu media ponderilor zilnice.
+- **Numărătorul și numitorul se adună pe aceleași rânduri.** O zi în care coloana de comportament e `NULL` (valoare neconfirmată, D-24) nu intră nici la numitor. Fără niciun rând confirmat, ponderea e `null`; cu rânduri confirmate și zero sesiuni cu semnul, e `0`.
+- **Derularea medie** e ponderată cu sesiunile zilei, ca `clarity_scroll_depth`; `null` când sursa nu a trimis-o.
+- **Limite:** cele 1.000 de rânduri pe răspuns și locul paginilor la coada bugetului zilnic (mai jos) fac ca suma pe pagini să poată fi sub totalul site-ului. Nu se redistribuie și nu se estimează nimic.
+
+`engagement_time` nu e citit de nicio funcție: coloana nu a fost scrisă niciodată (AP-1).
+
 ## Ordinea apelurilor zilnice (prioritate)
 
 | # | Dimensiune | `dimension` în `clarity_daily` | Fixture |

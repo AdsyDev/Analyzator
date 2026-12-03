@@ -1,132 +1,163 @@
-/* Analyzator design tokens. Sursa: docs/design/reference/Analyzator.dc.html (blocurile :root).
-   Light este implicit în acest fișier; dark se activează cu data-az-theme="dark" pe <html> (aplicația pornește pe dark, N-4).
-   Paleta dark urmează macheta din propunere („Imaginea completă a brandului”): fundal aproape negru, accent turcoaz,
-   violet și albastru pentru competitori, verde pentru variațiile favorabile.
-   Regula de aur: sticla (--glass*, backdrop-filter) doar pe sidebar, topbar, drawere, modale, popovere.
-   Suprafețele cu date folosesc --surface (solid). */
+/* Analyzator design tokens. Sursa: docs/design/reference/pachet-2026-12/dashboard/design (tokens.json, design.md).
+   Decizia AJ-1: tema deschisă e implicită; cea închisă se activează cu data-az-theme="dark" pe <html>.
+   Cheia vizuală: hârtie caldă, verde foarte închis, un singur accent cărămiziu, titluri cu serif.
+
+   Numele tokenurilor sunt cele folosite deja în apps/web; valorile vin din pachet. Corespondența:
+     --bg = paper, --paper-2 = paper-2, --surface = surface, --text = ink, --text-2 = ink-soft, --text-3 = ink-mute,
+     --border = rule, --pos = ok, --neg = bad, --warn = warn, --side-bg = green.
+   Seriile din grafice, în ordine: --accent (întotdeauna brandul), --lav, --s3, --s4, --s5, --s6 = c1..c6 din pachet.
+   --c1, --c2, --c3 rămân griuri neutre (bare secundare, sentiment neutru, perioada de comparație), nu serii.
+   Abateri de la pachet, pentru contrastul de minimum 4,5 la 1 cerut de același ghid (testul tokens-contrast):
+     --text-3 e #5F6966, nu #6B7572 (4,26 pe hârtie); --warn-text e #7E560B, nu #9A6A12 (4,23 pe hârtie).
+   Fără sticlă: clasele .glass-bar și .glass-strong au rămas ca nume, dar sunt suprafețe pline (vezi apps/web/src/index.css). */
 
 :root {
-  --bg:#F6F8FB;
-  --au1:rgba(15,163,163,0.16);
-  --au2:rgba(124,111,222,0.13);
-  --au3:rgba(15,163,163,0.07);
-  --glass:rgba(255,255,255,0.65);
-  --glass-strong:rgba(255,255,255,0.86);
-  --glass-thick:rgba(250,252,254,0.8);
-  /* Bara de sus stă peste conținutul care derulează: aproape opacă, altfel textul de dedesubt se citește prin ea. */
-  --glass-bar:rgba(250,252,254,0.94);
-  --glass-border:rgba(255,255,255,0.8);
-  --surface:#FFFFFF;
-  --surface-2:#F4F7FA;
-  --border:#E4E9F0;
-  --border-strong:#D3DBE5;
-  --text:#16202B;
-  --text-2:#5C6B7E;
-  --text-3:#7F8C9C;
-  --accent:#0FA3A3;
-  --accent-text:#0A7A7B;
-  --accent-soft:rgba(15,163,163,0.10);
-  --accent-btn:#0A7F7F;
-  --on-accent:#FFFFFF;
-  --lav:#7C6FDE;
-  --lav-text:#5B4EC2;
-  --lav-soft:rgba(124,111,222,0.12);
-  --pos:#1E9E6A;
-  --pos-text:#167A52;
-  --pos-soft:rgba(30,158,106,0.11);
-  --neg:#D94F55;
-  --neg-text:#B53A40;
-  --neg-soft:rgba(217,79,85,0.10);
-  --warn:#DB8A1F;
-  --warn-text:#955A0B;
-  --warn-soft:rgba(219,138,31,0.13);
-  --neutral-soft:rgba(92,107,126,0.10);
-  --pv:#9E3A40;
-  --pv-soft:rgba(158,58,64,0.08);
-  --pv-btn:#9E3A40;
-  --c1:#8C9AAB;
-  --c2:#AAB5C2;
-  --c3:#C6CED8;
-  --s3:#5E87AE;
-  --s4:#B8955E;
-  --grid:#EDF1F5;
-  --gap-a:rgba(92,107,126,0.08);
-  --skeleton:#EEF2F6;
-  --ring:rgba(15,163,163,0.35);
-  --scrim:rgba(22,32,43,0.14);
-  --nav-active:rgba(255,255,255,0.92);
-  --nav-hover:rgba(255,255,255,0.55);
-  --heat:15,163,163;
-  --sh-1:0 1px 2px rgba(31,52,77,0.04),0 2px 8px rgba(31,52,77,0.04);
-  --sh-2:0 2px 4px rgba(31,52,77,0.05),0 14px 32px rgba(31,52,77,0.10);
-  --sh-glass:inset 0 1px 0 rgba(255,255,255,0.6),0 8px 32px rgba(31,52,77,0.07);
-  --sh-pop:inset 0 1px 0 rgba(255,255,255,0.7),0 12px 40px rgba(31,52,77,0.16);
-  --sh-drawer:inset 0 1px 0 rgba(255,255,255,0.7),0 24px 80px rgba(31,52,77,0.24);
+  color-scheme: light;
+  --bg:#F6F2EA;
+  --paper-2:#ECE5D8;
+  --surface:#FBF8F2;
+  --surface-2:#F1ECE1;
+  --border:#CFC7B8;
+  --border-strong:#B3A996;
+  --text:#1D2B2A;
+  --text-2:#4A5553;
+  --text-3:#5F6966;
+  --accent:#A63F18;
+  --accent-text:#A63F18;
+  --accent-soft:rgba(166,63,24,0.10);
+  --accent-light:#E9B08F;
+  /* Butoanele pline sunt în culoarea textului; accentul apare la trecerea cu mouse-ul. */
+  --accent-btn:#1D2B2A;
+  --on-accent:#F6F2EA;
+  --lav:#1F3A36;
+  --lav-text:#1F3A36;
+  --lav-soft:rgba(31,58,54,0.10);
+  --pos:#2F6B4F;
+  --pos-text:#2F6B4F;
+  --pos-soft:rgba(47,107,79,0.12);
+  --neg:#A63F18;
+  --neg-text:#A63F18;
+  --neg-soft:rgba(166,63,24,0.10);
+  --warn:#9A6A12;
+  --warn-text:#7E560B;
+  --warn-soft:rgba(154,106,18,0.14);
+  --neutral-soft:rgba(29,43,42,0.07);
+  /* Farmacovigilența nu are culoare în pachet: un roșu închis, distinct de accent, ca marcajul să nu se confunde cu brandul. */
+  --pv:#8B2B20;
+  --pv-soft:rgba(139,43,32,0.08);
+  --pv-btn:#8B2B20;
+  --s3:#5B8278;
+  --s4:#C9B08A;
+  --s5:#8A938F;
+  --s6:#C58B2A;
+  --c1:#8A938F;
+  --c2:#AEB3AC;
+  --c3:#C9C4B8;
+  --grid:#E4DDCF;
+  --gap-a:rgba(29,43,42,0.07);
+  --skeleton:#ECE5D8;
+  --ring:rgba(166,63,24,0.35);
+  --scrim:rgba(29,43,42,0.32);
+  --heat:31,58,54;
+
+  /* Bara laterală: verde, aceeași pe orice ecran. */
+  --side-bg:#1F3A36;
+  --side-text:#D9E3DF;
+  --side-text-strong:#F6F2EA;
+  --side-label:#E9B08F;
+  --side-border:rgba(217,227,223,0.2);
+  --nav-active:#F6F2EA;
+  --nav-active-text:#1D2B2A;
+  --nav-hover:rgba(217,227,223,0.12);
+
+  /* Suprafețele care stau peste conținut: bara de sus (aproape opacă), popovere, sertare și modale (pline). */
+  --glass-bar:rgba(246,242,234,0.95);
+  --glass-strong:#FBF8F2;
+  --glass-border:#CFC7B8;
+
+  /* Design plat: blocurile nu au umbră în repaus; --sh-2 e umbra de la trecerea cu mouse-ul. */
+  --sh-1:0 0 #0000;
+  --sh-2:0 18px 40px -30px rgba(29,43,42,0.45);
+  --sh-pop:0 16px 40px -18px rgba(29,43,42,0.38);
+  --sh-drawer:0 24px 80px -24px rgba(29,43,42,0.45);
 }
 
+/* Tema închisă: pornește de la propunerea din tokens.json (darkProposal), construită pe verdele barei laterale.
+   Verificată pe contrast de testul tokens-contrast și vizual pe ecranele existente (decizia AK). */
 :root[data-az-theme="dark"] {
-  --bg:#070C11;
-  --au1:rgba(25,211,206,0.09);
-  --au2:rgba(139,92,246,0.07);
-  --au3:rgba(25,211,206,0.04);
-  --glass:rgba(10,16,22,0.62);
-  --glass-strong:rgba(12,19,26,0.9);
-  --glass-thick:rgba(9,15,21,0.8);
-  --glass-bar:rgba(8,13,18,0.94);
-  --glass-border:rgba(255,255,255,0.08);
-  --surface:#0D151C;
-  --surface-2:#121D26;
-  --border:#1A2733;
-  --border-strong:#283A4B;
-  --text:#F1F5F9;
-  --text-2:#9BADC0;
-  --text-3:#6E8296;
-  --accent:#19D3CE;
-  --accent-text:#3FE0DA;
-  --accent-soft:rgba(25,211,206,0.14);
-  --accent-btn:#19D3CE;
-  --on-accent:#04201F;
-  --lav:#A78BFA;
-  --lav-text:#C4B5FD;
-  --lav-soft:rgba(167,139,250,0.16);
-  --pos:#22C55E;
-  --pos-text:#4ADE80;
-  --pos-soft:rgba(34,197,94,0.14);
-  --neg:#EC6B71;
-  --neg-text:#F48D92;
-  --neg-soft:rgba(236,107,113,0.14);
-  --warn:#EBA03E;
-  --warn-text:#F2B662;
-  --warn-soft:rgba(235,160,62,0.15);
-  --neutral-soft:rgba(147,161,179,0.14);
-  --pv:#EB9499;
-  --pv-soft:rgba(235,148,153,0.10);
-  --pv-btn:#C9545A;
-  --c1:#A78BFA;
-  --c2:#3B82F6;
-  --c3:#64748B;
-  --s3:#7FA6CC;
-  --s4:#C9A772;
-  --grid:#15202A;
-  --gap-a:rgba(147,161,179,0.07);
-  --skeleton:#15202A;
-  --ring:rgba(25,211,206,0.45);
-  --scrim:rgba(5,8,12,0.40);
-  --nav-active:rgba(255,255,255,0.075);
-  --nav-hover:rgba(255,255,255,0.04);
-  --heat:25,211,206;
-  --sh-1:0 1px 2px rgba(0,0,0,0.30);
-  --sh-2:0 2px 4px rgba(0,0,0,0.3),0 14px 32px rgba(0,0,0,0.38);
-  --sh-glass:inset 0 1px 0 rgba(255,255,255,0.05),0 8px 32px rgba(0,0,0,0.35);
-  --sh-pop:inset 0 1px 0 rgba(255,255,255,0.06),0 12px 40px rgba(0,0,0,0.5);
-  --sh-drawer:inset 0 1px 0 rgba(255,255,255,0.06),0 24px 80px rgba(0,0,0,0.6);
+  color-scheme: dark;
+  --bg:#14211F;
+  --paper-2:#1B2C29;
+  --surface:#1F3A36;
+  --surface-2:#1B2C29;
+  --border:#35504B;
+  --border-strong:#4E6F68;
+  --text:#F6F2EA;
+  --text-2:#D9E3DF;
+  --text-3:#A9B8B3;
+  --accent:#E9B08F;
+  --accent-text:#E9B08F;
+  --accent-soft:rgba(233,176,143,0.14);
+  --accent-light:#E9B08F;
+  --accent-btn:#F6F2EA;
+  --on-accent:#14211F;
+  --lav:#D9E3DF;
+  --lav-text:#D9E3DF;
+  --lav-soft:rgba(217,227,223,0.12);
+  --pos:#7FC8A2;
+  --pos-text:#7FC8A2;
+  --pos-soft:rgba(127,200,162,0.14);
+  --neg:#F0A27F;
+  --neg-text:#F0A27F;
+  --neg-soft:rgba(240,162,127,0.14);
+  --warn:#E3B85C;
+  --warn-text:#E3B85C;
+  --warn-soft:rgba(227,184,92,0.14);
+  --neutral-soft:rgba(217,227,223,0.10);
+  --pv:#F2A9A0;
+  --pv-soft:rgba(242,169,160,0.10);
+  --pv-btn:#8B2B20;
+  --s3:#8FB5AB;
+  --s4:#C9B08A;
+  --s5:#A9B8B3;
+  --s6:#E3B85C;
+  --c1:#A9B8B3;
+  --c2:#7E9690;
+  --c3:#5E7A74;
+  --grid:#2A4540;
+  --gap-a:rgba(217,227,223,0.07);
+  --skeleton:#2A4540;
+  --ring:rgba(233,176,143,0.45);
+  --scrim:rgba(5,10,9,0.55);
+  --heat:143,181,171;
+
+  --side-bg:#0F1A18;
+  --side-text:#D9E3DF;
+  --side-text-strong:#F6F2EA;
+  --side-label:#E9B08F;
+  --side-border:rgba(217,227,223,0.16);
+  --nav-active:#1F3A36;
+  --nav-active-text:#F6F2EA;
+  --nav-hover:rgba(217,227,223,0.08);
+
+  --glass-bar:rgba(20,33,31,0.95);
+  --glass-strong:#1B2C29;
+  --glass-border:#35504B;
+
+  --sh-1:0 0 #0000;
+  --sh-2:0 18px 40px -28px rgba(0,0,0,0.7);
+  --sh-pop:0 16px 40px -16px rgba(0,0,0,0.6);
+  --sh-drawer:0 24px 80px -20px rgba(0,0,0,0.7);
 }
 
-/* Tipografie, spacing, radius (valori observate în design) */
+/* Tipografie, spațiere, raze (design.md). Cifrele din tabele și carduri folosesc tabular-nums. */
 :root {
-  --f-display: 'Sora', system-ui, sans-serif;
-  --f-body: 'Onest', system-ui, sans-serif;
-  --f-mono: 'JetBrains Mono', ui-monospace, monospace;
-  --r-sm: 6px; --r-md: 10px; --r-lg: 12px; --r-xl: 16px; --r-pill: 999px;
-  --glass-blur: blur(24px) saturate(150%);
+  --f-display: 'EB Garamond', Georgia, 'Times New Roman', serif;
+  --f-body: 'DM Sans', Arial, Helvetica, sans-serif;
+  /* Pachetul are două familii. Clasa font-mono rămâne în cod pentru date și identificatori: DM Sans cu cifre tabulare. */
+  --f-mono: 'DM Sans', Arial, Helvetica, sans-serif;
+  --r-sm: 6px; --r-md: 10px; --r-lg: 12px; --r-xl: 14px; --r-pill: 999px;
+  --glass-blur: blur(8px);
+  --side-w: 248px;
+  --grid-gap: 20px;
 }

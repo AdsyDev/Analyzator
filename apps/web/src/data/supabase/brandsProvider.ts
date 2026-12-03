@@ -1,7 +1,10 @@
 import { failed, notConnected, ready, type BrandsProvider, type Competitor, type CompetitorSet } from '../../contracts'
-import { todayBucharest } from '../../lib/period'
+import { serverPeriodKind, todayBucharest } from '../../lib/period'
 import type { DataClient } from './dataClient'
 import { QUERY_FAILED } from './dataClient'
+import { parsePortfolioStatus } from './parsePortfolio'
+
+const CONTRACT = 'Răspunsul serverului nu respectă contractul așteptat. Reîncearcă sau anunță echipa tehnică.'
 
 /** Spațiile de brand și setul de competitori efectiv, citite prin sesiunea utilizatorului (RLS). */
 export function createSupabaseBrands(client: DataClient, now: () => Date = () => new Date()): BrandsProvider {
@@ -35,6 +38,21 @@ export function createSupabaseBrands(client: DataClient, now: () => Date = () =>
       if (members.error) return failed(QUERY_FAILED)
       const competitors = ((members.data ?? []) as unknown as Array<{ id: string; name: string }>).map<Competitor>((m, i) => ({ id: m.id, name: m.name, label: `C${i + 1}` }))
       return ready<CompetitorSet>({ brand_id: brandId, version: s.version, effective_from: s.effective_from, competitors })
+    },
+
+    async portfolioStatus(ctx, keys) {
+      const { data, error } = await client.rpc('brand_portfolio_status', {
+        p_brand_id: ctx.brandId,
+        p_start: ctx.period.from,
+        p_end: ctx.period.to,
+        p_kind: serverPeriodKind(ctx.period.preset, ctx.comparison),
+        p_metric_keys: [...keys],
+      })
+      if (error) return failed(error.code === '42501' ? 'Nu ai acces la acest spațiu de brand.' : QUERY_FAILED)
+      const parsed = parsePortfolioStatus(data)
+      // Starea e a indicatorilor ceruți: un răspuns pe alți indicatori nu se afișează lângă tabelul paginii.
+      if (!parsed || parsed.metric_keys.length !== keys.length || !keys.every((k) => parsed.metric_keys.includes(k))) return failed(CONTRACT)
+      return ready(parsed)
     },
   }
 }

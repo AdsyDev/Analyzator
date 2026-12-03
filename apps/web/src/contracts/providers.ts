@@ -1,18 +1,19 @@
 import type { AiAnswerDetail, AiAnswerSummary, AiCitedSource, AiEngineStat, AiEngineTrend, AiFilters, AiTopicMatrix } from './ai'
 import type { AiPolicyInput, AiPreferenceInput, AiDraftResult, AiReply, BrandDocument, NewBrandDocument, AiServerStatus, AiSettings } from './assistant'
 import type { Brand, CompetitorSet } from './brand'
-import type { CompetitionGap, CompetitionMatrix, CompetitorAdsPage } from './competition'
+import type { CompetitionChannels, CompetitionGap, CompetitionMatrix, CompetitorAdsPage } from './competition'
 import type { BrandId, ProviderResult, TenantId } from './common'
 import type { ActionTransition, Insight, InsightDraft, InsightTransition, NewAction, NewRecommendation, ClientResponseKind } from './insight'
 import type { ListeningOverview, MentionPage, MentionQuery, Page, PvFlag, PvItemRef, PvLogEntry, PvSnapshot, SentimentDistribution } from './mention'
-import type { Evidence, EvidenceQuery, MetricDefinition, MetricsBundle, TrendSeries } from './metric'
+import type { Evidence, EvidenceQuery, MetricDefinition, MetricsBundle, TrendOptions, TrendSeries } from './metric'
 import type { QueryContext } from './period'
-import type { NewPaidBudget, PaidBudget, PaidFilters, PaidRow, PaidSeries, PaidSummary } from './paid'
-import type { ContentGap, IndexStatus, LandingPage, SearchFilters, SearchKeyword } from './search'
-import type { SocialCalendarItem, SocialCompetitor, SocialFilters, SocialGroups, SocialPost, SocialSummary } from './social'
+import type { InsightsSummary, PortfolioStatus } from './portfolio'
+import type { NewPaidBudget, PaidBreakdown, PaidBudget, PaidFilters, PaidRow, PaidSeries, PaidSummary } from './paid'
+import type { ContentGap, IndexStatus, LandingPage, RankDistribution, SearchFilters, SearchKeyword, SearchQueries } from './search'
+import type { SocialCalendarItem, SocialCompetitor, SocialFilters, SocialFollowers, SocialGroups, SocialPost, SocialSummary, SocialTiming } from './social'
 import type { ClientsProvider, ConfigProvider, UsersProvider } from './admin'
 import type { NewConnection, NewTenantConnection, OAuthProvider, SourceConnection, SourceFreshness, SourceStatusInfo, SyncRun, TenantConnection, TokenSaved, ValidationOutcome, AccountList, AirbyteInspection, DiscoverKind } from './source'
-import type { AiReferrals, ClarityDevices, Device, TrackingQuality, TrafficChannels } from './traffic'
+import type { AiReferralWeeks, AiReferrals, ClarityDevices, Device, TrackingQuality, TrafficChannels, UxPages, UxTrend } from './traffic'
 
 /**
  * Stratul de date. Ecranele și componentele cer date doar prin aceste interfețe (spec cap. 26);
@@ -24,13 +25,16 @@ export interface MetricsProvider {
   definitions(keys: readonly string[]): Promise<ProviderResult<MetricDefinition[]>>
   /** Un `MetricItem` per cheie cerută, în aceeași ordine; o metrică fără sursă primește `not_connected`. */
   metrics(ctx: QueryContext, keys: readonly string[]): Promise<MetricsBundle>
-  trends(ctx: QueryContext, keys: readonly string[]): Promise<TrendSeries[]>
+  /** Cu `comparison: true`, fiecare serie vine și cu punctele perioadei de comparație (`comparison_points`). */
+  trends(ctx: QueryContext, keys: readonly string[], opts?: TrendOptions): Promise<TrendSeries[]>
   evidence(brandId: BrandId, evidenceQuery: EvidenceQuery): Promise<ProviderResult<Evidence>>
 }
 
 export interface InsightsProvider {
   /** Clientul primește doar analizele publicate (RLS); agenția primește toate statusurile. */
   list(ctx: QueryContext): Promise<ProviderResult<Insight[]>>
+  /** Cardurile paginii: analizele publicate și acțiunile, numărate de server cu drepturile cititorului (decizia AT). */
+  summary(brandId: BrandId): Promise<ProviderResult<InsightsSummary>>
   /**
    * Scrierile de mai jos sunt ale echipei agenției (RLS și triggerele verifică rolul, nu interfața). Statusul nu se
    * scrie direct: `transition` și `transitionAction` inserează în jurnalele de tranziții, care aplică regulile.
@@ -110,6 +114,8 @@ export interface BrandsProvider {
   /** Exclusiv brandurile permise utilizatorului (RLS). */
   list(): Promise<ProviderResult<Brand[]>>
   competitorSet(brandId: BrandId): Promise<ProviderResult<CompetitorSet>>
+  /** Rândul brandului din `ctx` în Portofoliu: starea din variațiile indicatorilor `keys` și acțiunile deschise (decizia AT). */
+  portfolioStatus(ctx: QueryContext, keys: readonly string[]): Promise<ProviderResult<PortfolioStatus>>
 }
 
 /** AI Visibility (spec cap. 13). Toate cererile primesc contextul din URL și filtrele ecranului. */
@@ -129,6 +135,10 @@ export interface SearchProvider {
   keywords(ctx: QueryContext, f: SearchFilters): Promise<ProviderResult<SearchKeyword[]>>
   landingPages(ctx: QueryContext): Promise<ProviderResult<LandingPage[]>>
   contentGaps(ctx: QueryContext): Promise<ProviderResult<ContentGap[]>>
+  /** Interogările din căutările Google, primele după clickuri. */
+  queries(ctx: QueryContext): Promise<ProviderResult<SearchQueries>>
+  /** Cuvintele urmărite pe intervale de poziții, pe săptămâni; dispozitivul e cel al cardurilor (filtrul paginii, implicit desktop). */
+  rankDistribution(ctx: QueryContext): Promise<ProviderResult<RankDistribution>>
   /** Ultima inspecție a fiecărui URL și lista prioritară; nu depinde de perioada aleasă. */
   indexStatus(brandId: BrandId): Promise<ProviderResult<IndexStatus>>
   /** Lista prioritară o scrie echipa agenției cu acces la brand (RLS verifică rolul, nu interfața). */
@@ -140,8 +150,14 @@ export interface SearchProvider {
 export interface TrafficProvider {
   channels(ctx: QueryContext, device: Device | null): Promise<ProviderResult<TrafficChannels>>
   aiReferrals(ctx: QueryContext): Promise<ProviderResult<AiReferrals>>
+  /** Aceleași vizite, pe săptămâni și pe sursă. */
+  aiReferralWeeks(ctx: QueryContext): Promise<ProviderResult<AiReferralWeeks>>
   /** Clarity pe device, pentru metricile din registru (`clarity_*`); coloana „Toate" vine din registru. */
   clarityDevices(ctx: QueryContext): Promise<ProviderResult<ClarityDevices>>
+  /** Ponderea sesiunilor cu semne de frustrare, pe săptămâni (decizia AP). */
+  uxTrend(ctx: QueryContext): Promise<ProviderResult<UxTrend>>
+  /** Paginile cu cele mai multe semne de frustrare, peste pragul de sesiuni (decizia AP). */
+  uxPages(ctx: QueryContext): Promise<ProviderResult<UxPages>>
   trackingQuality(ctx: QueryContext): Promise<ProviderResult<TrackingQuality>>
 }
 
@@ -158,6 +174,8 @@ export interface PaidProvider {
   deleteBudget(id: string): Promise<ProviderResult<null>>
   series(ctx: QueryContext, f: PaidFilters): Promise<ProviderResult<PaidSeries>>
   rows(ctx: QueryContext, f: PaidFilters): Promise<ProviderResult<PaidRow[]>>
+  /** Costul pe platformă și pe campanie, pe toată perioada (decizia AR). */
+  breakdown(ctx: QueryContext, f: PaidFilters): Promise<ProviderResult<PaidBreakdown>>
 }
 
 /** Social propriu (spec cap. 17), date din Planable. `summary` e poarta paginii, ca la `PaidProvider`. */
@@ -167,11 +185,17 @@ export interface SocialProvider {
   groups(ctx: QueryContext, f: SocialFilters): Promise<ProviderResult<SocialGroups>>
   calendar(ctx: QueryContext, f: SocialFilters): Promise<ProviderResult<SocialCalendarItem[]>>
   competitors(ctx: QueryContext): Promise<ProviderResult<SocialCompetitor[]>>
+  /** Urmăritorii pe platformă, la sfârșitul fiecărei săptămâni (decizia AQ). */
+  followers(ctx: QueryContext, f: SocialFilters): Promise<ProviderResult<SocialFollowers>>
+  /** Media interacțiunilor pe postare, pe ziua și intervalul orar al publicării, pe fereastra fixă a serverului (decizia AQ). */
+  timing(ctx: QueryContext, f: SocialFilters): Promise<ProviderResult<SocialTiming>>
 }
 
 /** Competiție (spec cap. 20): matricea comparativă și tabelul „Unde apare competiția și noi lipsim". */
 export interface CompetitionProvider {
   matrix(ctx: QueryContext): Promise<ProviderResult<CompetitionMatrix>>
+  /** Locurile pe canale, cota de voce pe canale, evoluția ei în AI și setul de competitori (decizia AS). */
+  channels(ctx: QueryContext): Promise<ProviderResult<CompetitionChannels>>
   gaps(ctx: QueryContext): Promise<ProviderResult<CompetitionGap[]>>
   /** Reclamele competitorilor afișate în România în perioadă (Google Ads Transparency), paginate pe server. */
   ads(ctx: QueryContext, page: { page: number; page_size: number }): Promise<ProviderResult<CompetitorAdsPage>>

@@ -16,7 +16,7 @@ const ABSENT = ['ai_owned_citation_rate', 'paid_spend', 'listening_mentions', 's
 const SCREENS: Record<string, string[]> = {
   overview: ['ai_sov', 'ai_mention_rate', 'seomonitor_visibility_latest', 'gsc_clicks', 'seomonitor_keywords_top10', 'gsc_ctr', 'ga4_sessions', 'mentions_count'],
   seo: ['gsc_clicks', 'gsc_impressions', 'gsc_ctr', 'gsc_average_position', 'seomonitor_keywords_top3', 'seomonitor_keywords_top10', 'seomonitor_visibility', 'seomonitor_visibility_latest'],
-  traffic: ['ga4_sessions', 'ga4_engaged_sessions', 'ga4_key_events', 'ga4_active_users', 'clarity_rage_click_sessions', 'clarity_dead_click_sessions', 'clarity_quickback_sessions', 'clarity_scroll_depth'],
+  traffic: ['ga4_sessions', 'ga4_engaged_sessions', 'ga4_engagement_rate', 'ga4_key_events', 'ga4_active_users', 'clarity_rage_click_sessions', 'clarity_dead_click_sessions', 'clarity_quickback_sessions', 'clarity_scroll_depth'],
 }
 const REGISTRY_KEYS = [...new Set(Object.values(SCREENS).flat())].filter((k) => !ABSENT.includes(k))
 
@@ -207,6 +207,139 @@ describe('fixtures: serii și dovezi', () => {
       expect(v.aggregation_label).toBe('medie în perioadă')
       expect(r.data.find((d) => d.metric_key === 'gsc_average_position')).toBeUndefined()
     }
+  })
+})
+
+describe('fixtures: interogări și distribuția pozițiilor (previzualizare)', () => {
+  it('interogările sunt deterministe, ordonate după clickuri, cu totalul mai mare decât lista', async () => {
+    const a = await make().search.queries(ctx('brand-urinal'))
+    const b = await make().search.queries(ctx('brand-urinal'))
+    expect(a).toEqual(b)
+    expect(a.kind).toBe('ready')
+    if (a.kind !== 'ready') return
+    const clicks = a.data.rows.map((r) => r.clicks ?? 0)
+    expect(clicks).toEqual([...clicks].sort((x, y) => y - x))
+    expect(a.data.total_queries).toBeGreaterThan(a.data.rows.length)
+    // Cuvântul fără poziție nu primește o poziție sau clickuri inventate.
+    expect(a.data.rows.filter((r) => r.position === null).every((r) => r.clicks === 0)).toBe(true)
+  })
+
+  it('distribuția: o săptămână începe luni, e tăiată la capetele perioadei, iar intervalele se adună la total', async () => {
+    const r = await make().search.rankDistribution(ctx('brand-urinal'))
+    expect(r.kind).toBe('ready')
+    if (r.kind !== 'ready') return
+    expect(r.data.device).toBe('desktop')
+    expect(r.data.weeks[0]!.week_start).toBe(period.from)
+    expect(r.data.weeks.at(-1)!.week_end).toBe(period.to)
+    for (const w of r.data.weeks) {
+      if (!w.counts) {
+        expect(w.observed_on).toBeNull()
+        continue
+      }
+      const c = w.counts
+      expect(c.top3 + c.top10 + c.top20 + c.beyond + c.unranked + c.unreadable).toBe(c.total)
+    }
+    expect(r.data.weeks.some((w) => w.counts)).toBe(true)
+    const mobile = await make().search.rankDistribution(ctx('brand-urinal', { filters: { device: 'mobile' } }))
+    expect(mobile.kind === 'ready' && mobile.data.device).toBe('mobile')
+  })
+
+  it('vizitele din AI pe săptămâni: săptămâni de luni până duminică tăiate la perioadă, trei surse și restul adunat', async () => {
+    const p = make()
+    const a = await p.traffic.aiReferralWeeks(ctx('brand-minimartieni'))
+    const b = await p.traffic.aiReferralWeeks(ctx('brand-minimartieni'))
+    expect(a).toEqual(b)
+    if (a.kind !== 'ready') throw new Error('previzualizarea nu a răspuns')
+    const c = ctx('brand-minimartieni')
+    expect(a.data.weeks[0]!.week_start).toBe(c.period.from)
+    expect(a.data.weeks.at(-1)!.week_end).toBe(c.period.to)
+    for (const w of a.data.weeks.slice(1)) expect(new Date(`${w.week_start}T12:00:00Z`).getUTCDay()).toBe(1)
+    expect(a.data.series).toHaveLength(3)
+    for (const s of [...a.data.series, a.data.other!]) expect(s.values).toHaveLength(a.data.weeks.length)
+    expect(a.data.series.map((s) => s.sessions)).toEqual([...a.data.series.map((s) => s.sessions)].sort((x, y) => y - x))
+    expect((await p.traffic.aiReferralWeeks(ctx('brand-strain'))).kind).toBe('error')
+  })
+
+  it('semnele de frustrare: săptămâni tăiate la perioadă, pagini peste prag în ordinea serverului, fără valori unde registrul nu are', async () => {
+    const p = make()
+    const c = ctx('brand-urinal')
+    const t = await p.traffic.uxTrend(c)
+    expect(t).toEqual(await p.traffic.uxTrend(c))
+    if (t.kind !== 'ready') throw new Error('previzualizarea nu a răspuns')
+    expect(t.data.weeks[0]!.week_start).toBe(c.period.from)
+    expect(t.data.weeks.at(-1)!.week_end).toBe(c.period.to)
+    for (const w of t.data.weeks.slice(1)) expect(new Date(`${w.week_start}T12:00:00Z`).getUTCDay()).toBe(1)
+    for (const w of t.data.weeks) for (const v of [w.dead_click_pct, w.rage_click_pct]) expect(v !== null && v >= 0 && v <= 100).toBe(true)
+
+    const pg = await p.traffic.uxPages(c)
+    if (pg.kind !== 'ready') throw new Error('previzualizarea nu a răspuns')
+    expect(pg.data.pages.length).toBeGreaterThan(0)
+    expect(pg.data.eligible_pages).toBe(pg.data.pages.length)
+    expect(pg.data.total_pages).toBeGreaterThanOrEqual(pg.data.eligible_pages)
+    for (const row of pg.data.pages) expect(row.sessions).toBeGreaterThanOrEqual(pg.data.min_sessions)
+    const dead = pg.data.pages.map((r) => r.dead_click_pct ?? -1)
+    expect(dead).toEqual([...dead].sort((x, y) => y - x))
+
+    // Minimartieni: registrul nu are valoare pentru clickurile fără efect, deci nici previzualizarea nu inventează una.
+    const m = await p.traffic.uxTrend(ctx('brand-minimartieni'))
+    expect(m.kind === 'ready' && m.data.weeks.every((w) => w.dead_click_pct === null && w.rage_click_pct !== null)).toBe(true)
+    const mp = await p.traffic.uxPages(ctx('brand-minimartieni'))
+    expect(mp.kind === 'ready' && mp.data.pages.every((r) => r.dead_click_pct === null)).toBe(true)
+
+    expect((await p.traffic.uxTrend(ctx('brand-proenzi'))).kind).toBe('not_connected')
+    expect((await p.traffic.uxPages(ctx('brand-proenzi'))).kind).toBe('not_connected')
+    expect((await p.traffic.uxTrend(ctx('brand-strain'))).kind).toBe('error')
+    expect((await p.traffic.uxPages(ctx('brand-strain'))).kind).toBe('error')
+  })
+
+  it('social: urmăritorii pe săptămâni, momentele de publicare și cardul pe postare, deterministe și în limitele contractului', async () => {
+    const p = make()
+    const c = ctx('brand-minimartieni')
+    const none = { platform: null, format: null }
+    const fo = await p.social.followers(c, none)
+    expect(fo).toEqual(await p.social.followers(c, none))
+    if (fo.kind !== 'ready') throw new Error('previzualizarea nu a răspuns')
+    expect(fo.data.weeks[0]!.week_start).toBe(c.period.from)
+    expect(fo.data.weeks.at(-1)!.week_end).toBe(c.period.to)
+    expect(fo.data.series.map((s) => s.platform).sort()).toEqual(['facebook', 'instagram'])
+    for (const s of fo.data.series) expect(s.values).toHaveLength(fo.data.weeks.length)
+    expect(fo.data.series.map((s) => s.latest)).toEqual([...fo.data.series.map((s) => s.latest)].sort((x, y) => (y ?? 0) - (x ?? 0)))
+    const only = await p.social.followers(c, { platform: 'instagram', format: null })
+    expect(only.kind === 'ready' && only.data.series.map((s) => s.platform)).toEqual(['instagram'])
+
+    const ti = await p.social.timing(c, none)
+    expect(ti).toEqual(await p.social.timing(c, none))
+    if (ti.kind !== 'ready') throw new Error('previzualizarea nu a răspuns')
+    expect(ti.data.cells.length).toBeGreaterThan(5)
+    for (const cell of ti.data.cells) {
+      expect(cell.weekday >= 1 && cell.weekday <= 7 && cell.slot >= 0 && cell.slot <= 4 && cell.posts >= 1).toBe(true)
+      expect(cell.interactions_per_post === null).toBe(cell.posts < ti.data.min_posts)
+    }
+    expect(ti.data.posts).toBe(ti.data.cells.reduce((a, x) => a + x.posts, 0) + ti.data.outside_posts)
+
+    const s = await p.social.summary(c, none)
+    if (s.kind !== 'ready') throw new Error('previzualizarea nu a răspuns')
+    expect(s.data.kpis.map((k) => k.key)).toEqual(['posts', 'followers', 'net_growth', 'interactions', 'interactions_per_post', 'reach'])
+    expect(s.data.kpis.find((k) => k.key === 'interactions_per_post')!.value).toBeGreaterThan(0)
+
+    expect((await p.social.followers(ctx('brand-urinal'), none)).kind).toBe('not_connected')
+    expect((await p.social.timing(ctx('brand-urinal'), none)).kind).toBe('not_connected')
+    expect((await p.social.followers(ctx('brand-strain'), none)).kind).toBe('error')
+    expect((await p.social.timing(ctx('brand-strain'), none)).kind).toBe('error')
+  })
+
+  it('indexarea: intervalele de prospețime se adună la totalul inspectat, iar „recent” e primele două', async () => {
+    const r = await make().search.indexStatus('brand-urinal')
+    if (r.kind !== 'ready') throw new Error('previzualizarea nu a răspuns')
+    const { crawl, summary, urls } = r.data
+    expect(crawl.within_7 + crawl.within_14 + crawl.within_30 + crawl.older + crawl.unknown).toBe(summary.total)
+    expect(crawl.recent).toBe(crawl.within_7 + crawl.within_14)
+    for (const u of urls) expect(u.crawl_bucket === 'unknown').toBe(u.last_crawl_time === null && u.crawl_age_days === null)
+  })
+
+  it('un brand străin e refuzat și la blocurile noi', async () => {
+    expect((await make().search.queries(ctx('brand-strain'))).kind).toBe('error')
+    expect((await make().search.rankDistribution(ctx('brand-strain'))).kind).toBe('error')
   })
 })
 

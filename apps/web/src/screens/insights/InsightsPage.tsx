@@ -1,8 +1,9 @@
 import { SparkleIcon } from '@phosphor-icons/react'
 import { useMemo, useState } from 'react'
-import { ACTION_NEXT, type ActionTransition, type AiDraftStatus, type ClientResponseKind, type InsightRecommendation, type Brand, type EvidenceQuery, type Insight, type InsightAction, type InsightStatus, type InsightTransition, type MetricDefinition, type ProviderResult, type QueryContext, type Role } from '../../contracts'
+import { ACTION_NEXT, type ActionTransition, type AiDraftStatus, type ClientResponseKind, type InsightRecommendation, type Brand, type EvidenceQuery, type Insight, type InsightAction, type InsightStatus, type InsightsSummary, type InsightTransition, type MetricDefinition, type ProviderResult, type QueryContext, type Role } from '../../contracts'
 import { EmptyState } from '../../components/EmptyState'
 import { INSIGHT_STATUS_LABELS, InsightCard } from '../../components/InsightCard'
+import { StatCard } from '../../components/StatCard'
 import { Avatar } from '../../components/ui/Avatar'
 import { Button } from '../../components/ui/Button'
 import { StatusChip } from '../../components/ui/Chip'
@@ -11,8 +12,8 @@ import { Tabs, type TabItem } from '../../components/ui/Tabs'
 import { useToast } from '../../components/ui/Toast'
 import { useProviders } from '../../data/DataProvidersContext'
 import { ctxKey, useDefinitions } from '../../data/hooks'
-import { useAsync } from '../../data/useAsync'
-import { formatDate } from '../../lib/format'
+import { useAsync, type AsyncState } from '../../data/useAsync'
+import { formatDate, formatInteger } from '../../lib/format'
 import { useLayout } from '../../routing/AppLayout'
 import { EvidenceHost, type EvidenceTarget } from '../shared/EvidenceHost'
 import { Resolved } from '../shared/Resolved'
@@ -99,6 +100,44 @@ const GENERATION_PROBLEM: Record<Exclude<AiDraftStatus, 'ok'>, string> = {
   model_error: 'Modelul nu a răspuns sau răspunsul a fost blocat. Nu s-a salvat nimic; încearcă din nou.',
 }
 
+/**
+ * Cardurile paginii (decizia AT): numărătorile vin de la server (`brand_insights_summary`), cu drepturile cititorului.
+ * Zero e o valoare („0”), lipsa numărătorii nu se desenează, iar eroarea rămâne vizibilă, cu „Reîncearcă” (regula 8).
+ */
+function SummaryCards({ state, onRetry, agencyView }: { state: AsyncState<ProviderResult<InsightsSummary>>; onRetry: () => void; agencyView: boolean }) {
+  const r = state.status === 'done' ? state.value : null
+  if (state.status === 'failed' || r?.kind === 'error') {
+    return (
+      <p role="alert" className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-surface px-4 py-3 text-[13px] leading-snug text-neg-text">
+        <span className="min-w-0 flex-1">Numărătorile analizelor și acțiunilor nu au putut fi citite.</span>
+        <Button variant="secondary" onClick={onRetry}>Reîncearcă</Button>
+      </p>
+    )
+  }
+  const d = r?.kind === 'ready' ? r.data : null
+  const off = r?.kind === 'not_connected' ? r.reason : null
+  const status = off !== null ? 'not_connected' : 'ok'
+  const windowNote = d ? `În ultimele ${formatInteger(d.window.days)} de zile.` : null
+  const card = (label: string, definition: string, value: number | null, note: string | null) => (
+    <StatCard label={label} definition={definition} valueText={value === null ? null : formatInteger(value)} status={status} note={off ?? note} loading={state.status === 'loading'} />
+  )
+  return (
+    <div className="flex flex-col gap-2.5">
+      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4" data-testid="insights-cards">
+        {card('Analize publicate', 'Analizele publicate de echipă în fereastra de mai jos. O analiză înlocuită de o versiune nouă nu se numără a doua oară.', d?.published ?? null, windowNote)}
+        {card('Acțiuni deschise', agencyView ? 'Acțiunile propuse sau agreate care nu au început încă.' : 'Acțiunile agreate care nu au început încă.', d?.actions.open ?? null, null)}
+        {card('Acțiuni în lucru', 'Acțiunile la care se lucrează acum.', d?.actions.in_progress ?? null, null)}
+        {card('Acțiuni încheiate', 'Acțiunile finalizate sau cu rezultatul măsurat, după data implementării.', d?.actions.closed ?? null, windowNote)}
+      </div>
+      {d && d.actions.overdue > 0 && (
+        <p className="rounded-lg bg-warn-soft px-3 py-2 text-[12.5px] leading-snug text-warn-text">
+          {formatInteger(d.actions.overdue)} {d.actions.overdue === 1 ? 'acțiune deschisă sau în lucru are' : 'acțiuni deschise sau în lucru au'} termenul depășit.
+        </p>
+      )}
+    </div>
+  )
+}
+
 export function InsightsPage() {
   const { brand, ctx, user } = useLayout()
   if (!brand || !ctx) return null
@@ -110,6 +149,8 @@ function InsightsContent({ brand, ctx, role }: { brand: Brand; ctx: QueryContext
   const toast = useToast()
   const agencyView = role !== 'client_viewer'
   const list = useAsync(() => providers.insights.list(ctx), [providers, ctxKey(ctx)])
+  // Cardurile numără starea de acum, nu perioada aleasă: se reîncarcă doar după o scriere.
+  const summary = useAsync(() => providers.insights.summary(brand.id), [providers, brand.id])
   const defs = useDefinitions(agencyView ? EVIDENCE_KEYS : [])
   const definitions = useMemo<MetricDefinition[]>(() => EVIDENCE_KEYS.map((k) => defs.byKey.get(k)).filter((d): d is MetricDefinition => !!d), [defs.byKey])
   const [tab, setTab] = useState<StatusTab>('all')
@@ -144,6 +185,7 @@ function InsightsContent({ brand, ctx, role }: { brand: Brand; ctx: QueryContext
     if (r.kind === 'ready') {
       toast(done)
       list.reload()
+      summary.reload()
       return null
     }
     return r.kind === 'error' ? r.message : r.reason
@@ -214,6 +256,7 @@ function InsightsContent({ brand, ctx, role }: { brand: Brand; ctx: QueryContext
 
   return (
     <div className="flex flex-col gap-5">
+      <SummaryCards state={summary.state} onRetry={summary.reload} agencyView={agencyView} />
       {canGenerate && (
         <section aria-label="Ciornă generată de AdSy AI" className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-surface px-4 py-3 shadow-1">
           <SparkleIcon size={18} aria-hidden="true" className="flex-none text-accent-text" />

@@ -39,7 +39,10 @@ Fixtures: `tests/fixtures/google/docs-derived/` (**derivate din documentație, n
 - Din `metadata` se raportează: `dataLossFromOtherRow` (`ga4_data_loss_other_row`), `samplingMetadatas` (`ga4_sampled`), `subjectToThresholding` (`ga4_thresholding`), `timeZone` diferit de conexiune (`timezone_mismatch`).
 - Valorile metricilor vin ca **string**; absente → NULL. `"0"` primit de la sursă = 0 real.
 - `activeUsers` din raportul pe zile se stochează ca `active_users_not_additive` și **nu** intră în metrici.
-- **Intervale pentru utilizatori activi** (nesumabile): ultima săptămână completă (luni–duminică), ultimele 4 și 13 săptămâni, luna calendaristică precedentă, plus perioada anterioară de aceeași lungime pentru fiecare. Un interval personalizat nu are raport: `unavailable`.
+- **Intervale pentru utilizatori activi** (nesumabile), două grupuri (`connectors/google/intervals.ts`):
+  - cele din specificație: ultima săptămână completă (luni–duminică), ultimele 4 și 13 săptămâni, luna calendaristică precedentă, plus perioada anterioară de aceeași lungime pentru fiecare;
+  - **cele pe care le cere aplicația (decizia AN, 3 dec. 2026):** ultimele 7, 28, 90 și 365 de zile și luna curentă, toate terminate **ieri** (ziua dinaintea rulării, în fusul proprietății), fiecare cu perioada anterioară și cu aceeași perioadă de acum un an. Capetele sunt cele din `resolvePeriod` și `comparisonRange` (`apps/web/src/lib/period.ts`), oglinda lui `metrics.comparison_period`. Intervalele identice se cer o singură dată: într-o zi obișnuită sunt 22 de rapoarte pe proprietate, față de 8 înainte.
+  - Cardul „Utilizatori activi” are valoare doar când perioada cerută este **exact** un interval colectat. Cu rularea de marți, asta înseamnă perioadele terminate luni: marțea, perioada implicită a aplicației; în restul săptămânii, perioada „ultimele date înregistrate” (aceeași lungime, terminată în ultima zi cu date). O perioadă terminată în altă zi și orice interval personalizat rămân `unavailable`. Vezi AN-2 pentru ce rămâne de hotărât.
 
 ## Search Console: rapoarte
 
@@ -91,6 +94,7 @@ Fixtures: `tests/fixtures/google/docs-derived/` (**derivate din documentație, n
 | View | metric_key | Agregare | Coloane |
 |---|---|---|---|
 | `web_metric_observations` | `ga4_sessions`, `ga4_engaged_sessions` (din `web_daily`), `ga4_key_events` (din `web_key_events`) | `sum` | `date`, `value` |
+| `web_metric_observations` | `ga4_engagement_rate` (din `web_daily`; decizia AN) | `ratio` (×100) | `date`, `numerator` = sesiuni cu implicare, `denominator` = sesiuni |
 | `web_active_users_observations` | `ga4_active_users` | `interval_report_only` | `start`, `end`, `value` |
 | `search_metric_observations` | `gsc_clicks`, `gsc_impressions` | `sum` | `date`, `value` |
 | | `gsc_ctr` | `ratio` (×100) | `date`, `numerator` = clicks, `denominator` = impressions |
@@ -125,7 +129,8 @@ Regimul E8 (`SECURITY INVOKER`, `has_brand_access` în corp). Nu depinde de peri
   "connected": true,
   "inspected_on": "2026-11-10",
   "summary": { "total": 5, "indexed": 2, "not_indexed": 2, "unknown": 1, "canonical_mismatch": 1 },
-  "urls": [{ "url": "…", "priority": true, "state": "indexed", "verdict": "PASS", "coverage_state": "…", "last_crawl_time": "…", "google_canonical": "…", "user_canonical": "…", "canonical_matches": true, "inspected_on": "2026-11-10" }],
+  "crawl": { "within_7": 2, "within_14": 1, "within_30": 0, "older": 1, "unknown": 1, "recent": 3 },
+  "urls": [{ "url": "…", "priority": true, "state": "indexed", "verdict": "PASS", "coverage_state": "…", "last_crawl_time": "…", "crawl_age_days": 3, "crawl_bucket": "within_7", "google_canonical": "…", "user_canonical": "…", "canonical_matches": true, "inspected_on": "2026-11-10" }],
   "priority_urls": [{ "id": "…", "url": "…", "inspected": false }]
 }
 ```
@@ -133,6 +138,7 @@ Regimul E8 (`SECURITY INVOKER`, `has_brand_access` în corp). Nu depinde de peri
 - `state` vine din `metrics.index_state(verdict)`: `PASS` = `indexed`; `FAIL` și `NEUTRAL` = `not_indexed`; orice altceva, inclusiv lipsa verdictului = `unknown`.
 - `canonical_matches` e `null` când Google sau pagina nu declară un canonical.
 - `summary` numără URL-urile din lista inspectată, nu din tot site-ul. Nu există o metrică de registru „rată de indexare”.
+- **Prospețimea accesării (decizia AO, migrația `20261203120000_index_crawl_freshness.sql`).** `crawl_age_days` = zilele dintre ziua ultimei accesări (`last_crawl_time`, în Europe/Bucharest) și ziua inspecției acelei pagini (`metrics.crawl_age_days`); `null` fără dată de accesare, 0 dacă accesarea e din ziua inspecției sau de după. `crawl_bucket` (`metrics.crawl_age_bucket`): `within_7` (0–7 zile), `within_14` (8–14), `within_30` (15–30), `older` (peste 30), `unknown` (fără dată de accesare; nu se trece la „peste 30”). `crawl` numără paginile pe intervale; cele cinci intervale se adună la `summary.total`, iar `recent` = `within_7` + `within_14` (cardul „Accesate recent”).
 - `connected: false` când brandul nu are Search Console conectat.
 
 De confirmat la prima rulare reală: valorile `verdict` și clasificarea lor, limba în care vine `coverageState` cu `languageCode = ro`, comportamentul la proprietăți `sc-domain:` și timpul unei rulări de 200 de URL-uri.

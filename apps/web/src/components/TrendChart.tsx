@@ -50,9 +50,17 @@ export interface TrendChartProps {
    * săptămânal doar la o săptămână lipsă. Tooltipul sare din colectare în colectare.
    */
   cadenceDays?: number
+  /**
+   * Când punctele nu sunt zile (de ex. săptămâni): numele coloanei din tabelul alternativ, cuvântul din eticheta pentru
+   * tastatură și, opțional, etichetele lungi (intervalul întreg) din tooltip și din tabel. Axa păstrează `labels`.
+   */
+  step?: { column: string; plural: string; longLabels?: string[] }
+  /** `false` ascunde butoanele de serii: un grafic cu o singură serie, numită de titlul blocului, nu are ce comuta. */
+  legend?: boolean
 }
 
-export function TrendChart({ title, series, labels, height = 240, format = 'int', note, loading = false, error = null, onRetry, unavailableReason = null, smooth = false, endMarkers = false, area = false, cadenceDays = 1 }: TrendChartProps) {
+export function TrendChart({ title, series, labels, height = 240, format = 'int', note, loading = false, error = null, onRetry, unavailableReason = null, smooth = false, endMarkers = false, area = false, cadenceDays = 1, step, legend = true }: TrendChartProps) {
+  const long = (i: number) => step?.longLabels?.[i] ?? labels[i]
   const [hidden, setHidden] = useState<Record<string, boolean>>({})
   const [hover, setHover] = useState<number | null>(null)
   const [asTable, setAsTable] = useState(false)
@@ -70,7 +78,7 @@ export function TrendChart({ title, series, labels, height = 240, format = 'int'
     return (
       <div className="flex flex-col items-center gap-3 rounded-xl border border-border bg-surface px-6 py-10 text-center" style={{ minHeight: height }}>
         <WarningCircleIcon size={22} className="text-neg-text" aria-hidden="true" />
-        <p className="font-display text-[15px] font-semibold">Nu am putut încărca graficul</p>
+        <p className="text-[15px] font-semibold">Nu am putut încărca graficul</p>
         <p className="text-[13px] text-text-2">{error}</p>
         {onRetry && <Button onClick={onRetry}>Reîncearcă</Button>}
       </div>
@@ -82,7 +90,7 @@ export function TrendChart({ title, series, labels, height = 240, format = 'int'
     return (
       <div className="flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border-strong px-6 py-10 text-center" style={{ minHeight: height }}>
         <ChartLineIcon size={22} className="text-text-3" aria-hidden="true" />
-        <p className="font-display text-[15px] font-semibold">Fără date pentru perioada selectată</p>
+        <p className="text-[15px] font-semibold">Fără date pentru perioada selectată</p>
         <p className="max-w-[46ch] text-[13px] text-text-2">Nu există observații în perioada selectată.</p>
       </div>
     )
@@ -178,26 +186,28 @@ export function TrendChart({ title, series, labels, height = 240, format = 'int'
   return (
     <figure className="flex w-full flex-col gap-3.5" aria-label={title}>
       <div className="flex flex-wrap items-center gap-1.5">
-        <div role="group" aria-label="Serii afișate" className="flex flex-wrap items-center gap-1.5">
-          {series.map((s) => {
-            const on = !hidden[s.key]
-            return (
-              <button
-                key={s.key}
-                type="button"
-                aria-pressed={on}
-                onClick={() => setHidden((h) => ({ ...h, [s.key]: !h[s.key] }))}
-                className={cn(
-                  'inline-flex h-7 items-center gap-2 whitespace-nowrap rounded-[10px] border border-border px-2.5 text-[12.5px] font-medium transition-colors',
-                  on ? 'bg-surface text-text' : 'bg-transparent text-text-3',
-                )}
-              >
-                <span aria-hidden="true" className="w-3.5 border-t-2" style={{ borderColor: s.color, borderTopStyle: s.dashed ? 'dashed' : 'solid', opacity: on ? 1 : 0.4 }} />
-                {s.name}
-              </button>
-            )
-          })}
-        </div>
+        {legend && (
+          <div role="group" aria-label="Serii afișate" className="flex flex-wrap items-center gap-1.5">
+            {series.map((s) => {
+              const on = !hidden[s.key]
+              return (
+                <button
+                  key={s.key}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => setHidden((h) => ({ ...h, [s.key]: !h[s.key] }))}
+                  className={cn(
+                    'inline-flex h-7 items-center gap-2 whitespace-nowrap rounded-[10px] border border-border px-2.5 text-[12.5px] font-medium transition-colors',
+                    on ? 'bg-surface text-text' : 'bg-transparent text-text-3',
+                  )}
+                >
+                  <span aria-hidden="true" className="w-3.5 border-t-2" style={{ borderColor: s.color, borderTopStyle: s.dashed ? 'dashed' : 'solid', opacity: on ? 1 : 0.4 }} />
+                  {s.name}
+                </button>
+              )
+            })}
+          </div>
+        )}
         <span className="flex-1" />
         <Button variant="ghost" aria-pressed={asTable} icon={asTable ? <ChartLineIcon size={14} aria-hidden="true" /> : <TableIcon size={14} aria-hidden="true" />} onClick={() => setAsTable((t) => !t)}>
           {asTable ? 'Vezi graficul' : 'Vezi ca tabel'}
@@ -211,7 +221,7 @@ export function TrendChart({ title, series, labels, height = 240, format = 'int'
             <caption className="sr-only">{title}</caption>
             <thead>
               <tr className="sticky top-0 bg-surface-2 text-left text-[12px] text-text-2">
-                <th scope="col" className="px-4 py-2 font-semibold">Dată</th>
+                <th scope="col" className="px-4 py-2 font-semibold">{step?.column ?? 'Dată'}</th>
                 {visible.map((s) => (
                   <th key={s.key} scope="col" className="px-4 py-2 text-right font-semibold">{s.name}</th>
                 ))}
@@ -220,7 +230,7 @@ export function TrendChart({ title, series, labels, height = 240, format = 'int'
             <tbody>
               {labels.map((l, i) => (
                 <tr key={`${l}-${i}`} className="border-t border-border">
-                  <th scope="row" className="px-4 py-1.5 text-left font-mono text-[12px] font-normal text-text-2">{l}</th>
+                  <th scope="row" className="whitespace-nowrap px-4 py-1.5 text-left font-mono text-[12px] font-normal text-text-2">{long(i)}</th>
                   {visible.map((s) => {
                     const v = s.values[i] ?? null
                     return (
@@ -239,7 +249,7 @@ export function TrendChart({ title, series, labels, height = 240, format = 'int'
           <div
             role="group"
             tabIndex={0}
-            aria-label={`${title}. Folosește săgețile pentru a parcurge zilele.`}
+            aria-label={`${title}. Folosește săgețile pentru a parcurge ${step?.plural ?? 'zilele'}.`}
             aria-describedby={`${uid}-hint`}
             onPointerMove={onMove}
             onPointerLeave={() => setHover(null)}
@@ -337,7 +347,7 @@ export function TrendChart({ title, series, labels, height = 240, format = 'int'
                   className="glass-strong pointer-events-none absolute top-2 flex min-w-48 flex-col gap-1.5 rounded-xl px-3 py-2.5"
                   style={{ left: `${xp(hi)}%`, transform: xp(hi) > 60 ? 'translateX(calc(-100% - 12px))' : 'translateX(12px)' }}
                 >
-                  <span className="font-mono text-[11.5px] text-text-2">{labels[hi]}</span>
+                  <span className="whitespace-nowrap font-mono text-[11.5px] text-text-2">{long(hi)}</span>
                   {visible.map((s) => {
                     const v = s.values[hi] ?? null
                     return (

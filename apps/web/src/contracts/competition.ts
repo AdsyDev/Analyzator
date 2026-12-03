@@ -96,3 +96,48 @@ export interface CompetitorAdsPage extends Page<CompetitorAd> {
   /** Ziua până la care Google a fost interogat (cea mai veche dintre advertiserii setului). */
   data_as_of: IsoDate | null
 }
+
+/** Canalele pe care se compară cota de voce (decizia AS), în ordinea de pe pagină. */
+export const COMPETITION_CHANNEL_KEYS = ['ai', 'search', 'conversations', 'social'] as const
+export type CompetitionChannelKey = (typeof COMPETITION_CHANNEL_KEYS)[number]
+
+/**
+ * O entitate pe un canal. `value` este numărătoarea din care iese cota (apariții în răspunsuri, mențiuni, interacțiuni);
+ * `share_pct` este partea ei din totalul entităților cu date pe acel canal. `included: false` = entitatea nu intră în
+ * total (cu `reason`), nu are cotă zero.
+ */
+export interface CompetitionChannelCell {
+  value: number | null
+  share_pct: number | null
+  included: boolean
+  reason: string | null
+}
+
+export interface CompetitionChannel {
+  key: CompetitionChannelKey
+  /** `partial` = cota există, dar cu o rezervă spusă în `reason` (eșantion mic, o entitate lipsă). */
+  status: 'ok' | 'partial' | 'unavailable'
+  reason: string | null
+  data_as_of: IsoDate | null
+  total: number | null
+  cells: Record<string, CompetitionChannelCell>
+  /** Locul brandului între entitățile cu date; `null` când nu se poate stabili. */
+  rank: { position: number; of: number } | null
+}
+
+export interface CompetitionSetEntity extends CompetitionEntity {
+  /** De când e entitatea în set fără întrerupere; pentru brand, data primului set. */
+  since: IsoDate | null
+}
+
+/** „Locul în…”, „Cota de voce pe canale”, „Evoluția cotei de voce în AI” și „Setul de competitori” (decizia AS). */
+export interface CompetitionChannels {
+  entities: CompetitionSetEntity[]
+  set_version: number
+  effective_from: IsoDate
+  /** Setul în vigoare a început după prima zi a perioadei: comparația folosește setul de acum pe toată perioada. */
+  set_changed_in_period: boolean
+  channels: CompetitionChannel[]
+  /** Cota de voce în AI la fiecare colectare din perioadă; `null` = entitatea fără apariții numărabile la acea colectare. */
+  ai_trend: { collections: IsoDate[]; series: Array<{ entity_id: string; values: Array<number | null> }> }
+}

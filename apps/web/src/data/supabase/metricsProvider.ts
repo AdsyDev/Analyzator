@@ -1,5 +1,5 @@
 import { METRIC_STATUSES, METRIC_UNITS, failed, notConnected, ready, type Evidence, type EvidenceRecord, type MetricDefinition, type MetricsProvider, type MetricStatus, type MetricUnit, type TrendSeries } from '../../contracts'
-import { serverPeriodKind } from '../../lib/period'
+import { comparisonRange, serverPeriodKind } from '../../lib/period'
 import type { DataClient } from './dataClient'
 import { MetricContractError, parseDefinitions, parseMetricsEnvelope } from './mapMetrics'
 
@@ -26,7 +26,7 @@ function evidenceCell(key: string, v: unknown): string | number | null {
   return n === null ? String(v) : EVIDENCE_NUMBER.format(n)
 }
 
-const DEFINITION_COLUMNS = 'metric_key, version, name_ro, formula_ro, unit, primary_source, aggregation_label, direction, lifecycle, lifecycle_note, doc_ref'
+const DEFINITION_COLUMNS = 'metric_key, version, name_ro, tech_label, help_ro, formula_ro, unit, primary_source, aggregation_label, direction, lifecycle, lifecycle_note, doc_ref'
 
 /**
  * Metricile ecranelor de brand, calculate în SQL: `brand_metrics` și `brand_metric_trends` (RPC SECURITY INVOKER, E8).
@@ -72,35 +72,48 @@ export function createSupabaseMetrics(client: DataClient): MetricsProvider {
       return parseMetricsEnvelope(res.data, defs)
     },
 
-    async trends(ctx, keys) {
-      const { data, error } = await client.rpc('brand_metric_trends', {
-        p_brand_id: ctx.brandId,
-        p_metric_keys: [...keys],
-        p_start: ctx.period.from,
-        p_end: ctx.period.to,
-        p_device: ctx.filters?.device ?? null,
-      })
-      if (error) throw new Error('Seriile nu au putut fi încărcate. Reîncearcă.')
-      if (!Array.isArray(data)) throw new MetricContractError('seriile trebuie să fie listă')
-      return data.map((s, i): TrendSeries => {
-        const o = s as Record<string, unknown>
-        if (typeof o.metric_key !== 'string' || !Array.isArray(o.points)) throw new MetricContractError(`serii[${i}] invalidă`)
-        if (!(METRIC_STATUSES as readonly string[]).includes(String(o.status))) throw new MetricContractError(`serii[${i}].status invalid`)
-        if (!(METRIC_UNITS as readonly string[]).includes(String(o.unit))) throw new MetricContractError(`serii[${i}].unit invalid`)
-        return {
-          metric_key: o.metric_key,
-          label: typeof o.label === 'string' ? o.label : o.metric_key,
-          unit: o.unit as MetricUnit,
-          status: o.status as MetricStatus,
-          comparison_points: null,
-          points: o.points.map((p, j) => {
-            const q = p as { date?: unknown; value?: unknown }
-            if (typeof q.date !== 'string') throw new MetricContractError(`serii[${i}].points[${j}].date`)
-            const v = q.value === null || q.value === undefined ? null : Number(q.value)
-            if (v !== null && !Number.isFinite(v)) throw new MetricContractError(`serii[${i}].points[${j}].value`)
-            return { date: q.date, value: v }
-          }),
-        }
+    // Perioada de comparație e aceeași funcție, chemată pe intervalul de comparație (același calcul, zi cu zi). Capetele
+    // intervalului sunt cele din `comparisonRange`, oglinda lui `metrics.comparison_period`. Seriile se aliniază pe a n-a zi.
+    async trends(ctx, keys, opts) {
+      const load = async (from: string, to: string): Promise<TrendSeries[]> => {
+        const { data, error } = await client.rpc('brand_metric_trends', {
+          p_brand_id: ctx.brandId,
+          p_metric_keys: [...keys],
+          p_start: from,
+          p_end: to,
+          p_device: ctx.filters?.device ?? null,
+        })
+        if (error) throw new Error('Seriile nu au putut fi încărcate. Reîncearcă.')
+        if (!Array.isArray(data)) throw new MetricContractError('seriile trebuie să fie listă')
+        return data.map((s, i): TrendSeries => {
+          const o = s as Record<string, unknown>
+          if (typeof o.metric_key !== 'string' || !Array.isArray(o.points)) throw new MetricContractError(`serii[${i}] invalidă`)
+          if (!(METRIC_STATUSES as readonly string[]).includes(String(o.status))) throw new MetricContractError(`serii[${i}].status invalid`)
+          if (!(METRIC_UNITS as readonly string[]).includes(String(o.unit))) throw new MetricContractError(`serii[${i}].unit invalid`)
+          return {
+            metric_key: o.metric_key,
+            label: typeof o.label === 'string' ? o.label : o.metric_key,
+            unit: o.unit as MetricUnit,
+            status: o.status as MetricStatus,
+            comparison_points: null,
+            points: o.points.map((p, j) => {
+              const q = p as { date?: unknown; value?: unknown }
+              if (typeof q.date !== 'string') throw new MetricContractError(`serii[${i}].points[${j}].date`)
+              const v = q.value === null || q.value === undefined ? null : Number(q.value)
+              if (v !== null && !Number.isFinite(v)) throw new MetricContractError(`serii[${i}].points[${j}].value`)
+              return { date: q.date, value: v }
+            }),
+          }
+        })
+      }
+      if (!opts?.comparison) return load(ctx.period.from, ctx.period.to)
+      const cmp = comparisonRange(ctx.period, ctx.comparison)
+      const [current, previous] = await Promise.all([load(ctx.period.from, ctx.period.to), load(cmp.from, cmp.to)])
+      const previousByKey = new Map(previous.map((s) => [s.metric_key, s]))
+      return current.map((s) => {
+        const points = previousByKey.get(s.metric_key)?.points ?? []
+        // Fără nicio valoare în perioada de comparație nu există linie de comparat: `null`, nu o serie de goluri.
+        return { ...s, comparison_points: points.some((p) => p.value !== null) ? points : null }
       })
     },
 
@@ -111,7 +124,7 @@ export function createSupabaseMetrics(client: DataClient): MetricsProvider {
       if (error) return failed(error.code === '42501' ? 'Nu ai acces la acest spațiu de brand.' : 'Dovezile nu au putut fi încărcate. Reîncearcă.')
       const r = data as { status?: unknown; aggregation?: unknown; total_records?: unknown; records?: unknown } | null
       if (!r || typeof r.status !== 'string' || !Array.isArray(r.records) || typeof r.total_records !== 'number') return failed(EVIDENCE_CONTRACT)
-      if (r.status === 'not_connected') return notConnected('Indicatorul nu are o sursă conectată pentru acest brand.')
+      if (r.status === 'not_connected') return notConnected('Indicatorul nu are încă o colectare activă pentru acest brand.')
       if (r.status !== 'ok' && r.status !== 'unavailable') return failed(EVIDENCE_CONTRACT)
       const rows = r.records as Array<Record<string, unknown>>
       const columns = evidenceColumns(typeof r.aggregation === 'string' ? r.aggregation : null, rows)

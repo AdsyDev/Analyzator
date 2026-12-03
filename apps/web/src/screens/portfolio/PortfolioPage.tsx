@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import type { Brand, MetricItem, QueryContext } from '../../contracts'
+import type { MetricItem, QueryContext } from '../../contracts'
 import { FilterBar } from '../../components/FilterBar'
 import { BrandMark } from '../../components/ui/BrandMark'
 import { SortableTable, type Column } from '../../components/ui/SortableTable'
@@ -13,23 +13,22 @@ import { sharedSearch } from '../../lib/period'
 import { useLayout } from '../../routing/AppLayout'
 import { useQueryContext } from '../../routing/useQueryContext'
 import { KPI_SLOTS } from '../overview/slots'
+import { MentionRateBars, OpenActions, PortfolioCards, TrendCell, trendLabel, trendOrder, type PortfolioRow, type StatusState } from './Blocks'
 
 /** Indicatorii din portofoliu: aceiași ca pe cardurile din Overview, ca cifra de aici să fie cea de acolo. */
 const KEYS: readonly string[] = KPI_SLOTS.map((s) => s.key)
 
-interface Row {
-  brand: Brand
-  /** `undefined` cât se încarcă; `null` când indicatorii brandului nu au putut fi citiți (rândul rămâne, cu motivul). */
-  items: MetricItem[] | null | undefined
-  error: string | null
-}
+type Row = PortfolioRow
 
-type Loaded = { items: MetricItem[] | null; error: string | null }
+/** Indicatorii și starea sosesc separat; fiecare completează rândul când ajunge. */
+type Loaded = { items?: MetricItem[] | null; error?: string | null; status?: StatusState }
 
 /**
  * Portofoliu (Etapa 3, K-3): toate brandurile la care utilizatorul are acces, pe aceeași perioadă, cu indicatorii
  * din Overview. Fiecare brand e citit separat, cu drepturile utilizatorului (RLS); un brand căzut nu le ascunde pe celelalte.
  * Tabelul apare imediat, cu brandurile; cifrele fiecărui brand se completează când sosesc, fără să aștepte brandul cel mai lent.
+ * Starea brandului și acțiunile lui deschise vin tot pe brand (`brand_portfolio_status`, decizia AT): pagina nu citește
+ * niciodată mai multe branduri printr-o singură cerere.
  */
 export function PortfolioPage() {
   const { brands } = useLayout()
@@ -48,12 +47,20 @@ export function PortfolioPage() {
     if (!ctx) return
     let alive = true
     const put = (id: string, v: Loaded) => {
-      if (alive) setLoaded((prev) => ({ key: requestKey, byBrand: { ...(prev.key === requestKey ? prev.byBrand : {}), [id]: v } }))
+      if (!alive) return
+      setLoaded((prev) => {
+        const byBrand = prev.key === requestKey ? prev.byBrand : {}
+        return { key: requestKey, byBrand: { ...byBrand, [id]: { ...byBrand[id], ...v } } }
+      })
     }
     for (const brand of brands) {
       providers.metrics.metrics({ ...ctx, brandId: brand.id, filters: {} } satisfies QueryContext, KEYS).then(
         (bundle) => put(brand.id, { items: bundle.items, error: null }),
         (e: unknown) => put(brand.id, { items: null, error: e instanceof Error ? e.message : 'Indicatorii nu au putut fi citiți.' }),
+      )
+      providers.brands.portfolioStatus({ ...ctx, brandId: brand.id, filters: {} } satisfies QueryContext, KEYS).then(
+        (status) => put(brand.id, { status }),
+        () => put(brand.id, { status: { kind: 'error', message: 'Starea brandului nu a putut fi citită.' } }),
       )
     }
     return () => {
@@ -63,8 +70,9 @@ export function PortfolioPage() {
 
   if (!ctx) return null
   const byBrand = loaded.key === requestKey ? loaded.byBrand : {}
-  const rows: Row[] = brands.map((brand) => ({ brand, items: byBrand[brand.id]?.items, error: byBrand[brand.id]?.error ?? null }))
-  const busy = rows.some((r) => r.items === undefined)
+  const rows: Row[] = brands.map((brand) => ({ brand, items: byBrand[brand.id]?.items, error: byBrand[brand.id]?.error ?? null, status: byBrand[brand.id]?.status }))
+  const busy = rows.some((r) => r.items === undefined || r.status === undefined)
+  const rateLabel = byKey.get('ai_mention_rate')?.label ?? KPI_SLOTS.find((s) => s.key === 'ai_mention_rate')?.label ?? 'Rata de mențiune în AI'
   const search = sharedSearch(params)
   const item = (r: Row, key: string) => r.items?.find((i) => i.metric_key === key) ?? null
 
@@ -105,11 +113,13 @@ export function PortfolioPage() {
         )
       },
     })),
+    { key: 'trend', header: 'Stare', sortValue: (r) => trendOrder(r.status), exportValue: (r) => trendLabel(r.status), render: (r) => <TrendCell state={r.status} /> },
   ]
 
   return (
     <div className="flex flex-col gap-5">
       <FilterBar value={ctx} onChange={change} onReset={reset} filterDefs={[]} />
+      {rows.length > 0 && <PortfolioCards rows={rows} />}
       <div aria-busy={busy || undefined}>
         <SortableTable
           caption="Portofoliu: indicatorii brandurilor"
@@ -122,7 +132,13 @@ export function PortfolioPage() {
         />
       </div>
       {busy && <span role="status" className="sr-only">Se încarcă indicatorii brandurilor</span>}
-      <p className="text-[12.5px] leading-snug text-text-2">Indicatorii sunt cei de pe cardurile din Overview, pe perioada aleasă. Deschide un brand ca să vezi detaliile și dovezile din spatele fiecărei cifre.</p>
+      {rows.length > 0 && (
+        <div className="az-grid az-pair">
+          <MentionRateBars rows={rows} label={rateLabel} search={search} className="az-s5" />
+          <OpenActions rows={rows} search={search} className="az-s7" />
+        </div>
+      )}
+      <p className="text-[12.5px] leading-snug text-text-2">Indicatorii sunt cei de pe cardurile din Imagine de ansamblu, pe perioada aleasă. Starea compară aceiași indicatori cu perioada de comparație: cel puțin doi în scădere înseamnă „De urmărit”, cel puțin trei în creștere înseamnă „În creștere”. Deschide un brand ca să vezi detaliile și dovezile din spatele fiecărei cifre.</p>
     </div>
   )
 }

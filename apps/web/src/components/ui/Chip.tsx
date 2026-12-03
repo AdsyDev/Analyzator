@@ -15,7 +15,7 @@ const TONES: Record<ChipTone, string> = {
 /** Chip de status (informativ, nu interactiv). Sensul stă în text; culoarea îl întărește. */
 export function StatusChip({ tone = 'neutral', icon, children }: { tone?: ChipTone; icon?: ReactNode; children: ReactNode }) {
   return (
-    <span className={cn('inline-flex h-5 items-center gap-1 whitespace-nowrap rounded-full px-2 text-[11.5px] font-medium', TONES[tone])}>
+    <span className={cn('inline-flex h-5 items-center gap-1 whitespace-nowrap rounded-full px-2 text-[11.5px] font-semibold', TONES[tone])}>
       {icon}
       {children}
     </span>
@@ -27,11 +27,11 @@ export function FilterChip({ active, onClick, onRemove, children }: { active?: b
   return (
     <span
       className={cn(
-        'inline-flex h-7 items-center gap-1 rounded-[10px] border text-[12.5px] font-medium',
+        'inline-flex h-7 items-center gap-1 rounded-full border text-[12.5px] font-medium',
         active ? 'border-transparent bg-text text-bg' : 'border-border bg-surface text-text',
       )}
     >
-      <button type="button" aria-pressed={active} onClick={onClick} className="h-full rounded-[10px] px-2.5">
+      <button type="button" aria-pressed={active} onClick={onClick} className="h-full rounded-full px-2.5">
         {children}
       </button>
       {onRemove && (

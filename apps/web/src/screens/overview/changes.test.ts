@@ -3,7 +3,7 @@ import type { MetricDefinition, MetricDirection, MetricItem } from '../../contra
 import { metric } from '../../test/factories'
 import { changeSignals } from './changes'
 
-const def = (metric_key: string, direction: MetricDirection): MetricDefinition => ({ metric_key, version: 1, label: metric_key, formula: '', unit: 'count', source: 'ga4', aggregation_label: null, direction, lifecycle: 'active', lifecycle_note: null, doc_ref: '' })
+const def = (metric_key: string, direction: MetricDirection): MetricDefinition => ({ metric_key, version: 1, label: metric_key, tech_label: null, help: null, formula: '', unit: 'count', source: 'ga4', aggregation_label: null, direction, lifecycle: 'active', lifecycle_note: null, doc_ref: '' })
 const defs = (...d: MetricDefinition[]) => new Map(d.map((x) => [x.metric_key, x]))
 const m = (metric_key: string, relative_change: number | null, over: Partial<MetricItem> = {}): MetricItem => metric({ metric_key, relative_change, ...over })
 

@@ -12,7 +12,10 @@ import { DEVICE_FILTER } from '../../routing/modules'
 import { EvidenceHost, type EvidenceTarget } from '../shared/EvidenceHost'
 import { KpiGrid } from '../shared/KpiGrid'
 import { AiReferralsSection } from './AiReferralsSection'
+import { AiWeeksChart } from './AiWeeksChart'
+import { ChannelBars } from './ChannelBars'
 import { ChannelsSection } from './ChannelsSection'
+import { SessionsChart } from './SessionsChart'
 import { TRAFFIC_KPI_KEYS, TRAFFIC_KPI_SLOTS } from './slots'
 import { TrackingSection } from './TrackingSection'
 
@@ -22,8 +25,9 @@ export function deviceFrom(ctx: QueryContext): Device | null {
 }
 
 /**
- * Trafic și conversii (spec cap. 16): KPI GA4 din registru, canale (filtrabile pe device), AI referrals și tracking
- * quality. Comportamentul Clarity are meniul lui, User experience (E-1). Fiecare secțiune are stările ei.
+ * Trafic și conversii (spec cap. 16, macheta din decembrie 2026, decizia AN): KPI din registru, sesiuni pe zi cu
+ * comparație, canale (bare și tabel, filtrabile pe dispozitiv), vizitele din asistenții AI pe săptămâni și pe sursă,
+ * calitatea măsurării. Comportamentul pe site are meniul lui (E-1). Fiecare secțiune are stările ei.
  */
 export function TrafficPage() {
   const { brand, ctx, user } = useLayout()
@@ -40,22 +44,30 @@ function TrafficContent({ brand, ctx, canManageSources }: { brand: Brand; ctx: Q
 
   const metrics = useMetrics(ctx, TRAFFIC_KPI_KEYS)
   const { byKey, loaded: registryLoaded } = useDefinitions(TRAFFIC_KPI_KEYS)
-  const sparks = useTrends(ctx, TRAFFIC_KPI_KEYS)
+  const sparks = useTrends(ctx, TRAFFIC_KPI_KEYS, { comparison: true })
   const channels = useAsync(() => providers.traffic.channels(ctx, device), [providers, key])
   const referrals = useAsync(() => providers.traffic.aiReferrals(ctx), [providers, key])
+  const referralWeeks = useAsync(() => providers.traffic.aiReferralWeeks(ctx), [providers, key])
   const tracking = useAsync(() => providers.traffic.trackingQuality(ctx), [providers, key])
   const deviceLabel = device ? (DEVICE_FILTER.options.find((o) => o.value === device)?.label ?? device) : null
 
   return (
     <div className="flex flex-col gap-5">
       <KpiGrid slots={TRAFFIC_KPI_SLOTS} page="Trafic și conversii" metrics={metrics.state} definitions={byKey} registryLoaded={registryLoaded} trends={sparks.state} onRetry={metrics.reload} onOpen={setTarget} />
+      <div className="az-grid az-pair">
+        <SessionsChart ctx={ctx} trends={sparks.state} onRetry={sparks.reload} deviceLabel={deviceLabel} className="az-s8" />
+        <ChannelBars state={channels.state} onRetry={channels.reload} deviceLabel={deviceLabel} className="az-s4" />
+      </div>
       <ChannelsSection state={channels.state} onRetry={channels.reload} deviceLabel={deviceLabel} />
-      <AiReferralsSection state={referrals.state} onRetry={referrals.reload} />
+      <div className="az-grid az-pair">
+        <AiWeeksChart state={referralWeeks.state} onRetry={referralWeeks.reload} className="az-s7" />
+        <AiReferralsSection state={referrals.state} onRetry={referrals.reload} className="az-s5" />
+      </div>
       <TrackingSection state={tracking.state} onRetry={tracking.reload} />
       <p className="text-[12.5px] text-text-2">
-        Comportamentul vizitatorilor pe site (rage clicks, dead clicks, quick backs, scroll), din Microsoft Clarity, e în{' '}
+        Comportamentul vizitatorilor pe site (clickuri repetate, clickuri fără efect, întoarceri rapide, derulare) e în{' '}
         <Link to={{ pathname: brandPath(brand.id, 'ux'), search: sharedSearch(params) }} className="font-medium text-accent-text underline-offset-2 hover:underline">
-          User experience
+          Experiența pe site
         </Link>
         .
       </p>

@@ -1,6 +1,6 @@
-import { useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
-import type { Brand, QueryContext, Sentiment, SentimentFilter } from '../../contracts'
+import { useEffect, useState } from 'react'
+import { Link, useLocation, useSearchParams } from 'react-router-dom'
+import { isAgencyRole, type Brand, type QueryContext, type Sentiment, type SentimentFilter } from '../../contracts'
 import { useProviders } from '../../data/DataProvidersContext'
 import { ctxKey, useDefinitions, useMetrics, useTrends } from '../../data/hooks'
 import { useAsync } from '../../data/useAsync'
@@ -12,7 +12,7 @@ import { KpiGrid } from '../shared/KpiGrid'
 import { LISTENING_KPI_KEYS, LISTENING_KPI_SLOTS } from './slots'
 import { MentionFeed, type MentionFilters } from './MentionFeed'
 import { SentimentSection } from './SentimentSection'
-import { AutoSentimentCard, AutoSentimentPanel, CompetitionListening, EngagementCard, MentionsPerDay, TopicsSection, TopVoices } from './OverviewSections'
+import { AutoSentimentCard, AutoSentimentPanel, CompetitionListening, EngagementCard, MentionsPerDay, ReviewCard, TopicsSection, TopVoices } from './OverviewSections'
 
 const SENTIMENTS: readonly Sentiment[] = ['positive', 'neutral', 'negative']
 
@@ -39,15 +39,24 @@ export function mentionFiltersFrom(ctx: QueryContext): MentionFilters {
 export function ListeningPage() {
   const { brand, ctx, user } = useLayout()
   if (!brand || !ctx) return null
-  return <ListeningContent brand={brand} ctx={ctx} admin={user.role === 'agency_admin'} />
+  return <ListeningContent brand={brand} ctx={ctx} admin={user.role === 'agency_admin'} agency={isAgencyRole(user.role)} />
 }
 
-function ListeningContent({ brand, ctx, admin }: { brand: Brand; ctx: QueryContext; admin: boolean }) {
+function ListeningContent({ brand, ctx, admin, agency }: { brand: Brand; ctx: QueryContext; admin: boolean; agency: boolean }) {
   const providers = useProviders()
   const [params] = useSearchParams()
   const [target, setTarget] = useState<EvidenceTarget | null>(null)
   const filters = mentionFiltersFrom(ctx)
   const key = ctxKey(ctx)
+  // Drumul echipei spre mențiunile fără sentiment confirmat: aceeași pagină, cu filtrul din listă pus în URL.
+  const review = new URLSearchParams(params)
+  review.set('sentiment', 'unreviewed')
+  const reviewPath = `?${review.toString()}#feed`
+  // Linkul din card schimbă doar filtrul și ancora: pagina nu se reîncarcă, deci derularea la listă se face aici.
+  const { hash } = useLocation()
+  useEffect(() => {
+    if (hash === '#feed') document.getElementById('feed')?.scrollIntoView?.({ block: 'start' })
+  }, [hash, key])
 
   const metrics = useMetrics(ctx, LISTENING_KPI_KEYS)
   const { byKey, loaded: registryLoaded } = useDefinitions(LISTENING_KPI_KEYS)
@@ -57,10 +66,11 @@ function ListeningContent({ brand, ctx, admin }: { brand: Brand; ctx: QueryConte
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="grid grid-cols-1 gap-2.5 sm:gap-4 md:grid-cols-2 xl:grid-cols-3">
-        <KpiGrid className="contents" slots={LISTENING_KPI_SLOTS} page="Listening" metrics={metrics.state} definitions={byKey} registryLoaded={registryLoaded} trends={sparks.state} onRetry={metrics.reload} onOpen={setTarget} />
+      <div className="grid grid-cols-1 gap-2.5 sm:gap-4 md:grid-cols-2 xl:grid-cols-4">
+        <KpiGrid className="contents" slots={LISTENING_KPI_SLOTS} page="Social listening" metrics={metrics.state} definitions={byKey} registryLoaded={registryLoaded} trends={sparks.state} onRetry={metrics.reload} onOpen={setTarget} />
         <EngagementCard state={overview.state} />
         <AutoSentimentCard state={overview.state} />
+        <ReviewCard state={sentiment.state} reviewPath={agency ? reviewPath : null} />
       </div>
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <MentionsPerDay state={overview.state} onRetry={overview.reload} />

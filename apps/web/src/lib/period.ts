@@ -30,6 +30,12 @@ export function daysBetween(from: IsoDate, to: IsoDate): number {
 }
 
 /** Data validă în calendar (nu 2026-02-30) și în formatul ISO. */
+/** Lunea săptămânii în care cade ziua (săptămâna începe luni, ca în `date_trunc('week', …)`). */
+export function weekStart(iso: IsoDate): IsoDate {
+  const dow = new Date(`${iso}T00:00:00Z`).getUTCDay()
+  return addDays(iso, -((dow + 6) % 7))
+}
+
 export function isValidIsoDate(value: string | null | undefined): value is IsoDate {
   if (!value || !ISO.test(value)) return false
   return fromUtc(toUtc(value)) === value

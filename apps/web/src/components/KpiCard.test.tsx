@@ -16,11 +16,12 @@ function setup(over: Partial<KpiCardProps> = {}) {
 }
 
 describe('KpiCard, stări', () => {
-  it('ok: valoare, variație relativă în procente, sursă, „Date până la" și acoperire', () => {
+  it('ok: valoare, variație relativă în procente, „Date până la" și acoperire; cardul nu afișează sursa (decizia AJ-2)', () => {
     setup()
     expect(screen.getByText('1.240')).toBeInTheDocument()
     expect(screen.getByText('+12,7 %')).toBeInTheDocument()
-    expect(screen.getByText('Google Analytics 4')).toBeInTheDocument()
+    expect(screen.queryByText('Google Analytics 4')).toBeNull()
+    expect(screen.queryByText(/GA4|Trafic pe site/)).toBeNull()
     expect(screen.getByText(/Date până la/)).toBeInTheDocument()
     expect(screen.getByText('Complet')).toBeInTheDocument()
   })
@@ -87,7 +88,7 @@ describe('KpiCard, stări', () => {
   it('unavailable (interogare eșuată): nu e zero și nu e sursă neconectată', () => {
     setup({ metric: metric({ status: 'unavailable', value: null, absolute_change: null, relative_change: null, warnings: [warning('query_failed')] }) })
     expect(screen.getByText('Fără date pentru interval')).toBeInTheDocument()
-    expect(screen.getByText(/Sursa nu a răspuns la interogare/)).toBeInTheDocument()
+    expect(screen.getByText(/Colectarea nu a răspuns/)).toBeInTheDocument()
     expect(screen.queryByText('Sursă neconectată')).toBeNull()
   })
 
@@ -96,7 +97,28 @@ describe('KpiCard, stări', () => {
     expect(screen.queryByRole('article', { name: 'Sesiuni' })).toBeNull()
     expect(screen.queryByText(/Sursă neconectată/)).toBeNull()
     expect(screen.getByRole('status')).toHaveTextContent('Pentru perioada selectată nu avem date pentru Sesiuni.')
-    expect(screen.getByText('Sesiuni')).toHaveAttribute('title', expect.stringMatching(/Sursa Planable nu este conectată pentru acest brand/))
+    // Motivul din tooltip e doar pentru agenție (`showReason`) și numește canalul, nu instrumentul.
+    expect(screen.getByText('Sesiuni')).not.toHaveAttribute('title')
+  })
+
+  it('not_connected, văzut de agenție: motivul e în tooltip, cu numele canalului, nu al instrumentului', () => {
+    render(
+      <MissingDataProvider showReason>
+        <KpiCard label="Sesiuni" definition="Numărul de sesiuni în perioadă." metric={metric({ status: 'not_connected', value: null, absolute_change: null, relative_change: null, source: 'planable', data_as_of: null })} onOpen={() => {}} />
+      </MissingDataProvider>,
+    )
+    const title = screen.getByText('Sesiuni').getAttribute('title')
+    expect(title).toMatch(/Canalul „Social media” nu are încă o colectare activă pentru acest brand/)
+    expect(title).not.toMatch(/Planable/)
+  })
+
+  it('eticheta tehnică și explicația din registru: „Sessions” lângă nume; tooltipul începe cu explicația, apoi formula', async () => {
+    setup({ tech: 'Sessions', help: 'Vizitele pe site în perioada aleasă.' })
+    expect(screen.getByText('Sessions')).toBeInTheDocument()
+    await userEvent.hover(screen.getByRole('button', { name: 'Ce înseamnă indicatorul' }))
+    const tip = screen.getByRole('tooltip')
+    expect(tip).toHaveTextContent('Vizitele pe site în perioada aleasă.')
+    expect(tip).toHaveTextContent('Numărul de sesiuni GA4 în perioadă.')
   })
 
   it('not_connected cu titlu dat de ecran (de ex. indicator nedefinit): cardul rămâne, cu titlul lui', () => {

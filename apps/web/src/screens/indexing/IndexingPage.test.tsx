@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { failed, notConnected, ready, type IndexStatus } from '../../contracts'
@@ -6,16 +6,17 @@ import { pageReady, renderApp } from '../../test/renderApp'
 import { missingWith } from '../../test/missing'
 
 const ROUTE = '/brands/brand-urinal/indexing'
-const open = () => pageReady('Indexare')
+const open = () => pageReady('Indexare și crawling')
 const section = (name: string) => screen.getByRole('heading', { level: 2, name }).closest('section')!
 
 const STATUS: IndexStatus = {
   inspected_on: '2026-11-10',
   summary: { total: 3, indexed: 1, not_indexed: 1, unknown: 1, canonical_mismatch: 1 },
+  crawl: { within_7: 1, within_14: 0, within_30: 0, older: 0, unknown: 2, recent: 1 },
   urls: [
-    { url: 'https://urinal.example/a', priority: true, state: 'indexed', verdict: 'PASS', coverage_state: 'Trimisă și indexată', indexing_state: 'INDEXING_ALLOWED', robots_txt_state: 'ALLOWED', page_fetch_state: 'SUCCESSFUL', crawled_as: 'MOBILE', last_crawl_time: '2026-11-08T04:00:00+00:00', google_canonical: 'https://urinal.example/a-canonic', user_canonical: 'https://urinal.example/a', canonical_matches: false, inspected_on: '2026-11-10' },
-    { url: 'https://urinal.example/b', priority: false, state: 'not_indexed', verdict: 'NEUTRAL', coverage_state: 'Accesată cu crawlere, momentan neindexată', indexing_state: null, robots_txt_state: null, page_fetch_state: null, crawled_as: null, last_crawl_time: null, google_canonical: null, user_canonical: null, canonical_matches: null, inspected_on: '2026-11-10' },
-    { url: 'javascript:alert(1)', priority: false, state: 'unknown', verdict: null, coverage_state: null, indexing_state: null, robots_txt_state: null, page_fetch_state: null, crawled_as: null, last_crawl_time: null, google_canonical: null, user_canonical: null, canonical_matches: null, inspected_on: '2026-11-10' },
+    { url: 'https://urinal.example/a', priority: true, state: 'indexed', verdict: 'PASS', coverage_state: 'Trimisă și indexată', indexing_state: 'INDEXING_ALLOWED', robots_txt_state: 'ALLOWED', page_fetch_state: 'SUCCESSFUL', crawled_as: 'MOBILE', last_crawl_time: '2026-11-08T04:00:00+00:00', crawl_age_days: 2, crawl_bucket: 'within_7', google_canonical: 'https://urinal.example/a-canonic', user_canonical: 'https://urinal.example/a', canonical_matches: false, inspected_on: '2026-11-10' },
+    { url: 'https://urinal.example/b', priority: false, state: 'not_indexed', verdict: 'NEUTRAL', coverage_state: 'Accesată cu crawlere, momentan neindexată', indexing_state: null, robots_txt_state: null, page_fetch_state: null, crawled_as: null, last_crawl_time: null, crawl_age_days: null, crawl_bucket: 'unknown', google_canonical: null, user_canonical: null, canonical_matches: null, inspected_on: '2026-11-10' },
+    { url: 'javascript:alert(1)', priority: false, state: 'unknown', verdict: null, coverage_state: null, indexing_state: null, robots_txt_state: null, page_fetch_state: null, crawled_as: null, last_crawl_time: null, crawl_age_days: null, crawl_bucket: 'unknown', google_canonical: null, user_canonical: null, canonical_matches: null, inspected_on: '2026-11-10' },
   ],
   priority_urls: [{ id: 'p1', url: 'https://urinal.example/a', inspected: true }, { id: 'p2', url: 'https://urinal.example/nou', inspected: false }],
 }
@@ -26,22 +27,59 @@ describe('Indexare', () => {
     renderApp({ route: ROUTE })
     await open()
     const nav = screen.getByRole('navigation', { name: 'Module' })
-    expect(within(nav).getByRole('link', { name: 'Indexare' })).toHaveAttribute('aria-current', 'page')
+    expect(within(nav).getByRole('link', { name: 'Indexare și crawling' })).toHaveAttribute('aria-current', 'page')
     expect(screen.queryByRole('region', { name: 'Filtre' })).toBeNull()
   })
 
-  it('numărul de URL-uri pe stări, cu ziua inspecției; numerele sunt ale listei inspectate', async () => {
+  it('rezumatul: cinci carduri cu ziua inspecției; numerele sunt ale listei inspectate', async () => {
     renderApp({ route: ROUTE, wrap: withStatus(STATUS) })
     await open()
-    const s = section('Starea indexării')
+    const s = section('Rezumatul inspecției')
     expect(s.textContent).toMatch(/După inspecția din 10 nov\. 2026/)
     expect(s.textContent).toMatch(/nu din tot site-ul/)
     const tile = (label: string) => within(s).getByText(label).parentElement!
+    expect(within(s).getAllByRole('term').map((t) => t.textContent)).toEqual(['URL-uri inspectate', 'În index', 'În afara indexului', 'Canonical diferit', 'Accesate recent'])
     expect(tile('URL-uri inspectate')).toHaveTextContent('3')
     expect(tile('În index')).toHaveTextContent('1')
     expect(tile('În afara indexului')).toHaveTextContent('1')
-    expect(tile('Stare necunoscută')).toHaveTextContent('1')
     expect(tile('Canonical diferit')).toHaveTextContent('1')
+    // „Accesate recent” e numărul trimis de server (`crawl.recent`), nu o numărare făcută în pagină.
+    expect(tile('Accesate recent')).toHaveTextContent('Accesate recent1Accesate de Google în cele 14 zile dinaintea inspecției.')
+  })
+
+  it('„Starea indexării”: cele trei stări cu nume și număr; o stare cu zero pagini rămâne în listă, fără segment în bară', async () => {
+    renderApp({ route: ROUTE, wrap: withStatus({ ...STATUS, summary: { total: 4, indexed: 3, not_indexed: 0, unknown: 1, canonical_mismatch: 0 } }) })
+    await open()
+    const s = section('Starea indexării')
+    expect(s).toHaveTextContent('După inspecția din 10 nov. 2026.')
+    const rows = within(within(s).getByRole('list', { name: 'Starea indexării, pe stări' })).getAllByRole('listitem')
+    expect(rows.map((r) => r.textContent)).toEqual(['În indexGoogle le poate arăta în rezultate.3', 'În afara indexuluiExcluse sau cu erori de indexare.0', 'Stare necunoscutăGoogle nu a dat un verdict la inspecție.1'])
+    const parts = within(s).getAllByTestId('state-part')
+    expect(parts.map((p) => [p.getAttribute('data-state'), p.style.flexGrow])).toEqual([['indexed', '3'], ['unknown', '1']])
+  })
+
+  it('„Prospețimea accesării”: patru intervale numărate de server; paginile fără dată de accesare se spun separat', async () => {
+    renderApp({ route: ROUTE, wrap: withStatus({ ...STATUS, crawl: { within_7: 4, within_14: 2, within_30: 0, older: 1, unknown: 2, recent: 6 } }) })
+    await open()
+    const s = section('Prospețimea accesării')
+    expect(s).toHaveTextContent('De când nu a mai trecut Googlebot pe fiecare pagină, la data inspecției ei.')
+    const bars = within(s).getAllByTestId('crawl-bar')
+    expect(bars.map((b) => b.textContent)).toEqual(['În ultimele 7 zile4', 'Între 8 și 14 zile2', 'Între 15 și 30 de zile0', 'Peste 30 de zile1'])
+    const width = (li: HTMLElement) => (li.querySelector('span[aria-hidden] > span') as HTMLElement | null)?.style.width ?? null
+    expect(bars.map(width)).toEqual(['100%', '50%', null, '25%'])
+    expect(s).toHaveTextContent('2 pagini nu au o dată de accesare raportată de Google.')
+    expect(s).toHaveTextContent('Paginile neaccesate de peste 30 de zile merită verificate: linkuri interne, sitemap, viteză.')
+    expect(within(s).queryByText(/necunoscut/i)).toBeNull()
+  })
+
+  it('„Prospețimea accesării”: o singură pagină fără dată are textul la singular; fără niciuna, rândul lipsește', async () => {
+    renderApp({ route: ROUTE, wrap: withStatus({ ...STATUS, crawl: { within_7: 2, within_14: 0, within_30: 0, older: 0, unknown: 1, recent: 2 } }) })
+    await open()
+    expect(section('Prospețimea accesării')).toHaveTextContent('O pagină nu are o dată de accesare raportată de Google.')
+    cleanup()
+    renderApp({ route: ROUTE, wrap: withStatus({ ...STATUS, crawl: { within_7: 3, within_14: 0, within_30: 0, older: 0, unknown: 0, recent: 3 } }) })
+    await open()
+    expect(section('Prospețimea accesării')).not.toHaveTextContent(/dată de accesare raportată/)
   })
 
   it('tabelul: starea de pe server, motivul Google neschimbat, lipsa ca lipsă; un URL nesigur nu devine link', async () => {
@@ -65,10 +103,13 @@ describe('Indexare', () => {
   })
 
   it('fără nicio inspecție: explicația, nu zerouri', async () => {
-    renderApp({ route: ROUTE, wrap: withStatus({ inspected_on: null, summary: { total: 0, indexed: 0, not_indexed: 0, unknown: 0, canonical_mismatch: 0 }, urls: [], priority_urls: [] }) })
+    renderApp({ route: ROUTE, wrap: withStatus({ inspected_on: null, summary: { total: 0, indexed: 0, not_indexed: 0, unknown: 0, canonical_mismatch: 0 }, crawl: { within_7: 0, within_14: 0, within_30: 0, older: 0, unknown: 0, recent: 0 }, urls: [], priority_urls: [] }) })
     await open()
     expect(within(section('Starea indexării')).getByText('Nicio inspecție încă')).toBeInTheDocument()
     expect(within(section('Starea indexării')).queryByText('În index')).toBeNull()
+    // Fără inspecție nu există carduri sau bare cu zero.
+    expect(screen.queryByRole('heading', { level: 2, name: 'Rezumatul inspecției' })).toBeNull()
+    expect(screen.queryByRole('heading', { level: 2, name: 'Prospețimea accesării' })).toBeNull()
     expect(within(section('URL-uri inspectate')).getByText('Niciun URL inspectat încă.')).toBeInTheDocument()
     expect(within(section('URL-uri prioritare')).getByText(/Niciun URL prioritar/)).toBeInTheDocument()
   })

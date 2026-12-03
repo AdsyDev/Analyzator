@@ -8,7 +8,7 @@ const URINAL = '/brands/brand-urinal/listening'
 describe('Listening', () => {
   it('rândul de sus (AI): „Mențiuni” din registru, „Interacțiuni” fără valori inventate și „Sentiment automat” etichetat', async () => {
     renderApp({ route: URINAL })
-    await pageReady('Listening')
+    await pageReady('Social listening')
     const mentions = await screen.findByRole('article', { name: /^Mențiuni/ })
     await waitFor(() => expect(mentions).not.toHaveAttribute('data-status', 'not_connected'))
     expect(screen.queryByRole('article', { name: 'Listening SoV' })).toBeNull()
@@ -18,25 +18,25 @@ describe('Listening', () => {
     expect(await within(eng).findByText('Fără interacțiuni raportate')).toBeInTheDocument()
     expect(within(eng).queryByText(/^0$/)).toBeNull()
     const auto = await screen.findByRole('article', { name: 'Sentiment automat' })
-    expect(within(auto).getByText('Automat · Planable')).toBeInTheDocument()
+    expect(within(auto).getByText('Automat, neverificat')).toBeInTheDocument()
     expect(await within(auto).findByText('pozitiv')).toBeInTheDocument()
     expect(within(auto).getByRole('img', { name: /^Sentiment automat: Pozitiv/ })).toBeInTheDocument()
   })
 
   it('distribuția numără doar mențiunile revizuite și spune câte așteaptă; sentimentul automat stă alături, separat (B)', async () => {
     renderApp({ route: URINAL })
-    await pageReady('Listening')
+    await pageReady('Social listening')
     const s = (await screen.findByRole('heading', { level: 2, name: 'Distribuția sentimentului' })).closest('section')!
     expect(await within(s).findByText(/2 mențiuni așteaptă revizuirea umană/)).toBeInTheDocument()
     expect(within(s).getByRole('img', { name: /^Distribuția sentimentului: Pozitiv .*Neutru .*Negativ/ })).toBeInTheDocument()
-    const auto = await within(s).findByRole('group', { name: 'Sentiment automat Planable' })
+    const auto = await within(s).findByRole('group', { name: 'Sentiment automat, neverificat' })
     expect(within(auto).getByText(/Neverificat de un om/)).toBeInTheDocument()
-    expect(within(auto).getByText('Automat · Planable')).toBeInTheDocument()
+    expect(within(auto).getByText('Automat, neverificat')).toBeInTheDocument()
   })
 
   it('mențiuni pe zi: totalul, apoi seria pe rețea; ponderea fiecărei rețele', async () => {
     renderApp({ route: `${URINAL}?period=28d` })
-    await pageReady('Listening')
+    await pageReady('Social listening')
     const sec = (await screen.findByRole('heading', { level: 2, name: 'Mențiuni pe zi' })).closest('section')!
     const list = await within(sec).findByRole('list', { name: 'Mențiuni pe rețea' })
     expect(within(list).getAllByRole('listitem').length).toBeGreaterThan(0)
@@ -46,7 +46,7 @@ describe('Listening', () => {
 
   it('vocile principale: autorii externi, fără conturile proprii; fără autori, explicația colectării', async () => {
     renderApp({ route: `${URINAL}?period=28d` })
-    await pageReady('Listening')
+    await pageReady('Social listening')
     const sec = (await screen.findByRole('heading', { level: 2, name: 'Voci principale' })).closest('section')!
     expect(await within(sec).findByText('mama_de_trei')).toBeInTheDocument()
   })
@@ -65,7 +65,7 @@ describe('Listening', () => {
         },
       }),
     })
-    await pageReady('Listening')
+    await pageReady('Social listening')
     const sec = (await screen.findByRole('heading', { level: 2, name: 'Voci principale' })).closest('section')!
     expect(await within(sec).findByText(/Autorii mențiunilor se păstrează din 25 nov. 2026/)).toBeInTheDocument()
   })
@@ -88,13 +88,13 @@ describe('Listening', () => {
         },
       }),
     })
-    await pageReady('Listening')
-    const sec = (await screen.findByRole('heading', { level: 2, name: 'Competiție în Listening' })).closest('section')!
+    await pageReady('Social listening')
+    const sec = (await screen.findByRole('heading', { level: 2, name: 'Competiție în listening' })).closest('section')!
     const table = await within(sec).findByRole('table', { name: /Mențiuni, share of voice și sentiment automat/ })
     expect(within(sec).getByText('Tu')).toBeInTheDocument()
     const na = within(table).getAllByText('N/A')
     expect(na[0]).toHaveAttribute('title', 'Niciun cuvânt de tip „competitor” corespunde.')
-    expect(within(table).getByText('Fără cuvânt urmărit în Planable')).toBeInTheDocument()
+    expect(within(table).getByText('Fără cuvânt urmărit')).toBeInTheDocument()
     expect(within(sec).queryByRole('img', { name: /^Share of voice:/ })).toBeNull()
     expect(within(sec).getByRole('table', { name: /pe rețea/ })).toBeInTheDocument()
     expect(within(sec).getByRole('link', { name: 'Competiție' })).toHaveAttribute('href', expect.stringContaining('/brands/brand-urinal/competition'))
@@ -102,11 +102,11 @@ describe('Listening', () => {
 
   it('topicurile: fără topic urmărit, secțiunea nu se desenează și pagina o numește (AG); cu topicuri, volumul și sentimentul', async () => {
     renderApp({ route: URINAL })
-    await pageReady('Listening')
+    await pageReady('Social listening')
     await screen.findByRole('heading', { level: 2, name: 'Mențiuni pe zi' })
     await screen.findByRole('table', { name: /Mențiuni, share of voice/ })
-    await waitFor(() => expect(screen.getAllByRole('status').some((e) => /nu avem date pentru.*Topicuri/.test(e.textContent ?? ''))).toBe(true))
-    expect(screen.getByRole('heading', { level: 2, name: 'Topicuri', hidden: true }).closest('section')).toHaveAttribute('hidden')
+    await waitFor(() => expect(screen.getAllByRole('status').some((e) => /nu avem date pentru.*Teme urmărite/.test(e.textContent ?? ''))).toBe(true))
+    expect(screen.getByRole('heading', { level: 2, name: 'Teme urmărite', hidden: true }).closest('section')).toHaveAttribute('hidden')
   })
 
   it('topicurile cu date: eticheta, mențiunile și acoperirea parțială', async () => {
@@ -126,8 +126,8 @@ describe('Listening', () => {
         },
       }),
     })
-    await pageReady('Listening')
-    const sec = (await screen.findByRole('heading', { level: 2, name: 'Topicuri' })).closest('section')!
+    await pageReady('Social listening')
+    const sec = (await screen.findByRole('heading', { level: 2, name: 'Teme urmărite' })).closest('section')!
     expect(await within(sec).findByText('dureri articulare')).toBeInTheDocument()
     expect(within(sec).getByText('43 mențiuni')).toBeInTheDocument()
     expect(within(sec).getByText('Parțial')).toBeInTheDocument()
@@ -136,7 +136,7 @@ describe('Listening', () => {
 
   it('feed: sentiment „Nerevizuit" vs revizuit de cineva; filtrul din URL îl restrânge', async () => {
     renderApp({ route: `${URINAL}?sentiment=unreviewed` })
-    await pageReady('Listening')
+    await pageReady('Social listening')
     const items = await screen.findAllByTestId('mention')
     expect(items).toHaveLength(2)
     for (const i of items) {
@@ -147,7 +147,7 @@ describe('Listening', () => {
 
   it('marcarea PV arată dialogul, apoi starea „marcat" persistă după reîncărcare', async () => {
     renderApp({ route: URINAL })
-    await pageReady('Listening')
+    await pageReady('Social listening')
     const first = (await screen.findAllByTestId('mention'))[0]!
     expect(first).toHaveAttribute('data-flagged', 'false')
     await userEvent.click(within(first).getByRole('button', { name: /farmacovigilență/i }))
@@ -159,7 +159,7 @@ describe('Listening', () => {
 
   it('jurnalul PV s-a mutat în submeniul Farmacovigilență (E-2): agency_admin are linkul, fără jurnal pe pagină', async () => {
     renderApp({ route: `${URINAL}?period=7d` })
-    await pageReady('Listening')
+    await pageReady('Social listening')
     await screen.findAllByTestId('mention')
     expect(screen.queryByRole('heading', { level: 2, name: 'Jurnal de farmacovigilență' })).toBeNull()
     await userEvent.click(screen.getByRole('link', { name: 'Listening → Farmacovigilență' }))
@@ -170,7 +170,7 @@ describe('Listening', () => {
   it.each(['strategist', 'client_viewer'] as const)('jurnalul PV nu apare și nu se cere pentru %s', async (role) => {
     const pvLog = vi.fn()
     renderApp({ route: URINAL, role, wrap: (b) => ({ ...b, mentions: { ...b.mentions, pvLog } }) })
-    await pageReady('Listening')
+    await pageReady('Social listening')
     await screen.findAllByTestId('mention')
     expect(screen.queryByRole('heading', { name: 'Jurnal de farmacovigilență' })).toBeNull()
     expect(pvLog).not.toHaveBeenCalled()
@@ -196,7 +196,7 @@ describe('Listening', () => {
         },
       }),
     })
-    await pageReady('Listening')
+    await pageReady('Social listening')
     const feed = (await screen.findByRole('heading', { level: 2, name: 'Mențiuni' })).closest('section')!
     expect(await within(feed).findByText('Cont propriu')).toBeInTheDocument()
     expect(seen).toContain('owned')
@@ -223,7 +223,7 @@ describe('Listening', () => {
     it('agency_admin: implicit doar română, cu nota care spune cum vezi și celelalte limbi', async () => {
       const seen: Array<string | null | undefined> = []
       renderApp({ route: URINAL, wrap: spy(seen) })
-      await pageReady('Listening')
+      await pageReady('Social listening')
       const note = await within(feed()).findByRole('note')
       expect(note).toHaveTextContent('5 mențiuni din perioadă sunt în altă limbă decât româna și nu sunt afișate.')
       expect(note).toHaveTextContent('Pentru verificarea de farmacovigilență, alege „Limbă: Toate limbile”.')
@@ -235,7 +235,7 @@ describe('Listening', () => {
     it('agency_admin: „Toate limbile” din URL ajunge la provider, iar feed-ul spune ce nu se schimbă', async () => {
       const seen: Array<string | null | undefined> = []
       renderApp({ route: `${URINAL}?language=all`, wrap: spy(seen) })
-      await pageReady('Listening')
+      await pageReady('Social listening')
       expect(await within(feed()).findByText(/Afișezi mențiunile în toate limbile, pentru verificarea de farmacovigilență/)).toBeInTheDocument()
       expect(feed()).toHaveTextContent('Distribuția sentimentului și indicatorii rămân doar pe limba română.')
       expect(feed()).not.toHaveTextContent('în altă limbă decât româna și nu')
@@ -247,7 +247,7 @@ describe('Listening', () => {
     it('filtrul se alege din bară și schimbă cererea', async () => {
       const seen: Array<string | null | undefined> = []
       renderApp({ route: URINAL, wrap: spy(seen) })
-      await pageReady('Listening')
+      await pageReady('Social listening')
       await within(feed()).findAllByTestId('mention')
       await userEvent.click(screen.getAllByRole('button', { name: 'Limbă' })[0]!)
       await userEvent.click(await screen.findByRole('menuitemradio', { name: 'Toate limbile' }))
@@ -258,7 +258,7 @@ describe('Listening', () => {
     it.each(['strategist', 'client_viewer'] as const)('%s: filtrul nu apare, iar ?language=all din URL e ignorat', async (role) => {
       const seen: Array<string | null | undefined> = []
       renderApp({ route: `${URINAL}?language=all`, role, wrap: spy(seen) })
-      await pageReady('Listening')
+      await pageReady('Social listening')
       const note = await within(feed()).findByRole('note')
       expect(note).toHaveTextContent('5 mențiuni din perioadă sunt în altă limbă decât româna și nu sunt afișate.')
       expect(note).not.toHaveTextContent('Toate limbile')
@@ -283,7 +283,7 @@ describe('Listening', () => {
 
     it('feed-ul spune câte au venit fără text și link și nu arată carduri goale pentru ele', async () => {
       renderApp({ route: '/brands/brand-urinal/listening', wrap: withCount(1068) })
-      await pageReady('Listening')
+      await pageReady('Social listening')
       const note = await within(feed()).findByRole('note')
       expect(note.textContent?.replace(/\s/g, ' ')).toContain('1.068 mențiuni din perioadă au venit de la sursă fără text și fără link')
       expect(note).toHaveTextContent('Sunt numărate la „Mențiuni”, dar nu pot fi afișate sau revizuite.')
@@ -294,7 +294,7 @@ describe('Listening', () => {
 
     it('fără nicio mențiune cu conținut: starea goală explică de ce, în loc de „schimbă filtrele”', async () => {
       renderApp({ route: '/brands/brand-urinal/listening', wrap: withCount(1, true) })
-      await pageReady('Listening')
+      await pageReady('Social listening')
       expect(await within(feed()).findByText('Nicio mențiune de afișat')).toBeInTheDocument()
       expect(feed()).toHaveTextContent('1 mențiune din perioadă a venit de la sursă fără text și fără link')
       expect(within(feed()).queryByText('Schimbă sentimentul, sursa sau perioada.')).toBeNull()
@@ -302,7 +302,7 @@ describe('Listening', () => {
 
     it('distribuția le menționează separat și nu le pune la „așteaptă revizuirea”', async () => {
       renderApp({ route: '/brands/brand-urinal/listening', wrap: withCount(12) })
-      await pageReady('Listening')
+      await pageReady('Social listening')
       const dist = screen.getByRole('heading', { level: 2, name: 'Distribuția sentimentului' }).closest('section')!
       expect(await within(dist).findByText(/12 mențiuni au venit de la sursă fără text și fără link și nu pot fi revizuite\./)).toBeInTheDocument()
       expect(dist).toHaveTextContent(/2 mențiuni așteaptă revizuirea umană/)
@@ -318,7 +318,7 @@ describe('Listening', () => {
         },
       })
       renderApp({ route: '/brands/brand-urinal/listening', wrap })
-      await pageReady('Listening')
+      await pageReady('Social listening')
       const note = await within(feed()).findByRole('note')
       expect(note).toHaveTextContent('37 mențiuni din perioadă sunt în altă limbă decât româna și nu sunt afișate.')
       const dist = screen.getByRole('heading', { level: 2, name: 'Distribuția sentimentului' }).closest('section')!
@@ -331,16 +331,72 @@ describe('Listening', () => {
         mentions: { ...b.mentions, list: async (c, q) => { const r = await b.mentions.list(c, q); return r.kind === 'ready' ? { kind: 'ready' as const, data: { ...r.data, items: [], total: 0, other_language: 1 } } : r } },
       })
       renderApp({ route: '/brands/brand-urinal/listening', wrap })
-      await pageReady('Listening')
+      await pageReady('Social listening')
       expect(await within(feed()).findByText('Nicio mențiune de afișat')).toBeInTheDocument()
       expect(feed()).toHaveTextContent('1 mențiune din perioadă e în altă limbă decât româna și nu e afișată.')
     })
 
     it('fără astfel de mențiuni, nu apare nicio notă', async () => {
       renderApp({ route: '/brands/brand-urinal/listening' })
-      await pageReady('Listening')
+      await pageReady('Social listening')
       await within(feed()).findAllByTestId('mention')
       expect(within(feed()).queryByRole('note')).toBeNull()
     })
+  })
+})
+
+describe('Social listening: cardul „De revizuit” (decizia AT)', () => {
+  const flat = (e: Element) => (e.textContent ?? '').replace(/[  ]/g, ' ')
+
+  it('arată câte mențiuni așteaptă revizuirea: același număr ca în nota distribuției', async () => {
+    renderApp({ route: URINAL, role: 'strategist' })
+    await pageReady('Social listening')
+    const card = await screen.findByRole('article', { name: 'De revizuit' })
+    await waitFor(() => expect(flat(card)).toMatch(/De revizuit.*2.*8 mențiuni revizuite în perioadă\./))
+    const s = (await screen.findByRole('heading', { level: 2, name: 'Distribuția sentimentului' })).closest('section')!
+    expect(await within(s).findByText(/2 mențiuni așteaptă revizuirea umană/)).toBeInTheDocument()
+  })
+
+  it('echipa are drumul spre mențiunile nerevizuite: filtrul din listă, păstrând perioada', async () => {
+    renderApp({ route: `${URINAL}?period=7d`, role: 'account' })
+    await pageReady('Social listening')
+    const card = await screen.findByRole('article', { name: 'De revizuit' })
+    const link = await within(card).findByRole('link', { name: 'Vezi mențiunile' })
+    expect(link.getAttribute('href')).toBe('/brands/brand-urinal/listening?period=7d&sentiment=unreviewed#feed')
+    await userEvent.click(link)
+    await waitFor(() => expect(where()).toBe('/brands/brand-urinal/listening?period=7d&sentiment=unreviewed'))
+    await waitFor(async () => {
+      const items = await screen.findAllByTestId('mention')
+      for (const i of items) expect(within(i).getByText('Nerevizuit')).toBeInTheDocument()
+    })
+  })
+
+  it('clientul vede numărul, fără niciun control', async () => {
+    renderApp({ route: URINAL, role: 'client_viewer' })
+    await pageReady('Social listening')
+    const card = await screen.findByRole('article', { name: 'De revizuit' })
+    await waitFor(() => expect(flat(card)).toMatch(/De revizuit.*\d/))
+    expect(within(card).queryByRole('link')).toBeNull()
+    expect(within(card).queryByRole('button', { name: /revizui|etichet/i })).toBeNull()
+  })
+
+  it('cu zero mențiuni de revizuit, cardul arată „0” și nu oferă niciun drum', async () => {
+    renderApp({
+      route: URINAL,
+      role: 'strategist',
+      wrap: (b) => ({ ...b, mentions: { ...b.mentions, sentiment: async (c) => { const r = await b.mentions.sentiment(c); return r.kind === 'ready' ? { ...r, data: { ...r.data, unreviewed: 0 } } : r } } }),
+    })
+    await pageReady('Social listening')
+    const card = await screen.findByRole('article', { name: 'De revizuit' })
+    await waitFor(() => expect(flat(card)).toMatch(/De revizuit.*0.*revizuite în perioadă\./))
+    expect(within(card).queryByRole('link')).toBeNull()
+  })
+
+  it('fără mențiuni colectate, cardul nu se desenează', async () => {
+    renderApp({ route: URINAL, wrap: (b) => ({ ...b, mentions: { ...b.mentions, sentiment: async () => ({ kind: 'not_connected', reason: 'Mențiunile nu sunt încă colectate pentru acest brand.' }) } }) })
+    await pageReady('Social listening')
+    await screen.findByRole('article', { name: /^Mențiuni/ })
+    await waitFor(() => expect(screen.queryByRole('article', { name: 'De revizuit' })).toBeNull())
+    expect(screen.queryByText(/Sursă neconectată/)).toBeNull()
   })
 })

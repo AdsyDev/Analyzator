@@ -48,7 +48,7 @@ describe('ComparisonTable', () => {
   it('celula fără sursă e „N/A" cu motiv, nu 0', () => {
     const g: ComparisonGroup[] = [
       {
-        name: 'Listening',
+        name: 'Social listening',
         rows: [
           {
             key: 'sov',
@@ -64,7 +64,7 @@ describe('ComparisonTable', () => {
     ]
     render(<ComparisonTable caption="c" columns={columns} groups={g} />)
     expect(screen.getAllByText('N/A', { exact: false })).not.toHaveLength(0)
-    expect(screen.getByText('N/A: Sursa listening nu este conectată pentru acest brand. Nu afișăm valori estimate până la conectare.')).toBeInTheDocument()
+    expect(screen.getByText('N/A: Acest indicator nu are încă o colectare activă pentru acest brand. Nu afișăm valori estimate.')).toBeInTheDocument()
     const row = screen.getByRole('row', { name: /Listening SoV/ })
     expect(within(row).queryByText('Cea mai bună valoare:')).toBeNull()
   })
@@ -129,7 +129,7 @@ describe('ComparisonTable', () => {
         rows: [
           {
             key: 'k',
-            label: 'Keywords în Top 10',
+            label: 'Cuvinte în Top 10',
             definition: 'Numărul de keywords în Top 10.',
             cells: {
               brand: { value: 4, unit: 'count', status: 'ok', coverage: null, reason: null },
@@ -141,14 +141,14 @@ describe('ComparisonTable', () => {
       },
     ]
     render(<ComparisonTable caption="c" columns={columns} groups={g} />)
-    const row = screen.getByRole('row', { name: /Keywords în Top 10/ })
+    const row = screen.getByRole('row', { name: /Cuvinte în Top 10/ })
     expect(within(row).getByText('4')).toBeInTheDocument()
     expect(within(row).getByText('Parțial')).toBeInTheDocument()
     expect(within(row).getByText('N/A')).toBeInTheDocument()
     expect(within(row).queryByText('Cea mai bună valoare:')).toBeNull()
     expect(screen.getByText('Date parțiale: Se observă doar keywordurile în care apare.')).toBeInTheDocument()
     expect(screen.getByText('N/A: Fără date pentru perioada selectată.')).toBeInTheDocument()
-    expect(within(row).getByRole('button', { name: 'Ce înseamnă Keywords în Top 10' })).toBeInTheDocument()
+    expect(within(row).getByRole('button', { name: 'Ce înseamnă Cuvinte în Top 10' })).toBeInTheDocument()
   })
 })
 
@@ -157,7 +157,7 @@ describe('ComparisonTable pe telefon', () => {
     vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('40rem'), addEventListener: () => {}, removeEventListener: () => {} }))
     const g: ComparisonGroup[] = [
       ...groups,
-      { name: 'Listening', rows: [{ key: 'sov', label: 'Listening SoV', cells: { brand: ok(31), c1: { unavailable: 'Competitorii nu au sursă de Listening.' }, c2: { unavailable: 'Competitorii nu au sursă de Listening.' } } }] },
+      { name: 'Social listening', rows: [{ key: 'sov', label: 'Listening SoV', cells: { brand: ok(31), c1: { unavailable: 'Competitorii nu au sursă de Listening.' }, c2: { unavailable: 'Competitorii nu au sursă de Listening.' } } }] },
     ]
     render(<ComparisonTable caption="Comparație" columns={columns} groups={g} />)
     expect(screen.queryByRole('table')).toBeNull()
@@ -165,7 +165,7 @@ describe('ComparisonTable pe telefon', () => {
     expect(card).toHaveTextContent('Mention Rate')
     expect(within(card).getAllByRole('term').map((t) => t.textContent)).toEqual(['Urinal', 'Cistonal', 'UroFem Plus'])
     expect(within(card).getByText('Cea mai bună valoare:').parentElement).toHaveTextContent('42')
-    const listening = within(screen.getByRole('list', { name: 'Comparație: Listening' })).getByRole('listitem')
+    const listening = within(screen.getByRole('list', { name: 'Comparație: Social listening' })).getByRole('listitem')
     expect(within(listening).getAllByText('N/A')).toHaveLength(2)
     expect(screen.getByText('N/A: Competitorii nu au sursă de Listening.')).toBeInTheDocument()
   })

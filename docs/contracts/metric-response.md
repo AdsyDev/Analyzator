@@ -80,6 +80,20 @@ Ordinea = gravitatea; se alege prima condiție îndeplinită.
 
 **În `analytics/contracts/metric-response.ts`** versiunea 2 este aditivă: `METRIC_FIELDS`, `MetricUnit` și `MetricResponse` rămân cele ale versiunii 1, iar versiunea 2 are `METRIC_FIELDS_V2`, `METRIC_UNITS_V2`, `MetricUnitV2`, `MetricResponseV2` și `metricInvariantViolations`. Motiv: `apps/web` verifică la compilare lista de câmpuri și caracterul exhaustiv al unităților; până când sesiunea UI trece pe v2 (și mută numele canonice pe v2), schimbarea numelor existente ar rupe compilarea lui `apps/web`. SQL-ul emite deja forma v2 (câmpul `currency` în plus nu deranjează consumatorii v1).
 
+## Textele definițiilor (`metric_definitions_current`)
+
+Răspunsul metricii nu poartă nume și explicații: interfața le citește din `public.metric_definitions_current`, după `metric_key`. Din 3 dec. 2026 (decizia AL, migrația `20261203090000_registry_channel_names.sql`):
+
+| Coloană | Ce conține | Reguli |
+|---|---|---|
+| `name_ro` | Numele indicatorului, în română | Fără numele instrumentului de colectare: „Clickuri”, nu „Clicks (Search Console)”. Rămân numele platformelor măsurate (Google Ads, Meta Ads, TikTok Ads, AI Overviews). |
+| `tech_label` | Termenul de marketing uzual, în engleză („Clicks”, „CTR”) | Poate fi `null`; atunci sub nume nu apare nimic. Fără numele sursei. |
+| `help_ro` | Explicația pe scurt, pentru tooltip | Poate fi `null` la versiunile vechi; atunci tooltipul arată formula. |
+| `formula_ro` | Regula de calcul, în cuvinte | Apare în tooltip, sub explicație, și în sertarul de dovezi. Fără numele sursei. |
+| `lifecycle_note` | Ce rămâne de confirmat la o definiție `draft` | Fără numele sursei. |
+
+`primary_source` din registru și câmpul `source` din răspuns rămân identificatori interni (`gsc`, `ga4`, `seomonitor`): interfața nu îi afișează ca nume în modulele de brand, ci îi traduce în canal („Căutări Google”, „Trafic pe site”) cu `channelName` din `apps/web/src/lib/sources.ts`. Numele instrumentului apare doar în paginile de administrare și în fâșia de actualitate, pentru rolurile de agenție. Un test (`supabase/tests/database/39_registry_channel_names.test.sql`) pică dacă o definiție curentă numește un instrument.
+
 ## Tipul de perioadă (`p_kind`)
 
 | `p_kind` | Perioada de comparație | Note |

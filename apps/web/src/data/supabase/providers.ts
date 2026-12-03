@@ -34,7 +34,7 @@ import { createSupabaseAi } from './aiProvider'
 import { createSupabaseCompetition } from './competitionProvider'
 import { comparisonRange } from '../../lib/period'
 
-const NO_SOURCE = 'Sursa nu este conectată pentru acest brand. Nu afișăm valori estimate până la conectare.'
+const NO_SOURCE = 'Acest canal nu are încă o colectare activă pentru brand. Nu afișăm valori estimate.'
 
 /** Răspuns pentru o metrică fără sursă: `value` e null, nu 0 (regula 8). Unitatea e necunoscută până la registru. */
 export function notConnectedMetric(ctx: QueryContext, metricKey: string): MetricItem {
@@ -83,6 +83,7 @@ const metrics: MetricsProvider = {
 const INSIGHTS_OFF = 'Analizele nu sunt încă disponibile pentru acest brand.'
 const insights: InsightsProvider = {
   list: async () => notConnected(INSIGHTS_OFF),
+  summary: async () => notConnected(INSIGHTS_OFF),
   saveDraft: async () => notConnected(INSIGHTS_OFF),
   deleteDraft: async () => notConnected(INSIGHTS_OFF),
   transition: async () => notConnected(INSIGHTS_OFF),
@@ -96,10 +97,10 @@ const insights: InsightsProvider = {
 }
 
 const mentions: MentionsProvider = {
-  list: async () => notConnected('Sursa de Listening nu este conectată pentru acest brand.'),
-  sentiment: async () => notConnected('Sursa de Listening nu este conectată pentru acest brand.'),
-  overview: async () => notConnected('Sursa de Listening nu este conectată pentru acest brand.'),
-  sources: async () => notConnected('Sursa de Listening nu este conectată pentru acest brand.'),
+  list: async () => notConnected('Mențiunile nu sunt încă colectate pentru acest brand.'),
+  sentiment: async () => notConnected('Mențiunile nu sunt încă colectate pentru acest brand.'),
+  overview: async () => notConnected('Mențiunile nu sunt încă colectate pentru acest brand.'),
+  sources: async () => notConnected('Mențiunile nu sunt încă colectate pentru acest brand.'),
   pvLog: async () => notConnected('Jurnalul de farmacovigilență nu este încă disponibil.'),
   pvPreview: async () => notConnected('Marcarea pentru farmacovigilență nu este încă disponibilă.'),
   pvFlag: async () => notConnected('Marcarea pentru farmacovigilență nu este încă disponibilă.'),
@@ -123,10 +124,11 @@ const sources: SourcesProvider = {
 const brands: BrandsProvider = {
   list: async () => notConnected('Lista spațiilor de brand nu este încă disponibilă.'),
   competitorSet: async () => notConnected('Setul de competitori nu este încă disponibil pentru acest brand.'),
+  portfolioStatus: async () => notConnected('Starea brandurilor nu este încă disponibilă.'),
 }
 
-const AI_UNAVAILABLE = 'Datele AI Visibility nu sunt încă disponibile pentru acest brand.'
-const SEARCH_UNAVAILABLE = 'Datele de search nu sunt încă disponibile pentru acest brand.'
+const AI_UNAVAILABLE = 'Datele pentru Vizibilitate în AI nu sunt încă disponibile pentru acest brand.'
+const SEARCH_UNAVAILABLE = 'Datele din căutări nu sunt încă disponibile pentru acest brand.'
 
 const ai: AiVisibilityProvider = {
   groups: async () => notConnected(AI_UNAVAILABLE),
@@ -142,20 +144,25 @@ const search: SearchProvider = {
   keywords: async () => notConnected(SEARCH_UNAVAILABLE),
   landingPages: async () => notConnected(SEARCH_UNAVAILABLE),
   contentGaps: async () => notConnected(SEARCH_UNAVAILABLE),
+  queries: async () => notConnected(SEARCH_UNAVAILABLE),
+  rankDistribution: async () => notConnected(SEARCH_UNAVAILABLE),
   indexStatus: async () => notConnected(SEARCH_UNAVAILABLE),
   addIndexUrl: async () => notConnected(SEARCH_UNAVAILABLE),
   removeIndexUrl: async () => notConnected(SEARCH_UNAVAILABLE),
 }
 
 const TRAFFIC_UNAVAILABLE = 'Datele de trafic nu sunt încă disponibile pentru acest brand.'
-const NO_PAID_IMPORT = 'Nu există date de Paid Media importate pentru acest brand.'
+const NO_PAID_IMPORT = 'Nu există date de Paid media importate pentru acest brand.'
 const NO_SOCIAL_IMPORT = 'Nu există date sociale importate pentru acest brand.'
 
 const traffic: TrafficProvider = {
   channels: async () => notConnected(TRAFFIC_UNAVAILABLE),
   aiReferrals: async () => notConnected(TRAFFIC_UNAVAILABLE),
-  clarityDevices: async () => notConnected('Datele Microsoft Clarity pe device nu sunt încă disponibile pentru acest brand.'),
-  trackingQuality: async () => notConnected('Verificările de tracking nu sunt încă disponibile pentru acest brand.'),
+  aiReferralWeeks: async () => notConnected(TRAFFIC_UNAVAILABLE),
+  clarityDevices: async () => notConnected('Comportamentul pe dispozitiv nu este încă disponibil pentru acest brand.'),
+  uxTrend: async () => notConnected('Comportamentul pe site nu este încă disponibil pentru acest brand.'),
+  uxPages: async () => notConnected('Comportamentul pe site nu este încă disponibil pentru acest brand.'),
+  trackingQuality: async () => notConnected('Verificările de măsurare nu sunt încă disponibile pentru acest brand.'),
 }
 
 const paid: PaidProvider = {
@@ -165,6 +172,7 @@ const paid: PaidProvider = {
   deleteBudget: async () => notConnected(NO_PAID_IMPORT),
   series: async () => notConnected(NO_PAID_IMPORT),
   rows: async () => notConnected(NO_PAID_IMPORT),
+  breakdown: async () => notConnected(NO_PAID_IMPORT),
 }
 
 const social: SocialProvider = {
@@ -173,6 +181,8 @@ const social: SocialProvider = {
   groups: async () => notConnected(NO_SOCIAL_IMPORT),
   calendar: async () => notConnected(NO_SOCIAL_IMPORT),
   competitors: async () => notConnected(NO_SOCIAL_IMPORT),
+  followers: async () => notConnected(NO_SOCIAL_IMPORT),
+  timing: async () => notConnected(NO_SOCIAL_IMPORT),
 }
 
 const users: UsersProvider = {
@@ -204,6 +214,7 @@ const clients: ClientsProvider = {
 
 const competition: CompetitionProvider = {
   matrix: async () => notConnected('Datele despre competitori nu sunt încă disponibile pentru acest brand.'),
+  channels: async () => notConnected('Datele despre competitori nu sunt încă disponibile pentru acest brand.'),
   gaps: async () => notConnected('Datele despre competitori nu sunt încă disponibile pentru acest brand.'),
   ads: async () => notConnected('Datele despre competitori nu sunt încă disponibile pentru acest brand.'),
 }

@@ -148,7 +148,7 @@ describe('recomandări și versiuni noi (agenție)', () => {
     await userEvent.click(within(published.closest('li')!).getByRole('button', { name: 'Versiune nouă' }))
     await waitFor(() => expect(screen.getAllByRole('article', { name: title })).toHaveLength(2))
     const draft = screen.getAllByRole('article', { name: title }).find((a) => a.getAttribute('data-status') === 'draft')!
-    expect(within(draft).getByRole('button', { name: 'AI Mention Rate' })).toBeInTheDocument()
+    expect(within(draft).getByRole('button', { name: 'Rata de mențiune în AI' })).toBeInTheDocument()
     const draftSteps = within(within(draft.closest('li')!).getByRole('group'))
     // A doua versiune de înlocuire e refuzată cât prima e în lucru.
     const still = screen.getAllByRole('article', { name: title }).find((a) => a.getAttribute('data-status') === 'published')!
@@ -206,12 +206,12 @@ describe('registrul acțiunilor (agenție)', () => {
     const dlg = await screen.findByRole('dialog', { name: 'Acțiune nouă' })
     await userEvent.type(within(dlg).getByLabelText('Ce facem'), 'Rescrie pagina de prevenție')
     await userEvent.type(within(dlg).getByLabelText('Efort estimat'), '2 zile')
-    await userEvent.selectOptions(within(dlg).getByLabelText('KPI urmărit'), 'AI Mention Rate')
+    await userEvent.selectOptions(within(dlg).getByLabelText('KPI urmărit'), 'Rata de mențiune în AI')
     await userEvent.click(within(dlg).getByRole('button', { name: 'Adaugă acțiunea' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
 
     const row = async () => (await within(section('Acțiuni')).findByText('Rescrie pagina de prevenție')).closest('tr')!
-    expect(await row()).toHaveTextContent('Efort: 2 zile · KPI: AI Mention Rate')
+    expect(await row()).toHaveTextContent('Efort: 2 zile · KPI: Rata de mențiune în AI')
     for (const stepName of ['Marchează agreată', 'Începe lucrul', 'Marchează finalizată']) {
       await userEvent.click(within(await row()).getByRole('button', { name: `${stepName}: Rescrie pagina de prevenție` }))
       await waitFor(async () => expect(within(await row()).queryByRole('button', { name: `${stepName}: Rescrie pagina de prevenție` })).toBeNull())

@@ -26,38 +26,90 @@ Calculul: `metrics.compute` (SQL). Contractul răspunsului: `docs/contracts/metr
 | `gsc_impressions` | 1 | Impressions (Search Console) | GSC | count | sum | — | 3 | active (înlocuită de v2) |
 | `gsc_ctr` | 1 | CTR (Search Console) | GSC | percent | ratio (×100) | — | 3 | active (înlocuită de v2) |
 | `gsc_average_position` | 1 | Poziție medie (Search Console) | GSC | position | weighted_mean | impressions | 3 | active (înlocuită de v2) |
-| `ga4_sessions` | 2 | Sesiuni | GA4 | count | sum | — | 8 | active |
-| `ga4_active_users` | 2 | Utilizatori activi | GA4 | count | interval_report_only | — | 8 | active |
-| `ga4_engaged_sessions` | 2 | Sesiuni cu implicare | GA4 | count | sum | — | 8 | active |
-| `ga4_key_events` | 2 | Key events | GA4 | count | sum | — | 8 | active |
-| `gsc_clicks` | 2 | Clicks (Search Console) | GSC | count | sum | — | 10 | active |
-| `gsc_impressions` | 2 | Impressions (Search Console) | GSC | count | sum | — | 10 | active |
-| `gsc_ctr` | 2 | CTR (Search Console) | GSC | percent | ratio (×100) | — | 10 | active |
-| `gsc_average_position` | 2 | Poziție medie (Search Console) | GSC | position | weighted_mean | impressions | 10 | active |
-| `seomonitor_visibility` | 1 | Visibility SEOmonitor (medie în perioadă) | SEOmonitor | score | weighted_mean | zile acoperite | 7 | draft |
-| `seomonitor_visibility_latest` | 1 | Visibility SEOmonitor (ultima observație) | SEOmonitor | score | last_observation | — | 7 | draft |
-| `seomonitor_keywords_top3` | 1 | Keywords în Top 3 | SEOmonitor | count | last_observation | — | 7 | active |
-| `seomonitor_keywords_top10` | 1 | Keywords în Top 10 | SEOmonitor | count | last_observation | — | 7 | active |
-| `clarity_rage_click_sessions` | 1 | Sesiuni cu rage clicks | Clarity | count | sum | — | 1 | draft |
-| `clarity_dead_click_sessions` | 1 | Sesiuni cu dead clicks | Clarity | count | sum | — | 1 | draft |
-| `clarity_quickback_sessions` | 1 | Sesiuni cu quick backs | Clarity | count | sum | — | 1 | draft |
-| `clarity_scroll_depth` | 1 | Scroll depth mediu | Clarity | percent | weighted_mean | sesiuni | 1 | draft |
+| `ga4_sessions` | 2 | Sesiuni | GA4 | count | sum | — | 8 | active (înlocuită de v3) |
+| `ga4_active_users` | 2 | Utilizatori activi | GA4 | count | interval_report_only | — | 8 | active (înlocuită de v3) |
+| `ga4_engaged_sessions` | 2 | Sesiuni cu implicare | GA4 | count | sum | — | 8 | active (înlocuită de v3) |
+| `ga4_key_events` | 2 | Key events | GA4 | count | sum | — | 8 | active (înlocuită de v3) |
+| `gsc_clicks` | 2 | Clicks (Search Console) | GSC | count | sum | — | 10 | active (înlocuită de v3) |
+| `gsc_impressions` | 2 | Impressions (Search Console) | GSC | count | sum | — | 10 | active (înlocuită de v3) |
+| `gsc_ctr` | 2 | CTR (Search Console) | GSC | percent | ratio (×100) | — | 10 | active (înlocuită de v3) |
+| `gsc_average_position` | 2 | Poziție medie (Search Console) | GSC | position | weighted_mean | impressions | 10 | active (înlocuită de v3) |
+| `seomonitor_visibility` | 1 | Visibility SEOmonitor (medie în perioadă) | SEOmonitor | score | weighted_mean | zile acoperite | 7 | draft (înlocuită de v2) |
+| `seomonitor_visibility_latest` | 1 | Visibility SEOmonitor (ultima observație) | SEOmonitor | score | last_observation | — | 7 | draft (înlocuită de v2) |
+| `seomonitor_keywords_top3` | 1 | Keywords în Top 3 | SEOmonitor | count | last_observation | — | 7 | active (înlocuită de v2) |
+| `seomonitor_keywords_top10` | 1 | Keywords în Top 10 | SEOmonitor | count | last_observation | — | 7 | active (înlocuită de v2) |
+| `clarity_rage_click_sessions` | 1 | Sesiuni cu rage clicks | Clarity | count | sum | — | 1 | draft (înlocuită de v2) |
+| `clarity_dead_click_sessions` | 1 | Sesiuni cu dead clicks | Clarity | count | sum | — | 1 | draft (înlocuită de v2) |
+| `clarity_quickback_sessions` | 1 | Sesiuni cu quick backs | Clarity | count | sum | — | 1 | draft (înlocuită de v2) |
+| `clarity_scroll_depth` | 1 | Scroll depth mediu | Clarity | percent | weighted_mean | sesiuni | 1 | draft (înlocuită de v2) |
 | `ai_mention_rate` | 1 | AI Mention Rate | SEOmonitor (AI) | percent | ratio (×100) | — | 7 | draft (înlocuită de v2) |
-| `ai_recommendation_rate` | 1 | AI Recommendation Rate | SEOmonitor (AI) | percent | ratio (×100) | — | 7 | draft |
+| `ai_recommendation_rate` | 1 | AI Recommendation Rate | SEOmonitor (AI) | percent | ratio (×100) | — | 7 | draft (înlocuită de v2) |
 | `ai_owned_citation_rate` | 1 | Owned Citation Rate | SEOmonitor (AI) | percent | ratio (×100) | — | 7 | draft (înlocuită de v2) |
 | `ai_sov` | 1 | AI SoV în setul urmărit | SEOmonitor (AI) | percent | ratio (×100) | — | 7 | draft (înlocuită de v2) |
 | `ai_valid_answers` | 1 | Răspunsuri AI valide | SEOmonitor (AI) | count | sum | — | 7 | draft (înlocuită de v2) |
-| `ai_mention_rate` | 2 | AI Mention Rate | SEOmonitor (AI) | percent | ratio (×100) | — | 7 | draft |
-| `ai_owned_citation_rate` | 2 | Owned Citation Rate | SEOmonitor (AI) | percent | ratio (×100) | — | 7 | draft |
-| `ai_sov` | 2 | AI SoV în setul urmărit | SEOmonitor (AI) | percent | ratio (×100) | — | 7 | draft |
-| `ai_valid_answers` | 2 | Răspunsuri AI valide | SEOmonitor (AI) | count | sum | — | 7 | draft |
-| `ai_overviews_mention_rate` | 1 | AI Overviews: Mention Rate | SEOmonitor (AI) | percent | ratio (×100) | — | 7 | draft |
+| `ai_mention_rate` | 2 | AI Mention Rate | SEOmonitor (AI) | percent | ratio (×100) | — | 7 | draft (înlocuită de v3) |
+| `ai_owned_citation_rate` | 2 | Owned Citation Rate | SEOmonitor (AI) | percent | ratio (×100) | — | 7 | draft (înlocuită de v3) |
+| `ai_sov` | 2 | AI SoV în setul urmărit | SEOmonitor (AI) | percent | ratio (×100) | — | 7 | draft (înlocuită de v3) |
+| `ai_valid_answers` | 2 | Răspunsuri AI valide | SEOmonitor (AI) | count | sum | — | 7 | draft (înlocuită de v3) |
+| `ai_overviews_mention_rate` | 1 | AI Overviews: Mention Rate | SEOmonitor (AI) | percent | ratio (×100) | — | 7 | draft (înlocuită de v2) |
+| `ga4_sessions` | 3 | Sesiuni | GA4 | count | sum | — | 8 | active |
+| `ga4_active_users` | 3 | Utilizatori activi | GA4 | count | interval_report_only | — | 8 | active |
+| `ga4_engaged_sessions` | 3 | Sesiuni cu implicare | GA4 | count | sum | — | 8 | active |
+| `ga4_key_events` | 3 | Evenimente cheie | GA4 | count | sum | — | 8 | active |
+| `gsc_clicks` | 3 | Clickuri | GSC | count | sum | — | 10 | active |
+| `gsc_impressions` | 3 | Afișări | GSC | count | sum | — | 10 | active |
+| `gsc_ctr` | 3 | Rata de click | GSC | percent | ratio (×100) | — | 10 | active |
+| `gsc_average_position` | 3 | Poziția medie | GSC | position | weighted_mean | impressions | 10 | active |
+| `seomonitor_visibility` | 2 | Vizibilitate în căutări (medie în perioadă) | SEOmonitor | score | weighted_mean | zile acoperite | 7 | draft |
+| `seomonitor_visibility_latest` | 2 | Vizibilitate în căutări | SEOmonitor | score | last_observation | — | 7 | draft |
+| `seomonitor_keywords_top3` | 2 | Cuvinte în Top 3 | SEOmonitor | count | last_observation | — | 7 | active |
+| `seomonitor_keywords_top10` | 2 | Cuvinte în Top 10 | SEOmonitor | count | last_observation | — | 7 | active |
+| `clarity_rage_click_sessions` | 2 | Sesiuni cu clickuri repetate | Clarity | count | sum | — | 1 | draft |
+| `clarity_dead_click_sessions` | 2 | Sesiuni cu clickuri fără efect | Clarity | count | sum | — | 1 | draft |
+| `clarity_quickback_sessions` | 2 | Sesiuni cu întoarcere rapidă | Clarity | count | sum | — | 1 | draft |
+| `clarity_scroll_depth` | 2 | Adâncimea medie de derulare | Clarity | percent | weighted_mean | sesiuni | 1 | draft |
+| `ai_recommendation_rate` | 2 | Rata de recomandare în AI | SEOmonitor (AI) | percent | ratio (×100) | — | 7 | draft |
+| `ai_mention_rate` | 3 | Rata de mențiune în AI | SEOmonitor (AI) | percent | ratio (×100) | — | 7 | draft |
+| `ai_owned_citation_rate` | 3 | Citarea site-ului propriu | SEOmonitor (AI) | percent | ratio (×100) | — | 7 | draft |
+| `ai_sov` | 3 | Cota de voce în AI | SEOmonitor (AI) | percent | ratio (×100) | — | 7 | draft |
+| `ai_valid_answers` | 3 | Răspunsuri AI valide | SEOmonitor (AI) | count | sum | — | 7 | draft |
+| `ai_overviews_mention_rate` | 2 | AI Overviews: rata de mențiune | SEOmonitor (AI) | percent | ratio (×100) | — | 7 | draft |
+| `ga4_engagement_rate` | 1 | Rata de implicare | GA4 | percent | ratio (×100) | — | 8 | active |
 
 Metricile GA4, GSC, SEOmonitor și Clarity au `valid_from = 2026-10-01` și `min_sample = null`. Metricile AI (migrația `20261012230000_ai_metrics.sql`, D-15) au `valid_from = 2026-10-12` și pragul din spec cap. 10: **50 de răspunsuri valide** (`min_sample = 50`, sub prag `insufficient_sample`); acoperirea sub 100% dă `partial`.
 
 **Versiunea 2 a metricilor AI (migrația `20261110120000_stage2_yoy_ai_overviews.sql`, decizia H-2, `valid_from = 2026-11-10`):** `ai_mention_rate`, `ai_owned_citation_rate`, `ai_sov` și `ai_valid_answers` numără doar răspunsurile asistenților AI (`ai_answers.surface = 'ai_search'`: ChatGPT, Gemini, Perplexity). Google AI Overviews e o suprafață de căutare și are metrica lui, `ai_overviews_mention_rate`. Versiunile 1 (toate engine-urile la un loc) rămân în registru ca istoric; analizele publicate înainte își păstrează instantaneul cu versiunea 1.
 
 **Versiunea 2 a metricilor GA4 și Search Console (migrația `20261124080000_google_freshness_grace_weekly.sql`, decizia AA, `valid_from = 2026-11-23`):** aceeași formulă, unitate, agregare și direcție; se schimbă doar toleranța stale, potrivită cu colectarea Google de marți. GA4: 8 zile (7 zile între rulări + 1 zi de rezervă). Search Console: 10 zile (7 + 2 zile până la datele finale + 1 zi de rezervă). Cu toleranțele vechi (2 și 3 zile), metricile apăreau „Date neactualizate” de joi până luni, deși nicio rulare nu lipsea. O rulare de marți ratată apare tot ca `stale`, de joi. Zilele încă neaduse rămân vizibile ca acoperire (`partial`). Versiunile 1 rămân în registru ca istoric; analizele publicate înainte își păstrează instantaneul cu versiunea 1.
+
+**Versiunile din 3 dec. 2026 (migrația `20261203090000_registry_channel_names.sql`, decizia AL, `valid_from = 2026-12-03`).** Fiecare definiție curentă a primit o versiune nouă care schimbă doar textele văzute de utilizator: numele e în română și nu mai conține sursa, formula păstrează regula de calcul fără numele instrumentului, iar două coloane noi poartă eticheta tehnică în engleză (`tech_label`) și explicația pe scurt (`help_ro`). Unitatea, sursa, agregarea, direcția, pragul și toleranța sunt cele din versiunea anterioară (garda din migrație și testul pgTAP `39_registry_channel_names`). Coloana „Sursă” din tabelul de mai sus rămâne pentru dezvoltatori: în interfață sursa nu se afișează (decizia AJ-2). Secțiunile de detalii de mai jos descriu regula de calcul și rămân valabile pentru versiunea nouă.
+
+| metric_key | Versiune nouă | Nume | Etichetă tehnică | Explicație pe scurt (`help_ro`) |
+|---|---|---|---|---|
+| ga4_sessions | v3 | Sesiuni | Sessions | Vizitele pe site în perioada aleasă. |
+| ga4_active_users | v3 | Utilizatori activi | Active users | Persoane distincte care au vizitat site-ul. |
+| ga4_engaged_sessions | v3 | Sesiuni cu implicare | Engaged sessions | Vizite de peste 10 secunde, cu un eveniment cheie sau cu cel puțin două pagini văzute. |
+| ga4_key_events | v3 | Evenimente cheie | Key events | Acțiunile importante făcute de vizitatori, așa cum au fost stabilite împreună la configurare. |
+| gsc_clicks | v3 | Clickuri | Clicks | Clickurile din rezultatele Google către site. |
+| gsc_impressions | v3 | Afișări | Impressions | De câte ori a apărut site-ul în rezultatele Google. |
+| gsc_ctr | v3 | Rata de click | CTR | Clickuri împărțite la afișări. |
+| gsc_average_position | v3 | Poziția medie | Average position | Poziția medie a site-ului în rezultatele Google. O valoare mai mică este mai bună. |
+| seomonitor_visibility | v2 | Vizibilitate în căutări (medie în perioadă) | Visibility | Scorul de vizibilitate pe cuvintele urmărite, ca medie a perioadei. |
+| seomonitor_visibility_latest | v2 | Vizibilitate în căutări | Visibility | Scorul de vizibilitate pe cuvintele urmărite, la ultima observație din perioadă. |
+| seomonitor_keywords_top3 | v2 | Cuvinte în Top 3 | Keywords Top 3 | Cuvinte urmărite pe care site-ul este în primele trei rezultate. |
+| seomonitor_keywords_top10 | v2 | Cuvinte în Top 10 | Keywords Top 10 | Cuvinte urmărite pe care site-ul este pe prima pagină. |
+| clarity_rage_click_sessions | v2 | Sesiuni cu clickuri repetate | Rage clicks | Vizite în care cineva a apăsat de mai multe ori, nervos, în același loc. |
+| clarity_dead_click_sessions | v2 | Sesiuni cu clickuri fără efect | Dead clicks | Vizite în care cineva a apăsat pe ceva care nu a reacționat. |
+| clarity_quickback_sessions | v2 | Sesiuni cu întoarcere rapidă | Quick backs | Vizite în care cineva a deschis o pagină și s-a întors imediat. |
+| clarity_scroll_depth | v2 | Adâncimea medie de derulare | Scroll depth | Cât din pagină parcurg vizitatorii, în medie. |
+| ai_recommendation_rate | v2 | Rata de recomandare în AI | AI Recommendation Rate | În câte răspunsuri valide brandul este recomandat, nu doar pomenit. |
+| ai_mention_rate | v3 | Rata de mențiune în AI | AI Mention Rate | În câte răspunsuri valide, din setul de întrebări urmărit, apare brandul. |
+| ai_owned_citation_rate | v3 | Citarea site-ului propriu | Owned Citation Rate | În câte răspunsuri valide este citată ca sursă o pagină a brandului. |
+| ai_sov | v3 | Cota de voce în AI | AI SoV în setul urmărit | Din toate mențiunile de brand din răspunsurile AI ale setului urmărit, cât revine brandului tău. |
+| ai_valid_answers | v3 | Răspunsuri AI valide | fără | Răspunsurile colectate și validate în perioadă. Toate ratele se calculează din acest număr. |
+| ai_overviews_mention_rate | v2 | AI Overviews: rata de mențiune | AI Overviews Mention Rate | Rata de mențiune doar în rezumatele AI din Google. |
+
+**Rata de implicare (migrația `20261203110000_traffic_engagement_rate_ai_weeks.sql`, decizia AN, `valid_from = 2026-12-03`).** `ga4_engagement_rate` intră în registru ca metrică nouă (versiunea 1), cu numele „Rata de implicare”, eticheta tehnică „Engagement rate” și explicația „Cât din vizite sunt cu implicare.”. Până acum cardul din „Trafic și conversii” nu avea definiție și nu afișa nicio valoare. Toleranța stale e cea a celorlalte metrici de trafic (8 zile), fără prag de eșantion.
 
 ## Metrici de nivel B (import CSV)
 
@@ -77,6 +129,11 @@ Utilizatori activi GA4 din raportul pe **intervalul întreg**. Zilele nu se îns
 
 ### ga4_engaged_sessions
 Sesiunile GA4 cu implicare (engaged sessions); suma zilelor.
+
+### ga4_engagement_rate
+_Observații: view-ul `web_metric_observations` (din `web_daily`): pe fiecare zi, numărătorul e `engaged_sessions`, numitorul e `sessions`; vezi `docs/contracts/google.md`._
+
+100 × sesiuni cu implicare / sesiuni, **din totalurile perioadei**, nu media ratelor zilnice: o zi cu 10 sesiuni nu cântărește cât una cu 1.000. Numărătorul și numitorul sunt aceleași observații ca la `ga4_engaged_sessions` și `ga4_sessions`, deci cele trei carduri sunt mereu coerente între ele. Perioadă fără sesiuni: numitor 0, valoare `null`, `cannot_compute` (nu 0 %). Variația față de comparație e în puncte procentuale. Seria zilnică dă rata fiecărei zile.
 
 ### ga4_key_events
 _Observații: view-ul `web_metric_observations` (din `web_key_events`, suma pe `eventName`); vezi `docs/contracts/google.md`._

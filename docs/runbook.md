@@ -285,3 +285,12 @@ Marți dimineața (cron 04:00 UTC = 06:00 vara / 05:00 iarna, ora României), wo
 - **Maparea fără ecran:** Actions → `airbyte-map` (întâi fără `apply`, apoi cu); local `npm run map:airbyte [-- --apply]`.
 - **Istoric:** Actions → `airbyte-daily` → Run workflow cu `from` (YYYY-MM-DD, cel mult 730 de zile) și opțional `brand`; local `npm run collect:airbyte -- --from … [--brand …]`.
 - `airbyte_stale` în rulare = Airbyte nu mai are date noi pentru cont (mesajul dă ultima zi). Verifică întâi conexiunea în Airbyte (sincronizări eșuate, token Meta/Google/TikTok expirat), nu Analyzator.
+
+## Teste de bază de date fără Supabase CLI (decizia AL)
+
+`npm run test:db:local` aplică toate migrațiile și rulează testele pgTAP din `supabase/tests/database` pe un Postgres local simplu, fără Docker. E pentru mediile în care Supabase CLI nu poate porni. **Nu înlocuiește `npm run test:security`**, care resetează un Supabase real și atacă prin API și prin Edge Functions.
+
+- Cerințe: Postgres 15 sau mai nou, extensia `pgtap` (Debian și Ubuntu: `postgresql-16-pgtap`) și un rol cu drept de superuser. Conexiunea vine din `PGHOST`, `PGPORT`, `PGUSER`, `PGPASSWORD`.
+- Scriptul șterge și recreează baza `analyzator_test_local` la fiecare rulare. Refuză un `PGHOST` care nu e local și un nume de bază fără «test».
+- `scripts/db-local/supabase-shim.sql` ține locul părților de platformă: rolurile `anon`, `authenticated`, `service_role`, schema `auth` cu `auth.uid()` și `auth.jwt()`, un Vault care criptează cu `pgcrypto`, `storage.buckets` și `storage.objects`. Nu e Supabase: PostgREST, GoTrue și Edge Functions nu rulează.
+- Un singur fișier: `scripts/test-db-local.sh supabase/tests/database/39_registry_channel_names.test.sql`.

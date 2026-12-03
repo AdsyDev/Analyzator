@@ -1,5 +1,7 @@
 # Ecrane: note de conținut și comportament
 
+> **Aspectul s-a schimbat în decembrie 2026 (deciziile AJ și AK).** Paleta, fonturile, bara laterală și forma butoanelor sunt cele din `docs/design/reference/pachet-2026-12/dashboard/design/design.md`, cu tokenurile din `docs/design/tokens.css`. Unde textul de mai jos pomenește sticla, Sora sau tema închisă implicită, are întâietate ghidul nou; structura, stările și comportamentul descrise aici rămân valabile.
+
 Note care trebuie păstrate până se construiește interfața. Textele sunt în română.
 
 ## Sursele unui site (`/admin/clients/:brandId`)
@@ -73,19 +75,27 @@ KPI-uri; „Mention Rate pe engine" (card per engine, cu variație și număr de
 
 ## SEO și Search (`/brands/:id/seo`)
 
+**După macheta din decembrie 2026 (decizia AM).** Șapte carduri, pe patru coloane: Clickuri, Afișări, Rata de click, Poziția medie, Vizibilitate în căutări, Cuvinte în Top 3, Cuvinte în Top 10. Sub ele, pe un rând: „Clickuri din căutări” (7 din 12 coloane; linie pe zi, cu perioada de comparație punctată și comutator Clickuri, Afișări, Rata de click) și „Distribuția pozițiilor” (5 din 12; bare stivuite pe săptămâni, cu legendă, valori la trecerea cu mouse-ul sau cu săgețile și „Vezi ca tabel”; săptămâna fără colectare e hașurată). Urmează „Cuvinte-cheie urmărite”, „Ce caută oamenii” (interogare, clickuri, afișări, rata de click, poziție; fără coloana „Tip” până la termenii de brand), „Pagini de destinație din căutări” și „Subiecte acoperite de competitori”. Un bloc fără sursă nu se desenează; dacă dispare unul dintre cele două grafice, celălalt ia toată lățimea.
+
 „Keywords urmărite" (keyword, URL, volum, rank mobil, rank desktop, trend de poziții, competitor în top 10 sau „Niciun competitor în top 10", paginare); „Landing pages din search" (clicks, CTR, poziție); „Content gaps" (căutări în care un competitor e în top 10, iar brandul nu are pagină: volum lunar, competitor, poziție).
 
 ## SEO → Indexare (`/brands/:id/indexing`)
 
 **Etapa 3 (11 nov. 2026, L).** Submeniu al SEO, fără bară de perioadă (arată ultima stare cunoscută). „Starea indexării”: cinci numere din lista inspectată (URL-uri inspectate, În index, În afara indexului, Stare necunoscută, Canonical diferit), cu ziua inspecției; fără inspecții: „Nicio inspecție încă”. „URL-uri inspectate”: tabel cu URL, Prioritar, Stare, Motiv (Google), Ultima accesare, Canonical, Canonical ales de Google, Inspectat la; export CSV. „URL-uri prioritare”: lista agenției, cu „Neinspectat încă” pe cele noi; echipa agenției adaugă și șterge, clientul doar vede.
 
+**După macheta din decembrie 2026 (decizia AO).** Sus, „Rezumatul inspecției”: cinci carduri (URL-uri inspectate, În index, În afara indexului, Canonical diferit, Accesate recent). Apoi, pe grila de 12: „Starea indexării” (6: o bară împărțită pe cele trei stări și lista lor, cu nume și număr; „Stare necunoscută” e hașurată) lângă „Prospețimea accesării” (6: patru bare pe intervale de zile; paginile fără dată de accesare se spun într-un rând separat). Urmează tabelul și lista prioritară, neschimbate. Fără nicio inspecție, în locul cardurilor și al graficelor apare explicația „Nicio inspecție încă”. „Accesul roboților AI” și „Sitemap și date structurate” din machetă nu sunt pe pagină: cer colectori noi (etapele 6 și 5).
+
 ## Trafic și conversii (`/brands/:id/traffic`)
 
 Filtre Device și Canal; „Canale" (sessions, pondere, variație); „AI referrals" (sursă, sessions, key events, rată); „Tracking quality" (listă de verificări zilnice cu titlu, notă, status).
 
+**După macheta din decembrie 2026 (decizia AN).** Cinci carduri, toate din registru (Rata de implicare are acum definiție). Apoi, pe grila de 12: „Sesiuni pe zi” (8, cu perioada de comparație ca linie punctată) lângă „Sesiuni pe canale” (4, bare în ordinea sesiunilor, cel mult șapte); tabelul „Canale”, cu bară de pondere în celulă și coloana „Implicare”; „Vizite din asistenții AI” (7, linii pe săptămâni pentru primele trei surse, restul spus în text) lângă „Surse AI” (5, tabelul pe perioadă); „Calitatea măsurării”. Când un bloc dintr-o pereche nu are sursă, celălalt ia toată lățimea. „Dispozitive” și „De la vizită la acțiune” din machetă nu sunt pe pagină: datele lor nu se colectează încă (etapa 5).
+
 ## User experience (`/brands/:id/ux`)
 
 Mutat din Trafic (E-1, varianta a): „Comportament" (Microsoft Clarity, pe device: rage clicks, dead clicks, quick backs, scroll depth, cu definiția fiecărei metrici) cu banner de sursă întârziată („Sincronizarea Clarity eșuează din <data>: ... Afișăm ultimele date importate.", „Reconectează în Surse"). Trafic trimite aici printr-un link.
+
+**După macheta din decembrie 2026 (decizia AP).** Pe grila de 12: „Comportament pe dispozitiv” (7 coloane, tabelul de până acum) și „Evoluția semnelor de frustrare” (5 coloane): ponderea sesiunilor cu clickuri fără efect și cu clickuri repetate, pe săptămâni, cu tabel alternativ; săptămâna fără colectare e un gol în linie. Dedesubt, „Pagini cu cele mai multe semne de frustrare”: pagină, sesiuni, cele două ponderi și derularea medie, doar pentru paginile cu cel puțin 50 de sesiuni, în ordinea clickurilor fără efect, cu export CSV; sub tabel, câte pagini sunt peste prag din câte au fost măsurate. Nu au intrat: cardul „Timp activ mediu” (AP-1), cardurile din capul paginii (AP-2), coloana „De verificat” (AP-10) și harta de culoare pe dispozitiv (AP-11).
 
 **Etapa 3 (11 nov. 2026):** „AI referrals” și „Tracking quality” au date reale (J-1…J-3). Rata din „AI referrals” e ascunsă cât timp serverul nu o trimite. „Tracking quality” arată cinci verificări calculate din datele GA4 colectate, cu „Pe datele colectate la”, nu verificări zilnice.
 
@@ -94,6 +104,10 @@ Mutat din Trafic (E-1, varianta a): „Comportament" (Microsoft Clarity, pe devi
 **Etapa 3 (11 nov. 2026):** „Buget și pacing” citește planul din `paid_budgets` (J-4). Echipa agenției are „Adaugă buget” / „Buget nou” (dialog: interval, sumă, monedă, notă) și „Șterge planul”; clientul vede bugetul, fără acțiuni. Fără plan: „Fără buget aprobat”. Cost în altă monedă decât planul: explicația, fără bara de spend.
 
 În design există doar starea implicită, un EmptyState: titlu „Sursă neconectată", motiv („Google Ads și Meta Ads nu sunt conectate pentru <brand>. Până la conectare nu afișăm cifre, nici estimate." respectiv Planable pentru Social), acțiune „Conectează <sursă>" pentru agenție și „Cere conectarea" pentru client (toast: „Am trimis cererea de conectare către echipa AdSymphony."). Conținutul cu date (cap. 15 și 17) nu e proiectat și vine în UI-4.
+
+**Paid media, după macheta din decembrie 2026 (decizia AR).** „Buget și ritm de cheltuire” (7 coloane) stă lângă „Cheltuială pe platformă” (5 coloane): o bară pe platformă, cu costul și ponderea din total scrise lângă ea, și totalul perioadei dedesubt; cu monede diferite rămâne doar costul fiecărei platforme, cu explicația. Sub „Evoluție” vine „Campanii, pe toată perioada”: campanie, platformă, cont, zile cu date, cost, afișări, clickuri, rata de click, costul pe click și ponderea din cost, cu export CSV; „N/A” cu motivul în tooltip unde rata nu se poate calcula. Nu au intrat coloana „Obiectiv” (AR-8) și eticheta scurtă a campaniei (AR-7); în locul inelului din machetă sunt bare (AR-6).
+
+**Social, după macheta din decembrie 2026 (decizia AQ).** Sub cardurile de sus (acum șase, cu „Interacțiuni pe postare”: media pe postările perioadei mai vechi de 7 zile, cu numărul lor în notă) vin două secțiuni noi. „Evoluția urmăritorilor”: un panou pe platformă, fiecare cu scara lui, numele și ultima valoare în titlu, linia pe săptămâni și tabel alternativ; săptămâna în care lipsește observația unui cont rămâne goală. „Când reacționează publicul”: tabel de șapte zile pe cinci intervale orare (08-11 … 20-23, ora României), cu media interacțiunilor pe postare în fiecare celulă, pe o singură nuanță de la deschis la închis; celulele cu mai puțin de 2 postări sunt „Fără date”, cu motivul în tooltip. Harta se calculează pe ultimele 90 de zile, nu pe perioada aleasă, iar pagina o spune. Nu a intrat „Interacțiuni pe postare, după format” (AQ-12): formatul nu există în datele colectate.
 
 ## Listening (`/brands/:id/listening`)
 
@@ -109,6 +123,8 @@ E-2, varianta a. „Jurnal de farmacovigilență" (marcat la, item, utilizator, 
 
 Antet cu „Set de competitori v<n>", „Efectiv din <data>", „Date până la <data>"; ComparisonTable mare grupată pe surse (AI, SEO, social public), cu „Sursă: <sursă>" per grup, N/A explicat în notă, cea mai bună valoare marcată.
 
+**Competiție, după macheta din decembrie 2026 (decizia AS).** Deasupra matricei: un rând de carduri „Locul în AI”, „Locul în conversații”, „Locul în social media” („N din M”, cu criteriul scris deasupra: „după cota de voce”, „după mențiuni”, „după interacțiuni pe postare”), doar pe canalele pe care serverul a putut stabili locul. Apoi „Cota de voce pe canale”, pe toată lățimea: hartă cu canalele pe rânduri și entitățile pe coloane, o singură nuanță, procentul scris în fiecare celulă, „Fără date” pentru entitatea care nu intră în totalul canalului, rezervele (eșantion mic, entități lăsate pe dinafară) sub hartă și nota „Fiecare rând se adună la 100 % doar între entitățile care au date pe acel canal.” Apoi „Evoluția cotei de voce în AI” (7 coloane; o linie pe entitate, un punct pe colectare, brandul în accent) lângă „Setul de competitori” (5 coloane; Entitate, Rol, În set din, plus versiunea setului). Un canal fără date nu primește card și nici rând: pagina îl numește în mesajul „Pentru perioada selectată nu avem date pentru …” (de exemplu „Locul și cota de voce în căutări”, până când lista cuvintelor de brand intră în etapa 5). Pe telefon, harta arată competitorii cu eticheta scurtă (C1…), iar cardurile și cele două blocuri se așază unul sub altul.
+
 ## Analize și acțiuni (`/brands/:id/insights`)
 
 **Etapa 2 (10 nov. 2026):** agenția lucrează în pagină: „Analiză nouă" și „Editează" (titlu, perioadă, constatare, interpretare, limite, metrici citate), „Trimite la review", „Publică" și „Returnează la draft" (doar strategist și agency_admin, cu motiv), „Șterge ciorna", „Adaugă acțiune" (termen, efort, KPI urmărit) și pașii acțiunii în tabel (agreată, în lucru, finalizată, rezultat, anulare cu motiv). Clientul nu vede niciunul dintre controale. Din a doua rundă (H-4): „Recomandări” pe ciornă, „Versiune nouă” pe analiza publicată și selectorul de responsabil pentru `agency_admin`; recomandările apar în analiza publicată.
@@ -123,9 +139,17 @@ Designul inițial: Taburi (agenție: „Flux editorial" și vederea publicată; 
 
 **Etapa 3 (11 nov. 2026, K-3).** Toate brandurile permise utilizatorului, pe aceeași perioadă (filtrul de perioadă și comparație din URL), cu indicatorii de pe cardurile din Overview: valoare și variație, sau starea („Sursă neconectată”, „Fără date pentru interval”). Numele brandului duce la Overview-ul lui, cu aceeași perioadă. Un brand ai cărui indicatori nu pot fi citiți rămâne în listă, cu motivul. Linkul din meniu apare de la două branduri în sus.
 
+**Portofoliu, după macheta din decembrie 2026 (decizia AT).** Deasupra tabelului: cardurile „Branduri urmărite”, „Branduri cu scădere” și „Acțiuni deschise” (numărători peste rândurile paginii; un brand necitit face cardul „Parțial”, nu zero). Tabelul are la capăt coloana „Stare”: „De urmărit”, „Stabil” sau „În creștere”, cu „N în creștere, M în scădere” dedesubt; fără valori de comparație scrie „Fără comparație”. Sub tabel: „Rata de mențiune în AI, pe branduri” (bare, valorile din tabel, de la cea mai mare; 5 coloane) lângă „Acțiuni deschise pe branduri” (Brand, Acțiune, Termen, Stare, cu „Întârziată” la termen depășit; 7 coloane). „Rata medie de mențiune în AI” din machetă nu există (AT-2), nici coloana cu linia de evoluție (AT-7).
+
 ## AdSy AI (`/brands/:id/assistant`)
 
 **Etapa 4 (11 nov. 2026, M).** „Întreabă AdSy AI”: conversația sesiunii; fiecare răspuns are „Generat de AdSy AI”, „Nevalidat de echipă”, perioada, dovezile (o metrică deschide sertarul de dovezi, o analiză duce la Analize), limitele și, dacă există, propunerea pentru echipă. Stări fără răspuns: „Dovezi insuficiente”, „În afara datelor brandului”, „Răspuns respins”, „Plafonul lunar a fost atins”, „Prea multe întrebări azi”, „AdSy AI nu a putut răspunde”, „AdSy AI e oprit”, „AdSy AI nu e configurat încă”. „Controale AdSy AI”: preferința personală (Chat, Afișare) și, pentru `agency_admin`, politica brandului (Chat, Generare, Afișare, plafon lunar, consumul lunii); ceilalți văd politica, fără să o poată schimba.
+
+**Întrebări sugerate (decizia AT).** Deasupra câmpului de întrebare, cel mult trei întrebări pentru indicatorii cu cele mai mari variații din perioadă („Ce explică scăderea indicatorului „Clickuri” în perioada aleasă?”). O întrebare aleasă ajunge în câmp și pleacă doar la „Întreabă”. Fără variații peste 5 %, cu chatul oprit sau dacă indicatorii nu pot fi citiți, blocul nu apare.
+
+**Cardurile din Analize și acțiuni (decizia AT).** Sus: „Analize publicate” și „Acțiuni încheiate” (ultimele 90 de zile, scris pe card), „Acțiuni deschise” și „Acțiuni în lucru” (starea de acum). Zero se scrie „0”. Când există termene depășite, un rând sub carduri spune câte. Eroarea de citire rămâne vizibilă, cu „Reîncearcă”; lista de analize nu depinde de carduri.
+
+**„De revizuit” în Social listening (decizia AT).** Al patrulea card din rândul de sus: câte mențiuni nu au încă sentimentul confirmat de un om și câte au fost revizuite. Echipa are în subsolul cardului „Vezi mențiunile”, care filtrează lista din pagină pe nerevizuite; clientul vede doar numărul. Etichetarea din aplicație vine în etapa 5 (AT-11).
 
 **Ciorne generate (11 nov. 2026, O).** În „Analize și acțiuni”, echipa (nu clientul) are, cu generarea și afișarea pornite, o bandă „AdSy AI poate scrie o ciornă” cu butonul „Generează ciornă”. La reușită, lista trece pe ciorne și apare analiza nouă, cu eticheta „Generată de AdSy AI” și o notă că interpretarea și recomandările sunt ipoteze până la revizuire. Când nu se salvează nimic, pagina spune de ce (dovezi insuficiente, formă respinsă, oprit, neconfigurat, plafon, limită, eroare de model). După publicare, cardul păstrează eticheta și spune „revizuită și publicată de echipa AdSymphony”; o vede și clientul. Cu „afișare” oprită, analizele generate nu apar nicăieri (Analize, Overview, sidebarul AdSy AI).
 

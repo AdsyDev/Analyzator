@@ -1,12 +1,12 @@
 import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
-import type { AiDraftStatus, AiSettings, ClientResponse, InsightComment } from '../../contracts'
+import { failed, notConnected, ready, type AiDraftStatus, type AiSettings, type ClientResponse, type DataProviders, type InsightComment, type InsightsSummary } from '../../contracts'
 import { createFixtureProviders } from '../../data/fixtures/createFixtureProviders'
 import { createSupabaseProviders } from '../../data/supabase/providers'
 import { resolvePeriod } from '../../lib/period'
 import { pageReady, renderApp } from '../../test/renderApp'
-import { missingWith } from '../../test/missing'
+import { expectNoSourceDisconnected, missingNotice, missingWith } from '../../test/missing'
 
 const URINAL = '/brands/brand-urinal/insights'
 const cards = async () => within((await screen.findByRole('heading', { level: 2, name: 'Analize' })).closest('section')!).findAllByRole('article')
@@ -388,5 +388,86 @@ describe('Analize și acțiuni — stări', () => {
     const published = (await cards()).find((c) => c.getAttribute('data-status') === 'published')!
     await userEvent.click(within(published).getAllByRole('button')[0]!)
     expect(await screen.findByRole('dialog')).toBeInTheDocument()
+  })
+})
+
+const SUMMARY: InsightsSummary = { as_of: '2026-12-03', window: { days: 90, from: '2026-09-05', to: '2026-12-03' }, published: 4, actions: { open: 3, in_progress: 2, closed: 0, overdue: 1 } }
+const withSummary = (result: Awaited<ReturnType<DataProviders['insights']['summary']>>, calls: string[] = []) => (b: DataProviders): DataProviders => ({
+  ...b,
+  insights: { ...b.insights, summary: async (id) => (calls.push(id), result) },
+})
+const stat = (name: string) => screen.findByRole('article', { name })
+const flat = (e: Element) => (e.textContent ?? '').replace(/[  ]/g, ' ')
+
+describe('Analize și acțiuni: cardurile din macheta din decembrie 2026 (decizia AT)', () => {
+  it('patru carduri, cu numărătorile serverului; zero rămâne „0”, iar fereastra e spusă pe card', async () => {
+    const calls: string[] = []
+    renderApp({ route: URINAL, wrap: withSummary(ready(SUMMARY), calls) })
+    await pageReady('Analize și acțiuni')
+    expect(flat(await stat('Analize publicate'))).toMatch(/Analize publicate.*4.*În ultimele 90 de zile\./)
+    expect(flat(await stat('Acțiuni deschise'))).toMatch(/Acțiuni deschise.*3/)
+    expect(flat(await stat('Acțiuni în lucru'))).toMatch(/Acțiuni în lucru.*2/)
+    const closed = await stat('Acțiuni încheiate')
+    expect(flat(closed)).toMatch(/Acțiuni încheiate.*0.*În ultimele 90 de zile\./)
+    expect(closed).toHaveAttribute('data-status', 'ok')
+    expect(screen.getByText('1 acțiune deschisă sau în lucru are termenul depășit.')).toBeInTheDocument()
+    expect(calls).toEqual(['brand-urinal'])
+  })
+
+  it('fără termene depășite, pagina nu spune nimic despre ele', async () => {
+    renderApp({ route: URINAL, wrap: withSummary(ready({ ...SUMMARY, actions: { ...SUMMARY.actions, overdue: 0 } })) })
+    await pageReady('Analize și acțiuni')
+    await stat('Analize publicate')
+    expect(screen.queryByText(/termenul depășit/)).toBeNull()
+  })
+
+  it('o eroare la citirea numărătorilor rămâne vizibilă, cu „Reîncearcă”; analizele se văd în continuare', async () => {
+    let n = 0
+    renderApp({ route: URINAL, wrap: (b) => ({ ...b, insights: { ...b.insights, summary: async () => (n++ === 0 ? failed('Nu am putut citi datele.') : ready(SUMMARY)) } }) })
+    await pageReady('Analize și acțiuni')
+    const alert = await screen.findByText('Numărătorile analizelor și acțiunilor nu au putut fi citite.')
+    expect(alert.closest('[role=alert]')).not.toBeNull()
+    expect(screen.queryByRole('article', { name: 'Analize publicate' })).toBeNull()
+    expect((await cards()).length).toBeGreaterThan(0)
+    await userEvent.click(within(alert.closest('[role=alert]') as HTMLElement).getByRole('button', { name: 'Reîncearcă' }))
+    expect(flat(await stat('Analize publicate'))).toContain('4')
+  })
+
+  it('fără numărători (încă neconectate), cardurile nu se desenează și pagina le numește', async () => {
+    renderApp({ route: URINAL, wrap: withSummary(notConnected('Analizele nu sunt încă disponibile pentru acest brand.')) })
+    await pageReady('Analize și acțiuni')
+    const notice = flat(await missingNotice())
+    for (const name of ['Analize publicate', 'Acțiuni deschise', 'Acțiuni în lucru', 'Acțiuni încheiate']) {
+      expect(notice).toContain(name)
+      expect(screen.queryByRole('article', { name })).toBeNull()
+    }
+    expectNoSourceDisconnected()
+  })
+
+  it('previzualizarea numără din aceleași analize pe care le arată lista; clientul nu numără acțiunile doar propuse', async () => {
+    const agency = createFixtureProviders({ getRole: () => 'strategist' })
+    const client = createFixtureProviders({ getRole: () => 'client_viewer' })
+    const a = await agency.insights.summary('brand-urinal')
+    const c = await client.insights.summary('brand-urinal')
+    const list = await client.insights.list({ brandId: 'brand-urinal', period: resolvePeriod('28d', new Date()), comparison: 'previous', filters: {} })
+    if (a.kind !== 'ready' || c.kind !== 'ready' || list.kind !== 'ready') throw new Error('fixtures')
+    expect(c.data.published).toBe(list.data.length)
+    expect(c.data.actions.open + c.data.actions.in_progress + c.data.actions.closed).toBeLessThanOrEqual(list.data.flatMap((i) => i.actions).length)
+    expect(a.data.window.days).toBe(90)
+    expect((await agency.insights.summary('brand-inexistent')).kind).toBe('error')
+  })
+
+  it('după o scriere reușită, numărătorile se citesc din nou', async () => {
+    const calls: string[] = []
+    renderApp({ route: URINAL, wrap: (b) => ({ ...b, insights: { ...b.insights, summary: async (id) => (calls.push(id), b.insights.summary(id)) } }) })
+    await pageReady('Analize și acțiuni')
+    await stat('Analize publicate')
+    const before = calls.length
+    const list = await cards()
+    const published = list.find((x) => x.getAttribute('data-status') === 'published')!
+    const box = within(published.parentElement as HTMLElement).getByRole('textbox')
+    await userEvent.type(box, 'Mulțumim, am văzut.')
+    await userEvent.click(within(published.parentElement as HTMLElement).getByRole('button', { name: 'Trimite comentariul' }))
+    await waitFor(() => expect(calls.length).toBeGreaterThan(before))
   })
 })

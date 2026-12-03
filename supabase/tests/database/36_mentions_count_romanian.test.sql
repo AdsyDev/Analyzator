@@ -4,9 +4,9 @@ begin;
 create extension if not exists pgtap with schema extensions;
 select * from no_plan();
 
--- M1. Registrul: versiunea 2 e cea curentă; versiunea 1 rămâne ca istoric ------------------------------------------------------
-select is((select version from public.metric_definitions_current where metric_key = 'mentions_count'), 2, 'M1: versiunea curentă e 2');
-select is((select count(*)::int from public.metric_definitions where metric_key = 'mentions_count'), 2, 'M1: versiunea 1 rămâne în registru');
+-- M1. Registrul: versiunea 3 e cea curentă (regula din versiunea 2, textele din decizia AL); 1 și 2 rămân ca istoric ------------------------------------------------------
+select is((select version from public.metric_definitions_current where metric_key = 'mentions_count'), 3, 'M1: versiunea curentă e 3');
+select is((select count(*)::int from public.metric_definitions where metric_key = 'mentions_count'), 3, 'M1: versiunile 1 și 2 rămân în registru');
 select ok((select formula_ro like '%altă limbă decât româna%' from public.metric_definitions where metric_key = 'mentions_count' and version = 2), 'M1: formula spune ce se exclude');
 select ok((select formula_ro like '%nedeterminată%' from public.metric_definitions where metric_key = 'mentions_count' and version = 2), 'M1: și ce rămâne numărat');
 select is((select valid_from from public.metric_definitions where metric_key = 'mentions_count' and version = 2), '2026-11-24'::date, 'M1: în vigoare din 24 nov. 2026');
@@ -54,8 +54,8 @@ select is((select count(*)::int from public.mentions where brand_id = '20000000-
 select tests.authenticate_as('30000000-0000-0000-0000-000000000004');
 select is((public.brand_metrics('20000000-0000-0000-0000-000000000011', array['mentions_count'], current_date - 7, current_date - 1) -> 'data' -> 0 ->> 'value')::numeric, 5::numeric,
   'M3: „Mențiuni” = 5 pe perioadă (doar română și nedeterminate)');
-select is((public.brand_metrics('20000000-0000-0000-0000-000000000011', array['mentions_count'], current_date - 7, current_date - 1) -> 'data' -> 0 -> 'evidence_query' ->> 'version')::int, 2,
-  'M3: răspunsul poartă versiunea 2 a definiției');
+select is((public.brand_metrics('20000000-0000-0000-0000-000000000011', array['mentions_count'], current_date - 7, current_date - 1) -> 'data' -> 0 -> 'evidence_query' ->> 'version')::int, 3,
+  'M3: răspunsul poartă versiunea curentă (3) a definiției');
 
 -- M4. Matricea de Competiție: brandul din registru, doar română (deciziile AF; AE-3 număra toate limbile) ----------------------
 create function pg_temp.brand_cell(p_row text) returns jsonb language sql as $$

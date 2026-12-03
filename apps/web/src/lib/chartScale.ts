@@ -52,3 +52,16 @@ export function niceScale(values: readonly number[], format: ChartFormat, target
   while (decimals < 3 && Math.abs(step * 10 ** decimals - Math.round(step * 10 ** decimals)) > 1e-9) decimals++
   return { min, max, ticks, step, decimals }
 }
+
+/**
+ * Axa unui grafic de numărători pornite din zero (bare): capătul de sus și liniile de grilă pe numere întregi rotunde.
+ * Nu e o formulă de metrică: alege doar unde se desenează grila.
+ */
+export function countScale(max: number, targetTicks = 4): { top: number; ticks: number[] } {
+  const m = Math.max(1, max)
+  const step = Math.max(1, niceStep(m / targetTicks))
+  const top = Math.ceil(m / step) * step
+  const ticks: number[] = []
+  for (let v = 0; v <= top; v += step) ticks.push(v)
+  return { top, ticks }
+}
