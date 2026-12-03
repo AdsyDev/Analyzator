@@ -296,6 +296,64 @@ describe('conectorul SEOmonitor pe fixtures docs-derived', () => {
     assert.deepEqual(competitors.map((c) => [c.observed_domain, c.status]).sort(), [['altcompetitor.test', 'brand_absent'], ['competitor.test', 'brand_present']])
   })
 
+  // Decizia AW: ruta concurenților nu dă dată per observație. Prezențele lor se datează după măsurarea brandului, nu după
+  // `end_date`; altfel brandul și concurenții cad în zile diferite, iar cota de voce pe zi iese 0% sau 100%.
+  describe('prezențele concurenților primesc ziua în care a fost măsurat brandul', () => {
+    const RANKS = '/v3/rank-tracker/v3.0/keywords/daily-ranks/ais'
+    const COMPETITION = '/v3/rank-tracker/v3.0/keywords/competition/ais'
+    const first = (url: URL) => Number(url.searchParams.get('offset') ?? 0) === 0
+    const rank = (date: string, present = true) => ({ date, rank: present ? 3 : null, any_brand_present: true, my_brand_present: present, sentiment_of_my_brand: null })
+    const competitor = (domain: string, present = true) => ({ domain, rank: null, rank_trend: null, any_brand_present: true, competitor_brand_present: present })
+    const api = (ranks: unknown, competition: unknown) =>
+      fakeApi((url) => {
+        if (url.pathname === RANKS) return { status: 200, body: JSON.stringify(first(url) ? ranks : []) }
+        if (url.pathname === COMPETITION) return { status: 200, body: JSON.stringify(first(url) ? competition : []) }
+        return undefined
+      })
+    const competitorRows = (db: FakeDb) => rows(db, 'ai_brand_observations').filter((o) => !o.is_own_brand && o.engine === 'openai')
+
+    test('ultima măsurare a brandului pe același cuvânt-cheie, nu sfârșitul intervalului cerut', async () => {
+      const db = makeDb()
+      // Colectarea cere 1 sep – 5 oct; brandul a fost măsurat ultima dată pe 29 sep (măsurarea din 6 oct vine săptămâna viitoare).
+      await run(db, api(
+        [{ keyword_id: '1001', keyword: 'brand1a pret', ranking_data: [rank('2026-09-22'), rank('2026-09-29')] }],
+        [{ keyword_id: 1001, keyword: 'brand1a pret', competitors: [competitor('competitor.test'), competitor('altcompetitor.test', false)] }],
+      ))
+      assert.equal(runOf(db)[0]!.period_end, '2026-10-05')
+      assert.deepEqual(competitorRows(db).map((c) => [c.observed_domain, c.crawl_at, c.window_days]).sort(), [['altcompetitor.test', '2026-09-29', 35], ['competitor.test', '2026-09-29', 35]])
+      // Brandul și concurenții stau în aceeași zi: un raport pe zi între ei are ambele părți.
+      const own = rows(db, 'ai_brand_observations').filter((o) => o.is_own_brand && o.engine === 'openai').map((o) => o.crawl_at)
+      assert.ok(own.includes('2026-09-29'))
+    })
+
+    test('cuvânt-cheie fără rang al brandului: ultima măsurare a brandului pe același motor', async () => {
+      const db = makeDb()
+      await run(db, api(
+        [{ keyword_id: '1001', keyword: 'brand1a pret', ranking_data: [rank('2026-09-29')] }, { keyword_id: '1002', keyword: 'altceva', ranking_data: [rank('2026-09-28', false)] }],
+        [{ keyword_id: 1001, keyword: 'brand1a pret', competitors: [competitor('competitor.test')] }, { keyword_id: 1003, keyword: 'fara rang', competitors: [competitor('competitor.test')] }],
+      ))
+      assert.deepEqual(competitorRows(db).map((c) => [c.keyword_id, c.crawl_at]).sort(), [['1001', '2026-09-29'], ['1003', '2026-09-29']])
+    })
+
+    test('a doua colectare, cu aceeași măsurare a brandului, actualizează aceleași rânduri (nu adaugă o zi nouă)', async () => {
+      const db = makeDb()
+      const ranks = [{ keyword_id: '1001', keyword: 'brand1a pret', ranking_data: [rank('2026-09-29')] }]
+      await run(db, api(ranks, [{ keyword_id: 1001, keyword: 'brand1a pret', competitors: [competitor('competitor.test', false)] }]))
+      await run(db, api(ranks, [{ keyword_id: 1001, keyword: 'brand1a pret', competitors: [competitor('competitor.test', true)] }]))
+      assert.deepEqual(competitorRows(db).map((c) => [c.crawl_at, c.status]), [['2026-09-29', 'brand_present']])
+    })
+
+    test('brandul fără nicio măsurare pe motor: prezențele nu se salvează, iar rularea o spune (nu le punem într-o zi inventată)', async () => {
+      const db = makeDb()
+      const { outcome } = await run(db, api([], [{ keyword_id: 1001, keyword: 'brand1a pret', competitors: [competitor('competitor.test')] }]))
+      assert.deepEqual(competitorRows(db), [])
+      const errors = outcome.runs[0]!.errors
+      // O eroare pe fiecare grup al brandului colectat pe acest motor.
+      assert.deepEqual([...new Set(errors.filter((e) => e.code === 'ai_competition_undated').map((e) => e.dimension))], ['keywords/competition/ais:openai'])
+      assert.notEqual(outcome.runs[0]!.status, 'succeeded')
+    })
+  })
+
   test('doar motoarele AI activate (gemini dezactivat nu e apelat); ai_search_llm cu valori documentate', async () => {
     const db = makeDb()
     const { api } = await run(db)

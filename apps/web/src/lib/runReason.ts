@@ -61,6 +61,7 @@ const LABELS: Record<string, string> = {
   campaign_not_found: 'campania SEOmonitor nu mai e urmărită',
   ai_engines_unknown: 'motoarele AI din SEOmonitor nu au putut fi citite',
   ai_originals_not_saved: 'textele originale ale răspunsurilor AI nu au fost salvate',
+  ai_competition_undated: 'prezențele concurenților din răspunsurile AI nu au fost salvate, fiindcă brandul nu a fost măsurat pe acel motor',
   workspace_not_found: 'workspace-ul Planable nu a fost găsit',
   invalid_payload: 'răspuns neașteptat de la furnizor',
   invalid_json: 'răspuns neașteptat de la furnizor',

@@ -59,7 +59,7 @@ Rândul unui canal se adună la 100 doar între entitățile cu `included: true`
 | `conversations` | Celula `mentions_count` din `brand_competition` pe aceeași perioadă; `share_pct` este celula `mentions_sov`. Valorile, stările și motivele sunt cele din matrice, neschimbate. | Toate entitățile sau niciuna, ca în matrice. | După numărul de mențiuni. |
 | `social` | Interacțiunile postărilor din perioadă: pentru brand, rândurile proprii din comparația profilurilor publice; pentru competitori, totalul din `private.competitor_social`. | Doar entitățile colectate pe toată perioada, și doar dacă brandul și cel puțin încă o entitate au date. Altfel `unavailable`; cu entități lăsate pe dinafară, `partial`. | După interacțiunile pe postare (rândul `social_interactions_per_post` din matrice), între entitățile care au această medie. Poate exista și când cota lipsește. |
 
-Cu setul neschimbat în perioadă, `share_pct` al brandului pe `ai` este egal cu indicatorul `ai_sov` din registru pe aceeași perioadă (testul `46_competition_channels.test.sql`, A1).
+Cu setul neschimbat în perioadă, `share_pct` al brandului pe `ai` este egal cu indicatorul `ai_sov` din registru pe aceeași perioadă (testul `46_competition_channels.test.sql`, A1), cât timp fiecare zi de colectare din perioadă are și brandul, și concurenții. `ai_sov` lasă pe dinafară zilele cu o singură parte (decizia AW); canalul numără toate aparițiile din perioadă. Colectorul pune de la decizia AW ambele părți în aceeași zi, deci diferența apare doar când o colectare a concurenților a eșuat.
 
 ### `ai_trend`
 

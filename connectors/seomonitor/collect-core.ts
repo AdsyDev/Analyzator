@@ -33,6 +33,7 @@ import {
   normalizeAio,
   normalizeAiVisibility,
   normalizeAisStats,
+  brandCrawlDates,
   normalizeCompetitionAis,
   normalizeDailyRanks,
   normalizeDailyRanksAis,
@@ -403,20 +404,30 @@ export async function collectSeomonitorConnection(deps: SeomonitorDeps, connecti
                 add((await upsertRows(db, 'ai_citations', n.citations, scope)).length)
               }
             }
+            // Zilele în care brandul a fost măsurat pe acest motor: prezențele concurenților se datează după ele (decizia AW).
+            const measured = brandCrawlDates([])
             const ranksAis = await fetchAll('dailyRanksAis', { ...base, group_id: bg.group.group_id, ai_search_llm: engine }, 'until_short_page')
             if (!stopOn(ranksAis, `keywords/daily-ranks/ais:${engine}`, brand_id)) {
               for (const page of ranksAis.pages) {
                 const n = normalizeDailyRanksAis(page.payload, ctx, page.payloadHash, engine)
                 for (const e of issuesToErrors(n.issues)) pushError(brand_id, e)
+                brandCrawlDates(n.rows, measured)
                 add((await upsertRows(db, 'ai_brand_observations', n.rows, scope)).length)
               }
             }
             const comp = await fetchAll('competitionAis', { ...base, group_id: bg.group.group_id, ai_search_llm: engine }, 'until_short_page')
             if (!stopOn(comp, `keywords/competition/ais:${engine}`, brand_id)) {
+              let undated = 0
               for (const page of comp.pages) {
-                const n = normalizeCompetitionAis(page.payload, ctx, page.payloadHash, engine)
+                const n = normalizeCompetitionAis(page.payload, ctx, page.payloadHash, engine, measured)
                 for (const e of issuesToErrors(n.issues)) pushError(brand_id, e)
+                undated += n.undated
                 add((await upsertRows(db, 'ai_brand_observations', n.rows, scope)).length)
+              }
+              // Fără nicio măsurare a brandului în interval, prezențele concurenților nu au zi: nu se scriu și rularea o spune.
+              if (undated > 0) {
+                pushError(brand_id, { code: 'ai_competition_undated', dimension: `keywords/competition/ais:${engine}`, status: null,
+                  message: 'Prezențele concurenților nu au fost salvate: brandul nu are nicio măsurare pe acest motor în intervalul colectat.' })
               }
             }
             for (const [route, metric] of [['aisMentions', 'brand_mentions'], ['aisCitations', 'site_citations']] as const) {

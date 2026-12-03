@@ -61,12 +61,14 @@ select is(pg_temp.s() ->> 'as_of', ((now() at time zone 'Europe/Bucharest')::dat
 reset role;
 
 -- P1. Starea brandului, din variațiile indicatorilor ---------------------------------------------------------------------------
--- 1A: 30 din 60 → 45 din 60 (crește). 1B: 45 din 60 → 30 din 60 (scade), iar cota de voce îi scade de la 100 % la 25 %.
+-- 1A: 30 din 60 → 45 din 60 (crește). 1B: 45 din 60 → 30 din 60 (scade), iar cota de voce îi scade de la 75 % la 25 %.
+-- Cota de voce are observație doar în zilele în care sunt măsurați și brandul, și concurenții (decizia AW).
 select pg_temp.answers('20000000-0000-0000-0000-000000000011', current_date - 13, 30, 60);
 select pg_temp.answers('20000000-0000-0000-0000-000000000011', current_date - 3, 45, 60);
 select pg_temp.answers('20000000-0000-0000-0000-000000000012', current_date - 13, 45, 60);
 select pg_temp.answers('20000000-0000-0000-0000-000000000012', current_date - 3, 30, 60);
 select pg_temp.obs('20000000-0000-0000-0000-000000000012', '1b.test', k, current_date - 13, true) from generate_series(1, 60) k;
+select pg_temp.obs('20000000-0000-0000-0000-000000000012', 'competitor1.test', k, current_date - 13) from generate_series(1, 20) k;
 select pg_temp.obs('20000000-0000-0000-0000-000000000012', '1b.test', k, current_date - 3, true) from generate_series(1, 20) k;
 select pg_temp.obs('20000000-0000-0000-0000-000000000012', 'competitor1.test', k, current_date - 3) from generate_series(1, 60) k;
 -- Căutări, 1A: poziția medie coboară de la 8 la 4 (mai bine), clicurile scad de la 40 la 10.

@@ -70,6 +70,8 @@ Administrare → Utilizatori (doar `agency_admin`): numele și emailul fiecărei
   Schimbarea înseamnă o **versiune nouă** cu `effective_from`, fără editare.
 - **Coada de verificare** (`seomonitor_mapping_queue`): grupuri nemapate, multi-brand sau dispărute. Se rezolvă prin mapare; până atunci, datele lor nu intră în niciun brand.
 - **Programare:** `.github/workflows/seomonitor-weekly.yml`, marți la **04:00 UTC**.
+  - Rularea cere datele până în ziua dinainte (luni). Răspunsurile AI ale brandului sunt măsurate marțea, deci măsurarea din ziua rulării intră abia la rularea următoare: datele AI sunt mereu cu o săptămână în urmă, iar indicatorii AI apar ca întârziați pentru agenție. Mutarea rulării pe miercuri ar aduce măsurarea de marți a doua zi (de hotărât, decizia AW-8).
+  - Prezențele concurenților din răspunsurile AI se salvează în ziua măsurării brandului, nu în ziua cererii (decizia AW). Eroarea `ai_competition_undated` înseamnă că brandul nu a avut nicio măsurare pe acel motor în intervalul colectat și că prezențele concurenților nu au fost salvate; verifică motorul în SEOmonitor și rulează din nou.
   - **Nota DST:** cron-ul GitHub e în UTC și nu urmează ora de vară. Rularea pică la **06:00** ora României vara (EEST, UTC+3) și la **05:00** iarna (EET, UTC+2), de la ultima duminică din octombrie (25 oct 2026) până la ultima duminică din martie. Pentru 06:00 tot anul, cron-ul trebuie schimbat de două ori pe an în `0 3 * * 2` (iarna) și înapoi. Pentru pilot păstrăm 04:00 UTC: datele sunt până ieri, deci ora exactă nu schimbă rezultatul.
   - Activare: `CONNECTOR_SEOMONITOR_ENABLED = true` în GitHub Variables. Secrete în environment-ul `staging`: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`. Rulare manuală: Actions → seomonitor-weekly → Run workflow.
 - Rulare locală: `npm run collect:seomonitor`. Reimportă ultimele 35 de zile; nu pornește sub 50 de apeluri rămase azi (UTC; cota documentată e de 10.000 pe zi).
@@ -86,6 +88,7 @@ Administrare → Utilizatori (doar `agency_admin`): numele și emailul fiecărei
   | 429 | Limita pe secundă sau cota zilnică; retry după 1, 5, 15 minute (cu `Retry-After`, când vine). |
   | `pagination_stalled` | Offset-ul pare ignorat (pagini identice); verifică ruta. |
   | `mapped_group_missing` | Grupul a fost șters sau redenumit în SEOmonitor; actualizează maparea. |
+  | `ai_competition_undated` | Brandul nu are nicio măsurare pe acel motor AI în intervalul colectat, deci prezențele concurenților nu au zi și nu au fost salvate. |
 
 ## Incidente
 _De completat._ 401 → verifică tokenul; 403 → verifică permisiunile; fără reîncercări agresive.

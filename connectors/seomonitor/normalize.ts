@@ -341,18 +341,51 @@ export function normalizeDailyRanksAis(payload: unknown, ctx: Ctx, payloadHash: 
   return { rows, issues }
 }
 
-/** Concurenții: fără dată per observație → crawl_at = end_date, window_days = lungimea intervalului. */
-export function normalizeCompetitionAis(payload: unknown, ctx: Ctx, payloadHash: string, engine: string) {
+/**
+ * Zilele în care brandul a fost măsurat pe un motor, în aceeași colectare: pe cuvânt-cheie și cea mai recentă în total.
+ * Vin din `daily-ranks/ais` (singura rută AI cu dată per observație).
+ */
+export interface BrandCrawlDates {
+  byKeyword: ReadonlyMap<string, string>
+  latest: string | null
+}
+
+/** Adună zilele de măsurare ale brandului din rândurile normalizate de `normalizeDailyRanksAis`. */
+export function brandCrawlDates(rows: ReadonlyArray<{ keyword_id: string; crawl_at: string }>, into: { byKeyword: Map<string, string>; latest: string | null } = { byKeyword: new Map(), latest: null }) {
+  for (const r of rows) {
+    const day = String(r.crawl_at)
+    const prev = into.byKeyword.get(r.keyword_id)
+    if (prev === undefined || day > prev) into.byKeyword.set(r.keyword_id, day)
+    if (into.latest === null || day > into.latest) into.latest = day
+  }
+  return into
+}
+
+/**
+ * Concurenții: ruta nu dă dată per observație. Prezențele lor descriu aceleași răspunsuri ca rangurile brandului, deci
+ * primesc ziua ultimei măsurări a brandului pe același cuvânt-cheie (sau, în lipsa ei, pe același motor), nu `end_date`.
+ * Altfel brandul și concurenții ar cădea în zile diferite, iar orice raport pe zi între ei (cota de voce, rata
+ * competitorilor din matrice) ar ieși 0% sau 100% (decizia AW). `window_days` rămâne lungimea intervalului cerut.
+ * Fără nicio măsurare a brandului pe motor, prezențele nu au cu ce se compara: nu se scriu, iar `undated` le numără
+ * (apelantul notează eroarea în rulare).
+ */
+export function normalizeCompetitionAis(payload: unknown, ctx: Ctx, payloadHash: string, engine: string, dates: BrandCrawlDates) {
   const { items, issues } = parseItems('keywords/competition/ais', CompetitionAisSchema, payload, ['keyword_id', 'keyword', 'competitors'])
   const p = provenance(ctx, payloadHash)
   const days = Math.round((Date.parse(ctx.rangeEnd) - Date.parse(ctx.rangeStart)) / 86_400_000) + 1
-  const rows = items.flatMap((item) =>
-    (item.competitors ?? []).map((c) => ({
+  let undated = 0
+  const rows = items.flatMap((item) => {
+    const crawlAt = dates.byKeyword.get(String(item.keyword_id)) ?? dates.latest
+    if (crawlAt === null) {
+      undated += (item.competitors ?? []).length
+      return []
+    }
+    return (item.competitors ?? []).map((c) => ({
       ...p,
       engine,
       device: 'none',
       keyword_id: String(item.keyword_id),
-      crawl_at: ctx.rangeEnd,
+      crawl_at: crawlAt,
       observed_domain: normalizeDomain(c.domain),
       is_own_brand: false,
       present: c.competitor_brand_present ?? null,
@@ -365,9 +398,9 @@ export function normalizeCompetitionAis(payload: unknown, ctx: Ctx, payloadHash:
       status: aiStatus(c.competitor_brand_present),
       attributed_group_id: ctx.group.group.group_id,
       window_days: days,
-    })),
-  )
-  return { rows, issues }
+    }))
+  })
+  return { rows, issues, undated }
 }
 
 export function normalizeAiVisibility(payload: unknown, ctx: Ctx, payloadHash: string, engine: string, metric: 'brand_mentions' | 'site_citations') {
