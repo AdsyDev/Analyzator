@@ -33,9 +33,10 @@ import type { Brand, IsoDate, IsoDateTime, ProviderResult, Role, SessionUser } f
 import { ROLES } from '../contracts'
 import { cn } from '../lib/cn'
 import { formatDate, formatRelative } from '../lib/format'
-import { PORTFOLIO_PATH, ROLE_LABELS, adminItemsFor, adminPath, brandNavFor, brandPath, type NavItem } from '../lib/navigation'
+import { PORTFOLIO_PATH, ROLE_LABELS, adminItemsFor, adminPath, brandNavGroupsFor, brandPath, type NavItem } from '../lib/navigation'
 import { sharedSearch } from '../lib/period'
 import { useTheme } from '../theme/ThemeProvider'
+import { ScrollWave } from './ScrollWave'
 import { Avatar } from './ui/Avatar'
 import { BrandMark } from './ui/BrandMark'
 import { Menu } from './ui/Menu'
@@ -78,7 +79,7 @@ export interface AppShellProps {
   brandId: string | null
   onBrandChange: (brandId: string) => void
   title: string
-  /** Rândul mic de deasupra titlului (de ex. „Brand Intelligence / Overview”). */
+  /** Rândul mic de deasupra titlului: grupul din meniu și, când titlul paginii diferă de numele modulului, și modulul. */
   eyebrow?: string
   /** Acțiunile paginii, în dreapta titlului. */
   actions?: ReactNode
@@ -98,23 +99,23 @@ export interface AppShellProps {
 
 function SidebarLink({ item, to, collapsed }: { item: NavItem; to: { pathname: string; search: string } | null; collapsed: boolean }) {
   const Glyph = ICONS[item.icon] ?? SquaresFourIcon
-  // Submeniul (de ex. Farmacovigilență sub Listening): indentat și mai mic; restrâns, rămâne doar iconița.
+  // Submeniul (Farmacovigilență sub Listening): indentat și mai mic; restrâns, rămâne doar iconița.
   // Restrângerea se aplică doar pe desktop (`lg`); pe ecrane mici meniul e un sertar cu etichete întregi.
   const base = cn(
-    'flex items-center gap-3 rounded-[11px] font-medium transition-colors',
-    item.parent ? 'h-11 text-[13.5px] lg:h-9 lg:text-[13px]' : 'h-11 text-[14px] lg:h-10 lg:text-[13.5px]',
-    item.parent ? 'pl-9 pr-3' : 'px-3',
+    'flex items-center gap-2.5 rounded-[9px] font-medium transition-colors',
+    item.parent ? 'h-11 text-[13.5px] lg:h-8 lg:text-[13.5px]' : 'h-11 text-[14.5px] lg:h-[34px]',
+    item.parent ? 'pl-8 pr-2.5' : 'px-2.5',
     collapsed && 'lg:justify-center lg:px-0',
   )
   const content = (
     <>
-      <Glyph size={item.parent ? 16 : 18} aria-hidden="true" className="flex-none" />
+      <Glyph size={item.parent ? 15 : 17} aria-hidden="true" className="flex-none" />
       <span className={collapsed ? 'lg:sr-only' : undefined}>{item.label}</span>
     </>
   )
   if (!to) {
     return (
-      <span aria-disabled="true" title="Alege un spațiu de brand" className={cn(base, 'cursor-not-allowed text-text-3')}>
+      <span aria-disabled="true" title="Alege un spațiu de brand" className={cn(base, 'cursor-not-allowed text-side-text opacity-55')}>
         {content}
       </span>
     )
@@ -123,10 +124,22 @@ function SidebarLink({ item, to, collapsed }: { item: NavItem; to: { pathname: s
     <NavLink
       to={to}
       title={collapsed ? item.label : undefined}
-      className={({ isActive }) => cn(base, isActive ? 'bg-[var(--nav-active)] text-text' : 'text-text-2 hover:bg-[var(--nav-hover)] hover:text-text')}
+      className={({ isActive }) => cn(base, isActive ? 'bg-[var(--nav-active)] text-[var(--nav-active-text)]' : 'text-side-text hover:bg-[var(--nav-hover)] hover:text-side-strong')}
     >
       {content}
     </NavLink>
+  )
+}
+
+/** Titlul unui grup din meniu. Restrâns (doar pe desktop), rămâne o linie care desparte grupurile. */
+function GroupLabel({ id, collapsed, children }: { id?: string; collapsed: boolean; children: ReactNode }) {
+  return (
+    <>
+      <p id={id} className={cn('px-2.5 pb-1 pt-3 text-[11px] font-semibold uppercase tracking-[0.16em] text-side-label', collapsed && 'lg:sr-only')}>
+        {children}
+      </p>
+      {collapsed && <span aria-hidden="true" className="mx-3 my-2 hidden border-t border-[var(--side-border)] lg:block" />}
+    </>
   )
 }
 
@@ -149,7 +162,7 @@ function UserMenu({ user, roleSwitcher, onSignOut }: Pick<AppShellProps, 'user' 
 
   return (
     <div ref={root} className="relative">
-      <button type="button" aria-label={`Contul ${user.name}`} aria-haspopup="true" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="flex items-center gap-2 rounded-xl p-1 hover:bg-neutral-soft">
+      <button type="button" aria-label={`Contul ${user.name}`} aria-haspopup="true" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="flex items-center gap-2 rounded-full p-1 hover:bg-neutral-soft lg:pr-3">
         <Avatar name={user.name} tone="accent" />
         <span className="hidden text-left leading-tight lg:block">
           <span className="block text-[13px] font-semibold">{user.name}</span>
@@ -253,33 +266,39 @@ export function AppShell({ user, brands, brandId, onBrandChange, title, eyebrow,
         id={navId}
         aria-label="Navigare principală"
         className={cn(
-          'glass fixed bottom-0 left-0 top-[var(--banner-h,0px)] z-30 flex w-[min(280px,85vw)] flex-col gap-1 overflow-y-auto overscroll-contain border-y-0 border-l-0 px-3 py-4 duration-200 print:hidden',
+          'az-side fixed bottom-0 left-0 top-[var(--banner-h,0px)] z-30 flex w-[min(280px,85vw)] flex-col overflow-y-auto overscroll-contain bg-side px-3.5 pb-4 pt-[22px] text-side-text duration-200 print:hidden',
           // Deschis: vizibil imediat (focusul intră în sertar). Închis: rămâne vizibil cât alunecă, apoi iese din ordinea de tab.
           navOpen ? 'transition-[width,translate] max-lg:shadow-drawer' : 'transition-[width,translate,visibility] max-lg:invisible max-lg:-translate-x-full',
-          collapsed ? 'lg:w-[72px]' : 'lg:w-[240px]',
+          collapsed ? 'lg:w-[72px]' : 'lg:w-[var(--side-w)]',
         )}
       >
-        <div className={cn('mb-3 flex h-11 flex-none items-center gap-2.5 px-2', collapsed && 'lg:justify-center lg:px-0')}>
-          <span aria-hidden="true" className="grid size-[30px] flex-none place-items-center rounded-[9px] bg-accent-btn font-display text-[15px] font-bold text-on-accent">A</span>
-          <span className={cn('flex-1 font-display text-[16px] font-semibold tracking-[-0.01em]', collapsed && 'lg:hidden')}>Analyzator</span>
-          <button type="button" onClick={closeNav} aria-label="Închide meniul" className="grid size-10 flex-none place-items-center rounded-[11px] text-text-2 hover:bg-[var(--nav-hover)] lg:hidden">
+        <div className={cn('mb-2 flex h-11 flex-none items-center gap-2.5 px-2.5', collapsed && 'lg:justify-center lg:px-0')}>
+          <span aria-hidden="true" className="size-3 flex-none rounded-full bg-accent-light" />
+          <span className={cn('flex-1 font-display text-[26px] leading-none text-side-strong', collapsed && 'lg:hidden')}>Analyzator</span>
+          <button type="button" onClick={closeNav} aria-label="Închide meniul" className="grid size-10 flex-none place-items-center rounded-[9px] text-side-text hover:bg-[var(--nav-hover)] lg:hidden">
             <XIcon size={18} aria-hidden="true" />
           </button>
         </div>
         {/* Portofoliul are sens de la două branduri în sus; cu unul singur, Overview spune același lucru. */}
         {brandList.length > 1 && (
-          <nav aria-label="Portofoliu" className="mb-2 flex flex-col gap-0.5 border-b border-border pb-2">
+          <nav aria-label="Portofoliu" className="flex flex-col gap-0.5">
             <SidebarLink item={{ segment: 'portfolio', label: 'Portofoliu', icon: 'Stack' }} collapsed={collapsed} to={{ pathname: PORTFOLIO_PATH, search }} />
           </nav>
         )}
-        <nav aria-label="Module" className="flex flex-col gap-0.5">
-          {brandNavFor(user.role).map((item) => (
-            <SidebarLink key={item.segment} item={item} collapsed={collapsed} to={brandId ? { pathname: brandPath(brandId, item.segment), search } : null} />
+        {/* Modulele, grupate pe straturile serviciului (decizia AJ-5). Rutele sunt cele de dinainte. */}
+        <nav aria-label="Module" className="flex flex-col">
+          {brandNavGroupsFor(user.role).map((group) => (
+            <div key={group.id} role="group" aria-labelledby={`${navId}-${group.id}`} className="flex flex-col gap-0.5">
+              <GroupLabel id={`${navId}-${group.id}`} collapsed={collapsed}>{group.label}</GroupLabel>
+              {group.items.map((item) => (
+                <SidebarLink key={item.segment} item={item} collapsed={collapsed} to={brandId ? { pathname: brandPath(brandId, item.segment), search } : null} />
+              ))}
+            </div>
           ))}
         </nav>
         {adminItems.length > 0 && (
-          <nav aria-label="Administrare" className="mt-4 flex flex-col gap-0.5 border-t border-border pt-3">
-            <p className={cn('px-3 pb-1 text-[11px] font-semibold uppercase tracking-wide text-text-3', collapsed && 'lg:hidden')}>Administrare</p>
+          <nav aria-label="Administrare" className="flex flex-col gap-0.5">
+            <GroupLabel collapsed={collapsed}>Administrare</GroupLabel>
             {adminItems.map((item) => (
               <SidebarLink key={item.segment} item={item} collapsed={collapsed} to={{ pathname: adminPath(item.segment), search: '' }} />
             ))}
@@ -291,7 +310,7 @@ export function AppShell({ user, brands, brandId, onBrandChange, title, eyebrow,
           onClick={toggleSidebar}
           aria-label={collapsed ? 'Extinde bara laterală' : 'Restrânge bara laterală'}
           aria-expanded={!collapsed}
-          className={cn('flex h-9 flex-none items-center gap-3 rounded-[11px] text-[13px] text-text-2 hover:bg-[var(--nav-hover)] max-lg:hidden', collapsed ? 'justify-center' : 'px-3')}
+          className={cn('mt-3 flex h-9 flex-none items-center gap-2.5 rounded-[9px] border-t border-[var(--side-border)] text-[13px] text-side-text hover:bg-[var(--nav-hover)] hover:text-side-strong max-lg:hidden', collapsed ? 'justify-center' : 'px-2.5')}
         >
           {collapsed ? <CaretDoubleRightIcon size={16} aria-hidden="true" /> : <CaretDoubleLeftIcon size={16} aria-hidden="true" />}
           {!collapsed && <span>Restrânge</span>}
@@ -299,9 +318,10 @@ export function AppShell({ user, brands, brandId, onBrandChange, title, eyebrow,
       </aside>
 
       {/* La tipărire rămâne doar conținutul paginii: fără meniu, fără bara de sus și fără filtre. */}
-      <div className={cn('transition-[margin] duration-200 print:!ml-0 print:!mr-0', collapsed ? 'lg:ml-[72px]' : 'lg:ml-[240px]', rightPanel && 'xl:mr-[380px]')}>
+      <div className={cn('transition-[margin] duration-200 print:!ml-0 print:!mr-0', collapsed ? 'lg:ml-[72px]' : 'lg:ml-[var(--side-w)]', rightPanel && 'xl:mr-[380px]')}>
         {/* Pe ecrane mici, linia „Date până la" coboară pe al doilea rând al barei de sus, ca să rămână vizibilă. */}
-        <header className="glass-bar sticky top-[var(--banner-h,0px)] z-20 flex min-h-14 flex-wrap items-center gap-x-2 border-x-0 border-t-0 px-3 pt-2 sm:gap-x-3 sm:px-6 md:h-14 md:flex-nowrap md:pt-0 print:hidden">
+        <header className="glass-bar sticky top-[var(--banner-h,0px)] z-20 border-x-0 border-t-0 print:hidden">
+          <div className="flex min-h-14 flex-wrap items-center gap-x-2 px-3 pt-2 sm:gap-x-3 sm:px-8 md:h-14 md:flex-nowrap md:pt-0">
           <button
             ref={navButton}
             type="button"
@@ -309,7 +329,7 @@ export function AppShell({ user, brands, brandId, onBrandChange, title, eyebrow,
             aria-label="Deschide meniul"
             aria-controls={navId}
             aria-expanded={navOpen}
-            className="-ml-1 grid size-10 flex-none place-items-center rounded-[11px] text-text hover:bg-neutral-soft lg:hidden"
+            className="-ml-1 grid size-10 flex-none place-items-center rounded-full text-text hover:bg-neutral-soft lg:hidden"
           >
             <ListIcon size={20} aria-hidden="true" />
           </button>
@@ -335,7 +355,7 @@ export function AppShell({ user, brands, brandId, onBrandChange, title, eyebrow,
                   </NavLink>
                 ) : undefined
               }
-              triggerClassName="h-10 min-w-0 max-w-[50vw] rounded-[10px] px-2.5 text-[13.5px] font-semibold hover:bg-neutral-soft sm:max-w-none md:h-9"
+              triggerClassName="h-10 min-w-0 max-w-[50vw] rounded-full border border-border bg-surface pl-1.5 pr-3.5 text-[14px] font-semibold hover:border-border-strong sm:max-w-none"
               trigger={
                 <>
                   <BrandMark name={current?.name ?? '?'} domain={current?.domain} size="sm" />
@@ -364,18 +384,20 @@ export function AppShell({ user, brands, brandId, onBrandChange, title, eyebrow,
               'Nicio sursă nu a importat date încă'
             )}
           </p>
-          <button type="button" onClick={toggleTheme} aria-label={themeLabel} title={themeLabel} className="grid size-10 flex-none place-items-center rounded-[11px] text-text hover:bg-neutral-soft md:size-9">
+          <button type="button" onClick={toggleTheme} aria-label={themeLabel} title={themeLabel} className="grid size-10 flex-none place-items-center rounded-full text-text hover:bg-neutral-soft md:size-9">
             {theme === 'dark' ? <SunIcon size={18} aria-hidden="true" /> : <MoonIcon size={18} aria-hidden="true" />}
           </button>
           <UserMenu user={user} roleSwitcher={roleSwitcher} onSignOut={onSignOut} />
+          </div>
+          <ScrollWave />
         </header>
 
-        <main id="main" tabIndex={-1} className="mx-auto flex max-w-[1440px] flex-col gap-4 px-4 pb-12 pt-4 outline-none sm:gap-5 sm:px-6 sm:pt-5">
-          <div className="flex flex-wrap items-end gap-x-4 gap-y-2">
+        <main id="main" tabIndex={-1} className="flex max-w-[1384px] flex-col gap-5 px-4 pb-14 pt-6 outline-none sm:px-8 sm:pb-[72px] sm:pt-[34px]">
+          <div className="flex flex-wrap items-end gap-x-6 gap-y-3">
             <div className="min-w-0 flex-1 basis-80">
-              {eyebrow && <p className="mb-1 text-[12px] font-medium text-text-2">{eyebrow}</p>}
-              <h1 className="font-display text-[22px] font-semibold tracking-[-0.02em] sm:text-[26px]">{title}</h1>
-              {subtitle && <p className="mt-1 max-w-[72ch] text-[14px] leading-normal text-text-2">{subtitle}</p>}
+              {eyebrow && <p className="mb-2 text-[12px] font-semibold uppercase tracking-[0.16em] text-accent-text">{eyebrow}</p>}
+              <h1 className="font-display text-[34px] leading-[1.05] md:text-[44px]">{title}</h1>
+              {subtitle && <p className="mt-2.5 max-w-[68ch] text-[15px] leading-normal text-text-2 sm:text-[17px]">{subtitle}</p>}
             </div>
             {actions}
           </div>

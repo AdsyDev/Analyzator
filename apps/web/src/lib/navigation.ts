@@ -16,26 +16,48 @@ export interface AdminNavItem extends NavItem {
   roles: readonly Role[]
 }
 
-export const BRAND_NAV: readonly NavItem[] = [
-  { segment: 'overview', label: 'Overview', icon: 'SquaresFour' },
-  { segment: 'ai', label: 'AI Visibility', icon: 'ChatCircleText' },
-  { segment: 'seo', label: 'SEO și Search', icon: 'MagnifyingGlass' },
-  { segment: 'indexing', label: 'Indexare', icon: 'ListMagnifyingGlass', parent: 'seo' },
-  { segment: 'traffic', label: 'Trafic și conversii', icon: 'ChartLineUp' },
-  { segment: 'ux', label: 'User experience', icon: 'CursorClick' },
-  { segment: 'paid', label: 'Paid Media', icon: 'MegaphoneSimple' },
-  { segment: 'social', label: 'Social', icon: 'UsersThree' },
-  { segment: 'listening', label: 'Listening', icon: 'Ear' },
+/** Grupurile meniului: cele șase straturi ale serviciului (decizia AJ-5, `05-mapare-ecrane.md`). Rutele nu se schimbă. */
+export type NavGroupId = 'summary' | 'visibility' | 'site' | 'communication' | 'market' | 'decisions'
+
+export const NAV_GROUPS: ReadonlyArray<{ id: NavGroupId; label: string }> = [
+  { id: 'summary', label: 'Sinteză' },
+  { id: 'visibility', label: 'Vizibilitate' },
+  { id: 'site', label: 'Site' },
+  { id: 'communication', label: 'Comunicare' },
+  { id: 'market', label: 'Piață' },
+  { id: 'decisions', label: 'Decizii' },
+]
+
+export interface BrandNavItem extends NavItem {
+  group: NavGroupId
+}
+
+/** Modulele de brand, în ordinea meniului: pe grupuri, cu submeniurile imediat după părinte. */
+export const BRAND_NAV: readonly BrandNavItem[] = [
+  { segment: 'overview', label: 'Overview', icon: 'SquaresFour', group: 'summary' },
+  { segment: 'ai', label: 'AI Visibility', icon: 'ChatCircleText', group: 'visibility' },
+  { segment: 'seo', label: 'SEO și Search', icon: 'MagnifyingGlass', group: 'visibility' },
+  { segment: 'indexing', label: 'Indexare', icon: 'ListMagnifyingGlass', group: 'visibility' },
+  { segment: 'traffic', label: 'Trafic și conversii', icon: 'ChartLineUp', group: 'site' },
+  { segment: 'ux', label: 'User experience', icon: 'CursorClick', group: 'site' },
+  { segment: 'social', label: 'Social', icon: 'UsersThree', group: 'communication' },
+  { segment: 'listening', label: 'Listening', icon: 'Ear', group: 'communication' },
   // Jurnalul PV e doar pentru agency_admin (B7-14, brief cap. 6); clientul nu îl vede.
-  { segment: 'pharmacovigilance', label: 'Farmacovigilență', icon: 'FirstAidKit', parent: 'listening', roles: ['agency_admin'] },
-  { segment: 'competition', label: 'Competiție', icon: 'Scales' },
-  { segment: 'insights', label: 'Analize și acțiuni', icon: 'Notebook' },
-  { segment: 'reports', label: 'Rapoarte', icon: 'FileText' },
-  { segment: 'assistant', label: 'AdSy AI', icon: 'Sparkle' },
+  { segment: 'pharmacovigilance', label: 'Farmacovigilență', icon: 'FirstAidKit', parent: 'listening', roles: ['agency_admin'], group: 'communication' },
+  { segment: 'paid', label: 'Paid Media', icon: 'MegaphoneSimple', group: 'communication' },
+  { segment: 'competition', label: 'Competiție', icon: 'Scales', group: 'market' },
+  { segment: 'insights', label: 'Analize și acțiuni', icon: 'Notebook', group: 'decisions' },
+  { segment: 'reports', label: 'Rapoarte', icon: 'FileText', group: 'decisions' },
+  { segment: 'assistant', label: 'AdSy AI', icon: 'Sparkle', group: 'decisions' },
 ]
 
 /** Modulele de brand vizibile pentru un rol, în ordinea meniului (submeniurile imediat după părinte). */
-export const brandNavFor = (role: Role): NavItem[] => BRAND_NAV.filter((i) => !i.roles || i.roles.includes(role))
+export const brandNavFor = (role: Role): BrandNavItem[] => BRAND_NAV.filter((i) => !i.roles || i.roles.includes(role))
+/** Aceleași module, pe grupuri; un grup fără niciun modul vizibil pentru rol nu apare. */
+export const brandNavGroupsFor = (role: Role): Array<{ id: NavGroupId; label: string; items: BrandNavItem[] }> => {
+  const items = brandNavFor(role)
+  return NAV_GROUPS.map((g) => ({ ...g, items: items.filter((i) => i.group === g.id) })).filter((g) => g.items.length > 0)
+}
 export const canAccessBrandModule = (role: Role, segment: string): boolean => {
   const item = BRAND_NAV.find((i) => i.segment === segment)
   return !item?.roles || item.roles.includes(role)

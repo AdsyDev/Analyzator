@@ -14,9 +14,8 @@
     "build:preview": "VITE_DESIGN_PREVIEW=true tsc --noEmit && VITE_DESIGN_PREVIEW=true vite build --mode design-preview"
   },
   "dependencies": {
-    "@fontsource/jetbrains-mono": "^5.3.0",
-    "@fontsource/onest": "^5.3.1",
-    "@fontsource/sora": "^5.3.0",
+    "@fontsource/dm-sans": "^5.3.0",
+    "@fontsource/eb-garamond": "^5.3.0",
     "@phosphor-icons/react": "^2.1.10",
     "@supabase/supabase-js": "^2.117.3",
     "react": "^18.3.1",

@@ -73,7 +73,7 @@ function Detail({ brand, a }: { brand: Brand; a: AiAnswerDetail }) {
   return (
     <div className="flex flex-col gap-5">
       <header className="flex flex-col gap-2">
-        <h3 className="font-display text-[16px] font-semibold leading-snug">{a.question}</h3>
+        <h3 className="font-display text-[20px] leading-snug">{a.question}</h3>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[12.5px] text-text-2">
           <span className="font-medium text-text">{AI_ENGINE_LABELS[a.engine]}</span>
           <span className="font-mono text-[12px]">{formatDateTime(a.collected_at)}</span>

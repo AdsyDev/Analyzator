@@ -116,7 +116,7 @@ export function AutoSentimentCard({ state }: { state: AsyncState<ProviderResult<
         <p className="text-[13px] text-neg-text">Nu am putut încărca sentimentul.</p>
       ) : !s || s.total === 0 ? (
         <p className="text-[13px] leading-snug text-text-2">
-          <span className="block font-display text-[15px] font-semibold text-text">Fără mențiuni cu sentiment</span>
+          <span className="block text-[15px] font-semibold text-text">Fără mențiuni cu sentiment</span>
           Planable nu a dat un sentiment mențiunilor externe din perioadă.
         </p>
       ) : (
@@ -320,7 +320,7 @@ function CompetitionBody({ c, brandPath }: { c: ListeningCompetition; brandPath:
 
       {c.platforms.length > 0 && (
         <div className="flex flex-col gap-2">
-          <h3 className="flex items-center gap-1.5 font-display text-[14px] font-semibold">
+          <h3 className="flex items-center gap-1.5 text-[14px] font-semibold">
             Pe rețea
             <InfoTip>Mențiunile fiecărei entități pe rețea. „Cota ta” = mențiunile brandului / mențiunile tuturor pe acea rețea; apare doar când share of voice-ul are valoare (toți competitorii colectați complet).</InfoTip>
           </h3>
@@ -380,7 +380,7 @@ function TopicRow({ t }: { t: ListeningTopic }) {
   return (
     <li className="flex flex-col gap-2 rounded-xl border border-border bg-surface-2 p-3.5">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="font-display text-[14.5px] font-semibold">{t.label}</span>
+        <span className="text-[14.5px] font-semibold">{t.label}</span>
         {t.status === 'partial' && <span title={t.reason ?? undefined}><CoverageBadge state="partial" pct={t.coverage * 100} /></span>}
         <span className="flex-1" />
         <span className="text-[13px] font-semibold tabular-nums">{formatInteger(t.mentions)} {t.mentions === 1 ? 'mențiune' : 'mențiuni'}</span>
@@ -429,7 +429,7 @@ export function AutoSentimentPanel({ state }: { state: AsyncState<ProviderResult
   return (
     <div className="flex flex-col gap-3 rounded-xl border border-dashed border-border-strong p-3.5" aria-label="Sentiment automat Planable" role="group">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="font-display text-[14px] font-semibold">Automat, din Planable</span>
+        <span className="text-[14px] font-semibold">Automat, din Planable</span>
         <AutoChip />
         <InfoTip>{AUTO_DEFINITION}</InfoTip>
       </div>

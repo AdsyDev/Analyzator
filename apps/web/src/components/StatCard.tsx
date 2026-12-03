@@ -69,7 +69,7 @@ export function StatCard({ label, definition, valueText, deltaText = null, delta
         </div>
       ) : empty ? (
         <div className="flex flex-1 flex-col justify-center gap-1.5 py-1 max-sm:col-span-2 max-sm:row-start-2 max-sm:py-0">
-          <div className="flex items-center gap-2 font-display text-[15px] font-semibold">
+          <div className="flex items-center gap-2 text-[15px] font-semibold">
             <PlugsIcon size={18} className="text-text-2" aria-hidden="true" />
             {emptyTitle}
           </div>

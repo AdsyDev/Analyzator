@@ -1,5 +1,7 @@
 # Componente
 
+> **Aspectul s-a schimbat în decembrie 2026 (deciziile AJ și AK).** Paleta, fonturile, bara laterală și forma butoanelor sunt cele din `docs/design/reference/pachet-2026-12/dashboard/design/design.md`, cu tokenurile din `docs/design/tokens.css`. Unde textul de mai jos pomenește sticla, Sora sau tema închisă implicită, are întâietate ghidul nou; structura, stările și comportamentul descrise aici rămân valabile.
+
 Referința pentru `apps/web/src/components`. Sursa vizuală: `docs/design/reference/` (formatul `.dc.html` nu se portează; contează aspectul, textele și stările). Tokens: `docs/design/tokens.css`.
 
 ## Reguli comune

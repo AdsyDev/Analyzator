@@ -40,7 +40,7 @@ export function SourceStatus({ info, canManage = false, onAction }: SourceStatus
           {mono}
         </span>
         <div className="min-w-0 flex-1">
-          <h3 className="font-display text-[14.5px] font-semibold leading-tight">{name}</h3>
+          <h3 className="text-[14.5px] font-semibold leading-tight">{name}</h3>
           <p className="mt-0.5 text-[12.5px] leading-snug text-text-2">{info.description}</p>
         </div>
         <StatusChip tone={st.tone} icon={st.icon}>

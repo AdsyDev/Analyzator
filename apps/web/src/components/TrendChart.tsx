@@ -70,7 +70,7 @@ export function TrendChart({ title, series, labels, height = 240, format = 'int'
     return (
       <div className="flex flex-col items-center gap-3 rounded-xl border border-border bg-surface px-6 py-10 text-center" style={{ minHeight: height }}>
         <WarningCircleIcon size={22} className="text-neg-text" aria-hidden="true" />
-        <p className="font-display text-[15px] font-semibold">Nu am putut încărca graficul</p>
+        <p className="text-[15px] font-semibold">Nu am putut încărca graficul</p>
         <p className="text-[13px] text-text-2">{error}</p>
         {onRetry && <Button onClick={onRetry}>Reîncearcă</Button>}
       </div>
@@ -82,7 +82,7 @@ export function TrendChart({ title, series, labels, height = 240, format = 'int'
     return (
       <div className="flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border-strong px-6 py-10 text-center" style={{ minHeight: height }}>
         <ChartLineIcon size={22} className="text-text-3" aria-hidden="true" />
-        <p className="font-display text-[15px] font-semibold">Fără date pentru perioada selectată</p>
+        <p className="text-[15px] font-semibold">Fără date pentru perioada selectată</p>
         <p className="max-w-[46ch] text-[13px] text-text-2">Nu există observații în perioada selectată.</p>
       </div>
     )

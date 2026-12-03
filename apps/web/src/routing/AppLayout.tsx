@@ -11,7 +11,7 @@ import type { FilterBarChange } from '../components/FilterBar'
 import type { FilterDef } from '../lib/period'
 import { useProviders } from '../data/DataProvidersContext'
 import { useAsync } from '../data/useAsync'
-import { PORTFOLIO_PATH, brandPath } from '../lib/navigation'
+import { BRAND_NAV, NAV_GROUPS, PORTFOLIO_PATH, brandPath } from '../lib/navigation'
 import { sharedSearch } from '../lib/period'
 import { ADMIN_MODULES, BRAND_MODULES } from './modules'
 import { NoAccessPage, NoBrandsPage, ProviderProblem } from './pages'
@@ -176,6 +176,9 @@ export function AppLayout() {
 
   const title = module?.title ?? adminModule?.title ?? (siteMatch ? 'Site și surse' : isPortfolio ? 'Portofoliu' : 'Analyzator')
   const subtitle = module?.subtitle(shellBrand?.name ?? '') ?? adminModule?.subtitle(shellBrand?.name ?? null) ?? (siteMatch ? 'Detaliile site-ului, sursele lui de date și istoricul sincronizărilor.' : isPortfolio ? 'Toate brandurile la care ai acces, pe aceeași perioadă, cu indicatorii din Overview.' : undefined)
+  // Rândul de deasupra titlului: grupul din meniu; când titlul paginii diferă de numele modulului, și modulul.
+  const group = module ? NAV_GROUPS.find((g) => g.id === BRAND_NAV.find((i) => i.segment === module.segment)?.group)?.label : undefined
+  const eyebrow = module ? [group, module.headline ? module.title : null].filter(Boolean).join(' / ') || undefined : adminModule || siteMatch ? 'Administrare' : undefined
   useEffect(() => {
     document.title = [title, shellBrand?.name, 'Analyzator'].filter(Boolean).join(' · ')
   }, [title, shellBrand?.name])
@@ -222,19 +225,19 @@ export function AppLayout() {
       brandId={shellBrand?.id ?? null}
       onBrandChange={onBrandChange}
       title={module?.headline ?? title}
-      eyebrow={module?.headline ? `Brand Intelligence / ${module.title}` : undefined}
+      eyebrow={eyebrow}
       actions={
         urlBrand && (module?.exportReport || module?.assistantPanel) ? (
           <div className="flex flex-wrap items-center gap-3 print:hidden">
             {module.exportReport && (
-              <Link to={{ pathname: brandPath(urlBrand.id, 'reports'), search: sharedSearch(params) }} className="inline-flex h-9 items-center rounded-[10px] border border-border-strong bg-surface px-3 text-[13px] font-semibold hover:bg-surface-2">
+              <Link to={{ pathname: brandPath(urlBrand.id, 'reports'), search: sharedSearch(params) }} className="inline-flex h-9 items-center rounded-full border border-text px-4 text-[13.5px] font-semibold transition-colors hover:bg-text hover:text-bg">
                 Exportă raportul
               </Link>
             )}
             {module.assistantPanel && (
-              <label htmlFor={AI_SWITCH_ID} className="flex h-9 cursor-pointer items-center gap-2 rounded-[10px] border border-border-strong bg-surface px-3 text-[13px] font-semibold hover:bg-surface-2">
+              <label htmlFor={AI_SWITCH_ID} className="flex h-9 cursor-pointer items-center gap-2 rounded-full border border-border-strong bg-surface px-3.5 text-[13.5px] font-semibold hover:bg-surface-2">
                 <input id={AI_SWITCH_ID} type="checkbox" role="switch" aria-checked={aiOpen} checked={aiOpen} onChange={(e) => setAiOpen(e.target.checked)} className="peer sr-only" />
-                <span aria-hidden="true" className="relative h-5 w-9 rounded-full bg-neutral-soft transition-colors after:absolute after:left-0.5 after:top-0.5 after:size-4 after:rounded-full after:bg-[var(--text-2)] after:transition-transform peer-checked:bg-accent peer-checked:after:translate-x-4 peer-checked:after:bg-white peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2" />
+                <span aria-hidden="true" className="relative h-5 w-9 rounded-full bg-neutral-soft transition-colors after:absolute after:left-0.5 after:top-0.5 after:size-4 after:rounded-full after:bg-[var(--text-2)] after:transition-transform peer-checked:bg-accent peer-checked:after:translate-x-4 peer-checked:after:bg-[var(--on-accent)] peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2" />
                 AI insights
               </label>
             )}

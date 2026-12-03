@@ -26,7 +26,7 @@ function Card({ kind, tone, title, rows, confirmation, action, empty }: { kind: 
         <p className="text-[13px] leading-snug text-text-2">{empty}</p>
       ) : (
         <>
-          <h3 className="font-display text-[14.5px] font-semibold leading-snug">{title}</h3>
+          <h3 className="text-[14.5px] font-semibold leading-snug">{title}</h3>
           <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-0.5 text-[12.5px]">
             {(rows ?? []).map(([k, v]) => (
               <div key={k} className="contents">

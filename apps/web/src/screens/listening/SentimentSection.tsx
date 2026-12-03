@@ -27,7 +27,7 @@ export function SentimentSection({ state, onRetry, auto = null }: { state: Async
     <Section id="sentiment" title="Distribuția sentimentului" description="Stânga: sentimentul verificat de un om din echipa AdSymphony; mențiunile încă nerevizuite, postările din conturile proprii ale brandului și mențiunile în altă limbă decât româna nu sunt incluse în procente. Dreapta: sentimentul dat automat de Planable, neverificat, pentru comparație.">
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
       <div className="flex flex-col gap-3">
-      <h3 className="font-display text-[14px] font-semibold">Revizuit de echipă</h3>
+      <h3 className="text-[14px] font-semibold">Revizuit de echipă</h3>
       <Resolved state={state} onRetry={onRetry} loadingLabel="Se încarcă distribuția" skeletonClass="h-28">
         {(d) =>
           d.total === 0 ? (

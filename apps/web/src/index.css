@@ -1,12 +1,12 @@
-@import "@fontsource/sora/500.css";
-@import "@fontsource/sora/600.css";
-@import "@fontsource/sora/700.css";
-@import "@fontsource/onest/400.css";
-@import "@fontsource/onest/500.css";
-@import "@fontsource/onest/600.css";
-@import "@fontsource/onest/700.css";
-@import "@fontsource/jetbrains-mono/400.css";
-@import "@fontsource/jetbrains-mono/500.css";
+/* Două familii, găzduite local (fără cereri către terți): EB Garamond pentru titluri și valori mari, DM Sans pentru rest.
+   Ambele au diacritice românești (subsetul latin-ext vine în aceleași fișiere, cu unicode-range). */
+@import "@fontsource/eb-garamond/400.css";
+@import "@fontsource/eb-garamond/500.css";
+@import "@fontsource/eb-garamond/600.css";
+@import "@fontsource/dm-sans/400.css";
+@import "@fontsource/dm-sans/500.css";
+@import "@fontsource/dm-sans/600.css";
+@import "@fontsource/dm-sans/700.css";
 @import "tailwindcss";
 /* Sursa unică a tokenurilor: docs/design/tokens.css (light + dark). */
 @import "../../../docs/design/tokens.css";
@@ -17,6 +17,7 @@
   --font-mono: var(--f-mono);
 
   --color-bg: var(--bg);
+  --color-paper-2: var(--paper-2);
   --color-surface: var(--surface);
   --color-surface-2: var(--surface-2);
   --color-border: var(--border);
@@ -27,6 +28,7 @@
   --color-accent: var(--accent);
   --color-accent-text: var(--accent-text);
   --color-accent-soft: var(--accent-soft);
+  --color-accent-light: var(--accent-light);
   --color-accent-btn: var(--accent-btn);
   --color-on-accent: var(--on-accent);
   --color-lav: var(--lav);
@@ -45,7 +47,6 @@
   --color-pv: var(--pv);
   --color-pv-soft: var(--pv-soft);
   --color-pv-btn: var(--pv-btn);
-  --color-glass: var(--glass);
   --color-glass-strong: var(--glass-strong);
   --color-glass-border: var(--glass-border);
   --color-grid: var(--grid);
@@ -53,13 +54,16 @@
   --color-c1: var(--c1);
   --color-c2: var(--c2);
   --color-c3: var(--c3);
+  --color-side: var(--side-bg);
+  --color-side-text: var(--side-text);
+  --color-side-strong: var(--side-text-strong);
+  --color-side-label: var(--side-label);
   --radius-sm: var(--r-sm);
   --radius-md: var(--r-md);
   --radius-lg: var(--r-lg);
   --radius-xl: var(--r-xl);
   --shadow-1: var(--sh-1);
   --shadow-2: var(--sh-2);
-  --shadow-glass: var(--sh-glass);
   --shadow-pop: var(--sh-pop);
   --shadow-drawer: var(--sh-drawer);
 }
@@ -73,13 +77,27 @@ html, body {
   background: var(--bg);
   color: var(--text);
   font-family: var(--f-body);
+  font-size: 15px;
+  line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   transition: background-color 240ms ease;
 }
 *, *::before, *::after { box-sizing: border-box; }
 button, input, select, textarea { font-family: inherit; }
 ::selection { background: var(--accent-soft); }
-:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* Focusul de la tastatură: contur de 3 px în culoarea de accent (design.md, Accesibilitate). În layerul `base`, ca
+   `outline-none` de pe elementele focalizate doar din cod (titlul paginii, zona de conținut) să-l poată opri. */
+@layer base {
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  /* Bara laterală e verde pe ambele teme: conturul ia culoarea deschisă a accentului, ca să se vadă pe verde. */
+  .az-side :focus-visible { outline-color: var(--side-label); }
+}
+
+/* Titlurile și valorile mari (clasa font-display) sunt EB Garamond la greutatea 500, oriunde ar fi folosite.
+   Regula e în afara layerelor Tailwind, deci are prioritate față de font-semibold sau font-bold de pe același element. */
+.font-display { font-weight: 500; letter-spacing: -0.01em; }
+/* font-mono nu mai e o familie separată (vezi --f-mono): rămân cifrele tabulare, ca datele să stea aliniate. */
+.font-mono { font-variant-numeric: tabular-nums; }
 
 /* Ecrane tactile: iOS mărește pagina la focus pe un câmp cu text sub 16 px, așa că acolo câmpurile au 16 px.
    Regula e în afara layerelor Tailwind, deci are prioritate față de clasele text-[…] ale câmpurilor. */
@@ -87,28 +105,46 @@ button, input, select, textarea { font-family: inherit; }
   input, select, textarea { font-size: 16px; }
 }
 
-/* Sticla: singurele clase care folosesc backdrop-filter (`.glass-bar` = topbar, aproape opac). Doar pe sidebar, topbar,
-   drawere, modale și popovere. Suprafețele cu date folosesc bg-surface (solid). */
-.glass {
-  background: var(--glass);
-  border: 1px solid var(--glass-border);
-  box-shadow: var(--sh-glass);
-  backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
+/* Suprafețele care stau peste conținut. Numele claselor au rămas din tema veche; nu mai e sticlă.
+   `.glass-bar` = bara de sus (aproape opacă, cu estompare ușoară); `.glass-strong` = popovere, sertare, modale (pline).
+   Sunt în layerul `components`, ca utilitarele de pe element (de ex. border-x-0) să le poată restrânge bordura. */
+@layer components {
+  .glass-bar {
+    background: var(--glass-bar);
+    border: 1px solid var(--glass-border);
+    backdrop-filter: var(--glass-blur);
+    -webkit-backdrop-filter: var(--glass-blur);
+  }
+  .glass-strong {
+    background: var(--glass-strong);
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--sh-pop);
+  }
 }
-.glass-bar {
-  background: var(--glass-bar);
-  border: 1px solid var(--glass-border);
-  box-shadow: var(--sh-glass);
-  backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
+
+/* Grila de conținut: 12 coloane, spațiu de 20 px. Un bloc ocupă 3, 4, 5, 6, 7, 8 sau 12 coloane;
+   sub 1100 px toate blocurile trec pe toată lățimea (design.md, Așezare). */
+.az-grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: var(--grid-gap);
 }
-.glass-strong {
-  background: var(--glass-strong);
-  border: 1px solid var(--glass-border);
-  box-shadow: var(--sh-pop);
-  backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
+.az-grid > * { grid-column: span 12; min-width: 0; }
+@media (min-width: 1100px) {
+  .az-grid > .az-s3 { grid-column: span 3; }
+  .az-grid > .az-s4 { grid-column: span 4; }
+  .az-grid > .az-s5 { grid-column: span 5; }
+  .az-grid > .az-s6 { grid-column: span 6; }
+  .az-grid > .az-s7 { grid-column: span 7; }
+  .az-grid > .az-s8 { grid-column: span 8; }
+}
+
+/* Intrarea blocurilor și a cardurilor: de jos în sus, 16 px, în 0,5 secunde. Starea de repaus e cea vizibilă:
+   fără animație (mișcare redusă, tipărire) nimic nu rămâne ascuns. */
+@keyframes az-rise { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+.az-rise { animation: az-rise 0.5s ease-out backwards; }
+@media print {
+  .az-rise { animation: none; }
 }
 
 /* Tabele late (pe telefon): umbra de la margine arată că mai sunt coloane. Copertele `local` se mișcă odată cu

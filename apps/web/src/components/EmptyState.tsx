@@ -23,11 +23,11 @@ export function EmptyState({ icon, title, text, action, compact = false }: Empty
     <div
       className={cn(
         'flex flex-col items-center gap-3 text-center',
-        compact ? 'px-4 py-6' : 'rounded-xl border border-border bg-surface px-8 py-16 shadow-1',
+        compact ? 'px-4 py-6' : 'rounded-xl border border-border bg-surface px-8 py-16',
       )}
     >
       {icon && <span aria-hidden="true" className="text-text-3">{icon}</span>}
-      <h3 className="font-display text-[16px] font-semibold text-text">{title}</h3>
+      <h3 className="font-display text-[21px] leading-tight text-text">{title}</h3>
       <p className="max-w-[46ch] text-[13.5px] leading-normal text-text-2">{text}</p>
       {action && (
         <Button variant="primary" icon={action.icon} onClick={action.onClick}>

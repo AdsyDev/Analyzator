@@ -74,7 +74,7 @@ export function Dialog({ open, onClose, title, placement = 'center', children, f
         )}
       >
         <header className="flex items-center gap-3 border-b border-border px-4 py-3 sm:px-5 sm:py-4">
-          <h2 id={titleId} className="flex-1 font-display text-[16px] font-semibold tracking-[-0.01em]">
+          <h2 id={titleId} className="flex-1 font-display text-[22px] leading-tight">
             {title}
           </h2>
           <button type="button" aria-label="Închide" onClick={onClose} className="grid size-10 flex-none place-items-center rounded-lg text-text-2 hover:bg-neutral-soft sm:size-8">

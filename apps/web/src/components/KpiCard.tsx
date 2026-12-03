@@ -69,7 +69,7 @@ export function KpiCard({ label, definition, metric, loading = false, error = nu
       aria-label={label}
       data-state={state}
       data-status={metric?.status}
-      className="group relative flex h-full flex-col gap-3 rounded-xl border border-border bg-surface px-4 pb-3 pt-4 shadow-1 transition-[box-shadow,transform,border-color] duration-200 hover:-translate-y-0.5 hover:border-border-strong hover:shadow-2 max-sm:grid max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:items-start max-sm:gap-x-3 max-sm:gap-y-2 max-sm:pt-3"
+      className="az-rise group relative flex h-full flex-col gap-3 rounded-xl border border-border bg-surface px-[18px] pb-4 pt-[18px] transition-[box-shadow,transform] duration-[250ms] hover:-translate-y-[3px] hover:shadow-2 print:break-inside-avoid max-sm:grid max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:items-start max-sm:gap-x-3 max-sm:gap-y-2 max-sm:pt-3"
     >
       <button
         type="button"
@@ -84,7 +84,7 @@ export function KpiCard({ label, definition, metric, loading = false, error = nu
             {detail && <span className="pointer-events-auto relative z-10 flex-none">{detail}</span>}
           </span>
         )}
-        <span className="text-[13px] font-semibold leading-snug text-text-2">{label}</span>
+        <span className="text-[13.5px] font-semibold leading-snug text-text">{label}</span>
         {qualifier && <span className="text-[11.5px] leading-snug text-text-3">{qualifier}</span>}
         <span className="pointer-events-auto relative z-10">
           <InfoTip>{definition}</InfoTip>
@@ -102,7 +102,7 @@ export function KpiCard({ label, definition, metric, loading = false, error = nu
 
         {state === 'error' && (
           <div className="flex flex-1 flex-col justify-center gap-2 max-sm:col-span-2">
-            <div className="flex items-center gap-2 font-display text-[15px] font-semibold text-text">
+            <div className="flex items-center gap-2 font-display text-[20px] leading-tight text-text">
               <WarningCircleIcon size={18} className="text-neg-text" aria-hidden="true" />
               Nu am putut încărca datele
             </div>
@@ -117,7 +117,7 @@ export function KpiCard({ label, definition, metric, loading = false, error = nu
 
         {state === 'ready' && view && !view.hasValue && (
           <div className="flex flex-1 flex-col justify-center gap-1.5 py-1 max-sm:col-span-2 max-sm:py-0">
-            <div className="flex items-center gap-2 font-display text-[15px] font-semibold text-text">
+            <div className="flex items-center gap-2 font-display text-[20px] leading-tight text-text">
               <PlugsIcon size={18} className="text-text-2" aria-hidden="true" />
               {view.emptyTitle}
             </div>
@@ -132,7 +132,7 @@ export function KpiCard({ label, definition, metric, loading = false, error = nu
           <>
             <div className="flex flex-col gap-1.5">
               <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
-                <span className="font-display text-[34px] font-semibold leading-none tracking-[-0.02em] tabular-nums text-text max-sm:text-[26px]">{view.valueText}</span>
+                <span className="font-display text-[34px] leading-none tabular-nums text-text max-sm:text-[28px]">{view.valueText}</span>
                 {view.deltaText && view.deltaDirection && (() => {
                   const Icon = DELTA_ICON[view.deltaDirection]
                   return (

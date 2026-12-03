@@ -25,10 +25,10 @@ export function storeTheme(theme: Theme): void {
 }
 
 /**
- * Tema cu care pornește aplicația când utilizatorul nu a ales una: închisă, ca în macheta din propunere
- * („Imaginea completă a brandului”). Nu mai urmează tema sistemului; butonul din bara de sus o schimbă și o reține.
+ * Tema cu care pornește aplicația când utilizatorul nu a ales una: deschisă (decizia AJ-1, care înlocuiește N-4).
+ * Nu urmează tema sistemului; butonul din bara de sus o schimbă și o reține. Cine alesese deja o temă o păstrează.
  */
-export const DEFAULT_THEME: Theme = 'dark'
+export const DEFAULT_THEME: Theme = 'light'
 
 export function applyTheme(theme: Theme): void {
   document.documentElement.setAttribute(THEME_ATTRIBUTE, theme)

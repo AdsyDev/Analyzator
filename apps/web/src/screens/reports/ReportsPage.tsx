@@ -148,7 +148,7 @@ const STAGE: Record<string, string> = { open: 'Deschisă', in_progress: 'În luc
 function InsightBlock({ insight: i }: { insight: Insight }) {
   return (
     <div className="flex break-inside-avoid flex-col gap-2 border-b border-border pb-4 last:border-b-0 last:pb-0">
-      <h3 className="font-display text-[15px] font-semibold">{i.title}</h3>
+      <h3 className="text-[15px] font-semibold">{i.title}</h3>
       <p className="text-[12px] text-text-2">
         Perioada <span className="font-mono text-[11.5px] text-text">{formatRange(i.period.from, i.period.to)}</span>
         {i.published_at && <> · publicată la <span className="font-mono text-[11.5px] text-text">{formatDate(i.published_at.slice(0, 10))}</span></>}

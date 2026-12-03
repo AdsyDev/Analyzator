@@ -72,7 +72,7 @@ describe('Overview: compoziția din macheta propunerii', () => {
   it('titlul din machetă, calea, „Exportă raportul”, șase indicatori, cardurile, apoi semnalele, prioritățile și interpretarea; AdSy AI nu e pe pagină până nu e deschis', async () => {
     setup({ route: '/brands/brand-urinal/overview?period=7d' })
     await loaded()
-    expect(screen.getByText('Brand Intelligence / Overview')).toBeInTheDocument()
+    expect(screen.getByText('Sinteză / Overview')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Exportă raportul' })).toHaveAttribute('href', '/brands/brand-urinal/reports?period=7d')
     expect(document.title).toBe('Overview · Urinal · Analyzator')
     expect(within(screen.getByTestId('kpi-grid')).getAllByRole('article').map((a) => a.getAttribute('aria-label'))).toEqual(SHOWN)

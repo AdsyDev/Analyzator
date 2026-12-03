@@ -297,7 +297,7 @@ function SiteSourceCard({ source, space, client, status, connections, runs, tena
       <div className="flex flex-wrap items-start gap-3 p-4">
         <span aria-hidden="true" className="grid size-9 flex-none place-items-center rounded-[10px] bg-accent-soft font-mono text-[11px] font-semibold text-accent-text">{mono}</span>
         <div className="min-w-[200px] flex-1">
-          <h3 className="font-display text-[14.5px] font-semibold leading-tight">{name}</h3>
+          <h3 className="text-[14.5px] font-semibold leading-tight">{name}</h3>
           <p className="mt-0.5 text-[12.5px] leading-snug text-text-2">{status?.description ?? PROVIDER_DESCRIPTIONS[provider]}</p>
           {state !== 'not_connected' && (status?.data_as_of || status?.imported_at) && (
             <p className="mt-1 font-mono text-[11.5px] text-text-2">

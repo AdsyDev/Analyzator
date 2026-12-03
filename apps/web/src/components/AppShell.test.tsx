@@ -64,12 +64,34 @@ describe('AppShell', () => {
     setup()
     const nav = screen.getByRole('navigation', { name: 'Module' })
     expect(within(nav).getAllByRole('link').map((a) => a.textContent)).toEqual([
-      'Overview', 'AI Visibility', 'SEO și Search', 'Indexare', 'Trafic și conversii', 'User experience', 'Paid Media', 'Social', 'Listening', 'Farmacovigilență', 'Competiție', 'Analize și acțiuni', 'Rapoarte', 'AdSy AI',
+      'Overview', 'AI Visibility', 'SEO și Search', 'Indexare', 'Trafic și conversii', 'User experience', 'Social', 'Listening', 'Farmacovigilență', 'Paid Media', 'Competiție', 'Analize și acțiuni', 'Rapoarte', 'AdSy AI',
     ])
     expect(within(nav).getByRole('link', { name: 'Farmacovigilență' })).toHaveAttribute('href', '/brands/b1/pharmacovigilance?period=7d')
     const ai = within(nav).getByRole('link', { name: 'AI Visibility' })
     expect(ai).toHaveAttribute('href', '/brands/b1/ai?period=7d')
     expect(within(nav).getByRole('link', { name: 'Overview' })).toHaveAttribute('aria-current', 'page')
+  })
+
+  it('modulele sunt grupate pe straturile serviciului, în ordinea din machetă (decizia AJ-5)', () => {
+    setup()
+    const nav = screen.getByRole('navigation', { name: 'Module' })
+    const groups = within(nav).getAllByRole('group')
+    expect(groups.map((g) => [g.getAttribute('aria-labelledby') && document.getElementById(g.getAttribute('aria-labelledby')!)?.textContent, within(g).getAllByRole('link').map((a) => a.textContent)])).toEqual([
+      ['Sinteză', ['Overview']],
+      ['Vizibilitate', ['AI Visibility', 'SEO și Search', 'Indexare']],
+      ['Site', ['Trafic și conversii', 'User experience']],
+      ['Comunicare', ['Social', 'Listening', 'Farmacovigilență', 'Paid Media']],
+      ['Piață', ['Competiție']],
+      ['Decizii', ['Analize și acțiuni', 'Rapoarte', 'AdSy AI']],
+    ])
+    // Gruparea nu schimbă rutele.
+    expect(within(nav).getByRole('link', { name: 'Indexare' })).toHaveAttribute('href', '/brands/b1/indexing?period=7d')
+    expect(within(nav).getByRole('link', { name: 'Paid Media' })).toHaveAttribute('href', '/brands/b1/paid?period=7d')
+  })
+
+  it('linia ondulată de sub bara de sus e decor, ascunsă cititoarelor de ecran', () => {
+    setup()
+    expect(screen.getByTestId('scroll-wave')).toHaveAttribute('aria-hidden', 'true')
   })
 
   it('agency_admin vede Administrare', () => {
@@ -186,10 +208,10 @@ describe('AppShell', () => {
 
   it('comută tema', async () => {
     setup()
-    // Fără o alegere salvată, aplicația pornește pe tema închisă.
-    await userEvent.click(screen.getByRole('button', { name: 'Comută la tema deschisă' }))
-    expect(document.documentElement.getAttribute('data-az-theme')).toBe('light')
-    expect(screen.getByRole('button', { name: 'Comută la tema închisă' })).toBeInTheDocument()
+    // Fără o alegere salvată, aplicația pornește pe tema deschisă (decizia AJ-1).
+    await userEvent.click(screen.getByRole('button', { name: 'Comută la tema închisă' }))
+    expect(document.documentElement.getAttribute('data-az-theme')).toBe('dark')
+    expect(screen.getByRole('button', { name: 'Comută la tema deschisă' })).toBeInTheDocument()
   })
 
   it('meniul contului: date, ieșire din cont, fără comutator de rol în afara previzualizării', async () => {

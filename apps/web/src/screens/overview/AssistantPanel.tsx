@@ -69,7 +69,7 @@ export function AssistantPanel({ brand, ctx, search, insights, onOpen, onClose }
           <SparkleIcon size={18} weight="fill" />
         </span>
         <div className="min-w-0 flex-1">
-          <h2 className="font-display text-[16px] font-semibold tracking-[-0.01em]">AdSy AI</h2>
+          <h2 className="font-display text-[20px] leading-tight">AdSy AI</h2>
           <p className="text-[12px] text-text-2">Asistent de brand intelligence</p>
         </div>
         <button type="button" onClick={onClose} aria-label="Închide AdSy AI" className="grid size-8 flex-none place-items-center rounded-lg text-text-2 hover:bg-surface-2 hover:text-text">

@@ -77,7 +77,7 @@ function TenantKeyConnectionCard({ connection: c, runs }: { connection: SourceCo
     <article aria-label={`Conexiune ${label}${c.display_name ? ` · ${c.display_name}` : ''}`} className="flex flex-col gap-2 rounded-xl border border-border bg-surface p-4 shadow-1">
       <header className="flex flex-wrap items-start gap-x-3 gap-y-1">
         <div className="min-w-0 flex-1">
-          <h3 className="font-display text-[14.5px] font-semibold leading-tight">{label}</h3>
+          <h3 className="text-[14.5px] font-semibold leading-tight">{label}</h3>
           <p className="text-[12.5px] text-text-2">
             {c.display_name ? `${c.display_name} · ` : ''}
             <span className="font-mono text-[12px]">{c.external_account_id}</span>
@@ -145,7 +145,7 @@ function TokenConnectionCard({ connection: c, onChanged }: { connection: SourceC
     <article aria-label={`Conexiune ${label}${c.display_name ? ` · ${c.display_name}` : ''}`} data-credential={c.credential_status} className="flex flex-col gap-4 rounded-xl border border-border bg-surface p-4 shadow-1">
       <header className="flex flex-wrap items-start gap-x-3 gap-y-1">
         <div className="min-w-0 flex-1">
-          <h3 className="font-display text-[14.5px] font-semibold leading-tight">{label}</h3>
+          <h3 className="text-[14.5px] font-semibold leading-tight">{label}</h3>
           <p className="text-[12.5px] text-text-2">
             {c.display_name ? `${c.display_name} · ` : ''}
             <span className="font-mono text-[12px]">{c.external_account_id}</span>

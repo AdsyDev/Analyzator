@@ -24,11 +24,11 @@ function Card({ id, title, description, action, children, className }: { id: str
   return (
     <MissingScope label={title}>
       {(hidden) => (
-    <section hidden={hidden} aria-labelledby={id} className={`flex min-w-0 flex-col gap-3 rounded-xl border border-border bg-surface p-4 shadow-1 ${className ?? ''}`}>
+    <section hidden={hidden} aria-labelledby={id} className={`az-rise flex min-w-0 flex-col gap-3 rounded-xl border border-border bg-surface px-4 py-[18px] sm:px-5 print:break-inside-avoid ${className ?? ''}`}>
       <header className="flex flex-wrap items-start gap-2">
         <div className="min-w-0 flex-1">
-          <h2 id={id} className="font-display text-[15px] font-semibold tracking-[-0.01em]">{title}</h2>
-          {description && <p className="mt-0.5 text-[12px] leading-snug text-text-2">{description}</p>}
+          <h2 id={id} className="font-display text-[21px] leading-[1.15]">{title}</h2>
+          {description && <p className="mt-1 text-[13px] leading-snug text-text-2">{description}</p>}
         </div>
         {action}
       </header>
@@ -67,7 +67,7 @@ const QUICK_PERIODS = [
 function QuickPeriod({ ctx }: { ctx: QueryContext }) {
   const { changeFilters } = useLayout()
   return (
-    <div role="group" aria-label="Perioada paginii" className="flex flex-none items-center gap-0.5 rounded-[10px] border border-border bg-surface-2 p-0.5">
+    <div role="group" aria-label="Perioada paginii" className="flex flex-none items-center gap-0.5 rounded-full border border-border bg-surface-2 p-0.5">
       {QUICK_PERIODS.map((p) => {
         const on = ctx.period.preset === p.preset
         return (
@@ -218,7 +218,7 @@ function Donut({ shares, center, caption }: { shares: SentimentDistribution['sha
         offset += len
         return el
       })}
-      <text x="55" y="53" textAnchor="middle" className="fill-[var(--text)] font-display text-[17px] font-semibold">{center}</text>
+      <text x="55" y="53" textAnchor="middle" className="fill-[var(--text)] font-display text-[20px]">{center}</text>
       <text x="55" y="68" textAnchor="middle" className="fill-[var(--text-2)] text-[9px]">{caption}</text>
     </svg>
   )

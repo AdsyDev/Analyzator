@@ -80,7 +80,7 @@ export function KpiTile({ icon: Glyph, title, label, definition, valueText, delt
         )}
         {state === 'error' && (
           <>
-            <p className="font-display text-[14px] font-semibold">Nu am putut încărca datele</p>
+            <p className="text-[14px] font-semibold">Nu am putut încărca datele</p>
             {error && <p className="text-[12px] leading-snug text-text-2">{error}</p>}
             {onRetry && (
               <span className="pointer-events-auto relative z-10 self-start">
@@ -91,7 +91,7 @@ export function KpiTile({ icon: Glyph, title, label, definition, valueText, delt
         )}
         {state === 'ready' && valueText === null && (
           <>
-            <p className="font-display text-[14px] font-semibold leading-snug">{emptyTitle ?? 'Fără date pentru interval'}</p>
+            <p className="text-[14px] font-semibold leading-snug">{emptyTitle ?? 'Fără date pentru interval'}</p>
             {emptyReason && <p className="text-[12px] leading-snug text-text-2">{emptyReason}</p>}
           </>
         )}

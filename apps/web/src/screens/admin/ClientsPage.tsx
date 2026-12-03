@@ -86,7 +86,7 @@ function ClientCard({ client, onAddSite, onRename }: { client: Client; onAddSite
       sortValue: (s) => s.name,
       render: (s) => (
         <span className="inline-flex min-w-0 items-center gap-2.5">
-          <span aria-hidden="true" className="grid size-[30px] flex-none place-items-center rounded-lg bg-accent-soft font-display text-[13px] font-bold text-accent-text">{s.name[0]?.toUpperCase()}</span>
+          <span aria-hidden="true" className="grid size-[30px] flex-none place-items-center rounded-lg bg-accent-soft text-[13px] font-bold text-accent-text">{s.name[0]?.toUpperCase()}</span>
           <span className="truncate font-semibold">{s.name}</span>
         </span>
       ),
@@ -121,10 +121,10 @@ function ClientCard({ client, onAddSite, onRename }: { client: Client; onAddSite
   return (
     <section aria-label={client.name} className="overflow-hidden rounded-xl border border-border bg-surface shadow-1">
       <div className="flex flex-wrap items-center gap-3.5 px-5 py-4">
-        <span aria-hidden="true" className="grid size-[42px] flex-none place-items-center rounded-xl border border-border bg-surface-2 font-display text-[17px] font-bold text-text-2">{client.name[0]?.toUpperCase()}</span>
+        <span aria-hidden="true" className="grid size-[42px] flex-none place-items-center rounded-xl border border-border bg-surface-2 text-[17px] font-bold text-text-2">{client.name[0]?.toUpperCase()}</span>
         <div className="flex min-w-[220px] flex-1 flex-col gap-1.5">
           <div className="flex items-center gap-2.5">
-            <h2 className="font-display text-[16px] font-semibold">{client.name}</h2>
+            <h2 className="font-display text-[20px] leading-tight">{client.name}</h2>
             {client.status === 'active' ? <StatusChip tone="pos">Activ</StatusChip> : <StatusChip tone="neutral">Arhivat</StatusChip>}
           </div>
           <div className="flex flex-wrap items-center gap-4 text-[12.5px] text-text-2">

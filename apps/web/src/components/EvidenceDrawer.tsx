@@ -43,7 +43,7 @@ export function EvidenceDrawer({ open, onClose, page, label, metric, definition,
       <div className="flex flex-col gap-5">
         <header>
           <p className="text-[12px] text-text-2">{page}</p>
-          <h3 className="font-display text-[17px] font-semibold">{label}</h3>
+          <h3 className="font-display text-[22px] leading-tight">{label}</h3>
           {definition?.aggregation_label && <p className="mt-0.5 text-[12.5px] text-text-3">{definition.aggregation_label}</p>}
           {definition?.lifecycle === 'draft' && (
             <p className="mt-2 rounded-lg bg-warn-soft px-3 py-2 text-[12.5px] leading-snug text-warn-text">
@@ -61,7 +61,7 @@ export function EvidenceDrawer({ open, onClose, page, label, metric, definition,
               </div>
             ) : (
               <div>
-                <p className="font-display text-[15px] font-semibold">{view.emptyTitle}</p>
+                <p className="text-[15px] font-semibold">{view.emptyTitle}</p>
                 {view.emptyReason && <p className="mt-1 text-[13px] text-text-2">{view.emptyReason}</p>}
                 <p className="mt-1 text-[12.5px] text-text-3">Nu afișăm valori estimate.</p>
               </div>

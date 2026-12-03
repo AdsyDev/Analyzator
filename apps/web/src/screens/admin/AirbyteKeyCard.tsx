@@ -188,7 +188,7 @@ export function AirbyteKeyCard({ tenantId, connection, onChanged }: { tenantId: 
     <article aria-label="Destinația Airbyte a clientului" className="flex flex-col gap-4 rounded-xl border border-border bg-surface p-4 shadow-1">
       <header className="flex flex-wrap items-start gap-x-3 gap-y-1">
         <div className="min-w-0 flex-1">
-          <h3 className="font-display text-[14.5px] font-semibold leading-tight">Airbyte (destinația Postgres)</h3>
+          <h3 className="text-[14.5px] font-semibold leading-tight">Airbyte (destinația Postgres)</h3>
           <p className="text-[12.5px] text-text-2">Un utilizator read-only pe baza în care Airbyte scrie conturile Meta, Google Ads și TikTok; conturile site-ului se aleg la pasul 2.</p>
         </div>
         <StatusChip tone={cred.tone}>{cred.label}</StatusChip>
