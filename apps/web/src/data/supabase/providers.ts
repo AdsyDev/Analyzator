@@ -34,7 +34,7 @@ import { createSupabaseAi } from './aiProvider'
 import { createSupabaseCompetition } from './competitionProvider'
 import { comparisonRange } from '../../lib/period'
 
-const NO_SOURCE = 'Sursa nu este conectată pentru acest brand. Nu afișăm valori estimate până la conectare.'
+const NO_SOURCE = 'Acest canal nu are încă o colectare activă pentru brand. Nu afișăm valori estimate.'
 
 /** Răspuns pentru o metrică fără sursă: `value` e null, nu 0 (regula 8). Unitatea e necunoscută până la registru. */
 export function notConnectedMetric(ctx: QueryContext, metricKey: string): MetricItem {
@@ -96,10 +96,10 @@ const insights: InsightsProvider = {
 }
 
 const mentions: MentionsProvider = {
-  list: async () => notConnected('Sursa de Listening nu este conectată pentru acest brand.'),
-  sentiment: async () => notConnected('Sursa de Listening nu este conectată pentru acest brand.'),
-  overview: async () => notConnected('Sursa de Listening nu este conectată pentru acest brand.'),
-  sources: async () => notConnected('Sursa de Listening nu este conectată pentru acest brand.'),
+  list: async () => notConnected('Mențiunile nu sunt încă colectate pentru acest brand.'),
+  sentiment: async () => notConnected('Mențiunile nu sunt încă colectate pentru acest brand.'),
+  overview: async () => notConnected('Mențiunile nu sunt încă colectate pentru acest brand.'),
+  sources: async () => notConnected('Mențiunile nu sunt încă colectate pentru acest brand.'),
   pvLog: async () => notConnected('Jurnalul de farmacovigilență nu este încă disponibil.'),
   pvPreview: async () => notConnected('Marcarea pentru farmacovigilență nu este încă disponibilă.'),
   pvFlag: async () => notConnected('Marcarea pentru farmacovigilență nu este încă disponibilă.'),
@@ -125,8 +125,8 @@ const brands: BrandsProvider = {
   competitorSet: async () => notConnected('Setul de competitori nu este încă disponibil pentru acest brand.'),
 }
 
-const AI_UNAVAILABLE = 'Datele AI Visibility nu sunt încă disponibile pentru acest brand.'
-const SEARCH_UNAVAILABLE = 'Datele de search nu sunt încă disponibile pentru acest brand.'
+const AI_UNAVAILABLE = 'Datele pentru Vizibilitate în AI nu sunt încă disponibile pentru acest brand.'
+const SEARCH_UNAVAILABLE = 'Datele din căutări nu sunt încă disponibile pentru acest brand.'
 
 const ai: AiVisibilityProvider = {
   groups: async () => notConnected(AI_UNAVAILABLE),
@@ -148,14 +148,14 @@ const search: SearchProvider = {
 }
 
 const TRAFFIC_UNAVAILABLE = 'Datele de trafic nu sunt încă disponibile pentru acest brand.'
-const NO_PAID_IMPORT = 'Nu există date de Paid Media importate pentru acest brand.'
+const NO_PAID_IMPORT = 'Nu există date de Paid media importate pentru acest brand.'
 const NO_SOCIAL_IMPORT = 'Nu există date sociale importate pentru acest brand.'
 
 const traffic: TrafficProvider = {
   channels: async () => notConnected(TRAFFIC_UNAVAILABLE),
   aiReferrals: async () => notConnected(TRAFFIC_UNAVAILABLE),
-  clarityDevices: async () => notConnected('Datele Microsoft Clarity pe device nu sunt încă disponibile pentru acest brand.'),
-  trackingQuality: async () => notConnected('Verificările de tracking nu sunt încă disponibile pentru acest brand.'),
+  clarityDevices: async () => notConnected('Comportamentul pe dispozitiv nu este încă disponibil pentru acest brand.'),
+  trackingQuality: async () => notConnected('Verificările de măsurare nu sunt încă disponibile pentru acest brand.'),
 }
 
 const paid: PaidProvider = {

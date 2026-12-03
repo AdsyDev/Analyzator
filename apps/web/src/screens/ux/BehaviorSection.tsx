@@ -15,15 +15,15 @@ import { useLayout } from '../../routing/AppLayout'
 import { metricView } from '../../lib/metricView'
 import { Resolved } from '../shared/Resolved'
 import { Section } from '../shared/Section'
-import { MISSING_DEFINITION } from '../shared/slots'
+import { definitionText } from '../shared/slots'
 import { CLARITY_KEYS } from './slots'
 
 const DEVICE_LABELS: Record<Device, string> = { desktop: 'Desktop', mobile: 'Mobil', tablet: 'Tabletă' }
 const FALLBACK_LABELS: Record<string, string> = {
-  clarity_rage_click_sessions: 'Sesiuni cu rage clicks',
-  clarity_dead_click_sessions: 'Sesiuni cu dead clicks',
-  clarity_quickback_sessions: 'Sesiuni cu quick backs',
-  clarity_scroll_depth: 'Scroll depth mediu',
+  clarity_rage_click_sessions: 'Sesiuni cu clickuri repetate',
+  clarity_dead_click_sessions: 'Sesiuni cu clickuri fără efect',
+  clarity_quickback_sessions: 'Sesiuni cu întoarcere rapidă',
+  clarity_scroll_depth: 'Adâncimea medie de derulare',
 }
 
 interface Props {
@@ -48,12 +48,12 @@ export function BehaviorSection({ devices, items, definitions, source, canManage
   const problem = source && (source.state === 'error' || source.state === 'stale')
 
   return (
-    <Section id="behavior" title="Comportament" description="Microsoft Clarity, pe device. Valorile din registru sunt pe toate device-urile; defalcarea pe device vine din sursă.">
+    <Section id="behavior" title="Comportament pe dispozitiv" description="Aceiași indicatori, pe tipul de dispozitiv. Prima coloană e pe toate dispozitivele.">
       {problem && (
         <div role="alert" className="flex flex-wrap items-center gap-3 rounded-lg bg-warn-soft px-4 py-3 text-[13px] text-warn-text">
           <WarningIcon size={16} className="flex-none" aria-hidden="true" />
           <p className="flex-1 leading-snug">
-            Sincronizarea Clarity are probleme{source?.note ? `: ${source.note}` : ''}
+            Colectarea are probleme{canManageSources && source?.note ? `: ${source.note}` : '.'}
             {source?.data_as_of ? ` Date până la ${formatDate(source.data_as_of)}.` : ''} Afișăm ultimele date importate.
           </p>
           {canManageSources && brand && (
@@ -75,7 +75,7 @@ export function BehaviorSection({ devices, items, definitions, source, canManage
               label: (
                 <span className="inline-flex flex-wrap items-center gap-1.5">
                   {def?.label ?? FALLBACK_LABELS[key]}
-                  <InfoTip>{def?.formula ?? MISSING_DEFINITION}</InfoTip>
+                  <InfoTip>{definitionText(def)}</InfoTip>
                   {def?.lifecycle === 'draft' && (
                     <span title={def.lifecycle_note ?? undefined}>
                       <StatusChip tone="warn">Provizoriu</StatusChip>
@@ -95,7 +95,7 @@ export function BehaviorSection({ devices, items, definitions, source, canManage
             <div className="flex flex-col gap-2">
               {phone ? (
                 // Telefon: un card pe indicator, cu toate device-urile și apoi fiecare device.
-                <DataCardList label="Comportament pe device (Microsoft Clarity)">
+                <DataCardList label="Comportament pe dispozitiv">
                   {rows.map((r) => (
                     <DataCard
                       key={r.key}
@@ -108,7 +108,7 @@ export function BehaviorSection({ devices, items, definitions, source, canManage
               ) : (
                 <div className="scroll-x relative rounded-xl border border-border">
                   <table className="w-full border-collapse text-[13px]">
-                    <caption className="sr-only">Comportament pe device (Microsoft Clarity)</caption>
+                    <caption className="sr-only">Comportament pe dispozitiv</caption>
                     <thead>
                       <tr className="bg-surface-2 text-left text-text-2">
                         <th scope="col" className="px-4 py-2.5 text-[12px] font-semibold">Indicator</th>

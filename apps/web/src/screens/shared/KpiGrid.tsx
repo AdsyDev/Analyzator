@@ -38,6 +38,8 @@ export function KpiGrid({ slots, page, metrics, definitions, registryLoaded, tre
             key={slot.key}
             label={label}
             definition={def?.formula ?? MISSING_DEFINITION}
+            help={def?.help ?? null}
+            tech={def?.tech_label ?? null}
             metric={item}
             loading={metrics.status === 'loading'}
             error={metrics.status === 'failed' ? metrics.message : null}

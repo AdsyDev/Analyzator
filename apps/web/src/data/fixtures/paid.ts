@@ -23,7 +23,7 @@ interface BrandPaid {
   campaigns: Campaign[]
 }
 const data = paidFile.brands as unknown as Record<string, BrandPaid>
-const NO_IMPORT = 'Nu există date de Paid Media importate pentru acest brand.'
+const NO_IMPORT = 'Nu există date de Paid media importate pentru acest brand.'
 const r2 = (n: number) => Math.round(n * 100) / 100
 
 /** Rândurile unei zile și ale unei campanii. Valorile sunt fictive; derivatele (CTR, CPC, CPA) sunt stand-in pentru serverul real. */

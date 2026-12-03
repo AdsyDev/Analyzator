@@ -126,7 +126,7 @@ describe('direcția din registru', () => {
 
 describe('motive din avertismente', () => {
   it.each([
-    ['query_failed', /Sursa nu a răspuns la interogare/],
+    ['query_failed', /Colectarea nu a răspuns/],
     ['duplicate_observations', /observații duplicate/],
     ['interval_report_missing', /raportul pe intervalul întreg/],
     ['no_observation', /nicio observație/],

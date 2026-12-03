@@ -32,11 +32,11 @@ export function AnswerExplorer({ brand, ctx, filters }: Props) {
   const state = useAsync(() => providers.ai.answers(ctx, filters, { page, page_size: PAGE_SIZE }), [providers, ctxKey(ctx), page])
 
   return (
-    <Section id="explorer" title="Answer Explorer" description="Întrebările din panel și răspunsurile primite. Deschide un răspuns ca să vezi textul sanitizat, brandurile și citările.">
+    <Section id="explorer" title="Answer Explorer" description="Întrebările din panel și răspunsurile primite. Deschide un răspuns ca să vezi textul, brandurile și citările.">
       <Resolved state={state.state} onRetry={state.reload} loadingLabel="Se încarcă răspunsurile" skeletonClass="h-64">
         {(p) =>
           p.items.length === 0 ? (
-            <EmptyState compact title="Niciun răspuns pentru filtrele alese" text="Schimbă engine-ul, grupul sau perioada." />
+            <EmptyState compact title="Niciun răspuns pentru filtrele alese" text="Schimbă platforma, grupul sau perioada." />
           ) : (
             <div className="flex flex-col gap-3">
               <ul className="flex flex-col divide-y divide-border rounded-xl border border-border">

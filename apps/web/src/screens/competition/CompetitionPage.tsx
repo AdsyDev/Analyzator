@@ -49,7 +49,7 @@ const gapColumns: Column<CompetitionGap>[] = [
 
 function Matrix({ state, onRetry }: { state: AsyncState<ProviderResult<CompetitionMatrix>>; onRetry: () => void }) {
   return (
-    <Section id="matrix" title="Matricea comparativă" description="Brandul și competitorii validați, pe aceleași definiții, surse și perioade. N/A înseamnă că sursa nu oferă metrica pentru acea entitate; nu e zero.">
+    <Section id="matrix" title="Matricea comparativă" description="Brandul și competitorii validați, pe aceleași definiții și perioade. N/A înseamnă că metrica nu este disponibilă pentru acea entitate; nu este zero.">
       <Resolved state={state} onRetry={onRetry} loadingLabel="Se încarcă matricea" skeletonClass="h-80">
         {(m) => {
           const { columns, groups } = toComparison(m)
@@ -63,7 +63,7 @@ function Matrix({ state, onRetry }: { state: AsyncState<ProviderResult<Competiti
 function Gaps({ state, onRetry }: { state: AsyncState<ProviderResult<CompetitionGap[]>>; onRetry: () => void }) {
   const exportName = useExportName('diferente competitie')
   return (
-    <Section id="gaps" title="Unde apare competiția și noi lipsim" description="Căutări și subiecte în care un competitor e prezent, iar brandul lipsește sau e mai slab. Sunt puncte de plecare pentru discuție, nu concluzii.">
+    <Section id="gaps" title="Unde apare competiția și noi lipsim" description="Căutări și subiecte în care un competitor este prezent, iar brandul lipsește sau este mai slab. Sunt puncte de plecare pentru discuție, nu concluzii.">
       <Resolved state={state} onRetry={onRetry} loadingLabel="Se încarcă diferențele" skeletonClass="h-48">
         {(gaps) =>
           gaps.length === 0 ? (
@@ -116,7 +116,7 @@ const adColumns: Column<CompetitorAd>[] = [
     render: (a) =>
       a.source_url ? (
         <a href={a.source_url} target="_blank" rel="noopener noreferrer" className="text-accent-text hover:underline">
-          Vezi în Ads Transparency
+          Vezi în biblioteca de reclame Google
         </a>
       ) : (
         <span className="text-text-3">Fără link</span>
@@ -130,7 +130,7 @@ function Ads({ state, page, onPage, onRetry }: { state: AsyncState<ProviderResul
     <Section
       id="ads"
       title="Reclamele competitorilor"
-      description="Reclamele advertiserilor configurați pentru fiecare competitor, pe care Google Ads Transparency Center le declară afișate în România în perioadă. Arată activitatea observată, nu bugetul, reach-ul sau eficiența; creația se vede pe pagina reclamei."
+      description="Reclamele advertiserilor configurați pentru fiecare competitor, pe care biblioteca publică de reclame Google le declară afișate în România în perioadă. Arată activitatea observată, nu bugetul, reach-ul sau eficiența; creația se vede pe pagina reclamei."
     >
       <Resolved state={state} onRetry={onRetry} loadingLabel="Se încarcă reclamele" skeletonClass="h-48">
         {(p) =>

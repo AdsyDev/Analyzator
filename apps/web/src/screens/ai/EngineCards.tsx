@@ -19,8 +19,8 @@ const coverageOf = (s: AiEngineStat) => (s.status === 'unavailable' || s.status 
 /** „Mention Rate pe engine": ratele vin calculate de provider din răspunsurile valide; cardul filtrează restul paginii. */
 export function EngineCards({ state, onRetry, selected, onSelect }: Props) {
   return (
-    <Section id="engines" title="Mention Rate pe engine" description="Procentul de răspunsuri valide în care apare brandul. Apasă pe un engine ca să filtrezi restul paginii.">
-      <Resolved state={state} onRetry={onRetry} loadingLabel="Se încarcă engine-urile">
+    <Section id="engines" title="Rata de mențiune pe platformă" description="Procentul de răspunsuri valide în care apare brandul. Apasă pe o platformă ca să filtrezi restul paginii.">
+      <Resolved state={state} onRetry={onRetry} loadingLabel="Se încarcă platformele">
         {(stats) => (
           <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
             {stats.map((s) => {

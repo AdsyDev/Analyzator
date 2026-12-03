@@ -94,7 +94,7 @@ export function createFixtureProviders(options: FixtureOptions = {}): DataProvid
         filters: {},
       }
       const ev = fixtureEvidence(ctx, q.metric_key)
-      return ev ? ready({ ...ev, evidence_query: q }) : notConnected('Sursa nu este conectată pentru acest brand. Nu afișăm valori estimate până la conectare.')
+      return ev ? ready({ ...ev, evidence_query: q }) : notConnected('Indicatorul nu are încă o colectare activă pentru acest brand.')
     },
   }
 

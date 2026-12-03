@@ -1,5 +1,5 @@
-import type { SourceProviderId } from '../../contracts'
-import { sourceName } from '../../lib/sources'
+import type { MetricDefinition, SourceProviderId } from '../../contracts'
+import { channelName } from '../../lib/sources'
 
 export interface KpiSlot {
   key: string
@@ -7,12 +7,18 @@ export interface KpiSlot {
   label: string
   /**
    * Sursele din care va veni indicatorul, doar pentru cheile din afara registrului (serverul nu le știe sursa).
-   * E o etichetă pentru motivul afișat, nu o formulă: valoarea rămâne `not_connected` până intră în registru.
+   * Motivul afișat numește canalul lor (decizia AJ-2), nu instrumentul: valoarea rămâne `not_connected` până intră în registru.
    */
   sources?: readonly SourceProviderId[]
 }
 
 export const MISSING_DEFINITION = 'Definiția acestui indicator nu este încă în registrul de metrici.'
+
+/** Textul tooltipului unui indicator, din registru: explicația pe scurt (când există), apoi regula de calcul. */
+export function definitionText(def: MetricDefinition | null | undefined): string {
+  if (!def) return MISSING_DEFINITION
+  return def.help ? `${def.help} ${def.formula}` : def.formula
+}
 
 /**
  * Titlul unui card fără definiție în registru. Nu e starea „fără sursă” (decizia AG): sursa poate fi conectată și cu date, dar
@@ -23,11 +29,11 @@ export const UNREGISTERED_TITLE = 'Indicator nedefinit'
 const listRo = (names: string[]) => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} și ${names[names.length - 1]}`)
 
 /**
- * Motivul unui card fără definiție în registru: numește sursele așteptate și spune de ce nu e valoare. Nu afirmă
+ * Motivul unui card fără definiție în registru: numește canalele așteptate și spune de ce nu e valoare. Nu afirmă
  * că sursa e deconectată (poate fi conectată): lipsește definiția, deci indicatorul nu se calculează încă.
  */
 export function unregisteredReason(slot: KpiSlot): string {
-  const names = (slot.sources ?? []).map(sourceName)
-  const from = names.length === 0 ? 'Indicatorul' : `Indicatorul vine din ${listRo(names)}, dar`
+  const names = [...new Set((slot.sources ?? []).map((s) => channelName(s)).filter((c): c is string => c !== null))].map((c) => `„${c}”`)
+  const from = names.length === 0 ? 'Indicatorul' : `Indicatorul vine din ${names.length === 1 ? 'canalul' : 'canalele'} ${listRo(names)}, dar`
   return `${from} nu are încă definiție în registrul de metrici, deci nu se calculează. Nu afișăm valori estimate.`
 }

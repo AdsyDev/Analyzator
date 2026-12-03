@@ -10,7 +10,7 @@ import { PLATFORM_LABELS } from './labels'
 /** Calendar: publicări observate, cu data efectivă și etichetele din Planable. Postările fără analytics rămân în calendar. */
 export function CalendarSection({ state, onRetry }: { state: AsyncState<ProviderResult<SocialCalendarItem[]>>; onRetry: () => void }) {
   return (
-    <Section id="calendar" title="Calendar" description="Publicările observate, cu data efectivă a publicării și etichetele din Planable.">
+    <Section id="calendar" title="Calendar" description="Publicările observate, cu data efectivă a publicării și etichetele lor.">
       <Resolved state={state} onRetry={onRetry} loadingLabel="Se încarcă calendarul" skeletonClass="h-40">
         {(items) => {
           if (items.length === 0) return <EmptyState compact title="Nicio publicare" text="Nu există publicări observate pentru filtrele și perioada alese." />

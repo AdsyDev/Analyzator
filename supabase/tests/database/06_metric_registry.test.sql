@@ -396,9 +396,9 @@ $$;
 select results_eq(
   $$ select metric_key::text collate "C", version, freshness_grace_days from public.metric_definitions_current
      where primary_source in ('ga4', 'gsc') order by 1 $$,
-  $$ values ('ga4_active_users'::text collate "C", 2, 8), ('ga4_engaged_sessions', 2, 8), ('ga4_key_events', 2, 8), ('ga4_sessions', 2, 8),
-            ('gsc_average_position', 2, 10), ('gsc_clicks', 2, 10), ('gsc_ctr', 2, 10), ('gsc_impressions', 2, 10) $$,
-  'AA1: versiunea curentă GA4 și GSC e 2, cu toleranța 8, respectiv 10 zile'
+  $$ values ('ga4_active_users'::text collate "C", 3, 8), ('ga4_engaged_sessions', 3, 8), ('ga4_key_events', 3, 8), ('ga4_sessions', 3, 8),
+            ('gsc_average_position', 3, 10), ('gsc_clicks', 3, 10), ('gsc_ctr', 3, 10), ('gsc_impressions', 3, 10) $$,
+  'AA1: versiunea curentă GA4 și GSC e 3 (textele din decizia AL), cu toleranța din versiunea 2: 8, respectiv 10 zile'
 );
 select is_empty(
   $$ select v2.metric_key from public.metric_definitions v1
@@ -609,7 +609,7 @@ select is(
 -- Registrul ----------------------------------------------------------------------------------------
 
 select is((select count(*)::int from public.metric_definitions where primary_source in ('ga4', 'gsc', 'seomonitor', 'clarity') and metric_key not like 'ai\_%' and version = 1), 16, 'D1: 16 definiții de nivel A (nivelul B, import CSV, are propriile teste în 08)');
-select is((select count(*)::int from public.metric_definitions where primary_source in ('ga4', 'gsc', 'seomonitor', 'clarity') and metric_key not like 'ai\_%' and version = 2), 8, 'D1: 8 au versiunea 2 (GA4 și GSC, decizia AA)');
+select is((select count(*)::int from public.metric_definitions where primary_source in ('ga4', 'gsc', 'seomonitor', 'clarity') and metric_key not like 'ai\_%' and version = 2), 16, 'D1: 16 au versiunea 2 (GA4 și GSC din decizia AA; SEOmonitor și Clarity din decizia AL)');
 select is((select count(*)::int from public.metric_definitions_current where primary_source in ('ga4', 'gsc', 'seomonitor', 'clarity') and metric_key not like 'ai\_%'), 16, 'D1: câte o versiune curentă per metrică (nivel A)');
 select is_empty(
   $$ select metric_key from public.metric_definitions where primary_source = 'clarity' and lifecycle <> 'draft' $$,
@@ -628,7 +628,7 @@ select is_empty($$ select metric_key from public.metric_definitions where min_sa
 select is((select count(*)::int from public.metric_definitions_current where metric_key like 'ai\_%'), 6, 'D1: 6 metrici AI în registru');
 select results_eq(
   $$ select metric_key::text collate "C", version from public.metric_definitions_current where metric_key like 'ai\_%' order by 1 $$,
-  $$ values ('ai_mention_rate'::text collate "C", 2), ('ai_overviews_mention_rate', 1), ('ai_owned_citation_rate', 2), ('ai_recommendation_rate', 1), ('ai_sov', 2), ('ai_valid_answers', 2) $$,
+  $$ values ('ai_mention_rate'::text collate "C", 3), ('ai_overviews_mention_rate', 2), ('ai_owned_citation_rate', 3), ('ai_recommendation_rate', 2), ('ai_sov', 3), ('ai_valid_answers', 3) $$,
   'D1: versiunile curente ale metricilor AI');
 select is_empty($$ select metric_key from public.metric_definitions where metric_key like 'ai\_%' and lifecycle <> 'draft' $$, 'D1: metricile AI sunt draft până la prima rulare reală');
 select is_empty($$ select metric_key from public.metric_definitions where metric_key like 'ai\_%' and aggregation = 'ratio' and min_sample is distinct from 50 $$,

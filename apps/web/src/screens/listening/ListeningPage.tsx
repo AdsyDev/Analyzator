@@ -58,7 +58,7 @@ function ListeningContent({ brand, ctx, admin }: { brand: Brand; ctx: QueryConte
   return (
     <div className="flex flex-col gap-5">
       <div className="grid grid-cols-1 gap-2.5 sm:gap-4 md:grid-cols-2 xl:grid-cols-3">
-        <KpiGrid className="contents" slots={LISTENING_KPI_SLOTS} page="Listening" metrics={metrics.state} definitions={byKey} registryLoaded={registryLoaded} trends={sparks.state} onRetry={metrics.reload} onOpen={setTarget} />
+        <KpiGrid className="contents" slots={LISTENING_KPI_SLOTS} page="Social listening" metrics={metrics.state} definitions={byKey} registryLoaded={registryLoaded} trends={sparks.state} onRetry={metrics.reload} onOpen={setTarget} />
         <EngagementCard state={overview.state} />
         <AutoSentimentCard state={overview.state} />
       </div>

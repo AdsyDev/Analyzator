@@ -17,23 +17,23 @@ describe('Trafic și conversii: structura din spec cap. 16', () => {
     // „Utilizatori activi” nu are sursă: nu apare, pagina îl numește (decizia AG).
     expect(within(screen.getByTestId('kpi-grid')).getAllByRole('article')).toHaveLength(4)
     expect(await missingNotice()).toHaveTextContent('Utilizatori activi')
-    for (const h of ['Canale', 'AI referrals', 'Tracking quality']) expect(screen.getByRole('heading', { level: 2, name: h })).toBeInTheDocument()
+    for (const h of ['Canale', 'Vizite din asistenții AI', 'Calitatea măsurării']) expect(screen.getByRole('heading', { level: 2, name: h })).toBeInTheDocument()
     expect(screen.queryByRole('heading', { level: 2, name: 'Comportament' })).toBeNull()
     expect(screen.getByText(/Ce se întâmplă după click/)).toBeInTheDocument()
-    await userEvent.click(within(screen.getByRole('main')).getByRole('link', { name: 'User experience' }))
+    await userEvent.click(within(screen.getByRole('main')).getByRole('link', { name: 'Experiența pe site' }))
     await waitFor(() => expect(where()).toBe('/brands/brand-urinal/ux?period=7d'))
   })
 
-  it('stările KPI din registru; „Engagement rate" nu e în registru și nu se calculează în UI', async () => {
+  it('stările KPI din registru; „Rata de implicare" nu e în registru și nu se calculează în UI', async () => {
     renderApp({ route: ROUTE })
     await open()
     expect(screen.getByRole('article', { name: 'Sesiuni' })).toHaveAttribute('data-status', 'ok')
     expect(screen.getByRole('article', { name: 'Sesiuni cu implicare' })).toHaveAttribute('data-status', 'partial')
-    expect(screen.getByRole('article', { name: 'Key events' })).toHaveAttribute('data-status', 'stale')
+    expect(screen.getByRole('article', { name: 'Evenimente cheie' })).toHaveAttribute('data-status', 'stale')
     expect(screen.queryByRole('article', { name: 'Utilizatori activi' })).toBeNull()
     expect(await missingNotice()).toHaveTextContent('Utilizatori activi')
     // Fără definiție în registru: cardul rămâne, cu „Indicator nedefinit” (lipsește definiția, nu sursa).
-    const rate = screen.getByRole('article', { name: 'Engagement rate' })
+    const rate = screen.getByRole('article', { name: 'Rata de implicare' })
     expect(rate).toHaveAttribute('data-status', 'not_connected')
     await userEvent.click(within(rate).getByRole('button', { name: 'Ce înseamnă indicatorul' }))
     expect(within(rate).getByRole('tooltip')).toHaveTextContent('Definiția acestui indicator nu este încă în registrul de metrici.')
@@ -68,12 +68,12 @@ describe('Trafic: canale', () => {
     await open()
     const total = (rows: HTMLElement[]) => rows.reduce((a, r) => a + Number(within(r).getAllByRole('cell')[1]!.textContent!.replace(/\./g, '')), 0)
     const all = total(within(await within(section('Canale')).findByRole('table')).getAllByRole('row').slice(1))
-    await userEvent.click(screen.getByRole('button', { name: 'Device' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Dispozitiv' }))
     await userEvent.click(screen.getByRole('menuitemradio', { name: 'Mobil' }))
     await waitFor(() => expect(where()).toBe('/brands/brand-urinal/traffic?device=mobile'))
-    expect(await screen.findByText('Filtrat pe device: Mobil. Indicatorii de sus rămân pe toate device-urile.')).toBeInTheDocument()
+    expect(await screen.findByText('Filtrat pe dispozitiv: Mobil. Indicatorii de sus rămân pe toate dispozitivele.')).toBeInTheDocument()
     await waitFor(() => expect(total(within(within(section('Canale')).getByRole('table')).getAllByRole('row').slice(1))).toBeLessThan(all))
-    expect(within(screen.getByRole('group', { name: 'Filtre active' })).getByText('Device: Mobil')).toBeInTheDocument()
+    expect(within(screen.getByRole('group', { name: 'Filtre active' })).getByText('Dispozitiv: Mobil')).toBeInTheDocument()
   })
 
   it('un device necunoscut din URL e ignorat', async () => {
@@ -87,7 +87,7 @@ describe('Trafic: AI referrals', () => {
   it('surse cu sesiuni, key events și rată; regulile versionate și nota despre Direct', async () => {
     renderApp({ route: ROUTE })
     await open()
-    const s = section('AI referrals')
+    const s = section('Vizite din asistenții AI')
     const rows = within(await within(s).findByRole('table')).getAllByRole('row').slice(1)
     expect(rows.map((r) => within(r).getAllByRole('cell')[0]!.textContent)).toEqual(['chatgpt.com', 'perplexity.ai', 'gemini.google.com', 'copilot.microsoft.com'])
     expect(within(s).getByText(/Reguli de clasificare/)).toHaveTextContent(/v3.*în vigoare din 1 sept\.?\s2026/)
@@ -99,7 +99,7 @@ describe('Trafic: tracking quality', () => {
   it('verificări cu stare în text (Problemă, Avertisment, În regulă) și momentul verificării', async () => {
     renderApp({ route: ROUTE })
     await open()
-    const s = section('Tracking quality')
+    const s = section('Calitatea măsurării')
     const items = await within(s).findAllByRole('listitem')
     expect(items).toHaveLength(4)
     expect(items.map((i) => i.getAttribute('data-status'))).toEqual(['problem', 'ok', 'warning', 'ok'])
@@ -112,7 +112,7 @@ describe('Trafic: tracking quality', () => {
   it('Proenzi: key events nemapate (problemă) și sampling necunoscut', async () => {
     renderApp({ route: '/brands/brand-proenzi/traffic' })
     await open()
-    const s = section('Tracking quality')
+    const s = section('Calitatea măsurării')
     expect(await within(s).findByText('Key events nemapate')).toBeInTheDocument()
     expect(within(s).getByText('Necunoscut')).toBeInTheDocument()
     expect(within(s).getByText(/nu produce retroactiv evenimente/)).toBeInTheDocument()
@@ -125,7 +125,7 @@ describe('Trafic: izolarea secțiunilor și providerul real', () => {
     renderApp({ route: ROUTE, wrap: (b) => ({ ...b, traffic: { ...b.traffic, channels: async (c, d) => (++n === 1 ? failed('GA4 nu răspunde.') : b.traffic.channels(c, d)) } }) })
     await screen.findByRole('heading', { level: 1, name: 'Trafic și conversii' })
     expect(await screen.findByText('GA4 nu răspunde.')).toBeInTheDocument()
-    expect(await within(section('AI referrals')).findByRole('table')).toBeInTheDocument()
+    expect(await within(section('Vizite din asistenții AI')).findByRole('table')).toBeInTheDocument()
     await userEvent.click(within(section('Canale')).getByRole('button', { name: 'Reîncearcă' }))
     expect(await within(section('Canale')).findByRole('table')).toBeInTheDocument()
   })

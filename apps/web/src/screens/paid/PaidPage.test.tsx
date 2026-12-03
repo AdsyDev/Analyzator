@@ -8,13 +8,13 @@ import { expectNoSourceDisconnected, missingNotice, missingWith } from '../../te
 
 const section = (name: string) => screen.getByRole('heading', { level: 2, name }).closest('section')!
 const MINI = '/brands/brand-minimartieni/paid'
-const open = () => pageReady('Paid Media')
+const open = () => pageReady('Paid media')
 const tableRows = () => within(within(section('Performanță pe zi')).getByRole('table')).getAllByRole('row').slice(1)
 
 describe('Paid Media fără import', () => {
-  it('fără import (decizia AG): mesajul paginii cu motivul din design în tooltip, „Importă CSV" pentru agency_admin; nicio cifră', async () => {
+  it('fără import (decizia AG): mesajul paginii cu motivul în tooltip (agenție), „Importă CSV" pentru agency_admin; nicio cifră', async () => {
     renderApp({ route: '/brands/brand-urinal/paid' })
-    expect(await missingWith(/Google Ads, Meta Ads și TikTok Ads nu sunt conectate pentru Urinal.*vin din importuri/)).toHaveTextContent('Paid Media')
+    expect(await missingWith(/Pentru Urinal nu avem încă date din platformele de publicitate \(Google Ads, Meta Ads, TikTok Ads\)/)).toHaveTextContent('Paid media')
     expectNoSourceDisconnected()
     expect(screen.queryByTestId('paid-kpis')).toBeNull()
     expect(screen.queryByRole('table')).toBeNull()
@@ -30,7 +30,7 @@ describe('Paid Media fără import', () => {
 
   it('cu providerul real (neconectat) pagina arată aceeași stare', async () => {
     renderApp({ route: MINI, wrap: (b) => ({ ...b, paid: createSupabaseProviders().paid }) })
-    expect(await missingWith(/Google Ads, Meta Ads și TikTok Ads nu sunt conectate pentru Minimartieni/)).toHaveTextContent('Paid Media')
+    expect(await missingWith(/Pentru Minimartieni nu avem încă date din platformele de publicitate/)).toHaveTextContent('Paid media')
   })
 
   it('eroare la poartă: mesaj cu „Reîncearcă", nu mesajul de date lipsă', async () => {
@@ -59,7 +59,7 @@ describe('Paid Media: sursa s-a oprit înaintea perioadei', () => {
     renderApp({ route: `${MINI}?period=custom&from=2026-10-01&to=2026-10-28`, wrap: stale })
     await open()
     const box = await screen.findByRole('region', { name: 'Fără date în perioada aleasă' })
-    expect(within(box).getByText('Nu avem date Paid Media în perioada aleasă')).toBeInTheDocument()
+    expect(within(box).getByText('Nu avem date Paid media în perioada aleasă')).toBeInTheDocument()
     expect(box).toHaveTextContent(/Ultima zi înregistrată este 18 sept?\.? 2026/i)
     await userEvent.click(within(box).getByRole('button', { name: /^Vezi ultimele date înregistrate/ }))
     await waitFor(() => expect(where()).toBe(`${MINI}?period=custom&from=2026-08-22&to=2026-09-18`))
@@ -106,20 +106,20 @@ describe('Paid Media cu import', () => {
   it('buget și pacing: două bare cu valori ARIA, planul și nota; fără verdict automat', async () => {
     renderApp({ route: MINI })
     await open()
-    const s = await waitForSection('Buget și pacing')
+    const s = await waitForSection('Buget și ritm de cheltuire')
     const bars = await within(s).findAllByRole('progressbar')
-    expect(bars.map((b) => b.getAttribute('aria-label'))).toEqual(['Spend față de buget', 'Zile trecute din plan'])
+    expect(bars.map((b) => b.getAttribute('aria-label'))).toEqual(['Cost față de buget', 'Zile trecute din plan'])
     for (const b of bars) expect(Number(b.getAttribute('aria-valuenow'))).toBeGreaterThan(0)
     expect(within(s).getByText(/din 24\.000\sRON/)).toBeInTheDocument()
     expect(within(s).getByText(/Plan lunar cu distribuție liniară/)).toBeInTheDocument()
-    expect(within(s).getByText(/Progresul liniar e un reper, nu un verdict/)).toBeInTheDocument()
+    expect(within(s).getByText(/Progresul liniar este un reper, nu un verdict/)).toBeInTheDocument()
     expect(s.textContent).not.toMatch(/depășit|în urmă|peste ritm|sub ritm/i)
   })
 
   it('agenția introduce un buget nou: planul apare imediat, cu suma și nota lui', async () => {
     renderApp({ route: MINI, role: 'account' })
     await open()
-    const s = await waitForSection('Buget și pacing')
+    const s = await waitForSection('Buget și ritm de cheltuire')
     await userEvent.click(await within(s).findByRole('button', { name: 'Buget nou' }))
     const dialog = await screen.findByRole('dialog', { name: 'Buget aprobat' })
     await userEvent.click(within(dialog).getByRole('button', { name: 'Salvează bugetul' }))
@@ -135,7 +135,7 @@ describe('Paid Media cu import', () => {
   it('planul șters lasă „Fără buget aprobat”, nu un buget zero', async () => {
     renderApp({ route: MINI })
     await open()
-    const s = await waitForSection('Buget și pacing')
+    const s = await waitForSection('Buget și ritm de cheltuire')
     await userEvent.click(await within(s).findByRole('button', { name: 'Șterge planul' }))
     expect(await within(s).findByText('Fără buget aprobat')).toBeInTheDocument()
     expect(within(s).queryByRole('progressbar')).toBeNull()
@@ -146,7 +146,7 @@ describe('Paid Media cu import', () => {
   it('refuzul serverului la salvare rămâne în dialog, cu mesajul lui', async () => {
     renderApp({ route: MINI, wrap: (b) => ({ ...b, paid: { ...b.paid, saveBudget: async () => failed('Nu ai dreptul să modifici bugetul acestui brand.') } }) })
     await open()
-    const s = await waitForSection('Buget și pacing')
+    const s = await waitForSection('Buget și ritm de cheltuire')
     await userEvent.click(await within(s).findByRole('button', { name: 'Buget nou' }))
     const dialog = await screen.findByRole('dialog', { name: 'Buget aprobat' })
     await userEvent.type(within(dialog).getByLabelText('Buget aprobat'), '100')
@@ -157,7 +157,7 @@ describe('Paid Media cu import', () => {
   it('clientul vede bugetul aprobat, fără acțiuni de scriere', async () => {
     renderApp({ route: MINI, role: 'client_viewer' })
     await open()
-    const s = await waitForSection('Buget și pacing')
+    const s = await waitForSection('Buget și ritm de cheltuire')
     expect(await within(s).findAllByRole('progressbar')).toHaveLength(2)
     expect(within(s).queryByRole('button', { name: /buget/i })).toBeNull()
     expect(within(s).queryByRole('button', { name: 'Șterge planul' })).toBeNull()
@@ -166,17 +166,17 @@ describe('Paid Media cu import', () => {
   it('cost în altă monedă decât bugetul: fără bară de spend și fără procent, cu explicația', async () => {
     renderApp({ route: MINI, wrap: (b) => ({ ...b, paid: { ...b.paid, budget: async (c) => { const r = await b.paid.budget(c); return r.kind === 'ready' ? { ...r, data: { ...r.data, currency: 'EUR', spent: null, spend_pct: null, currency_mismatch: true } } : r } } }) })
     await open()
-    const s = await waitForSection('Buget și pacing')
+    const s = await waitForSection('Buget și ritm de cheltuire')
     expect(await within(s).findByRole('note')).toHaveTextContent(/altă monedă decât bugetul \(EUR\)/)
     expect((await within(s).findAllByRole('progressbar')).map((b) => b.getAttribute('aria-label'))).toEqual(['Zile trecute din plan'])
   })
 
-  it('evoluție: spend și conversii în grafice separate, cu gol pentru zilele neimportate', async () => {
+  it('evoluție: cost și conversii în grafice separate, cu gol pentru zilele neimportate', async () => {
     renderApp({ route: MINI })
     await open()
     const s = await waitForSection('Evoluție')
     const figs = await within(s).findAllByRole('figure')
-    expect(figs.map((f) => f.getAttribute('aria-label'))).toEqual(['Spend (RON)', 'Conversii'])
+    expect(figs.map((f) => f.getAttribute('aria-label'))).toEqual(['Cost (RON)', 'Conversii'])
     expect(within(s).getAllByTestId('chart-gap').length).toBeGreaterThan(0)
   })
 
@@ -185,7 +185,7 @@ describe('Paid Media cu import', () => {
     await open()
     const s = await waitForSection('Performanță pe zi')
     const table = await within(s).findByRole('table')
-    for (const h of ['Data', 'Platformă', 'Cont', 'Campanie', 'Obiectiv', 'Spend (RON)', 'Impressions', 'Clicks', 'CTR', 'CPC', 'Conversii', 'CPA', 'Atribuire']) expect(within(table).getByRole('columnheader', { name: new RegExp(`^${h.replace(/[()]/g, '\\$&')}`) })).toBeInTheDocument()
+    for (const h of ['Data', 'Platformă', 'Cont', 'Campanie', 'Obiectiv', 'Cost (RON)', 'Afișări', 'Clickuri', 'CTR', 'CPC', 'Conversii', 'CPA', 'Atribuire']) expect(within(table).getByRole('columnheader', { name: new RegExp(`^${h.replace(/[()]/g, '\\$&')}`) })).toBeInTheDocument()
     expect(tableRows()).toHaveLength(12)
     await userEvent.click(within(within(table).getByRole('columnheader', { name: /Obiectiv/ })).getByRole('button'))
     const aw = tableRows().find((r) => within(r).queryByText('Awareness'))!
@@ -222,7 +222,7 @@ describe('Paid Media cu import', () => {
   it('tabelul căzut: mesaj cu „Reîncearcă", iar KPI, buget și evoluție rămân', async () => {
     let n = 0
     renderApp({ route: MINI, wrap: (b) => ({ ...b, paid: { ...b.paid, rows: async (c, f) => (++n === 1 ? failed('Export indisponibil.') : b.paid.rows(c, f)) } }) })
-    await screen.findByRole('heading', { level: 1, name: 'Paid Media' })
+    await screen.findByRole('heading', { level: 1, name: 'Paid media' })
     expect(await screen.findByText('Export indisponibil.')).toBeInTheDocument()
     expect(screen.getByTestId('paid-kpis')).toBeInTheDocument()
     await userEvent.click(within(section('Performanță pe zi')).getByRole('button', { name: 'Reîncearcă' }))

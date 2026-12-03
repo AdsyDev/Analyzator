@@ -41,7 +41,7 @@ function SeoContent({ brand, ctx, canManageSources }: { brand: Brand; ctx: Query
 
   return (
     <div className="flex flex-col gap-5">
-      <KpiGrid slots={SEO_KPI_SLOTS} page="SEO și Search" metrics={metrics.state} definitions={byKey} registryLoaded={registryLoaded} trends={sparks.state} onRetry={metrics.reload} onOpen={setTarget} />
+      <KpiGrid slots={SEO_KPI_SLOTS} page="Căutări și SEO" metrics={metrics.state} definitions={byKey} registryLoaded={registryLoaded} trends={sparks.state} onRetry={metrics.reload} onOpen={setTarget} />
       <KeywordTable state={keywords.state} onRetry={keywords.reload} />
       <LandingPages state={pages.state} onRetry={pages.reload} />
       <ContentGaps brandName={brand.name} state={gaps.state} onRetry={gaps.reload} />

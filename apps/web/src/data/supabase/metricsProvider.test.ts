@@ -68,7 +68,7 @@ describe('createSupabaseMetrics', () => {
 
     it('sursă neconectată, interval fără observații și eroare de acces sunt trei răspunsuri diferite', async () => {
       const ask = async (rpc: () => { data?: unknown; error?: unknown }) => createSupabaseMetrics(fakeDataClient({ rpc }).client).evidence('b1', q)
-      expect(await ask(() => ({ data: { status: 'not_connected', aggregation: null, total_records: 0, records: [] } }))).toEqual({ kind: 'not_connected', reason: 'Indicatorul nu are o sursă conectată pentru acest brand.' })
+      expect(await ask(() => ({ data: { status: 'not_connected', aggregation: null, total_records: 0, records: [] } }))).toEqual({ kind: 'not_connected', reason: 'Indicatorul nu are încă o colectare activă pentru acest brand.' })
       const empty = await ask(() => ({ data: { status: 'unavailable', aggregation: 'sum', total_records: 0, records: [] } }))
       expect(empty.kind === 'ready' && empty.data.records).toEqual([])
       expect(await ask(() => ({ error: { code: '42501', message: 'x' } }))).toEqual({ kind: 'error', message: 'Nu ai acces la acest spațiu de brand.' })

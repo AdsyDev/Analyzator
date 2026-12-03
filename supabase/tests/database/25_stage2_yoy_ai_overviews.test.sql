@@ -99,9 +99,9 @@ select is((select (e ->> 'valid_answers')::int from jsonb_array_elements(public.
   'O4: AI Overviews rămâne vizibil ca engine separat în ecranul AI Visibility');
 reset role;
 
--- Versiunile vechi rămân în registru; cea curentă e 2.
-select is((select count(*)::int from public.metric_definitions where metric_key = 'ai_mention_rate'), 2, 'O5: versiunea 1 rămâne în registru, ca istoric');
-select is((select version from public.metric_definitions_current where metric_key = 'ai_mention_rate'), 2, 'O5: versiunea curentă e 2');
+-- Versiunile vechi rămân în registru; cea curentă e 3 (versiunea 3 schimbă doar textele, decizia AL).
+select is((select count(*)::int from public.metric_definitions where metric_key = 'ai_mention_rate'), 3, 'O5: versiunile 1 și 2 rămân în registru, ca istoric');
+select is((select version from public.metric_definitions_current where metric_key = 'ai_mention_rate'), 3, 'O5: versiunea curentă e 3');
 select ok((select formula_ro from public.metric_definitions_current where metric_key = 'ai_mention_rate') like '%Google AI Overviews se raportează separat%', 'O5: formula spune ce a ieșit din metrică');
 
 select * from finish();

@@ -43,10 +43,10 @@ function PaidContent({ brand, ctx, canImport, canEditBudget, onPeriod }: { brand
   const series = useAsync(() => providers.paid.series(ctx, f), [providers, key])
   const rows = useAsync(() => providers.paid.rows(ctx, f), [providers, key])
 
-  if (summary.state.status === 'loading') return <div role="status" aria-label="Se încarcă Paid Media" className="h-64 rounded-xl bg-skeleton" />
+  if (summary.state.status === 'loading') return <div role="status" aria-label="Se încarcă Paid media" className="h-64 rounded-xl bg-skeleton" />
   if (summary.state.status === 'failed') return <ProviderProblem result={{ kind: 'error', message: summary.state.message }} onRetry={summary.reload} />
   const result = summary.state.value
-  if (result.kind === 'not_connected') return <ImportGate label="Paid Media" text={BRAND_MODULES.paid?.disconnected?.(brand.name) ?? result.reason} canImport={canImport} />
+  if (result.kind === 'not_connected') return <ImportGate label="Paid media" text={BRAND_MODULES.paid?.disconnected?.(brand.name) ?? result.reason} canImport={canImport} />
   if (result.kind === 'error') return <ProviderProblem result={result} onRetry={summary.reload} />
   const s = result.data
 
@@ -84,13 +84,13 @@ function PaidContent({ brand, ctx, canImport, canEditBudget, onPeriod }: { brand
             : undefined
         }
       />
-      <Section id="evolution" title="Evoluție" description={`Spend (${s.currency}) și rezultate, în grafice separate. Zilele neimportate apar ca gol, nu ca zero.`}>
+      <Section id="evolution" title="Evoluție" description={`Cost (${s.currency}) și rezultate, în grafice separate. Zilele neimportate apar ca gol, nu ca zero.`}>
         <Resolved state={series.state} onRetry={series.reload} loadingLabel="Se încarcă evoluția" skeletonClass="h-60">
           {(d) => {
             const labels = d.spend.map((p) => formatDayMonth(p.date))
             return (
               <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
-                <TrendChart title={`Spend (${d.currency})`} labels={labels} series={[{ key: 'spend', name: `Spend (${d.currency})`, color: 'var(--accent)', values: d.spend.map((p) => p.value) }]} format="int" height={200} />
+                <TrendChart title={`Cost (${d.currency})`} labels={labels} series={[{ key: 'spend', name: `Cost (${d.currency})`, color: 'var(--accent)', values: d.spend.map((p) => p.value) }]} format="int" height={200} />
                 <TrendChart title={d.results_label} labels={labels} series={[{ key: 'results', name: d.results_label, color: 'var(--lav)', values: d.results.map((p) => p.value) }]} format="int" height={200} />
               </div>
             )
@@ -111,8 +111,8 @@ function NoDataInPeriod({ lastDay, ctx, onShow }: { lastDay: string; ctx: QueryC
   return (
     <section aria-label="Fără date în perioada aleasă">
       <EmptyState
-        title="Nu avem date Paid Media în perioada aleasă"
-        text={`Pentru ${formatRange(ctx.period.from, ctx.period.to)} nu există nicio zi importată. Ultima zi înregistrată este ${formatDate(lastDay)}: sursa nu a adus date mai noi.`}
+        title="Nu avem date Paid media în perioada aleasă"
+        text={`Pentru ${formatRange(ctx.period.from, ctx.period.to)} nu există nicio zi importată. Ultima zi înregistrată este ${formatDate(lastDay)}: colectarea nu a adus date mai noi.`}
         action={{ label: `Vezi ultimele date înregistrate (${formatRange(target.from, target.to)})`, onClick: onShow }}
       />
     </section>

@@ -31,7 +31,7 @@ export interface BrandModule {
   connectLabel?: string
   /** Modulul arată ultima stare cunoscută, nu o perioadă: bara de perioadă și comparație nu apare. */
   noPeriod?: boolean
-  /** Titlul mare al paginii, când diferă de numele din meniu (Overview: „Imaginea completă a brandului”). */
+  /** Titlul mare al paginii, când diferă de numele din meniu (Imagine de ansamblu: „Imaginea completă a brandului”). */
   headline?: string
   /** Pagina are, lângă titlu, legătura spre raportul perioadei („Exportă raportul”). */
   exportReport?: boolean
@@ -41,7 +41,7 @@ export interface BrandModule {
 
 export const DEVICE_FILTER: FilterDef = {
   key: 'device',
-  label: 'Device',
+  label: 'Dispozitiv',
   defaultValue: 'all',
   options: [
     { value: 'all', label: 'Toate' },
@@ -53,19 +53,19 @@ export const DEVICE_FILTER: FilterDef = {
 
 export const ENGINE_FILTER: FilterDef = {
   key: 'engine',
-  label: 'Engine',
+  label: 'Platformă',
   defaultValue: 'all',
-  options: [{ value: 'all', label: 'Toate engine-urile' }, ...AI_ENGINES.map((e) => ({ value: e, label: AI_ENGINE_LABELS[e] }))],
+  options: [{ value: 'all', label: 'Toate platformele' }, ...AI_ENGINES.map((e) => ({ value: e, label: AI_ENGINE_LABELS[e] }))],
 }
 
 export const KEYWORD_TYPE_FILTER: FilterDef = {
   key: 'kw',
-  label: 'Keywords',
+  label: 'Cuvinte-cheie',
   defaultValue: 'all',
   options: [
     { value: 'all', label: 'Toate' },
     { value: 'brand', label: 'Brand' },
-    { value: 'nonbrand', label: 'Nonbrand' },
+    { value: 'nonbrand', label: 'Generice' },
   ],
 }
 
@@ -163,8 +163,9 @@ export const PV_ITEM_FILTER: FilterDef = {
 
 const MENTION_SOURCES: DynamicFilter = {
   key: 'source',
-  label: 'Sursă',
-  allLabel: 'Toate sursele',
+  // Unde a apărut mențiunea (rețea, web, presă): pentru utilizator e un canal, nu o sursă de date (decizia AJ-2). Cheia din URL rămâne `source`.
+  label: 'Canal',
+  allLabel: 'Toate canalele',
   load: async (providers, brandId) => {
     const r = await providers.mentions.sources(brandId)
     return r.kind === 'ready' ? r.data : null
@@ -185,7 +186,7 @@ const AI_GROUPS: DynamicFilter = {
 export const BRAND_MODULES: Record<string, BrandModule> = {
   overview: {
     segment: 'overview',
-    title: 'Overview',
+    title: 'Imagine de ansamblu',
     headline: 'Imaginea completă a brandului',
     subtitle: () => 'Vizibilitate, reputație și oportunități într-un singur loc. Apasă pe orice indicator ca să vezi înregistrările din spatele lui.',
     sources: ['seomonitor', 'gsc', 'ga4', 'planable'],
@@ -193,30 +194,30 @@ export const BRAND_MODULES: Record<string, BrandModule> = {
     exportReport: true,
     assistantPanel: true,
   },
-  ai: { segment: 'ai', title: 'AI Visibility', subtitle: () => 'Cum apare brandul în răspunsurile asistenților AI, pe aceleași întrebări rulate zilnic.', sources: ['seomonitor'], filters: [ENGINE_FILTER], dynamicFilter: AI_GROUPS },
-  seo: { segment: 'seo', title: 'SEO și Search', subtitle: () => 'Prezența în Google: clicks, poziții și subiectele pe care competitorii le acoperă înaintea ta.', sources: ['seomonitor', 'gsc'], filters: [KEYWORD_TYPE_FILTER] },
+  ai: { segment: 'ai', title: 'Vizibilitate în AI', subtitle: () => 'Cum apare brandul în răspunsurile asistenților AI, pe aceleași întrebări rulate repetat.', sources: ['seomonitor'], filters: [ENGINE_FILTER], dynamicFilter: AI_GROUPS },
+  seo: { segment: 'seo', title: 'Căutări și SEO', subtitle: () => 'Prezența în Google: cât de căutat este brandul, pe ce poziții apare și ce subiecte acoperă competitorii înaintea lui.', sources: ['seomonitor', 'gsc'], filters: [KEYWORD_TYPE_FILTER] },
   // Fără `sources`: fâșia „Starea datelor” ar arăta actualitatea Search Analytics, nu ziua inspecției (pe care pagina o spune singură).
-  indexing: { segment: 'indexing', title: 'Indexare', subtitle: () => 'Care pagini sunt în indexul Google și care nu, după ultima inspecție Search Console.', sources: [], filters: [], noPeriod: true },
+  indexing: { segment: 'indexing', title: 'Indexare și crawling', subtitle: () => 'Ce pagini poate citi și arăta Google, după ultima inspecție.', sources: [], filters: [], noPeriod: true },
   traffic: { segment: 'traffic', title: 'Trafic și conversii', subtitle: () => 'Ce se întâmplă după click: vizite, acțiuni importante și calitatea măsurării.', sources: ['ga4'], filters: [DEVICE_FILTER] },
-  ux: { segment: 'ux', title: 'User experience', subtitle: () => 'Cum folosesc vizitatorii site-ul, din Microsoft Clarity: rage clicks, dead clicks, quick backs și scroll, pe device.', sources: ['clarity'], filters: [] },
+  ux: { segment: 'ux', title: 'Experiența pe site', subtitle: () => 'Cum folosesc vizitatorii site-ul: unde se blochează, unde renunță și cât citesc.', sources: ['clarity'], filters: [] },
   paid: {
     segment: 'paid',
-    title: 'Paid Media',
-    subtitle: () => '',
+    title: 'Paid media',
+    subtitle: () => 'Cât s-a cheltuit, ce a adus și cum stă bugetul față de plan.',
     sources: ['google_ads', 'meta_ads'],
     filters: [PAID_PLATFORM_FILTER],
-    disconnected: (b) => `Google Ads, Meta Ads și TikTok Ads nu sunt conectate pentru ${b}. Până la conectare nu afișăm cifre, nici estimate.`,
+    disconnected: (b) => `Pentru ${b} nu avem încă date din platformele de publicitate (Google Ads, Meta Ads, TikTok Ads). Până atunci nu afișăm cifre, nici estimate.`,
   },
   social: {
     segment: 'social',
-    title: 'Social',
-    subtitle: () => '',
+    title: 'Social media',
+    subtitle: () => 'Ce publică brandul pe conturile proprii, cum reacționează publicul și cum arată față de competitori.',
     sources: ['planable'],
-    // Fără filtru de format: Planable nu trimite formatul postărilor (D-23).
+    // Fără filtru de format: sursa nu trimite formatul postărilor (D-23).
     filters: [SOCIAL_PLATFORM_FILTER],
-    disconnected: (b) => `Datele despre postările ${b} vin din Planable, care nu e încă conectat. Pentru comparația publică cu competitorii, vezi Competiție.`,
+    disconnected: (b) => `Postările ${b} nu sunt încă colectate. Pentru comparația publică cu competitorii, vezi Competiție.`,
   },
-  listening: { segment: 'listening', title: 'Listening', subtitle: () => 'Mențiunile publice despre brand, cu sentiment revizuit de echipa AdSymphony.', sources: [], filters: [SENTIMENT_FILTER, AUTHOR_FILTER], adminFilters: [LANGUAGE_FILTER], dynamicFilter: MENTION_SOURCES },
+  listening: { segment: 'listening', title: 'Social listening', subtitle: () => 'Mențiunile publice despre brand, cu sentimentul verificat de echipa AdSymphony.', sources: [], filters: [SENTIMENT_FILTER, AUTHOR_FILTER], adminFilters: [LANGUAGE_FILTER], dynamicFilter: MENTION_SOURCES },
   pharmacovigilance: {
     segment: 'pharmacovigilance',
     title: 'Farmacovigilență',
@@ -224,9 +225,9 @@ export const BRAND_MODULES: Record<string, BrandModule> = {
     sources: [],
     filters: [PV_STATUS_FILTER, PV_ITEM_FILTER],
   },
-  competition: { segment: 'competition', title: 'Competiție', subtitle: () => 'Brandul față de setul de competitori, pe aceleași surse și aceeași perioadă.', sources: [], filters: [] },
-  insights: { segment: 'insights', title: 'Analize și acțiuni', subtitle: () => 'Interpretările echipei AdSymphony și acțiunile care decurg din ele.', sources: [], filters: [] },
-  assistant: { segment: 'assistant', title: 'AdSy AI', subtitle: () => 'Întrebări despre datele brandului, cu răspunsuri verificate față de dovezi. Un răspuns e o ipoteză pentru echipă, nu o analiză validată.', sources: [], filters: [] },
+  competition: { segment: 'competition', title: 'Competiție', subtitle: () => 'Brandul față de setul de competitori, pe aceleași canale, aceleași definiții și aceeași perioadă.', sources: [], filters: [] },
+  insights: { segment: 'insights', title: 'Analize și acțiuni', subtitle: () => 'Interpretările echipei AdSymphony și acțiunile care decurg din ele, fiecare legată de dovada ei.', sources: [], filters: [] },
+  assistant: { segment: 'assistant', title: 'AdSy AI', subtitle: () => 'Întrebări despre datele brandului, cu răspunsuri verificate față de dovezi. Un răspuns este o ipoteză pentru echipă, nu o analiză validată.', sources: [], filters: [] },
   reports: { segment: 'reports', title: 'Rapoarte', subtitle: () => 'Raportul perioadei alese: indicatorii și analizele publicate, gata de tipărit, de salvat ca PDF sau de exportat în CSV.', sources: ['seomonitor', 'gsc', 'ga4', 'planable'], filters: [] },
 }
 

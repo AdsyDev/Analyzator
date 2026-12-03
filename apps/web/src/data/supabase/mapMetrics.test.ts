@@ -187,6 +187,8 @@ describe('parseDefinitions', () => {
       metric_key: 'clarity_scroll_depth',
       version: 1,
       label: 'Scroll depth',
+      tech_label: null,
+      help: null,
       formula: 'Medie ponderată.',
       unit: 'percent',
       source: 'clarity',

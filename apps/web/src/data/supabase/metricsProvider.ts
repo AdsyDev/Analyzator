@@ -26,7 +26,7 @@ function evidenceCell(key: string, v: unknown): string | number | null {
   return n === null ? String(v) : EVIDENCE_NUMBER.format(n)
 }
 
-const DEFINITION_COLUMNS = 'metric_key, version, name_ro, formula_ro, unit, primary_source, aggregation_label, direction, lifecycle, lifecycle_note, doc_ref'
+const DEFINITION_COLUMNS = 'metric_key, version, name_ro, tech_label, help_ro, formula_ro, unit, primary_source, aggregation_label, direction, lifecycle, lifecycle_note, doc_ref'
 
 /**
  * Metricile ecranelor de brand, calculate în SQL: `brand_metrics` și `brand_metric_trends` (RPC SECURITY INVOKER, E8).
@@ -111,7 +111,7 @@ export function createSupabaseMetrics(client: DataClient): MetricsProvider {
       if (error) return failed(error.code === '42501' ? 'Nu ai acces la acest spațiu de brand.' : 'Dovezile nu au putut fi încărcate. Reîncearcă.')
       const r = data as { status?: unknown; aggregation?: unknown; total_records?: unknown; records?: unknown } | null
       if (!r || typeof r.status !== 'string' || !Array.isArray(r.records) || typeof r.total_records !== 'number') return failed(EVIDENCE_CONTRACT)
-      if (r.status === 'not_connected') return notConnected('Indicatorul nu are o sursă conectată pentru acest brand.')
+      if (r.status === 'not_connected') return notConnected('Indicatorul nu are încă o colectare activă pentru acest brand.')
       if (r.status !== 'ok' && r.status !== 'unavailable') return failed(EVIDENCE_CONTRACT)
       const rows = r.records as Array<Record<string, unknown>>
       const columns = evidenceColumns(typeof r.aggregation === 'string' ? r.aggregation : null, rows)

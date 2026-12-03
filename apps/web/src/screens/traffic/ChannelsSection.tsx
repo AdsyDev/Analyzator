@@ -29,7 +29,7 @@ const columns: Column<TrafficChannel>[] = [
   { key: 'share', header: 'Pondere', align: 'right', sortValue: (c) => c.share_pct, render: (c) => formatMetricValue(c.share_pct, 'percent') ?? <span className="text-text-3">Fără date</span> },
   { key: 'change', header: 'Variație', align: 'right', sortValue: (c) => c.change_pct, render: (c) => <Change value={c.change_pct} /> },
   { key: 'engagement', header: 'Engagement', align: 'right', sortValue: (c) => c.engagement_rate, render: (c) => formatMetricValue(c.engagement_rate, 'percent') ?? <span className="text-text-3">Fără date</span> },
-  { key: 'key_events', header: 'Key events', align: 'right', sortValue: (c) => c.key_events, render: (c) => num(c.key_events) },
+  { key: 'key_events', header: 'Evenimente cheie', align: 'right', sortValue: (c) => c.key_events, render: (c) => num(c.key_events) },
 ]
 
 interface Props {
@@ -44,7 +44,7 @@ export function ChannelsSection({ state, onRetry, deviceLabel }: Props) {
     <Section
       id="channels"
       title="Canale"
-      description={deviceLabel ? `Filtrat pe device: ${deviceLabel}. Indicatorii de sus rămân pe toate device-urile.` : 'Sesiunile pe grupurile de canale GA4, cu pondere și variație față de comparație.'}
+      description={deviceLabel ? `Filtrat pe dispozitiv: ${deviceLabel}. Indicatorii de sus rămân pe toate dispozitivele.` : 'Sesiunile pe grupuri de canale, cu pondere și variație față de perioada de comparație.'}
     >
       <Resolved state={state} onRetry={onRetry} loadingLabel="Se încarcă canalele" skeletonClass="h-64">
         {(d) => <SortableTable caption="Canale" exportFileName={exportName} columns={columns} rows={d.channels} rowKey={(c) => c.channel} pageSize={10} emptyText="Niciun canal cu date în perioada aleasă." />}

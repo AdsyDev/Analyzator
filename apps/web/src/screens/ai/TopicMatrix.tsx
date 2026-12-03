@@ -31,7 +31,7 @@ function detailOf(e: AiMatrixEntity, topic: string, c: AiMatrixCell | undefined)
 export function TopicMatrix({ state, onRetry }: Props) {
   const phone = useIsPhone()
   return (
-    <Section id="matrix" title="Subiecte și competitori" description="Rata de menționare pe fiecare subiect din panel, pentru brand și competitori. Numărul de răspunsuri valide și acoperirea sunt sub fiecare subiect.">
+    <Section id="matrix" title="Subiecte și competitori" description="Rata de mențiune pe fiecare subiect din panel, pentru brand și competitori. Numărul de răspunsuri valide și acoperirea sunt sub fiecare subiect.">
       <Resolved state={state} onRetry={onRetry} loadingLabel="Se încarcă matricea" skeletonClass="h-56">
         {(m) => (
           <div className="flex flex-col gap-2">

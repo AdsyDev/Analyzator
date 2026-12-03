@@ -7,22 +7,26 @@ import { pageReady, renderApp, where } from '../../test/renderApp'
 import { expectNoSourceDisconnected, missingNotice, missingWith } from '../../test/missing'
 
 const MINI = '/brands/brand-minimartieni/social'
-const open = () => pageReady('Social')
+const open = () => pageReady('Social media')
 const section = async (name: string) => (await screen.findByRole('heading', { level: 2, name })).closest('section')!
 
 describe('Social fără import', () => {
-  it('fără import (decizia AG): mesajul paginii, Planable în motiv și „Importă CSV" pentru agency_admin', async () => {
+  it('fără import (decizia AG): mesajul paginii, motivul fără numele instrumentului și „Importă CSV" pentru agency_admin', async () => {
     renderApp({ route: '/brands/brand-urinal/social' })
-    expect(await missingWith(/vin din Planable, care nu e încă conectat/)).toHaveTextContent('Social')
+    const name = await missingWith(/Postările Urinal nu sunt încă colectate/)
+    expect(name).toHaveTextContent('Social media')
+    expect(name.getAttribute('title')).not.toMatch(/Planable/)
     expectNoSourceDisconnected()
     expect(screen.queryByTestId('social-kpis')).toBeNull()
     await userEvent.click(screen.getByRole('button', { name: 'Importă CSV' }))
     await waitFor(() => expect(where()).toBe('/admin/clients/brand-urinal?source=csv_import'))
   })
 
-  it('clientul nu primește acțiunea', async () => {
+  it('clientul nu primește acțiunea și nici motivul tehnic în tooltip (decizia AJ-2)', async () => {
     renderApp({ route: '/brands/brand-urinal/social', role: 'client_viewer' })
-    await missingNotice()
+    const notice = await missingNotice()
+    expect(notice).toHaveTextContent('Pentru perioada selectată nu avem date pentru Social media.')
+    expect(notice.querySelectorAll('[title]')).toHaveLength(0)
     expect(screen.queryByRole('button', { name: 'Importă CSV' })).toBeNull()
   })
 
@@ -38,7 +42,11 @@ describe('Social cu import', () => {
     await open()
     expect(await screen.findByTestId('social-kpis')).toBeInTheDocument()
     for (const h of ['Performanța conținutului', 'Topic și format', 'Calendar', 'Competiție publică']) expect(await screen.findByRole('heading', { level: 2, name: h })).toBeInTheDocument()
-    expect(screen.getByText(/Sursă/).closest('p')).toHaveTextContent('Planable')
+    // Secțiunile nu numesc instrumentul de colectare (decizia AJ-2); pentru agenție el rămâne doar în banda de prospețime.
+    expect(screen.queryByText(/Sursă/)).toBeNull()
+    const sections = [...document.querySelectorAll('main section:not([aria-label="Starea datelor"])')]
+    expect(sections.length).toBeGreaterThan(3)
+    for (const s of sections) expect(s).not.toHaveTextContent(/Planable/)
   })
 
   it('cinci KPI cu definiție; creșterea netă cu semn; interacțiuni parțiale cu nota despre postările fără date', async () => {
@@ -155,7 +163,7 @@ describe('Social cu import', () => {
     const c3 = within(table).getByRole('rowheader', { name: /Multikinder/ }).closest('tr')!
     expect(within(c3).getAllByText('Fără date')).toHaveLength(3)
     expect(within(c3).queryByText(/^0$/)).toBeNull()
-    expect(within(s).getByText(/Reach-ul competitorilor nu e public și nu se estimează/)).toBeInTheDocument()
+    expect(within(s).getByText(/Reach-ul competitorilor nu este public și nu se estimează/)).toBeInTheDocument()
   })
 
   it('secțiunea căzută nu blochează restul', async () => {

@@ -7,8 +7,8 @@ import { Section } from '../shared/Section'
 
 export function ContentGaps({ brandName, state, onRetry }: { brandName: string; state: AsyncState<ProviderResult<ContentGap[]>>; onRetry: () => void }) {
   return (
-    <Section id="gaps" title="Content gaps" description={`Căutări unde un competitor e în top 10, iar ${brandName} nu are pagină.`}>
-      <Resolved state={state} onRetry={onRetry} loadingLabel="Se încarcă content gaps">
+    <Section id="gaps" title="Subiecte acoperite de competitori" description={`Cuvinte urmărite pe care un competitor este pe prima pagină, iar ${brandName} nu are pagină.`}>
+      <Resolved state={state} onRetry={onRetry} loadingLabel="Se încarcă subiectele">
         {(gaps) =>
           gaps.length === 0 ? (
             <EmptyState compact title="Niciun content gap" text="Nu am găsit căutări în care un competitor apare și brandul lipsește." />

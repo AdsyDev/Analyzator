@@ -83,8 +83,8 @@ select is((select count(*)::int from public.metric_definitions_current where met
   19, 'M0: 18 de metrici paid (3 platforme × 6) + mentions_count în registru (versiunea curentă)');
 select results_eq(
   $$ select unit::text collate "C", lifecycle::text collate "C", version from public.metric_definitions_current where metric_key in ('meta_ads_spend', 'meta_ads_cpc', 'meta_ads_cpa') order by metric_key $$,
-  $$ values ('currency'::text collate "C", 'active'::text collate "C", 2), ('currency', 'active', 2), ('currency', 'active', 2) $$,
-  'M0: costul, CPC și CPA sunt acum currency, active, versiunea 2');
+  $$ values ('currency'::text collate "C", 'active'::text collate "C", 3), ('currency', 'active', 3), ('currency', 'active', 3) $$,
+  'M0: costul, CPC și CPA sunt currency, active; versiunea curentă e 3 (textele din decizia AL)');
 select results_eq(
   $$ select unit::text collate "C", lifecycle::text collate "C" from public.metric_definitions where metric_key = 'meta_ads_spend' and version = 1 $$,
   $$ values ('count'::text collate "C", 'draft'::text collate "C") $$, 'M0: versiunea 1 rămâne ca istoric (imutabilă)');

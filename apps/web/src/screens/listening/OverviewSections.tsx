@@ -53,14 +53,14 @@ export function SentimentBar({ s, label, className = 'h-2.5' }: { s: Pick<AutoSe
 /** Eticheta care spune de unde vine sentimentul: automat, din Planable, neverificat (deciziile AI, B). */
 export function AutoChip() {
   return (
-    <span title="Sentiment dat automat de Planable, neverificat de un om din echipa AdSymphony">
-      <StatusChip tone="lav">Automat · Planable</StatusChip>
+    <span title="Sentiment dat automat la colectare, neverificat de un om din echipa AdSymphony">
+      <StatusChip tone="lav">Automat, neverificat</StatusChip>
     </span>
   )
 }
 
 const AUTO_DEFINITION =
-  'Sentimentul dat automat de Planable fiecărei mențiuni externe, neverificat de un om. Procentul = mențiunile pozitive / mențiunile cu sentiment (pozitiv, neutru sau negativ). Net = pozitive minus negative, ca procent din aceleași mențiuni. Postările din conturile proprii și mențiunile în altă limbă decât româna nu intră. Distribuția verificată de echipă e în secțiunea „Sentiment”.'
+  'Sentimentul dat automat, la colectare, fiecărei mențiuni externe, neverificat de un om. Procentul = mențiunile pozitive / mențiunile cu sentiment (pozitiv, neutru sau negativ). Net = pozitive minus negative, ca procent din aceleași mențiuni. Postările din conturile proprii și mențiunile în altă limbă decât româna nu intră. Distribuția verificată de echipă e în secțiunea „Sentiment”.'
 
 /** Cardul „Interacțiuni”: suma interacțiunilor raportate de sursă, cu variația față de perioada anterioară. */
 export function EngagementCard({ state }: { state: AsyncState<ProviderResult<ListeningOverview>> }) {
@@ -72,7 +72,7 @@ export function EngagementCard({ state }: { state: AsyncState<ProviderResult<Lis
   return (
     <StatCard
       label="Interacțiuni"
-      definition="Suma interacțiunilor (reacții, comentarii, distribuiri) raportate de Planable pentru mențiunile din perioadă, cu aceeași regulă ca „Mențiuni” (fără cele clar în altă limbă). O mențiune fără interacțiuni raportate nu se numără ca zero. Variația: față de perioada anterioară de aceeași lungime."
+      definition="Suma interacțiunilor (reacții, comentarii, distribuiri) raportate pentru mențiunile din perioadă, cu aceeași regulă ca „Mențiuni” (fără cele clar în altă limbă). O mențiune fără interacțiuni raportate nu se numără ca zero. Variația: față de perioada anterioară de aceeași lungime."
       valueText={e && e.value !== null ? formatInteger(e.value) : null}
       deltaText={rel !== null ? formatRelativeChange(rel) : null}
       deltaDirection={rel !== null ? changeDirection(rel) : null}
@@ -80,13 +80,12 @@ export function EngagementCard({ state }: { state: AsyncState<ProviderResult<Lis
       status={notConnected ? 'not_connected' : e && e.value !== null ? (e.mentions_with_value < e.mentions ? 'partial' : 'ok') : 'unavailable'}
       note={
         !e ? null
-        : e.value === null ? 'Planable nu a raportat interacțiuni pentru mențiunile din perioadă. Interacțiunile se păstrează din 25 nov. 2026; mențiunile colectate înainte le primesc la următoarea colectare.'
+        : e.value === null ? 'Nu au fost raportate interacțiuni pentru mențiunile din perioadă. Interacțiunile se păstrează din 25 nov. 2026; mențiunile colectate înainte le primesc la următoarea colectare.'
         : e.mentions_with_value < e.mentions ? `Din ${formatInteger(e.mentions_with_value)} din ${formatInteger(e.mentions)} mențiuni; restul nu au interacțiuni raportate.`
         : null
       }
       compareLabel={e?.comparison.start ? `față de ${formatDayMonth(e.comparison.start)} – ${formatDayMonth(e.comparison.end)}` : undefined}
       loading={loading}
-      sourceLabel="Planable"
       emptyTitle="Fără interacțiuni raportate"
     />
   )
@@ -117,7 +116,7 @@ export function AutoSentimentCard({ state }: { state: AsyncState<ProviderResult<
       ) : !s || s.total === 0 ? (
         <p className="text-[13px] leading-snug text-text-2">
           <span className="block text-[15px] font-semibold text-text">Fără mențiuni cu sentiment</span>
-          Planable nu a dat un sentiment mențiunilor externe din perioadă.
+          Mențiunile externe din perioadă nu au primit un sentiment automat.
         </p>
       ) : (
         <div className="flex flex-1 flex-col gap-2.5">
@@ -133,7 +132,7 @@ export function AutoSentimentCard({ state }: { state: AsyncState<ProviderResult<
         </div>
       )}
       <div className="mt-auto flex items-center gap-2 border-t border-border pt-2.5 text-[11.5px] text-text-2">
-        <span className="font-semibold text-text">Planable</span>
+        <span className="font-semibold text-text">Automat</span>
         <span className="flex-1" />
         <span>Neverificat</span>
       </div>
@@ -210,7 +209,7 @@ export function TopVoices({ state, onRetry }: { state: AsyncState<ProviderResult
               title="Nicio voce de afișat"
               text={
                 o.voices_basis.external > 0 && o.voices_basis.with_author === 0
-                  ? 'Autorii mențiunilor se păstrează din 25 nov. 2026. Mențiunile din perioadă au fost colectate înainte; lista apare după următoarea colectare Planable.'
+                  ? 'Autorii mențiunilor se păstrează din 25 nov. 2026. Mențiunile din perioadă au fost colectate înainte; lista apare după următoarea colectare.'
                   : 'Nu există mențiuni externe cu autor în perioada aleasă.'
               }
             />
@@ -277,8 +276,8 @@ function CompetitionBody({ c, brandPath }: { c: ListeningCompetition; brandPath:
 
       {sovReady && (
         <div className="flex flex-col gap-1.5">
-          <span className="text-[12px] font-semibold text-text-2">Share of voice</span>
-          <div role="img" aria-label={`Share of voice: ${c.entities.map((e) => `${e.name} ${pct(e.share_of_voice!.value)}`).join(', ')}`} className="flex h-3 overflow-hidden rounded-full bg-neutral-soft">
+          <span className="text-[12px] font-semibold text-text-2">Cota de voce</span>
+          <div role="img" aria-label={`Cota de voce: ${c.entities.map((e) => `${e.name} ${pct(e.share_of_voice!.value)}`).join(', ')}`} className="flex h-3 overflow-hidden rounded-full bg-neutral-soft">
             {c.entities.map((e) => (e.share_of_voice!.value ? <span key={e.id} style={{ width: `${e.share_of_voice!.value}%`, background: colorOf(e.id) }} /> : null))}
           </div>
         </div>
@@ -291,7 +290,7 @@ function CompetitionBody({ c, brandPath }: { c: ListeningCompetition; brandPath:
             <tr className="border-b border-border text-left text-[12px] text-text-2">
               <th scope="col" className="py-2 pr-3 font-medium">Brand</th>
               <th scope="col" className="py-2 pr-3 text-right font-medium">Mențiuni</th>
-              <th scope="col" className="py-2 pr-3 text-right font-medium">Share of voice</th>
+              <th scope="col" className="py-2 pr-3 text-right font-medium">Cota de voce</th>
               <th scope="col" className="w-[34%] py-2 pr-3 font-medium">
                 <span className="inline-flex items-center gap-1">Sentiment <AutoChip /></span>
               </th>
@@ -306,7 +305,7 @@ function CompetitionBody({ c, brandPath }: { c: ListeningCompetition; brandPath:
                     <span aria-hidden="true" className="size-2.5 flex-none rounded-sm" style={{ background: colorOf(e.id) }} />
                     {e.name}
                   </span>
-                  {!e.tracked && <span className="block text-[11.5px] font-normal text-text-2">Fără cuvânt urmărit în Planable</span>}
+                  {!e.tracked && <span className="block text-[11.5px] font-normal text-text-2">Fără cuvânt urmărit</span>}
                 </th>
                 <td className="py-2.5 pr-3 text-right"><MatrixCell c={e.mentions} unit="count" /></td>
                 <td className="py-2.5 pr-3 text-right"><MatrixCell c={e.share_of_voice} unit="percent" /></td>
@@ -345,7 +344,7 @@ function CompetitionBody({ c, brandPath }: { c: ListeningCompetition; brandPath:
                       </div>
                     </td>
                     <td className="py-2.5 pr-3 text-right tabular-nums">{formatInteger(p.total)}</td>
-                    <td className="py-2.5 text-right font-semibold tabular-nums">{pct(p.brand_share) ?? <span className="font-normal text-text-3" title="Share of voice-ul nu are valoare: nu toți competitorii sunt colectați complet.">—</span>}</td>
+                    <td className="py-2.5 text-right font-semibold tabular-nums">{pct(p.brand_share) ?? <span className="font-normal text-text-3" title="Cota de voce nu are valoare: nu toți competitorii sunt colectați complet.">—</span>}</td>
                   </tr>
                 ))}
               </tbody>
@@ -355,11 +354,11 @@ function CompetitionBody({ c, brandPath }: { c: ListeningCompetition; brandPath:
       )}
 
       <p className="text-[12.5px] text-text-2">
-        Setul de competitori v{c.set_version}{brand ? `, pentru ${brand.name}` : ''}. Mențiunile și share of voice-ul sunt aceleași ca în{' '}
+        Setul de competitori v{c.set_version}{brand ? `, pentru ${brand.name}` : ''}. Mențiunile și cota de voce sunt aceleași ca în{' '}
         <Link to={brandPath} className="font-medium text-accent-text underline-offset-2 hover:underline">
           Competiție
         </Link>
-        ; sentimentul e cel automat din Planable, neverificat.
+        ; sentimentul este cel automat, neverificat.
       </p>
     </div>
   )
@@ -368,7 +367,7 @@ function CompetitionBody({ c, brandPath }: { c: ListeningCompetition; brandPath:
 /** Competiția în Listening: mențiuni, share of voice, sentiment automat și rețele, pe brand și competitori. */
 export function CompetitionListening({ state, onRetry, competitionPath }: { state: AsyncState<ProviderResult<ListeningOverview>>; onRetry: () => void; competitionPath: string }) {
   return (
-    <Section id="listening-competition" title="Competiție în Listening" description="Brandul și competitorii din set, pe aceleași cuvinte urmărite în Planable și aceeași perioadă. N/A înseamnă că lipsesc datele pentru acel competitor, nu zero.">
+    <Section id="listening-competition" title="Competiție în listening" description="Brandul și competitorii din set, pe aceleași cuvinte urmărite și aceeași perioadă. N/A înseamnă că lipsesc datele pentru acel competitor, nu zero.">
       <Resolved state={derive(state, (o) => o.competition, 'Brandul nu are un set de competitori în vigoare la sfârșitul perioadei.')} onRetry={onRetry} loadingLabel="Se încarcă comparația" skeletonClass="h-64">
         {(c) => <CompetitionBody c={c} brandPath={competitionPath} />}
       </Resolved>
@@ -403,11 +402,11 @@ function TopicRow({ t }: { t: ListeningTopic }) {
 /** Topicurile urmărite în Planable Listening (cuvinte de tip „topic”), cu volumul, sentimentul automat și rețelele (deciziile AI). */
 export function TopicsSection({ state, onRetry }: { state: AsyncState<ProviderResult<ListeningOverview>>; onRetry: () => void }) {
   return (
-    <Section id="topics" title="Topicuri" description="Conversațiile despre temele urmărite în Planable (de exemplu „dureri articulare”), fără să fie despre brand. Sentimentul e cel automat, despre temă, nu despre brand.">
-      <Resolved state={derive(state, (o) => (o.topics_tracked ? o.topics : null), 'Niciun cuvânt de tip „topic” urmărit în Planable Listening pentru acest brand.')} onRetry={onRetry} loadingLabel="Se încarcă topicurile" skeletonClass="h-40">
+    <Section id="topics" title="Teme urmărite" description="Conversațiile despre temele categoriei (de exemplu „dureri articulare”), fără să fie despre brand. Sentimentul este cel automat, despre temă, nu despre brand.">
+      <Resolved state={derive(state, (o) => (o.topics_tracked ? o.topics : null), 'Nicio temă urmărită pentru acest brand.')} onRetry={onRetry} loadingLabel="Se încarcă temele" skeletonClass="h-40">
         {(topics) =>
           topics.length === 0 ? (
-            <EmptyState compact title="Niciun topic citit în perioadă" text="Topicurile urmărite nu au fost colectate în zilele alese." />
+            <EmptyState compact title="Nicio temă citită în perioadă" text="Temele urmărite nu au fost colectate în zilele alese." />
           ) : (
             <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2">
               {topics.map((t) => (
@@ -427,14 +426,14 @@ export function AutoSentimentPanel({ state }: { state: AsyncState<ProviderResult
   const s = state.value.data.auto_sentiment
   const order = ['positive', 'neutral', 'negative'] as const
   return (
-    <div className="flex flex-col gap-3 rounded-xl border border-dashed border-border-strong p-3.5" aria-label="Sentiment automat Planable" role="group">
+    <div className="flex flex-col gap-3 rounded-xl border border-dashed border-border-strong p-3.5" aria-label="Sentiment automat, neverificat" role="group">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-[14px] font-semibold">Automat, din Planable</span>
+        <span className="text-[14px] font-semibold">Sentiment automat</span>
         <AutoChip />
         <InfoTip>{AUTO_DEFINITION}</InfoTip>
       </div>
       {s.total === 0 ? (
-        <p className="text-[12.5px] text-text-2">Planable nu a dat un sentiment mențiunilor externe din perioadă.</p>
+        <p className="text-[12.5px] text-text-2">Mențiunile externe din perioadă nu au primit un sentiment automat.</p>
       ) : (
         <>
           <p className="text-[13px] text-text-2">
@@ -454,7 +453,7 @@ export function AutoSentimentPanel({ state }: { state: AsyncState<ProviderResult
           </ul>
           <p className="text-[12.5px] text-text-2">
             Neverificat de un om. Conversațiile despre simptome pot fi marcate automat ca negative fără să fie despre brand; pentru raportare folosește distribuția revizuită.
-            {s.unknown > 0 ? ` ${formatInteger(s.unknown)} ${s.unknown === 1 ? 'mențiune nu are' : 'mențiuni nu au'} sentiment de la Planable.` : ''}
+            {s.unknown > 0 ? ` ${formatInteger(s.unknown)} ${s.unknown === 1 ? 'mențiune nu are' : 'mențiuni nu au'} sentiment automat.` : ''}
           </p>
         </>
       )}

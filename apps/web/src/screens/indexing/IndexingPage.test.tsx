@@ -6,7 +6,7 @@ import { pageReady, renderApp } from '../../test/renderApp'
 import { missingWith } from '../../test/missing'
 
 const ROUTE = '/brands/brand-urinal/indexing'
-const open = () => pageReady('Indexare')
+const open = () => pageReady('Indexare și crawling')
 const section = (name: string) => screen.getByRole('heading', { level: 2, name }).closest('section')!
 
 const STATUS: IndexStatus = {
@@ -26,7 +26,7 @@ describe('Indexare', () => {
     renderApp({ route: ROUTE })
     await open()
     const nav = screen.getByRole('navigation', { name: 'Module' })
-    expect(within(nav).getByRole('link', { name: 'Indexare' })).toHaveAttribute('aria-current', 'page')
+    expect(within(nav).getByRole('link', { name: 'Indexare și crawling' })).toHaveAttribute('aria-current', 'page')
     expect(screen.queryByRole('region', { name: 'Filtre' })).toBeNull()
   })
 

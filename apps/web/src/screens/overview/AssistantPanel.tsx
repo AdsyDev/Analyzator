@@ -53,7 +53,7 @@ export function AssistantPanel({ brand, ctx, search, insights, onOpen, onClose }
   async function openMetric(key: string, label: string) {
     const bundle = await providers.metrics.metrics(ctx, [key])
     const item = bundle.items.find((m) => m.metric_key === key)
-    if (item) onOpen({ page: 'Overview', label, query: item.evidence_query, item })
+    if (item) onOpen({ page: 'Imagine de ansamblu', label, query: item.evidence_query, item })
   }
 
   function onKeyDown(e: KeyboardEvent<HTMLElement>) {

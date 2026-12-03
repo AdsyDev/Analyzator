@@ -57,7 +57,7 @@ describe('autentificare', () => {
     setup('/brands/brand-urinal/seo?period=7d', { role: 'signed_out' })
     await userEvent.click(await screen.findByRole('button', { name: /Intră ca agenție/ }))
     await waitFor(() => expect(where()).toBe('/brands/brand-urinal/seo?period=7d'))
-    expect(await screen.findByRole('heading', { level: 1, name: 'SEO și Search' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Căutări și SEO' })).toBeInTheDocument()
   })
 
   it('nu există signup: login-ul spune că accesul e doar pe invitație', async () => {
@@ -105,10 +105,10 @@ describe('rute de brand', () => {
 
   it.each([
     ['overview', 'Imaginea completă a brandului', /Vizibilitate, reputație și oportunități într-un singur loc/],
-    ['ai', 'AI Visibility', /răspunsurile asistenților AI/],
-    ['seo', 'SEO și Search', /Prezența în Google/],
+    ['ai', 'Vizibilitate în AI', /răspunsurile asistenților AI/],
+    ['seo', 'Căutări și SEO', /Prezența în Google/],
     ['traffic', 'Trafic și conversii', /Ce se întâmplă după click/],
-    ['listening', 'Listening', /sentiment revizuit de echipa AdSymphony/],
+    ['listening', 'Social listening', /sentimentul verificat de echipa AdSymphony/],
     ['competition', 'Competiție', /setul de competitori/],
     ['insights', 'Analize și acțiuni', /Interpretările echipei AdSymphony/],
   ])('modulul %s are titlul și subtitlul din design', async (segment, title, subtitle) => {
@@ -119,8 +119,8 @@ describe('rute de brand', () => {
 
   it('titlul documentului conține modulul și brandul', async () => {
     setup('/brands/brand-urinal/ai')
-    await screen.findByRole('heading', { level: 1, name: 'AI Visibility' })
-    expect(document.title).toBe('AI Visibility · Urinal · Analyzator')
+    await screen.findByRole('heading', { level: 1, name: 'Vizibilitate în AI' })
+    expect(document.title).toBe('Vizibilitate în AI · Urinal · Analyzator')
   })
 
   it('un modul necunoscut dintr-un brand permis e „Pagina nu există"', async () => {
@@ -142,19 +142,21 @@ describe('rute de brand', () => {
 })
 
 describe('placeholder-uri cu texte reale (nu „în curând")', () => {
-  it('Paid Media fără import (decizia AG): mesajul paginii, motivul din design în tooltip și acțiunea „Importă CSV"', async () => {
+  it('Paid media fără import (decizia AG): mesajul paginii, motivul în tooltip (agenție) și acțiunea „Importă CSV"', async () => {
     setup('/brands/brand-urinal/paid')
     const notice = await missingNotice()
-    expect(notice).toHaveTextContent('Pentru perioada selectată nu avem date pentru Paid Media.')
-    expect(within(notice).getByText('Paid Media')).toHaveAttribute('title', expect.stringMatching(/Google Ads, Meta Ads și TikTok Ads nu sunt conectate pentru Urinal. Până la conectare nu afișăm cifre, nici estimate./))
+    expect(notice).toHaveTextContent('Pentru perioada selectată nu avem date pentru Paid media.')
+    expect(within(notice).getByText('Paid media')).toHaveAttribute('title', expect.stringMatching(/Pentru Urinal nu avem încă date din platformele de publicitate \(Google Ads, Meta Ads, TikTok Ads\)\. Până atunci nu afișăm cifre, nici estimate\./))
     expect(screen.getByRole('button', { name: 'Importă CSV' })).toBeInTheDocument()
     expectNoSourceDisconnected()
   })
 
-  it('Social fără import: motivul (în tooltip) menționează Planable și Competiția', async () => {
+  it('Social media fără import: motivul (în tooltip, agenție) trimite la Competiție, fără numele instrumentului', async () => {
     setup('/brands/brand-urinal/social')
     const notice = await missingNotice()
-    expect(within(notice).getByText('Social')).toHaveAttribute('title', expect.stringMatching(/vin din Planable, care nu e încă conectat.*vezi Competiție/))
+    const name = within(notice).getByText('Social media')
+    expect(name).toHaveAttribute('title', expect.stringMatching(/Postările Urinal nu sunt încă colectate.*vezi Competiție/))
+    expect(name.getAttribute('title')).not.toMatch(/Planable/)
   })
 
   it('agency_admin primește „Importă CSV", care duce la Surse (intrarea în flux)', async () => {
@@ -212,10 +214,10 @@ function mk(): AppEnvironment {
 }
 
 describe('filtre în URL', () => {
-  it('Trafic are filtrul Device din allowlist, iar valoarea vine din URL', async () => {
+  it('Trafic are filtrul „Dispozitiv” din allowlist, iar valoarea vine din URL', async () => {
     setup('/brands/brand-urinal/traffic?device=mobile&period=7d')
     const group = await screen.findByRole('group', { name: 'Filtre active' })
-    expect(within(group).getByText('Device: Mobil')).toBeInTheDocument()
+    expect(within(group).getByText('Dispozitiv: Mobil')).toBeInTheDocument()
     expect(within(group).getByText('Ultimele 7 zile')).toBeInTheDocument()
   })
 
@@ -227,7 +229,7 @@ describe('filtre în URL', () => {
 
   it('un filtru care nu aparține modulului nu are efect (device pe AI)', async () => {
     setup('/brands/brand-urinal/ai?device=mobile')
-    await screen.findByRole('heading', { level: 1, name: 'AI Visibility' })
+    await screen.findByRole('heading', { level: 1, name: 'Vizibilitate în AI' })
     expect(screen.queryByRole('group', { name: 'Filtre active' })).toBeNull()
   })
 
@@ -241,7 +243,7 @@ describe('filtre în URL', () => {
   it('navigarea între module păstrează perioada, nu și filtrele modulului', async () => {
     setup('/brands/brand-urinal/traffic?period=7d&device=mobile')
     const nav = await screen.findByRole('navigation', { name: 'Module' })
-    await userEvent.click(within(nav).getByRole('link', { name: 'AI Visibility' }))
+    await userEvent.click(within(nav).getByRole('link', { name: 'Vizibilitate în AI' }))
     await waitFor(() => expect(where()).toBe('/brands/brand-urinal/ai?period=7d'))
   })
 
@@ -419,7 +421,7 @@ describe('previzualizare: rol comutabil', () => {
 describe('accesibilitate', () => {
   it('„Sari la conținut" duce la zona principală', async () => {
     setup('/brands/brand-urinal/ai')
-    await screen.findByRole('heading', { level: 1, name: 'AI Visibility' })
+    await screen.findByRole('heading', { level: 1, name: 'Vizibilitate în AI' })
     expect(screen.getByRole('link', { name: 'Sari la conținut' })).toHaveAttribute('href', '#main')
   })
 })

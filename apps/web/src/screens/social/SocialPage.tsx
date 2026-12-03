@@ -43,10 +43,10 @@ function SocialContent({ brand, ctx, canImport }: { brand: Brand; ctx: QueryCont
   const calendar = useAsync(() => providers.social.calendar(ctx, f), [providers, key])
   const competitors = useAsync(() => providers.social.competitors(ctx), [providers, key])
 
-  if (summary.state.status === 'loading') return <div role="status" aria-label="Se încarcă Social" className="h-64 rounded-xl bg-skeleton" />
+  if (summary.state.status === 'loading') return <div role="status" aria-label="Se încarcă Social media" className="h-64 rounded-xl bg-skeleton" />
   if (summary.state.status === 'failed') return <ProviderProblem result={{ kind: 'error', message: summary.state.message }} onRetry={summary.reload} />
   const result = summary.state.value
-  if (result.kind === 'not_connected') return <ImportGate label="Social" text={BRAND_MODULES.social?.disconnected?.(brand.name) ?? result.reason} canImport={canImport} />
+  if (result.kind === 'not_connected') return <ImportGate label="Social media" text={BRAND_MODULES.social?.disconnected?.(brand.name) ?? result.reason} canImport={canImport} />
   if (result.kind === 'error') return <ProviderProblem result={result} onRetry={summary.reload} />
   const s = result.data
 
@@ -55,7 +55,6 @@ function SocialContent({ brand, ctx, canImport }: { brand: Brand; ctx: QueryCont
       <p className="flex flex-wrap items-center gap-x-5 gap-y-1 rounded-xl border border-border bg-surface px-4 py-3 text-[12.5px] text-text-2 shadow-1">
         <span>Date până la <span className="font-mono text-[12px] text-text">{formatDate(s.data_as_of)}</span></span>
         <span>Importat la <span className="font-mono text-[12px] text-text">{formatDateTime(s.imported_at)}</span></span>
-        <span>Sursă <strong className="font-semibold text-text">Planable</strong></span>
       </p>
       <SocialKpis kpis={s.kpis} ctx={ctx} />
       <PostsSection state={posts.state} onRetry={posts.reload} brandName={brand.name} />

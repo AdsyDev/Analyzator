@@ -19,7 +19,7 @@ Pachetul a fost scris din interfață, fără acces la cod. Unde pachetul și co
 |---|---|---|
 | 0 | Deciziile AJ, pachetul ca referință, planul acesta | Făcută, 2 dec. 2026 |
 | 1 | Tokenurile și fonturile noi; bara laterală grupată pe șase straturi; bara de sus; grila de 12 coloane; tema deschisă implicită și tema închisă refăcută | Făcută, 3 dec. 2026 (decizia AK) |
-| 2 | Textele din `dashboard/spec/03-texte.csv`; termenii din `05-mapare-ecrane.md`; ascunderea numelor de surse pentru client, în interfață, registru, exporturi și API | Urmează |
+| 2 | Textele din `dashboard/spec/03-texte.csv`; termenii din `05-mapare-ecrane.md`; ascunderea numelor de surse pentru client, în interfață, registru, exporturi și API | Făcută, 3 dec. 2026 (decizia AL), mai puțin identificatorii din API (AL-7), care așteaptă decizia proprietarului |
 | 3 | Elementele din date deja colectate, pe ecrane | |
 | 4 | Ecranul Starea datelor (`/brands/{id}/sources`) și definiția ratei de implicare | |
 | 5 | Elementele care cer tabele noi sau extinderi de conector | |

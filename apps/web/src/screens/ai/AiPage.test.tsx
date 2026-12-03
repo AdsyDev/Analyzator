@@ -8,29 +8,32 @@ import { missingWith } from '../../test/missing'
 
 const section = (name: string) => screen.getByRole('heading', { level: 2, name }).closest('section')!
 const ROUTE = '/brands/brand-urinal/ai'
-const open = () => pageReady('AI Visibility')
+const open = () => pageReady('Vizibilitate în AI')
 
 describe('AI Visibility: structura din spec cap. 13', () => {
   it('are KPI-urile, engine-urile, trendurile, matricea, sursele citate și Answer Explorer', async () => {
     renderApp({ route: ROUTE })
     await open()
     expect(within(screen.getByTestId('kpi-grid')).getAllByRole('article')).toHaveLength(6)
-    for (const h of ['Mention Rate pe engine', 'Trenduri pe engine', 'Subiecte și competitori', 'Surse citate', 'Answer Explorer']) {
+    for (const h of ['Rata de mențiune pe platformă', 'Tendințe pe platformă', 'Subiecte și competitori', 'Surse citate', 'Answer Explorer']) {
       expect(screen.getByRole('heading', { level: 2, name: h })).toBeInTheDocument()
     }
   })
 
-  it('KPI „AI Mention Rate": din registru (definiție provizorie), cu valoare și formula în tooltip', async () => {
+  it('KPI „Rata de mențiune în AI": din registru (definiție provizorie), cu eticheta tehnică, valoare și explicația cu formula în tooltip', async () => {
     renderApp({ route: ROUTE })
     await open()
-    const c = screen.getByRole('article', { name: 'AI Mention Rate' })
+    const c = screen.getByRole('article', { name: 'Rata de mențiune în AI' })
     expect(c).not.toHaveAttribute('data-status', 'not_connected')
     expect(c).toHaveTextContent('Definiție provizorie')
+    expect(within(c).getByText('AI Mention Rate')).toBeInTheDocument()
     await userEvent.click(within(c).getByRole('button', { name: 'Ce înseamnă indicatorul' }))
-    expect(within(c).getByRole('tooltip')).toHaveTextContent('Google AI Overviews se raportează separat')
+    const tip = within(c).getByRole('tooltip')
+    expect(tip).toHaveTextContent('În câte răspunsuri valide, din setul de întrebări urmărit, apare brandul.')
+    expect(tip).toHaveTextContent('Google AI Overviews se raportează separat')
   })
 
-  it.each(['Recommendation Rate', 'Owned Citation Rate', 'Răspunsuri valide', 'AI Overviews: Mention Rate'])('KPI „%s": not_connected, fără cifră și fără definiție inventată', async (name) => {
+  it.each(['Rata de recomandare în AI', 'Citarea site-ului propriu', 'Răspunsuri AI valide', 'AI Overviews: rata de mențiune'])('KPI „%s": not_connected, fără cifră și fără definiție inventată', async (name) => {
     renderApp({ route: ROUTE })
     await open()
     const c = screen.getByRole('article', { name })
@@ -52,7 +55,7 @@ describe('AI Visibility: engine-uri', () => {
   it('patru carduri, cu rata, valide/total și acoperire; Gemini e parțial (răspuns cu eroare)', async () => {
     renderApp({ route: ROUTE })
     await open()
-    const cards = within(section('Mention Rate pe engine')).getAllByRole('button')
+    const cards = within(section('Rata de mențiune pe platformă')).getAllByRole('button')
     expect(cards.map((c) => c.textContent)).toEqual([expect.stringContaining('ChatGPT'), expect.stringContaining('Gemini'), expect.stringContaining('Perplexity'), expect.stringContaining('AI Overviews')])
     for (const c of cards) expect(c).toHaveTextContent(/\d+(,\d)?\s%/)
     expect(within(cards[1]!).getByText('Parțial', { exact: false })).toBeInTheDocument()
@@ -63,15 +66,15 @@ describe('AI Visibility: engine-uri', () => {
   it('apăsarea unui engine îl pune în URL și filtrează restul paginii; a doua apăsare îl scoate', async () => {
     renderApp({ route: ROUTE })
     await open()
-    await userEvent.click(within(section('Mention Rate pe engine')).getByRole('button', { name: /Perplexity/ }))
+    await userEvent.click(within(section('Rata de mențiune pe platformă')).getByRole('button', { name: /Perplexity/ }))
     await waitFor(() => expect(where()).toBe('/brands/brand-urinal/ai?engine=perplexity'))
-    await waitFor(() => expect(within(section('Mention Rate pe engine')).getByRole('button', { name: /Perplexity/ })).toHaveAttribute('aria-pressed', 'true'))
+    await waitFor(() => expect(within(section('Rata de mențiune pe platformă')).getByRole('button', { name: /Perplexity/ })).toHaveAttribute('aria-pressed', 'true'))
     await waitFor(() => {
       const items = within(section('Answer Explorer')).getAllByRole('listitem')
       for (const i of items) expect(i).toHaveTextContent('Perplexity')
     })
-    expect(within(await screen.findByRole('group', { name: 'Filtre active' })).getByText('Engine: Perplexity')).toBeInTheDocument()
-    await userEvent.click(within(section('Mention Rate pe engine')).getByRole('button', { name: /Perplexity/ }))
+    expect(within(await screen.findByRole('group', { name: 'Filtre active' })).getByText('Platformă: Perplexity')).toBeInTheDocument()
+    await userEvent.click(within(section('Rata de mențiune pe platformă')).getByRole('button', { name: /Perplexity/ }))
     await waitFor(() => expect(where()).toBe('/brands/brand-urinal/ai'))
   })
 
@@ -111,10 +114,10 @@ describe('AI Visibility: filtrul „grup" (dinamic, pe brand)', () => {
     expect(within(section('Answer Explorer')).getByText(/1-8 din 40/)).toBeInTheDocument()
   })
 
-  it('cu AI neconectat (provider real) filtrul „grup" nu apare, dar „Engine" da', async () => {
+  it('cu AI neconectat (provider real) filtrul „grup" nu apare, dar „Platformă" da', async () => {
     renderApp({ route: ROUTE, wrap: (b) => ({ ...b, ai: createSupabaseProviders().ai }) })
     await open()
-    expect(screen.getByRole('button', { name: 'Engine' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Platformă' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Grup' })).toBeNull()
   })
 })
@@ -366,7 +369,7 @@ describe('AI Visibility: izolarea secțiunilor și providerul real', () => {
   it('matricea căzută: mesaj cu „Reîncearcă", iar restul secțiunilor se încarcă', async () => {
     let n = 0
     renderApp({ route: ROUTE, wrap: (b) => ({ ...b, ai: { ...b.ai, topicMatrix: async (c, f) => (++n === 1 ? failed('Matrice indisponibilă.') : b.ai.topicMatrix(c, f)) } }) })
-    await screen.findByRole('heading', { level: 1, name: 'AI Visibility' })
+    await screen.findByRole('heading', { level: 1, name: 'Vizibilitate în AI' })
     expect(await screen.findByText('Matrice indisponibilă.')).toBeInTheDocument()
     expect(within(section('Answer Explorer')).getAllByRole('listitem').length).toBeGreaterThan(0)
     expect(within(section('Surse citate')).getAllByRole('listitem').length).toBeGreaterThan(0)
@@ -377,7 +380,7 @@ describe('AI Visibility: izolarea secțiunilor și providerul real', () => {
   it('cu providerul real (neconectat), fiecare secțiune explică lipsa sursei, fără date inventate', async () => {
     renderApp({ route: ROUTE, wrap: (b) => ({ ...b, ai: createSupabaseProviders().ai }) })
     await open()
-    expect(await missingWith('Datele AI Visibility nu sunt încă disponibile pentru acest brand.')).toBeInTheDocument()
+    expect(await missingWith('Datele pentru Vizibilitate în AI nu sunt încă disponibile pentru acest brand.')).toBeInTheDocument()
     expect(screen.queryByRole('table')).toBeNull()
     expect(screen.queryByText(/supabase|stack/i)).toBeNull()
   })

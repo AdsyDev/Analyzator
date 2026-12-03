@@ -28,9 +28,9 @@ describe('TrendChart', () => {
     expect(screen.getByText('Fără date pentru perioada selectată')).toBeInTheDocument()
   })
 
-  it('fără sursă (decizia AG): graficul nu se desenează; pagina spune pentru ce nu avem date, motivul în tooltip', () => {
+  it('fără sursă (decizia AG): graficul nu se desenează; pagina spune pentru ce nu avem date, motivul în tooltip pentru agenție', () => {
     render(
-      <MissingDataProvider>
+      <MissingDataProvider showReason>
         <TrendChart title="Trafic" labels={[]} series={[]} unavailableReason="GA4 nu e conectat." />
       </MissingDataProvider>,
     )

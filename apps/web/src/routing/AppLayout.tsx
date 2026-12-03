@@ -175,7 +175,7 @@ export function AppLayout() {
   }, [sourcesState, freshness])
 
   const title = module?.title ?? adminModule?.title ?? (siteMatch ? 'Site și surse' : isPortfolio ? 'Portofoliu' : 'Analyzator')
-  const subtitle = module?.subtitle(shellBrand?.name ?? '') ?? adminModule?.subtitle(shellBrand?.name ?? null) ?? (siteMatch ? 'Detaliile site-ului, sursele lui de date și istoricul sincronizărilor.' : isPortfolio ? 'Toate brandurile la care ai acces, pe aceeași perioadă, cu indicatorii din Overview.' : undefined)
+  const subtitle = module?.subtitle(shellBrand?.name ?? '') ?? adminModule?.subtitle(shellBrand?.name ?? null) ?? (siteMatch ? 'Detaliile site-ului, sursele lui de date și istoricul sincronizărilor.' : isPortfolio ? 'Indicatorii principali ai fiecărui brand la care ai acces, pe aceeași perioadă. Deschide un brand ca să vezi detaliile și dovezile din spatele fiecărei cifre.' : undefined)
   // Rândul de deasupra titlului: grupul din meniu; când titlul paginii diferă de numele modulului, și modulul.
   const group = module ? NAV_GROUPS.find((g) => g.id === BRAND_NAV.find((i) => i.segment === module.segment)?.group)?.label : undefined
   const eyebrow = module ? [group, module.headline ? module.title : null].filter(Boolean).join(' / ') || undefined : adminModule || siteMatch ? 'Administrare' : undefined

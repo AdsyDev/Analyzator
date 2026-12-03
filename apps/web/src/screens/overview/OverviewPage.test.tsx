@@ -62,9 +62,9 @@ const withChanges = (changes: Record<string, Partial<MetricItem>>) => (b: DataPr
 })
 
 const H1 = 'Imaginea completă a brandului'
-const NAMES = { sov: 'AI SoV în setul urmărit', ai: 'AI Mention Rate', seo: 'Visibility SEOmonitor (ultima observație)', sentiment: 'Sentiment pozitiv (mențiuni revizuite)', clicks: 'Clicks (Search Console)', position: 'Locul în setul de competitori (AI)' }
+const NAMES = { sov: 'Cota de voce în AI', ai: 'Rata de mențiune în AI', seo: 'Vizibilitate în căutări', sentiment: 'Sentiment pozitiv (mențiuni revizuite)', clicks: 'Clickuri', position: 'Locul în setul de competitori (AI)' }
 const ORDER = [NAMES.sov, NAMES.ai, NAMES.seo, NAMES.sentiment, NAMES.clicks, NAMES.position]
-// Urinal (fixtures) nu are SEOmonitor conectat: cardul „Vizibilitate SEO” nu apare, pagina îl numește (decizia AG).
+// Urinal (fixtures) nu are pozițiile în căutări colectate: cardul „Vizibilitate în căutări” nu apare, pagina îl numește (decizia AG).
 const SHOWN = ORDER.filter((n) => n !== NAMES.seo)
 const sentimentOf = (o: Partial<SentimentDistribution>): SentimentDistribution => ({ total: 4, positive: 3, neutral: 1, negative: 0, unreviewed: 2, without_content: 0, other_language: 0, owned_excluded: 0, shares: { positive: 75, neutral: 25, negative: 0 }, ...o })
 
@@ -72,13 +72,13 @@ describe('Overview: compoziția din macheta propunerii', () => {
   it('titlul din machetă, calea, „Exportă raportul”, șase indicatori, cardurile, apoi semnalele, prioritățile și interpretarea; AdSy AI nu e pe pagină până nu e deschis', async () => {
     setup({ route: '/brands/brand-urinal/overview?period=7d' })
     await loaded()
-    expect(screen.getByText('Sinteză / Overview')).toBeInTheDocument()
+    expect(screen.getByText('Sinteză / Imagine de ansamblu')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Exportă raportul' })).toHaveAttribute('href', '/brands/brand-urinal/reports?period=7d')
-    expect(document.title).toBe('Overview · Urinal · Analyzator')
+    expect(document.title).toBe('Imagine de ansamblu · Urinal · Analyzator')
     expect(within(screen.getByTestId('kpi-grid')).getAllByRole('article').map((a) => a.getAttribute('aria-label'))).toEqual(SHOWN)
-    expect(await missingNotice()).toHaveTextContent('Vizibilitate SEO')
+    expect(await missingNotice()).toHaveTextContent('Vizibilitate în căutări')
     const titles = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)
-    expect(titles).toEqual(['Evoluția vizibilității AI', 'Vizibilitate pe platforme', 'SEO și trafic', 'Social listening', 'Competitori', 'Ce s-a schimbat', 'Prioritățile următoare', 'Interpretarea AdSymphony'])
+    expect(titles).toEqual(['Evoluția vizibilității în AI', 'Vizibilitate pe platforme AI', 'Căutări și trafic', 'Social listening', 'Competitori', 'Ce s-a schimbat', 'Prioritățile următoare', 'Interpretarea AdSymphony'])
     expect(screen.getByRole('region', { name: 'Starea datelor' })).toBeInTheDocument()
     expect(screen.getByRole('region', { name: 'Context' })).toBeInTheDocument()
     expect(screen.getByRole('switch', { name: 'AI insights' })).not.toBeChecked()
@@ -194,7 +194,7 @@ describe('Overview: cei șase indicatori', () => {
     expect(card(NAMES.ai).textContent).toMatch(/\d/)
     // Fără sursă, cardul nu apare; pagina îl numește (decizia AG).
     expect(screen.queryByRole('article', { name: NAMES.seo })).toBeNull()
-    expect(await missingNotice()).toHaveTextContent('Vizibilitate SEO')
+    expect(await missingNotice()).toHaveTextContent('Vizibilitate în căutări')
     expectNoSourceDisconnected()
   })
 
@@ -210,13 +210,13 @@ describe('Overview: cei șase indicatori', () => {
 })
 
 describe('Overview: cardurile de sub indicatori', () => {
-  it('evoluția vizibilității AI: seria AI SoV pe perioada aleasă, cu legătură spre modul', async () => {
+  it('evoluția vizibilității în AI: seria cotei de voce pe perioada aleasă, cu legătură spre modul', async () => {
     setup({ route: '/brands/brand-minimartieni/overview?period=7d' })
     await loaded()
-    const s = section('Evoluția vizibilității AI')
+    const s = section('Evoluția vizibilității în AI')
     expect(s).toHaveTextContent(NAMES.sov)
     expect(await within(s).findByRole('button', { name: /Vezi ca tabel/ })).toBeInTheDocument()
-    expect(within(s).getByRole('link', { name: 'Vizibilitate AI' })).toHaveAttribute('href', '/brands/brand-minimartieni/ai?period=7d')
+    expect(within(s).getByRole('link', { name: 'Vizibilitate în AI' })).toHaveAttribute('href', '/brands/brand-minimartieni/ai?period=7d')
     // Graficul din machetă: arie sub seria brandului și puncte la capetele ei.
     expect(within(s).getByTestId('chart-area')).toBeInTheDocument()
     expect(within(s).getAllByTestId('chart-end-marker')).toHaveLength(2)
@@ -225,19 +225,19 @@ describe('Overview: cardurile de sub indicatori', () => {
   it('comutatorul 28 / 90 zile de pe grafic schimbă perioada întregii pagini, în URL', async () => {
     setup({ route: '/brands/brand-minimartieni/overview' })
     await loaded()
-    const group = within(section('Evoluția vizibilității AI')).getByRole('group', { name: 'Perioada paginii' })
+    const group = within(section('Evoluția vizibilității în AI')).getByRole('group', { name: 'Perioada paginii' })
     expect(within(group).getByRole('button', { name: '28 zile' })).toHaveAttribute('aria-pressed', 'true')
     await userEvent.click(within(group).getByRole('button', { name: '90 zile' }))
     await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('/brands/brand-minimartieni/overview?period=90d'))
     await loaded()
-    expect(within(within(section('Evoluția vizibilității AI')).getByRole('group', { name: 'Perioada paginii' })).getByRole('button', { name: '90 zile' })).toHaveAttribute('aria-pressed', 'true')
+    expect(within(within(section('Evoluția vizibilității în AI')).getByRole('group', { name: 'Perioada paginii' })).getByRole('button', { name: '90 zile' })).toHaveAttribute('aria-pressed', 'true')
   })
 
   it('vizibilitate pe platforme: engine-urile în ordinea valorii; cel fără date rămâne „Fără date”, fără bară', async () => {
     const stat = (engine: 'chatgpt' | 'gemini' | 'perplexity', mention_rate: number | null) => ({ engine, mention_rate, delta_pp: null, valid_answers: 10, total_answers: 10, status: 'ok' as const })
     setup({ wrap: (b) => ({ ...b, ai: { ...b.ai, engines: async () => ready([stat('chatgpt', 40), stat('gemini', null), stat('perplexity', 55.5)]) } }) })
     await loaded()
-    const items = within(await within(section('Vizibilitate pe platforme')).findByRole('list', { name: 'AI Mention Rate pe platformă' })).getAllByRole('listitem')
+    const items = within(await within(section('Vizibilitate pe platforme AI')).findByRole('list', { name: 'Rata de mențiune în AI, pe platformă' })).getAllByRole('listitem')
     expect(items.map((i) => i.textContent?.replace(/\s/g, ' '))).toEqual(['Perplexity55,5 %', 'ChatGPT40 %', 'GeminiFără date'])
     expect(items[2]!.querySelector('[style]')).toBeNull()
   })
@@ -245,9 +245,9 @@ describe('Overview: cardurile de sub indicatori', () => {
   it('SEO și trafic: seria de clickuri și trei indicatori din registru, cu numele lor', async () => {
     setup({ route: '/brands/brand-minimartieni/overview' })
     await loaded()
-    const s = section('SEO și trafic')
+    const s = section('Căutări și trafic')
     expect(await within(s).findByRole('img', { name: `Evoluție: ${NAMES.clicks}` })).toBeInTheDocument()
-    for (const name of ['Keywords în Top 10', 'CTR (Search Console)', 'Sesiuni']) expect(within(s).getByText(name)).toBeInTheDocument()
+    for (const name of ['Cuvinte în Top 10', 'Rata de click', 'Sesiuni']) expect(within(s).getByText(name)).toBeInTheDocument()
     expect(within(s).getAllByRole('definition').every((d) => /\d/.test(d.textContent ?? ''))).toBe(true)
   })
 
@@ -298,11 +298,11 @@ describe('Overview: cardurile de sub indicatori', () => {
     let n = 0
     setup({ wrap: (b) => ({ ...b, ai: { ...b.ai, engines: async (c, f) => (++n === 1 ? failed('Engine-urile nu au putut fi citite.') : b.ai.engines(c, f)) } }) })
     await loaded()
-    const s = section('Vizibilitate pe platforme')
+    const s = section('Vizibilitate pe platforme AI')
     expect(await within(s).findByText('Engine-urile nu au putut fi citite.')).toBeInTheDocument()
     expect(within(screen.getByTestId('kpi-grid')).getAllByRole('article')).toHaveLength(SHOWN.length)
     await userEvent.click(within(s).getByRole('button', { name: 'Reîncearcă' }))
-    expect(await within(s).findByRole('list', { name: 'AI Mention Rate pe platformă' })).toBeInTheDocument()
+    expect(await within(s).findByRole('list', { name: 'Rata de mențiune în AI, pe platformă' })).toBeInTheDocument()
   })
 })
 
@@ -436,11 +436,14 @@ describe('Overview: „Ce s-a schimbat"', () => {
     const list = within(section('Ce s-a schimbat')).getAllByRole('listitem')
     expect(list.map((l) => l.getAttribute('aria-label'))).toEqual(['Oportunitate', 'Risc', 'Decizie'])
     expect(list[0]).toHaveTextContent('Sesiuni: +12,9 %')
-    expect(list[0]).toHaveTextContent('Google Analytics 4')
+    // Semnalul numește canalul, nu instrumentul de colectare (decizia AJ-2).
+    expect(list[0]).toHaveTextContent('CanalTrafic pe site')
+    expect(list[0]).not.toHaveTextContent(/Google Analytics|GA4/)
     expect(list[0]).toHaveTextContent('Semnal automat, neconfirmat')
     expect(list[0]).toHaveTextContent('Față de')
-    expect(list[1]).toHaveTextContent('AI Mention Rate: −3,8 p.p.')
-    expect(list[1]).toHaveTextContent('SEOmonitor')
+    expect(list[1]).toHaveTextContent('Rata de mențiune în AI: −3,8 p.p.')
+    expect(list[1]).toHaveTextContent('CanalRăspunsuri AI')
+    expect(list[1]).not.toHaveTextContent(/SEOmonitor/)
   })
 
   it('un semnal pe date parțiale o spune; „Vezi dovada" deschide dovezile metricii', async () => {
@@ -450,7 +453,7 @@ describe('Overview: „Ce s-a schimbat"', () => {
     expect(opp).toHaveTextContent('Semnal automat, pe date parțiale')
     await userEvent.click(within(opp).getByRole('button', { name: 'Vezi dovada' }))
     const dlg = await screen.findByRole('dialog', { name: 'Dovezi' })
-    expect(dlg).toHaveTextContent('AI Mention Rate')
+    expect(dlg).toHaveTextContent('Rata de mențiune în AI')
   })
 
   it('fără variații de cel puțin 5 %, nu se inventează semnale', async () => {
@@ -484,7 +487,7 @@ describe('Overview: dovezi (EvidenceDrawer)', () => {
     const open = within(card(NAMES.clicks)).getByRole('button', { name: `Deschide dovezile pentru ${NAMES.clicks}` })
     await userEvent.click(open)
     const dlg = await screen.findByRole('dialog', { name: 'Dovezi' })
-    expect(dlg).toHaveTextContent('Overview')
+    expect(dlg).toHaveTextContent('Imagine de ansamblu')
     expect(dlg).toHaveTextContent('Cum se calculează')
     expect(dlg).toHaveTextContent(NAMES.clicks)
     expect(await within(dlg).findByText(/Cele mai recente 10 din/)).toBeInTheDocument()
@@ -506,7 +509,7 @@ describe('Overview: dovezi (EvidenceDrawer)', () => {
     setup()
     await loaded()
     expect(screen.queryByRole('article', { name: NAMES.seo })).toBeNull()
-    expect(await missingWith(/Nu afișăm valori estimate/)).toHaveTextContent('Vizibilitate SEO')
+    expect(await missingWith(/Nu afișăm valori estimate/)).toHaveTextContent('Vizibilitate în căutări')
     expectNoSourceDisconnected()
   })
 
@@ -563,7 +566,7 @@ describe('Overview: prioritățile următoare și interpretarea AdSymphony', () 
     setup()
     await loaded()
     const c = await screen.findByRole('article', { name: published })
-    await userEvent.click(within(c).getByRole('button', { name: 'Clicks din search' }))
+    await userEvent.click(within(c).getByRole('button', { name: 'Clickuri' }))
     expect(await screen.findByRole('dialog', { name: 'Dovezi' })).toHaveTextContent('Clicks')
   })
 
@@ -638,7 +641,7 @@ describe('Overview: izolarea secțiunilor și providerul real', () => {
     const grid = await screen.findByTestId('kpi-grid')
     // Fără surse, cardurile nu apar; pagina le numește (decizia AG). Nicio cifră.
     const notice = await missingNotice()
-    for (const name of ['AI Share of Voice', 'Mențiuni în AI', 'Vizibilitate SEO', 'Sentiment pozitiv', 'Trafic organic', 'Poziție competitivă']) {
+    for (const name of ['Cota de voce în AI', 'Mențiuni în AI', 'Vizibilitate în căutări', 'Sentiment pozitiv', 'Clickuri organice', 'Poziție competitivă']) {
       await waitFor(() => expect(notice).toHaveTextContent(name))
     }
     expect(within(grid).queryByText(/^\d/)).toBeNull()

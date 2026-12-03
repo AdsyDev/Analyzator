@@ -9,7 +9,9 @@ const definition: MetricDefinition = {
   metric_key: 'ga4_sessions',
   version: 1,
   label: 'Sesiuni',
-  formula: 'Numărul de sesiuni GA4 în perioadă; suma zilelor.',
+  tech_label: 'Sessions',
+  help: 'Vizitele pe site în perioada aleasă.',
+  formula: 'Numărul de sesiuni pe site în perioadă; suma zilelor.',
   unit: 'count',
   source: 'ga4',
   aggregation_label: null,
@@ -50,22 +52,31 @@ function setup(over: Partial<EvidenceDrawerProps> = {}) {
 }
 
 describe('EvidenceDrawer', () => {
+  it('trimiterea la registru (cu cheia metricii) apare doar cu `showInternals`, adică pentru agenție', () => {
+    setup({ showInternals: true })
+    expect(screen.getByRole('dialog')).toHaveTextContent('docs/metrics/registry.md#ga4_sessions')
+  })
+
   it('nu randează când e închis', () => {
     render(<EvidenceDrawer open={false} onClose={() => {}} page="x" label="x" metric={null} definition={null} period={{ from: '2026-09-08', to: '2026-10-05' }} evidence={null} />)
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 
-  it('arată definiția, sursa, intervalul, „Date până la", acoperirea și formula', () => {
+  it('arată definiția, canalul (nu instrumentul), intervalul, „Date până la", acoperirea și formula', () => {
     setup()
     const dlg = screen.getByRole('dialog', { name: 'Dovezi' })
-    expect(dlg).toHaveTextContent('Google Analytics 4')
+    expect(dlg).toHaveTextContent('CanalTrafic pe site')
+    expect(dlg).not.toHaveTextContent(/Google Analytics|GA4/)
+    expect(dlg).toHaveTextContent('Vizitele pe site în perioada aleasă.')
+    // Trimiterea la registru (cu cheia metricii) e doar pentru agenție.
+    expect(dlg).toHaveTextContent(/Versiunea definiției: v\d+/)
+    expect(dlg).not.toHaveTextContent('docs/metrics')
     expect(dlg).toHaveTextContent(/8 sept\.?\s-\s5 oct\.?\s2026/)
     expect(dlg).toHaveTextContent('Date până la')
     expect(dlg).toHaveTextContent('Complet')
     expect(dlg).toHaveTextContent('Cum se calculează')
-    expect(dlg).toHaveTextContent('Numărul de sesiuni GA4 în perioadă; suma zilelor.')
+    expect(dlg).toHaveTextContent('Numărul de sesiuni pe site în perioadă; suma zilelor.')
     expect(dlg).toHaveTextContent('v1')
-    expect(dlg).toHaveTextContent('docs/metrics/registry.md#ga4_sessions')
   })
 
   it('înregistrări: ultimele N din total, lipsa ca „Fără date", „Importat la" și hash', () => {
@@ -99,7 +110,7 @@ describe('EvidenceDrawer', () => {
     const ev: ProviderResult<Evidence> = { kind: 'not_connected', reason: 'GA4 nu e conectat pentru Urinal.' }
     setup({ metric: metric({ status: 'not_connected', value: null, absolute_change: null, relative_change: null }), evidence: ev, connectAction: { label: 'Conectează GA4', onClick } })
     expect(screen.getAllByText(/GA4 nu e conectat pentru Urinal\./).length).toBeGreaterThan(0)
-    expect(screen.getAllByText(/Sursa Google Analytics 4 nu este conectată/).length).toBeGreaterThan(0)
+    expect(screen.getAllByText(/Canalul „Trafic pe site” nu are încă o colectare activă/).length).toBeGreaterThan(0)
     expect(screen.getAllByText(/Nu afișăm valori estimate/).length).toBeGreaterThan(0)
     await userEvent.click(screen.getByRole('button', { name: 'Conectează GA4' }))
     expect(onClick).toHaveBeenCalled()
@@ -117,7 +128,7 @@ describe('EvidenceDrawer', () => {
     setup({ definition: { ...definition, lifecycle: 'draft', lifecycle_note: 'Unitatea se confirmă pe payload.', aggregation_label: 'medie în perioadă' } })
     expect(screen.getByText('Definiție provizorie.')).toBeInTheDocument()
     expect(screen.getByText(/Unitatea se confirmă pe payload\./)).toBeInTheDocument()
-    expect(screen.getByText('medie în perioadă')).toBeInTheDocument()
+    expect(screen.getByText('Sessions, medie în perioadă')).toBeInTheDocument()
   })
 
   it('arată notele din avertismente', () => {

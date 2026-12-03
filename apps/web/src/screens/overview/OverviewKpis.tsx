@@ -7,7 +7,7 @@ import { formatInteger, formatMetricValue, formatRange } from '../../lib/format'
 import { isGoodChange, metricView } from '../../lib/metricView'
 import { brandPath } from '../../lib/navigation'
 import type { EvidenceTarget } from '../shared/EvidenceHost'
-import { MISSING_DEFINITION, UNREGISTERED_TITLE, unregisteredReason } from '../shared/slots'
+import { UNREGISTERED_TITLE, definitionText, unregisteredReason } from '../shared/slots'
 import { positionRows } from './position'
 import { OVERVIEW_CARDS } from './slots'
 
@@ -116,7 +116,7 @@ export function OverviewKpis({ brand, search, metrics, definitions, registryLoad
             icon={icon}
             title={card.category}
             label={label}
-            definition={def?.formula ?? MISSING_DEFINITION}
+            definition={definitionText(def)}
             state={metrics.status === 'loading' ? 'loading' : metrics.status === 'failed' ? 'error' : 'ready'}
             status={item?.status}
             error={metrics.status === 'failed' ? metrics.message : null}
@@ -130,7 +130,7 @@ export function OverviewKpis({ brand, search, metrics, definitions, registryLoad
             keepWhenMissing={registryLoaded && def === null && item?.status === 'not_connected'}
             emptyReason={def === null && item?.status === 'not_connected' ? unregisteredReason(card) : (view?.emptyReason ?? null)}
             detail={detail}
-            onOpen={item ? () => onOpen({ page: 'Overview', label, query: item.evidence_query, item, definition: def }) : undefined}
+            onOpen={item ? () => onOpen({ page: 'Imagine de ansamblu', label, query: item.evidence_query, item, definition: def }) : undefined}
             onRetry={onRetry}
           />
         )

@@ -67,7 +67,7 @@ function Summary({ status: d }: { status: IndexStatus }) {
   return (
     <Section id="index-summary" title="Starea indexării" description={d.inspected_on ? `După inspecția din ${formatDate(d.inspected_on)}. Numerele sunt din lista inspectată, nu din tot site-ul.` : 'Numerele sunt din lista inspectată, nu din tot site-ul.'}>
       {d.summary.total === 0 ? (
-        <EmptyState compact title="Nicio inspecție încă" text="Inspecția rulează săptămânal, marțea, pentru URL-urile prioritare și pentru paginile cu cele mai multe clickuri din Search Console." />
+        <EmptyState compact title="Nicio inspecție încă" text="Inspecția rulează săptămânal, marțea, pentru URL-urile prioritare și pentru paginile cu cele mai multe clickuri din căutările Google." />
       ) : (
         <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
           {tiles.map((t) => (
@@ -125,7 +125,7 @@ const columns: Column<IndexedUrl>[] = [
 
 function UrlTable({ status: d, brandName }: { status: IndexStatus; brandName: string }) {
   return (
-    <Section id="index-urls" title="URL-uri inspectate" description="Ultima inspecție a fiecărui URL. Motivul e cel raportat de Google, neschimbat.">
+    <Section id="index-urls" title="URL-uri inspectate" description="Ultima inspecție a fiecărei adrese. Motivul este cel raportat de Google, neschimbat.">
       <SortableTable caption="URL-uri inspectate" columns={columns} rows={d.urls} rowKey={(u) => u.url} pageSize={15} emptyText="Niciun URL inspectat încă." exportFileName={csvFileName('indexare', brandName, d.inspected_on)} />
     </Section>
   )
@@ -155,7 +155,7 @@ function PriorityList({ status: d, canEdit, onAdd, onRemove }: { status: IndexSt
   }
 
   return (
-    <Section id="index-priority" title="URL-uri prioritare" description="Paginile pe care agenția le urmărește mereu, pe lângă cele cu cele mai multe clickuri. Un URL adăugat intră la următoarea inspecție.">
+    <Section id="index-priority" title="URL-uri prioritare" description="Paginile pe care agenția le urmărește mereu, pe lângă cele cu cele mai multe clickuri. O adresă adăugată intră la următoarea inspecție.">
       {d.priority_urls.length === 0 ? (
         <p className="text-[13px] text-text-2">Niciun URL prioritar. Inspecția acoperă doar paginile cu cele mai multe clickuri.</p>
       ) : (
@@ -176,7 +176,7 @@ function PriorityList({ status: d, canEdit, onAdd, onRemove }: { status: IndexSt
             <input id={`${id}-url`} type="url" inputMode="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://" maxLength={2048} className="w-full rounded-lg border border-border-strong bg-surface px-3 py-2 text-[13.5px] text-text outline-none focus-visible:border-accent" />
           </div>
           <Button variant="primary" type="submit" loading={busy}>Adaugă</Button>
-          <p className="basis-full text-[12px] leading-snug text-text-2">Cel mult 150 de URL-uri pe brand. Adresa trebuie să țină de proprietatea Search Console a site-ului.</p>
+          <p className="basis-full text-[12px] leading-snug text-text-2">Cel mult 150 de URL-uri pe brand. Adresa trebuie să țină de site-ul brandului.</p>
         </form>
       )}
       {error && <p role="alert" className="rounded-lg bg-neg-soft px-3 py-2 text-[12.5px] leading-snug text-neg-text">{error}</p>}

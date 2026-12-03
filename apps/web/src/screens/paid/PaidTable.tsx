@@ -17,9 +17,9 @@ function columns(currency: string): Column<PaidRow>[] {
     { key: 'account', header: 'Cont', sortValue: (r) => r.account, render: (r) => r.account },
     { key: 'campaign', header: 'Campanie', cardTitle: true, sortValue: (r) => r.campaign, render: (r) => <span className="font-medium">{r.campaign}</span> },
     { key: 'objective', header: 'Obiectiv', sortValue: (r) => r.objective, render: (r) => r.objective ?? dash },
-    { key: 'spend', header: `Spend (${currency})`, align: 'right', sortValue: (r) => r.spend, render: (r) => formatCurrency(r.spend, currency, 2) ?? dash },
-    { key: 'impressions', header: 'Impressions', align: 'right', sortValue: (r) => r.impressions, render: (r) => n(r.impressions) },
-    { key: 'clicks', header: 'Clicks', align: 'right', sortValue: (r) => r.clicks, render: (r) => n(r.clicks) },
+    { key: 'spend', header: `Cost (${currency})`, align: 'right', sortValue: (r) => r.spend, render: (r) => formatCurrency(r.spend, currency, 2) ?? dash },
+    { key: 'impressions', header: 'Afișări', align: 'right', sortValue: (r) => r.impressions, render: (r) => n(r.impressions) },
+    { key: 'clicks', header: 'Clickuri', align: 'right', sortValue: (r) => r.clicks, render: (r) => n(r.clicks) },
     { key: 'ctr', header: 'CTR', align: 'right', sortValue: (r) => r.ctr, render: (r) => formatMetricValue(r.ctr, 'percent') ?? dash },
     { key: 'cpc', header: 'CPC', align: 'right', sortValue: (r) => r.cpc, render: (r) => formatCurrency(r.cpc, currency, 2) ?? dash },
     { key: 'conversions', header: 'Conversii', align: 'right', sortValue: (r) => r.conversions, render: (r) => (r.conversions === null ? <span className="text-text-3" title="Campania nu raportează conversii">N/A</span> : formatInteger(r.conversions)) },
@@ -34,7 +34,7 @@ export function PaidTable({ state, currency, onRetry }: { state: AsyncState<Prov
   return (
     <Section id="performance" title="Performanță pe zi" description="Câte un rând pe zi, platformă, cont și campanie, în moneda și fusul orar ale exportului. N/A înseamnă că metrica nu se aplică campaniei, nu zero.">
       <Resolved state={state} onRetry={onRetry} loadingLabel="Se încarcă tabelul" skeletonClass="h-72">
-        {(rows) => <SortableTable caption="Performanță Paid Media pe zi, platformă, cont și campanie" exportFileName={exportName} columns={columns(currency)} rows={rows} rowKey={(r) => `${r.date}|${r.platform}|${r.account}|${r.campaign}`} pageSize={12} emptyText="Niciun rând importat pentru filtrele și perioada alese." />}
+        {(rows) => <SortableTable caption="Performanță Paid media pe zi, platformă, cont și campanie" exportFileName={exportName} columns={columns(currency)} rows={rows} rowKey={(r) => `${r.date}|${r.platform}|${r.account}|${r.campaign}`} pageSize={12} emptyText="Niciun rând importat pentru filtrele și perioada alese." />}
       </Resolved>
     </Section>
   )

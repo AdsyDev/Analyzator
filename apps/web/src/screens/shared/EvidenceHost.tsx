@@ -1,5 +1,7 @@
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useOutletContext } from 'react-router-dom'
 import type { Brand, EvidenceQuery, MetricDefinition, MetricItem, QueryContext } from '../../contracts'
+import { isAgencyRole } from '../../contracts'
+import type { LayoutContext } from '../../routing/AppLayout'
 import { EvidenceDrawer } from '../../components/EvidenceDrawer'
 import { useToast } from '../../components/ui/Toast'
 import { useProviders } from '../../data/DataProvidersContext'
@@ -33,6 +35,9 @@ export function EvidenceHost({ brand, target, onClose, canManageSources }: Props
   const providers = useProviders()
   const navigate = useNavigate()
   const toast = useToast()
+  // Rolul vine din contextul paginii; în afara lui (teste izolate) detaliile interne rămân ascunse.
+  const layout = useOutletContext<LayoutContext | null>()
+  const showInternals = layout?.user ? isAgencyRole(layout.user.role) : false
   const qKey = target ? JSON.stringify(target.query) : ''
 
   const evidence = useAsync(() => (target ? providers.metrics.evidence(brand.id, target.query) : Promise.resolve(null)), [providers, brand.id, qKey])
@@ -77,6 +82,7 @@ export function EvidenceHost({ brand, target, onClose, canManageSources }: Props
       evidence={ev}
       onRetry={evidence.reload}
       onCopyHash={copy}
+      showInternals={showInternals}
       connectAction={canManageSources && brandId ? { label: 'Vezi sursele', onClick: () => navigate(`${sitePath(brandId)}${meta?.item?.source ? `?source=${meta.item.source}` : ''}`) } : undefined}
     />
   )

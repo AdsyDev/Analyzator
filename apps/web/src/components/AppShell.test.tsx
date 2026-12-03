@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { notConnected, ready, type Brand, type ProviderResult, type SessionUser } from '../contracts'
 import { ThemeProvider } from '../theme/ThemeProvider'
 import { AppShell, type AppShellProps } from './AppShell'
+import { MissingData } from './MissingData'
 
 const NOW = new Date('2026-10-06T07:00:00Z')
 const agency: SessionUser = { id: 'u1', name: 'Ioana Popescu', email: 'ioana@adsymphony.ro', role: 'agency_admin', organization: 'AdSymphony' }
@@ -22,8 +23,8 @@ function setup(over: Partial<AppShellProps> = {}, route = '/brands/b1/overview?p
     brands: brands(),
     brandId: 'b1',
     onBrandChange: vi.fn(),
-    title: 'Overview',
-    subtitle: 'Starea brandului pe toate sursele.',
+    title: 'Imagine de ansamblu',
+    subtitle: 'Starea brandului pe toate canalele.',
     dataAsOf: '2026-10-05',
     lastRefreshAt: '2026-10-06T07:30:00+03:00',
     onSignOut: vi.fn(),
@@ -48,11 +49,18 @@ beforeEach(() => {
 describe('AppShell', () => {
   it('titlu, subtitlu, conținut și linia de proveniență', () => {
     setup()
-    expect(screen.getByRole('heading', { level: 1, name: 'Overview' })).toBeInTheDocument()
-    expect(screen.getByText('Starea brandului pe toate sursele.')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'Imagine de ansamblu' })).toBeInTheDocument()
+    expect(screen.getByText('Starea brandului pe toate canalele.')).toBeInTheDocument()
     expect(screen.getByText('conținut')).toBeInTheDocument()
     expect(screen.getByText(/Date până la/)).toHaveTextContent(/5 oct\.?\s2026/)
     expect(screen.getByText(/Ultimul refresh/)).toHaveTextContent('acum 2 ore')
+  })
+
+  it('clientul nu primește linia de proveniență: nici dată, nici „nicio sursă” (decizia AH)', () => {
+    // AppLayout îi trimite clientului `null` la ambele; fără gardă, bara ar spune fals că nu s-a importat nimic.
+    setup({ user: client, dataAsOf: null, lastRefreshAt: null })
+    expect(screen.queryByText('Nicio sursă nu a importat date încă')).toBeNull()
+    expect(screen.queryByText(/Date până la|Ultimul refresh/)).toBeNull()
   })
 
   it('fără nicio dată importată nu inventează o dată', () => {
@@ -64,12 +72,12 @@ describe('AppShell', () => {
     setup()
     const nav = screen.getByRole('navigation', { name: 'Module' })
     expect(within(nav).getAllByRole('link').map((a) => a.textContent)).toEqual([
-      'Overview', 'AI Visibility', 'SEO și Search', 'Indexare', 'Trafic și conversii', 'User experience', 'Social', 'Listening', 'Farmacovigilență', 'Paid Media', 'Competiție', 'Analize și acțiuni', 'Rapoarte', 'AdSy AI',
+      'Imagine de ansamblu', 'Vizibilitate în AI', 'Căutări și SEO', 'Indexare și crawling', 'Trafic și conversii', 'Experiența pe site', 'Social media', 'Social listening', 'Farmacovigilență', 'Paid media', 'Competiție', 'Analize și acțiuni', 'Rapoarte', 'AdSy AI',
     ])
     expect(within(nav).getByRole('link', { name: 'Farmacovigilență' })).toHaveAttribute('href', '/brands/b1/pharmacovigilance?period=7d')
-    const ai = within(nav).getByRole('link', { name: 'AI Visibility' })
+    const ai = within(nav).getByRole('link', { name: 'Vizibilitate în AI' })
     expect(ai).toHaveAttribute('href', '/brands/b1/ai?period=7d')
-    expect(within(nav).getByRole('link', { name: 'Overview' })).toHaveAttribute('aria-current', 'page')
+    expect(within(nav).getByRole('link', { name: 'Imagine de ansamblu' })).toHaveAttribute('aria-current', 'page')
   })
 
   it('modulele sunt grupate pe straturile serviciului, în ordinea din machetă (decizia AJ-5)', () => {
@@ -77,16 +85,16 @@ describe('AppShell', () => {
     const nav = screen.getByRole('navigation', { name: 'Module' })
     const groups = within(nav).getAllByRole('group')
     expect(groups.map((g) => [g.getAttribute('aria-labelledby') && document.getElementById(g.getAttribute('aria-labelledby')!)?.textContent, within(g).getAllByRole('link').map((a) => a.textContent)])).toEqual([
-      ['Sinteză', ['Overview']],
-      ['Vizibilitate', ['AI Visibility', 'SEO și Search', 'Indexare']],
-      ['Site', ['Trafic și conversii', 'User experience']],
-      ['Comunicare', ['Social', 'Listening', 'Farmacovigilență', 'Paid Media']],
+      ['Sinteză', ['Imagine de ansamblu']],
+      ['Vizibilitate', ['Vizibilitate în AI', 'Căutări și SEO', 'Indexare și crawling']],
+      ['Site', ['Trafic și conversii', 'Experiența pe site']],
+      ['Comunicare', ['Social media', 'Social listening', 'Farmacovigilență', 'Paid media']],
       ['Piață', ['Competiție']],
       ['Decizii', ['Analize și acțiuni', 'Rapoarte', 'AdSy AI']],
     ])
     // Gruparea nu schimbă rutele.
-    expect(within(nav).getByRole('link', { name: 'Indexare' })).toHaveAttribute('href', '/brands/b1/indexing?period=7d')
-    expect(within(nav).getByRole('link', { name: 'Paid Media' })).toHaveAttribute('href', '/brands/b1/paid?period=7d')
+    expect(within(nav).getByRole('link', { name: 'Indexare și crawling' })).toHaveAttribute('href', '/brands/b1/indexing?period=7d')
+    expect(within(nav).getByRole('link', { name: 'Paid media' })).toHaveAttribute('href', '/brands/b1/paid?period=7d')
   })
 
   it('linia ondulată de sub bara de sus e decor, ascunsă cititoarelor de ecran', () => {
@@ -112,6 +120,16 @@ describe('AppShell', () => {
       expect(screen.queryByRole('navigation', { name: 'Administrare' }), role).toBeNull()
       unmount()
     }
+  })
+
+  it('motivul tehnic al datelor lipsă: agenția îl are în tooltip, clientul vede doar numele (decizia AJ-2)', () => {
+    const children = <MissingData label="Trafic din asistenți AI" reason="Colectarea a eșuat la ultima rulare." />
+    setup({ children })
+    expect(screen.getByText('Trafic din asistenți AI')).toHaveAttribute('title', 'Colectarea a eșuat la ultima rulare.')
+    cleanup()
+    setup({ user: client, children })
+    expect(screen.getByRole('status')).toHaveTextContent('Pentru perioada selectată nu avem date pentru Trafic din asistenți AI.')
+    expect(screen.getByText('Trafic din asistenți AI')).not.toHaveAttribute('title')
   })
 
   it('clientul nu vede Administrare', () => {
@@ -142,7 +160,7 @@ describe('AppShell', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Restrânge bara laterală' }))
     expect(screen.getByRole('button', { name: 'Extinde bara laterală' })).toHaveAttribute('aria-expanded', 'false')
     expect(window.localStorage.getItem('az-sidebar')).toBe('collapsed')
-    expect(screen.getByRole('link', { name: 'AI Visibility' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Vizibilitate în AI' })).toBeInTheDocument()
   })
 
   it('ecrane mici: butonul de meniu deschide sertarul, Esc îl închide și întoarce focusul', async () => {
@@ -165,10 +183,10 @@ describe('AppShell', () => {
     await userEvent.click(screen.getByTestId('nav-scrim'))
     expect(toggle).toHaveAttribute('aria-expanded', 'false')
     await userEvent.click(toggle)
-    await userEvent.click(screen.getByRole('link', { name: 'AI Visibility' }))
+    await userEvent.click(screen.getByRole('link', { name: 'Vizibilitate în AI' }))
     expect(toggle).toHaveAttribute('aria-expanded', 'false')
     expect(screen.queryByTestId('nav-scrim')).toBeNull()
-    expect(screen.getByRole('link', { name: 'AI Visibility' })).toHaveAttribute('aria-current', 'page')
+    expect(screen.getByRole('link', { name: 'Vizibilitate în AI' })).toHaveAttribute('aria-current', 'page')
   })
 
   it('selectorul de brand listează brandurile permise și apelează onBrandChange', async () => {

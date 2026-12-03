@@ -6,7 +6,7 @@
  * - „Sentiment” arată ponderea pozitivă din mențiunile revizuite de om (`brand_mention_sentiment`), cu numărul lor;
  * - „Poziție competitivă” arată locul brandului în setul de competitori pe AI, din matricea de Competiție.
  * Macheta mai arată „Scor SEO” și „Mențiuni AI”; aplicația nu are un scor SEO compus și nici un număr de mențiuni AI în
- * registru, deci în locul lor stau Visibility SEOmonitor și AI Mention Rate, cu numele lor adevărat.
+ * registru, deci în locul lor stau vizibilitatea în căutări și rata de mențiune în AI, cu numele lor din registru.
  */
 import type { KpiSlot } from '../shared/slots'
 
@@ -30,11 +30,11 @@ export interface OverviewPositionCard extends CardBase {
 export type OverviewCard = OverviewMetricCard | OverviewSentimentCard | OverviewPositionCard
 
 export const OVERVIEW_CARDS: readonly OverviewCard[] = [
-  { kind: 'metric', key: 'ai_sov', label: 'AI Share of Voice', category: 'AI Share of Voice', module: 'ai', detailLabel: 'Engine-uri și topicuri' },
-  { kind: 'metric', key: 'ai_mention_rate', label: 'AI Mention Rate', category: 'Mențiuni în AI', module: 'ai', detailLabel: 'Răspunsuri AI' },
-  { kind: 'metric', key: 'seomonitor_visibility_latest', label: 'Visibility SEOmonitor', category: 'Vizibilitate SEO', module: 'seo', detailLabel: 'Keywords și pagini' },
-  { kind: 'sentiment', key: 'sentiment_positive', category: 'Sentiment pozitiv', module: 'listening', detailLabel: 'Mention feed' },
-  { kind: 'metric', key: 'gsc_clicks', label: 'Clicks (Search Console)', category: 'Trafic organic', module: 'seo', detailLabel: 'Landing pages' },
+  { kind: 'metric', key: 'ai_sov', label: 'Cota de voce în AI', category: 'Cota de voce în AI', module: 'ai', detailLabel: 'Platforme și subiecte' },
+  { kind: 'metric', key: 'ai_mention_rate', label: 'Rata de mențiune în AI', category: 'Mențiuni în AI', module: 'ai', detailLabel: 'Răspunsuri AI' },
+  { kind: 'metric', key: 'seomonitor_visibility_latest', label: 'Vizibilitate în căutări', category: 'Vizibilitate în căutări', module: 'seo', detailLabel: 'Cuvinte-cheie și pagini' },
+  { kind: 'sentiment', key: 'sentiment_positive', category: 'Sentiment pozitiv', module: 'listening', detailLabel: 'Mențiuni' },
+  { kind: 'metric', key: 'gsc_clicks', label: 'Clickuri', category: 'Clickuri organice', module: 'seo', detailLabel: 'Pagini de destinație' },
   { kind: 'position', key: 'competitive_position', category: 'Poziție competitivă', module: 'competition', detailLabel: 'Toată comparația' },
 ]
 

@@ -29,6 +29,38 @@ export function sourceName(key: string): string {
   return (PROVIDER_LABELS as Record<string, { name: string } | undefined>)[key]?.name ?? REGISTRY_SOURCE_NAMES[key] ?? key
 }
 
+/**
+ * Canalul afișat utilizatorului pentru o cheie de sursă (decizia AJ-2, `dashboard/spec/02-surse-de-date.md` din pachet):
+ * în modulele de brand interfața numește canale, nu instrumente. Numele instrumentului (`sourceName`) rămâne pentru paginile
+ * de administrare și pentru fâșia de actualitate, vizibile doar rolurilor de agenție.
+ */
+const CHANNELS: Record<string, string> = {
+  seomonitor: 'Poziții în căutări',
+  gsc: 'Căutări Google',
+  ga4: 'Trafic pe site',
+  clarity: 'Comportament pe site',
+  planable: 'Social media',
+  planable_analytics: 'Social media',
+  planable_competitors: 'Social media',
+  planable_listening: 'Mențiuni',
+  planable_listening_competitors: 'Mențiuni',
+  planable_listening_topics: 'Mențiuni',
+  google_ads: 'Publicitate',
+  meta_ads: 'Publicitate',
+  tiktok_ads: 'Publicitate',
+  airbyte: 'Publicitate',
+  ads_transparency: 'Reclame publice',
+}
+
+/**
+ * Canalul unei surse. Metricile AI vin din aceeași sursă ca pozițiile, dar sunt alt canal: de aceea contează și cheia metricii.
+ * O cheie necunoscută nu are canal (`null`): nu afișăm identificatorul intern și nu ghicim.
+ */
+export function channelName(sourceKey: string, metricKey?: string): string | null {
+  if (sourceKey === 'seomonitor' && metricKey?.startsWith('ai_')) return 'Răspunsuri AI'
+  return CHANNELS[sourceKey] ?? null
+}
+
 /** Ce aduce fiecare sursă, în română; folosit în pagina de status și în sursele fiecărui site. */
 export const PROVIDER_DESCRIPTIONS: Record<SourceProviderId, string> = {
   seomonitor: 'Vizibilitate SEO, poziții în Google și prezența în răspunsurile AI.',

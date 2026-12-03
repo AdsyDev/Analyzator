@@ -30,7 +30,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { MissingDataProvider } from './MissingData'
 import { NavLink, useLocation, useSearchParams } from 'react-router-dom'
 import type { Brand, IsoDate, IsoDateTime, ProviderResult, Role, SessionUser } from '../contracts'
-import { ROLES } from '../contracts'
+import { ROLES, isAgencyRole } from '../contracts'
 import { cn } from '../lib/cn'
 import { formatDate, formatRelative } from '../lib/format'
 import { PORTFOLIO_PATH, ROLE_LABELS, adminItemsFor, adminPath, brandNavGroupsFor, brandPath, type NavItem } from '../lib/navigation'
@@ -365,25 +365,28 @@ export function AppShell({ user, brands, brandId, onBrandChange, title, eyebrow,
             />
           )}
           <span className="flex-1" />
-          <p className="order-last basis-full pb-2 text-[11.5px] text-text-2 md:order-none md:basis-auto md:pb-0 md:text-[12px]">
-            {dataAsOf || lastRefreshAt ? (
-              <>
-                {dataAsOf && (
-                  <>
-                    Date până la <span className="font-mono text-[11.5px] text-text">{formatDate(dataAsOf)}</span>
-                  </>
-                )}
-                {dataAsOf && lastRefreshAt && <span aria-hidden="true"> · </span>}
-                {lastRefreshAt && (
-                  <>
-                    Ultimul refresh <span className="text-text">{formatRelative(lastRefreshAt, now)}</span>
-                  </>
-                )}
-              </>
-            ) : (
-              'Nicio sursă nu a importat date încă'
-            )}
-          </p>
+          {/* Proveniența (până când sunt datele, ultimul refresh) e informație de sincronizare: doar pentru agenție (decizia AH). */}
+          {isAgencyRole(user.role) && (
+            <p className="order-last basis-full pb-2 text-[11.5px] text-text-2 md:order-none md:basis-auto md:pb-0 md:text-[12px]">
+              {dataAsOf || lastRefreshAt ? (
+                <>
+                  {dataAsOf && (
+                    <>
+                      Date până la <span className="font-mono text-[11.5px] text-text">{formatDate(dataAsOf)}</span>
+                    </>
+                  )}
+                  {dataAsOf && lastRefreshAt && <span aria-hidden="true"> · </span>}
+                  {lastRefreshAt && (
+                    <>
+                      Ultimul refresh <span className="text-text">{formatRelative(lastRefreshAt, now)}</span>
+                    </>
+                  )}
+                </>
+              ) : (
+                'Nicio sursă nu a importat date încă'
+              )}
+            </p>
+          )}
           <button type="button" onClick={toggleTheme} aria-label={themeLabel} title={themeLabel} className="grid size-10 flex-none place-items-center rounded-full text-text hover:bg-neutral-soft md:size-9">
             {theme === 'dark' ? <SunIcon size={18} aria-hidden="true" /> : <MoonIcon size={18} aria-hidden="true" />}
           </button>
@@ -402,7 +405,7 @@ export function AppShell({ user, brands, brandId, onBrandChange, title, eyebrow,
             {actions}
           </div>
           {filterBar && <div className="print:hidden">{filterBar}</div>}
-          <MissingDataProvider>{children}</MissingDataProvider>
+          <MissingDataProvider showReason={isAgencyRole(user.role)}>{children}</MissingDataProvider>
         </main>
       </div>
       {rightPanel && (

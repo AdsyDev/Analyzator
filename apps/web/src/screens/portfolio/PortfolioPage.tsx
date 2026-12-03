@@ -122,7 +122,7 @@ export function PortfolioPage() {
         />
       </div>
       {busy && <span role="status" className="sr-only">Se încarcă indicatorii brandurilor</span>}
-      <p className="text-[12.5px] leading-snug text-text-2">Indicatorii sunt cei de pe cardurile din Overview, pe perioada aleasă. Deschide un brand ca să vezi detaliile și dovezile din spatele fiecărei cifre.</p>
+      <p className="text-[12.5px] leading-snug text-text-2">Indicatorii sunt cei de pe cardurile din Imagine de ansamblu, pe perioada aleasă. Deschide un brand ca să vezi detaliile și dovezile din spatele fiecărei cifre.</p>
     </div>
   )
 }

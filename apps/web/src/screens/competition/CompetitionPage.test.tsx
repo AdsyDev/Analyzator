@@ -42,7 +42,7 @@ describe('Competiție', () => {
     expect(screen.queryByRole('heading', { level: 2, name: 'Reclamele competitorilor' })).toBeNull()
   })
 
-  it('reclamele competitorilor: competitorul, intervalul declarat de Google, „Nouă” și linkul spre Ads Transparency', async () => {
+  it('reclamele competitorilor: competitorul, intervalul declarat de Google, „Nouă” și linkul spre biblioteca de reclame Google', async () => {
     const ad = {
       id: 'AR1:CR1:RO', competitor_id: 'c1', competitor_name: 'Uronova', competitor_label: 'C1', advertiser_id: 'AR11111', advertiser_name: 'Uronova SRL', ad_id: 'CR1',
       format: 'video' as const, region: 'RO', first_shown: '2026-10-01', last_shown: '2026-10-05', new_in_period: true, times_shown_lower: null, times_shown_upper: null,
@@ -57,7 +57,7 @@ describe('Competiție', () => {
     expect(table).toHaveTextContent('Video')
     expect(table).toHaveTextContent('Nouă în perioadă')
     expect(table).toHaveTextContent('Nepublicat')
-    const link = within(table).getByRole('link', { name: 'Vezi în Ads Transparency' })
+    const link = within(table).getByRole('link', { name: 'Vezi în biblioteca de reclame Google' })
     expect(link).toHaveAttribute('href', ad.source_url)
     expect(link).toHaveAttribute('rel', 'noopener noreferrer')
   })

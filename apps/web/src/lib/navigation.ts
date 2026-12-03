@@ -34,17 +34,17 @@ export interface BrandNavItem extends NavItem {
 
 /** Modulele de brand, în ordinea meniului: pe grupuri, cu submeniurile imediat după părinte. */
 export const BRAND_NAV: readonly BrandNavItem[] = [
-  { segment: 'overview', label: 'Overview', icon: 'SquaresFour', group: 'summary' },
-  { segment: 'ai', label: 'AI Visibility', icon: 'ChatCircleText', group: 'visibility' },
-  { segment: 'seo', label: 'SEO și Search', icon: 'MagnifyingGlass', group: 'visibility' },
-  { segment: 'indexing', label: 'Indexare', icon: 'ListMagnifyingGlass', group: 'visibility' },
+  { segment: 'overview', label: 'Imagine de ansamblu', icon: 'SquaresFour', group: 'summary' },
+  { segment: 'ai', label: 'Vizibilitate în AI', icon: 'ChatCircleText', group: 'visibility' },
+  { segment: 'seo', label: 'Căutări și SEO', icon: 'MagnifyingGlass', group: 'visibility' },
+  { segment: 'indexing', label: 'Indexare și crawling', icon: 'ListMagnifyingGlass', group: 'visibility' },
   { segment: 'traffic', label: 'Trafic și conversii', icon: 'ChartLineUp', group: 'site' },
-  { segment: 'ux', label: 'User experience', icon: 'CursorClick', group: 'site' },
-  { segment: 'social', label: 'Social', icon: 'UsersThree', group: 'communication' },
-  { segment: 'listening', label: 'Listening', icon: 'Ear', group: 'communication' },
+  { segment: 'ux', label: 'Experiența pe site', icon: 'CursorClick', group: 'site' },
+  { segment: 'social', label: 'Social media', icon: 'UsersThree', group: 'communication' },
+  { segment: 'listening', label: 'Social listening', icon: 'Ear', group: 'communication' },
   // Jurnalul PV e doar pentru agency_admin (B7-14, brief cap. 6); clientul nu îl vede.
   { segment: 'pharmacovigilance', label: 'Farmacovigilență', icon: 'FirstAidKit', parent: 'listening', roles: ['agency_admin'], group: 'communication' },
-  { segment: 'paid', label: 'Paid Media', icon: 'MegaphoneSimple', group: 'communication' },
+  { segment: 'paid', label: 'Paid media', icon: 'MegaphoneSimple', group: 'communication' },
   { segment: 'competition', label: 'Competiție', icon: 'Scales', group: 'market' },
   { segment: 'insights', label: 'Analize și acțiuni', icon: 'Notebook', group: 'decisions' },
   { segment: 'reports', label: 'Rapoarte', icon: 'FileText', group: 'decisions' },

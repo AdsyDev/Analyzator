@@ -20,7 +20,7 @@ import { QUERY_FAILED } from './dataClient'
 import { todayBucharest } from '../../lib/period'
 
 const CONTRACT = 'Răspunsul serverului nu respectă contractul așteptat. Reîncearcă sau anunță echipa tehnică.'
-const NO_LISTENING = 'Sursa de Listening nu este conectată pentru acest brand.'
+const NO_LISTENING = 'Mențiunile nu sunt încă colectate pentru acest brand.'
 const short = (id: string) => `utilizator ${id.slice(0, 8)}`
 const rpcError = (e: { code?: string } | null) => (e?.code === '42501' ? 'Nu ai acces la acest spațiu de brand.' : QUERY_FAILED)
 const PV_STATUS: Record<string, PvFlag['status']> = { open: 'pending', notified: 'notified', transmitted: 'acknowledged', closed: 'acknowledged' }

@@ -3,7 +3,7 @@ import { METRIC_STATUSES } from '../../contracts'
 import { serverPeriodKind } from '../../lib/period'
 import type { DataClient } from './dataClient'
 
-const NO_SOURCE = 'Nu există date de Paid Media pentru acest brand: nicio platformă conectată și niciun import.'
+const NO_SOURCE = 'Nu există date de Paid media pentru acest brand: nicio platformă conectată și niciun import.'
 const CONTRACT = 'Răspunsul serverului nu respectă contractul așteptat. Reîncearcă sau anunță echipa tehnică.'
 const KPI_KEYS = ['spend', 'impressions', 'clicks', 'ctr', 'cpc', 'conversions', 'cpa'] as const
 const UNITS = ['currency', 'count', 'percent'] as const

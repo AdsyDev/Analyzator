@@ -59,7 +59,7 @@ export interface ComparisonRow {
 
 export interface ComparisonGroup {
   name: string
-  /** Sursa grupului, de ex. „SEOmonitor". */
+  /** Canalul grupului, cum îl trimite serverul (de ex. „Răspunsuri AI”). Câmpul se numește `source` în contract; nu poartă numele instrumentului (decizia AL). */
   source?: string
   rows: ComparisonRow[]
 }
@@ -178,7 +178,7 @@ export function ComparisonTable({ caption, columns, groups, setVersion, effectiv
             <section key={g.name} aria-label={g.name} className="flex flex-col gap-2">
               <h3 className="text-[12.5px] font-semibold text-text">
                 {g.name}
-                {g.source && <span className="ml-2 font-normal text-text-2">Sursă: {g.source}</span>}
+                {g.source && <span className="ml-2 font-normal text-text-2">Canal: {g.source}</span>}
               </h3>
               <DataCardList label={`${caption}: ${g.name}`}>
                 {g.rows.map((r) => {
@@ -230,7 +230,7 @@ export function ComparisonTable({ caption, columns, groups, setVersion, effectiv
                   <th scope="colgroup" colSpan={columns.length + 1} className="px-4 py-2 text-left text-[12px] font-semibold text-text">
                     <span className="sticky left-4">
                       {g.name}
-                      {g.source && <span className="ml-2 font-normal text-text-2">Sursă: {g.source}</span>}
+                      {g.source && <span className="ml-2 font-normal text-text-2">Canal: {g.source}</span>}
                     </span>
                   </th>
                 </tr>

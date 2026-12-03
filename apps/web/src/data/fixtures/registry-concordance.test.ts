@@ -24,11 +24,17 @@ const nullable = (s: string) => (s === 'null' ? null : text(s.slice(1, -1)))
 const ROW =
   /\('([a-z0-9_]+)', (\d+), '((?:[^']|'')*)', '((?:[^']|'')*)', '(\w+)', '(\w+)', '\w+', [\d.]+, (?:null|'\w+'),\s*(null|'(?:[^']|'')*'), '(\w+)', (?:null|[\d.]+), \d+, '(\w+)', (null|'(?:[^']|'')*'), '[\d-]+', '([^']*)'\)/g
 
+// Din decizia AL (3 dec. 2026), rândurile au și eticheta tehnică și explicația, înaintea formulei:
+// ('key', version, 'name', tech|null, 'help', 'formula', 'unit', 'source', 'aggregation', multiplier, weight|null,
+//  label|null, 'direction', min_sample|null, grace, 'lifecycle', note|null, 'valid_from', 'doc_ref')
+const ROW_AL =
+  /\('([a-z0-9_]+)', (\d+), '((?:[^']|'')*)', (null|'(?:[^']|'')*'), '((?:[^']|'')*)',\s*'((?:[^']|'')*)',\s*'(\w+)', '(\w+)', '\w+', [\d.]+, (?:null|'\w+'),\s*(null|'(?:[^']|'')*'), '(\w+)', (?:null|[\d.]+), \d+, '(\w+)', (null|'(?:[^']|'')*'), '[\d-]+', '([^']*)'\)/g
+
 /** Cheile intrate în registru după nivelul A pe care fixtures le acoperă (Overview): rândul lor curent vine din migrația care le-a adăugat. */
 const EXTRA_KEYS = ['ai_mention_rate', 'ai_sov', 'mentions_count']
 
 function rowsFrom(text: string) {
-  return [...text.matchAll(ROW)].map(toRow)
+  return [...[...text.matchAll(ROW)].map(toRow), ...[...text.matchAll(ROW_AL)].map(toRowAl)]
 }
 
 /** Versiunea curentă a unei chei, căutată în toate migrațiile (ordinea fișierelor = ordinea aplicării). */
@@ -63,11 +69,32 @@ function toRow(m: RegExpMatchArray) {
   }
 }
 
-/** Rândurile pe care trebuie să le oglindească fixtures: nivelul A din prima migrație, apoi cheile suplimentare. */
+function toRowAl(m: RegExpMatchArray) {
+  return {
+    metric_key: m[1]!,
+    version: Number(m[2]),
+    name_ro: text(m[3]!),
+    tech_label: nullable(m[4]!),
+    help_ro: text(m[5]!),
+    formula_ro: text(m[6]!),
+    unit: m[7]!,
+    primary_source: m[8]!,
+    aggregation_label: nullable(m[9]!),
+    direction: m[10]!,
+    lifecycle: m[11]!,
+    lifecycle_note: nullable(m[12]!),
+    doc_ref: m[13]!,
+  }
+}
+
+/**
+ * Rândurile pe care trebuie să le oglindească fixtures: cheile de nivel A din prima migrație, apoi cheile suplimentare,
+ * fiecare la versiunea ei curentă (textele afișate sunt cele ale versiunii curente).
+ */
 function fixtureRegistry() {
-  const extra = EXTRA_KEYS.map((k) => currentRow(k))
-  expect(extra.every(Boolean), 'o cheie suplimentară nu mai există în migrații').toBe(true)
-  return [...registryFromSql(), ...extra.map((r) => r!)]
+  const rows = [...registryFromSql().map((r) => r.metric_key), ...EXTRA_KEYS].map((k) => currentRow(k))
+  expect(rows.every(Boolean), 'o cheie oglindită nu mai există în migrații').toBe(true)
+  return rows.map((r) => r!)
 }
 
 describe('fixtures ↔ registrul de metrici', () => {
@@ -77,6 +104,19 @@ describe('fixtures ↔ registrul de metrici', () => {
 
   it('definitions.json = rândurile din migrații: nivelul A și cheile suplimentare ale Overview (chei, versiuni, nume, formule, unități, surse, direcții, stare)', () => {
     expect(FIXTURE_DEFINITIONS).toEqual(parseDefinitions(fixtureRegistry()))
+  })
+
+  it('parserul citește și rândurile cu etichetă tehnică și explicație (decizia AL): toate cele 41 de definiții curente', () => {
+    const al = readdirSync(migrations).filter((f) => f.endsWith('.sql')).flatMap((f) => [...readFileSync(join(migrations, f), 'utf8').matchAll(ROW_AL)].map(toRowAl))
+    expect(al).toHaveLength(41)
+    expect(currentRow('gsc_clicks')).toMatchObject({ version: 3, name_ro: 'Clickuri', tech_label: 'Clicks' })
+  })
+
+  it('niciun text al definițiilor din fixtures nu numește un instrument de colectare (decizia AJ-2)', () => {
+    const tool = /seomonitor|search console|gsc|ga4|google analytics|clarity|planable|airbyte/i
+    for (const d of FIXTURE_DEFINITIONS) {
+      expect([d.label, d.tech_label, d.help, d.formula, d.aggregation_label, d.lifecycle_note].filter(Boolean).join(' '), d.metric_key).not.toMatch(tool)
+    }
   })
 
   it('cheile din registru.md = cheile de nivel A din toate migrațiile (nivelul B e în registry-b.md)', () => {

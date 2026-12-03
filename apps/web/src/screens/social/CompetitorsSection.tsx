@@ -12,7 +12,7 @@ const dash = <span className="text-text-3">Fără date</span>
 export function CompetitorsSection({ state, onRetry }: { state: AsyncState<ProviderResult<SocialCompetitor[]>>; onRetry: () => void }) {
   const phone = useIsPhone()
   return (
-    <Section id="competitors" title="Competiție publică" description="Date publice ale competitorilor: ritm de publicare, followers și interacțiuni pe postare. Reach-ul competitorilor nu e public și nu se estimează.">
+    <Section id="competitors" title="Competiție publică" description="Date publice ale competitorilor: ritm de publicare, urmăritori și interacțiuni pe postare. Reach-ul competitorilor nu este public și nu se estimează.">
       <Resolved state={state} onRetry={onRetry} loadingLabel="Se încarcă competiția" skeletonClass="h-36">
         {(rows) =>
           phone ? (
@@ -27,7 +27,7 @@ export function CompetitorsSection({ state, onRetry }: { state: AsyncState<Provi
                   }
                   fields={[
                     { key: 'ppw', label: 'Postări / săpt.', value: c.posts_per_week === null ? dash : c.posts_per_week.toLocaleString('ro-RO') },
-                    { key: 'followers', label: 'Followers', value: c.followers === null ? dash : formatInteger(c.followers) },
+                    { key: 'followers', label: 'Urmăritori', value: c.followers === null ? dash : formatInteger(c.followers) },
                     { key: 'ipp', label: 'Interacțiuni / postare', value: c.public_interactions_per_post === null ? dash : formatInteger(c.public_interactions_per_post) },
                     { key: 'asof', label: 'La data', value: c.as_of ? <span className="font-mono text-[12px]">{formatDate(c.as_of)}</span> : <span className="text-text-3">—</span> },
                   ]}
@@ -42,7 +42,7 @@ export function CompetitorsSection({ state, onRetry }: { state: AsyncState<Provi
                   <tr className="bg-surface-2 text-left text-text-2">
                     <th scope="col" className="px-4 py-2.5 text-[12px] font-semibold">Competitor</th>
                     <th scope="col" className="px-3 py-2.5 text-right text-[12px] font-semibold">Postări / săpt.</th>
-                    <th scope="col" className="px-3 py-2.5 text-right text-[12px] font-semibold">Followers</th>
+                    <th scope="col" className="px-3 py-2.5 text-right text-[12px] font-semibold">Urmăritori</th>
                     <th scope="col" className="px-3 py-2.5 text-right text-[12px] font-semibold">Interacțiuni / postare</th>
                     <th scope="col" className="px-3 py-2.5 text-right text-[12px] font-semibold">La data</th>
                   </tr>

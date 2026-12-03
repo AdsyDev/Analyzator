@@ -64,14 +64,14 @@ export function MentionFeed({ brand, ctx, filters, admin = false, onChanged }: {
   const state = useAsync(() => providers.mentions.list(ctx, { sentiment: filters.sentiment, source: filters.source, author: filters.author, language: filters.language, page, page_size: PAGE_SIZE }), [providers, ctxKey(ctx), page])
 
   return (
-    <Section id="feed" title="Mențiuni" description="Cele mai recente mențiuni eligibile. Sentimentul e etichetat de un om; „Nerevizuit” înseamnă că încă nu a fost verificat.">
+    <Section id="feed" title="Mențiuni" description="Cele mai recente mențiuni eligibile. Sentimentul este etichetat de un om; „Nerevizuit” înseamnă că încă nu a fost verificat.">
       <Resolved state={state.state} onRetry={state.reload} loadingLabel="Se încarcă mențiunile" skeletonClass="h-64">
         {(p) =>
           p.items.length === 0 ? (
             p.without_content > 0 || p.other_language > 0 ? (
               <EmptyState compact title="Nicio mențiune de afișat" text={[p.without_content > 0 ? withoutContentNote(p.without_content) : null, p.other_language > 0 ? otherLanguageNote(p.other_language, admin) : null].filter(Boolean).join(' ')} />
             ) : (
-              <EmptyState compact title="Nicio mențiune pentru filtrele alese" text="Schimbă sentimentul, sursa sau perioada." />
+              <EmptyState compact title="Nicio mențiune pentru filtrele alese" text="Schimbă sentimentul, canalul sau perioada." />
             )
           ) : (
             <div className="flex flex-col gap-3">

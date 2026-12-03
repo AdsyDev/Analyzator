@@ -9,11 +9,11 @@ export interface ReportGroup {
 }
 
 export const REPORT_GROUPS: readonly ReportGroup[] = [
-  { id: 'ai', title: 'Vizibilitate AI', keys: ['ai_mention_rate', 'ai_owned_citation_rate', 'ai_sov', 'ai_overviews_mention_rate'] },
-  { id: 'seo', title: 'SEO și Search', keys: ['seomonitor_visibility_latest', 'seomonitor_keywords_top3', 'seomonitor_keywords_top10', 'gsc_clicks', 'gsc_impressions', 'gsc_ctr', 'gsc_average_position'] },
+  { id: 'ai', title: 'Vizibilitate în AI', keys: ['ai_mention_rate', 'ai_owned_citation_rate', 'ai_sov', 'ai_overviews_mention_rate'] },
+  { id: 'seo', title: 'Căutări și SEO', keys: ['seomonitor_visibility_latest', 'seomonitor_keywords_top3', 'seomonitor_keywords_top10', 'gsc_clicks', 'gsc_impressions', 'gsc_ctr', 'gsc_average_position'] },
   { id: 'traffic', title: 'Trafic și conversii', keys: ['ga4_sessions', 'ga4_engaged_sessions', 'ga4_key_events'] },
-  { id: 'listening', title: 'Listening', keys: ['mentions_count'] },
-  { id: 'paid', title: 'Paid Media', keys: ['google_ads_spend', 'meta_ads_spend', 'tiktok_ads_spend'] },
+  { id: 'listening', title: 'Social listening', keys: ['mentions_count'] },
+  { id: 'paid', title: 'Paid media', keys: ['google_ads_spend', 'meta_ads_spend', 'tiktok_ads_spend'] },
 ]
 
 export const REPORT_KEYS: readonly string[] = REPORT_GROUPS.flatMap((g) => g.keys)

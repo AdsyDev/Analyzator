@@ -1,7 +1,7 @@
 import type { MetricItem, MetricStatus, MetricWarning } from '../contracts'
 import { formatDate } from './format'
 import { count } from './runReason'
-import { sourceName } from './sources'
+import { channelName } from './sources'
 
 const has = (m: MetricItem, code: string) => m.warnings.some((w) => w.code === code)
 const pct = (c: number | null) => (c === null ? null : Math.round(c * 100))
@@ -14,6 +14,12 @@ function matchedText(w: MetricWarning | undefined): string | null {
     : null
 }
 
+/** Canalul fără colectare, numit ca în meniu (decizia AJ-2): niciodată numele instrumentului. */
+function notConnectedSubject(m: MetricItem): string {
+  const channel = m.source ? channelName(m.source, m.metric_key) : null
+  return channel ? `Canalul „${channel}”` : 'Acest indicator'
+}
+
 /**
  * Motivul principal al stării unei metrici, în română. Serverul trimite doar coduri (`warnings`);
  * textul se produce aici, din status, acoperire și coduri. Nu inventează cauze: fără cod cunoscut,
@@ -24,9 +30,9 @@ export function reasonFor(m: MetricItem): string | null {
     case 'ok':
       return null
     case 'not_connected':
-      return `${m.source ? `Sursa ${sourceName(m.source)}` : 'Sursa'} nu este conectată pentru acest brand. Nu afișăm valori estimate până la conectare.`
+      return `${notConnectedSubject(m)} nu are încă o colectare activă pentru acest brand. Nu afișăm valori estimate.`
     case 'unavailable':
-      if (has(m, 'query_failed')) return 'Sursa nu a răspuns la interogare. Nu o tratăm ca zero; reîncearcă mai târziu.'
+      if (has(m, 'query_failed')) return 'Colectarea nu a răspuns. Nu o tratăm ca zero; reîncearcă mai târziu.'
       if (has(m, 'duplicate_observations')) return 'Există observații duplicate pentru aceeași zi, deci valoarea nu se calculează.'
       if (has(m, 'interval_report_missing')) return 'Lipsește raportul pe intervalul întreg; zilele nu se însumează.'
       if (has(m, 'no_observation')) return 'Nu există nicio observație până la sfârșitul intervalului.'
@@ -44,7 +50,7 @@ export function reasonFor(m: MetricItem): string | null {
       return [base, has(m, 'excluded_rows') ? 'Unele rânduri au fost excluse din calcul.' : null, matched].filter(Boolean).join(' ')
     }
     case 'stale':
-      return m.data_as_of ? `Ultimele date sunt din ${formatDate(m.data_as_of)}; sursa nu s-a actualizat la timp.` : 'Sursa nu s-a actualizat la timp.'
+      return m.data_as_of ? `Ultimele date sunt din ${formatDate(m.data_as_of)}; colectarea nu s-a actualizat la timp.` : 'Colectarea nu s-a actualizat la timp.'
     case 'insufficient_sample':
       return 'Eșantion mic: sub pragul minim din definiția indicatorului. Interpretează cu prudență.'
     case 'base_zero':
@@ -86,5 +92,5 @@ export function notesFor(m: MetricItem): string[] {
  * au cauză cunoscută la nivel de serie, deci nu inventăm una.
  */
 export function trendReason(status: MetricStatus): string | null {
-  return status === 'not_connected' ? 'Sursa nu este conectată pentru acest brand. Nu afișăm valori estimate până la conectare.' : null
+  return status === 'not_connected' ? 'Acest canal nu are încă o colectare activă pentru brand. Nu afișăm valori estimate.' : null
 }

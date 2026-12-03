@@ -16,7 +16,7 @@ describe('Portofoliu', () => {
     await screen.findByRole('table', { name: 'Portofoliu: indicatorii brandurilor' })
     await loaded()
     expect(rows().map((r) => within(r).getByRole('link').textContent)).toEqual(['Urinal', 'Minimartieni', 'Proenzi'])
-    for (const h of ['Brand', 'AI SoV în setul urmărit', 'AI Mention Rate', 'Clicks (Search Console)']) expect(screen.getByRole('columnheader', { name: new RegExp(`^${h.replace(/[()]/g, '\\$&')}`) })).toBeInTheDocument()
+    for (const h of ['Brand', 'Cota de voce în AI', 'Rata de mențiune în AI', 'Clickuri']) expect(screen.getByRole('columnheader', { name: new RegExp(`^${h.replace(/[()]/g, '\\$&')}`) })).toBeInTheDocument()
   })
 
   it('cifra din portofoliu e cea de pe cardul din Overview al brandului', async () => {
@@ -25,13 +25,13 @@ describe('Portofoliu', () => {
     await screen.findByRole('table', { name: 'Portofoliu: indicatorii brandurilor' })
     await loaded()
     const headers = screen.getAllByRole('columnheader').map((h) => h.textContent ?? '')
-    const col = headers.findIndex((h) => h.startsWith('Clicks (Search Console)'))
+    const col = headers.findIndex((h) => h.startsWith('Clickuri'))
     const cell = within(rows()[0]!).getAllByRole('cell')[col]!
     const value = cell.querySelector('span span')!.textContent!
     await userEvent.click(within(rows()[0]!).getByRole('link', { name: 'Urinal' }))
     await pageReady('Imaginea completă a brandului')
     expect(where()).toBe('/brands/brand-urinal/overview')
-    expect((await screen.findByRole('article', { name: 'Clicks (Search Console)' })).textContent).toContain(value)
+    expect((await screen.findByRole('article', { name: 'Clickuri' })).textContent).toContain(value)
   })
 
   it('un brand ai cărui indicatori nu pot fi citiți rămâne în listă, cu motivul; celelalte își arată cifrele', async () => {
