@@ -27,7 +27,8 @@ select results_eq(
   'N1: numele în română și eticheta tehnică, pe câteva definiții');
 
 -- N2. Versiunea nouă schimbă doar textele; regula de calcul e cea dinainte ------------------------------------------------------
-select is((select count(*)::int from public.metric_definitions where valid_from = '2026-12-03'), 41, 'N2: 41 de versiuni noi, câte una per metrică');
+-- `version > 1`: metricile intrate în registru după această migrație (de ex. `ga4_engagement_rate`, decizia AN) nu sunt versiuni noi.
+select is((select count(*)::int from public.metric_definitions where valid_from = '2026-12-03' and version > 1), 41, 'N2: 41 de versiuni noi, câte una per metrică');
 select is_empty(
   $$ select n.metric_key
      from public.metric_definitions_current n
@@ -61,7 +62,7 @@ select is((pg_temp.value_with('gsc_clicks', 3) ->> 'value')::numeric, 250::numer
 
 -- N3. Clientul citește registrul curent, cu textele noi ------------------------------------------------------------------------
 select tests.authenticate_as('30000000-0000-0000-0000-000000000004');
-select is((select count(*)::int from public.metric_definitions_current), 41, 'N3: clientul vede cele 41 de definiții curente');
+select is((select count(*)::int from public.metric_definitions_current), 42, 'N3: clientul vede cele 42 de definiții curente (cele 41, plus rata de implicare din decizia AN)');
 select is((select help_ro from public.metric_definitions_current where metric_key = 'ga4_sessions'), 'Vizitele pe site în perioada aleasă.',
   'N3: clientul primește explicația pe scurt');
 select throws_ok(

@@ -12,7 +12,7 @@ import type { ContentGap, IndexStatus, LandingPage, RankDistribution, SearchFilt
 import type { SocialCalendarItem, SocialCompetitor, SocialFilters, SocialGroups, SocialPost, SocialSummary } from './social'
 import type { ClientsProvider, ConfigProvider, UsersProvider } from './admin'
 import type { NewConnection, NewTenantConnection, OAuthProvider, SourceConnection, SourceFreshness, SourceStatusInfo, SyncRun, TenantConnection, TokenSaved, ValidationOutcome, AccountList, AirbyteInspection, DiscoverKind } from './source'
-import type { AiReferrals, ClarityDevices, Device, TrackingQuality, TrafficChannels } from './traffic'
+import type { AiReferralWeeks, AiReferrals, ClarityDevices, Device, TrackingQuality, TrafficChannels } from './traffic'
 
 /**
  * Stratul de date. Ecranele și componentele cer date doar prin aceste interfețe (spec cap. 26);
@@ -145,6 +145,8 @@ export interface SearchProvider {
 export interface TrafficProvider {
   channels(ctx: QueryContext, device: Device | null): Promise<ProviderResult<TrafficChannels>>
   aiReferrals(ctx: QueryContext): Promise<ProviderResult<AiReferrals>>
+  /** Aceleași vizite, pe săptămâni și pe sursă. */
+  aiReferralWeeks(ctx: QueryContext): Promise<ProviderResult<AiReferralWeeks>>
   /** Clarity pe device, pentru metricile din registru (`clarity_*`); coloana „Toate" vine din registru. */
   clarityDevices(ctx: QueryContext): Promise<ProviderResult<ClarityDevices>>
   trackingQuality(ctx: QueryContext): Promise<ProviderResult<TrackingQuality>>

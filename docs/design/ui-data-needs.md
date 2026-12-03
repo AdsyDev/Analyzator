@@ -51,12 +51,13 @@ Interfețele sunt `TrafficProvider`, `PaidProvider` și `SocialProvider`. Acelea
 
 ## Trafic și conversii
 
-KPI-urile GA4 vin din registru (`ga4_sessions`, `ga4_active_users`, `ga4_engaged_sessions`, `ga4_key_events`). `ga4_engagement_rate` nu e în registru: cardul rămâne „Sursă neconectată" (rata nu se calculează în UI din două metrici).
+KPI-urile vin din registru (`ga4_sessions`, `ga4_active_users`, `ga4_engaged_sessions`, `ga4_engagement_rate`, `ga4_key_events`). Rata de implicare e în registru din decizia AN și vine calculată de server, din totaluri. Graficul „Sesiuni pe zi” citește `metrics.trends(ctx, keys, { comparison: true })`, ca graficul de clickuri din Căutări și SEO.
 
 | Cerere | Răspuns | Note |
 |---|---|---|
 | `channels(ctx, device)` | `TrafficChannels` | Pe grup de canale GA4: `sessions`, `share_pct` (cota în totalul filtrat), `change_pct` (relativă, în %), `engagement_rate`, `key_events`. Filtrul `device` (`desktop`, `mobile`, `tablet`) se aplică doar canalelor; KPI-urile rămân pe toate device-urile (UI-ul o spune explicit). |
 | `aiReferrals(ctx)` | `AiReferrals` | Surse cu `sessions`, `key_events`, `conversion_rate` (calculată de server; `null` cât timp rata nu are definiție, J-2); `rules_version` și `rules_effective_from` (regulile sunt versionate, spec cap. 16). Construit: `docs/contracts/traffic-quality-budget.md`. |
+| `aiReferralWeeks(ctx)` | `AiReferralWeeks` | „Vizite din asistenții AI”, pe săptămâni (AN-6). `weeks` (`week_start`, `week_end`, `collected_days`), `series` (primele trei surse, cu `sessions` și câte o valoare pe săptămână; `null` = săptămână fără colectare, `0` = fără vizite), `other` (restul surselor, adunate; `null` când nu există), `rules_version`. Construit: `brand_ai_referral_weeks`, `docs/contracts/traffic-quality-budget.md`. |
 | `clarityDevices(ctx)` | `ClarityDevices` | Defalcarea pe device pentru cele patru metrici `clarity_*`. Coloana „Toate" vine din registru; `clarity_daily` are dimensiunea `device`, dar view-ul de observații o exclude, deci defalcarea cere un view nou. |
 | `trackingQuality(ctx)` | `TrackingQuality` | Verificări cu `status` (`ok`, `warning`, `problem`, `unknown`), titlu și notă, plus `checked_at`. Construit: cinci verificări din datele GA4 colectate (J-3). |
 

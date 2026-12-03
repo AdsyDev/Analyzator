@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { collectGoogle, collectGscArchivedHistory, ga4PropertyName, gscEarliestDate } from './collect-core.ts'
-import { activeUsersIntervals, lastCompleteSunday, previousPeriod } from './intervals.ts'
+import { activeUsersIntervals, lastCompleteSunday, previousPeriod, sameDaysOfPreviousMonth, yearBefore } from './intervals.ts'
 import {
   ga4Date,
   normalizeGa4ActiveUsers,
@@ -197,7 +197,33 @@ describe('intervale active users', () => {
     assert.ok(keys.includes('13_weeks:2026-07-06..2026-10-04'))
     assert.ok(keys.includes('month:2026-09-01..2026-09-30'))
     assert.equal(new Set(list.map((i) => `${i.start}|${i.end}`)).size, list.length)
-    assert.equal(list.filter((i) => i.comparison_of === null).length, 4)
+    // Patru presetări pe săptămâni și luni, plus perioadele aplicației (decizia AN). Pe 8 octombrie, luna curentă
+    // (1–7 oct.) este chiar „ultimele 7 zile”: același interval se cere o singură dată.
+    assert.equal(list.filter((i) => i.comparison_of === null).length, 8)
+  })
+  test('perioadele aplicației se termină ieri și au comparația anterioară și pe cea de acum un an', () => {
+    const list = activeUsersIntervals('2026-12-03')
+    const keys = new Set(list.map((i) => `${i.kind}:${i.start}..${i.end}`))
+    // Aceleași capete ca `resolvePeriod` din aplicație: 28 de zile terminate ieri, 5 nov. – 2 dec.
+    for (const k of ['last_7_days:2026-11-26..2026-12-02', 'last_28_days:2026-11-05..2026-12-02', 'last_90_days:2026-09-04..2026-12-02', 'last_365_days:2025-12-03..2026-12-02', 'month_to_date:2026-12-01..2026-12-02']) assert.ok(keys.has(k), k)
+    // Perioada anterioară de aceeași lungime și aceeași perioadă de acum un an.
+    for (const k of ['last_28_days:2026-10-08..2026-11-04', 'last_28_days:2025-11-05..2025-12-02', 'last_7_days:2026-11-19..2026-11-25', 'last_365_days:2024-12-03..2025-12-02']) assert.ok(keys.has(k), k)
+    // Luna curentă se compară cu aceleași zile din luna precedentă, nu cu ultimele două zile de dinainte.
+    assert.ok(keys.has('month_to_date:2026-11-01..2026-11-02'))
+    assert.ok(keys.has('month_to_date:2025-12-01..2025-12-02'))
+    assert.equal(new Set(list.map((i) => `${i.start}|${i.end}`)).size, list.length)
+    const current = new Set(list.filter((i) => i.comparison_of === null).map((i) => `${i.start}|${i.end}`))
+    for (const i of list) if (i.comparison_of !== null) assert.ok(current.has(i.comparison_of), `${i.comparison_of} are un interval curent`)
+  })
+  test('în prima zi a lunii, luna curentă e încă luna trecută (ieri), iar 31 martie se compară cu sfârșitul lui februarie', () => {
+    // Intervalul 1–30 noiembrie e cerut deja ca lună precedentă; comparația lunii curente (1–30 oct.) e una în plus.
+    const first = activeUsersIntervals('2026-12-01').map((i) => `${i.start}..${i.end}`)
+    assert.equal(first.filter((k) => k === '2026-11-01..2026-11-30').length, 1)
+    assert.ok(first.includes('2026-10-01..2026-10-30'))
+    assert.deepEqual(sameDaysOfPreviousMonth('2026-03-01', '2026-03-31'), { start: '2026-02-01', end: '2026-02-28' })
+    assert.deepEqual(sameDaysOfPreviousMonth('2026-03-30', '2026-03-31'), { start: '2026-02-28', end: '2026-02-28' })
+    assert.equal(yearBefore('2028-02-29'), '2027-02-28')
+    assert.equal(yearBefore('2026-12-02'), '2025-12-02')
   })
 })
 

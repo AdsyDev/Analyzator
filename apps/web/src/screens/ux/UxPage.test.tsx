@@ -21,7 +21,7 @@ describe('User experience: pagina (E-1, varianta a)', () => {
 
   it('o singură cerere Clarity; niciuna pentru canale, AI referrals sau tracking', async () => {
     const calls = { ch: 0, ai: 0, cl: 0, tq: 0 }
-    renderApp({ route: ROUTE, wrap: (b) => ({ ...b, traffic: { channels: async (c, d) => (calls.ch++, b.traffic.channels(c, d)), aiReferrals: async (c) => (calls.ai++, b.traffic.aiReferrals(c)), clarityDevices: async (c) => (calls.cl++, b.traffic.clarityDevices(c)), trackingQuality: async (c) => (calls.tq++, b.traffic.trackingQuality(c)) } }) })
+    renderApp({ route: ROUTE, wrap: (b) => ({ ...b, traffic: { ...b.traffic, channels: async (c, d) => (calls.ch++, b.traffic.channels(c, d)), aiReferrals: async (c) => (calls.ai++, b.traffic.aiReferrals(c)), clarityDevices: async (c) => (calls.cl++, b.traffic.clarityDevices(c)), trackingQuality: async (c) => (calls.tq++, b.traffic.trackingQuality(c)) } }) })
     await open()
     await within(section('Comportament pe dispozitiv')).findByRole('table')
     expect(calls).toEqual({ ch: 0, ai: 0, cl: 1, tq: 0 })

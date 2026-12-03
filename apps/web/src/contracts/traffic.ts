@@ -45,6 +45,31 @@ export interface AiReferrals {
   data_as_of: IsoDate | null
 }
 
+/** O săptămână din graficul „Vizite din asistenții AI”: luni până duminică, tăiată la capetele perioadei. */
+export interface AiReferralWeek {
+  week_start: IsoDate
+  week_end: IsoDate
+  /** Câte zile ale săptămânii au trafic colectat; 0 = săptămână fără colectare. */
+  collected_days: number
+}
+
+export interface AiReferralSeries {
+  domain: string
+  /** Sesiunile sursei pe toată perioada. */
+  sessions: number
+  /** O valoare pe săptămână: `null` = săptămână fără colectare, `0` = trafic colectat, nicio vizită din sursă. */
+  values: Array<number | null>
+}
+
+export interface AiReferralWeeks {
+  weeks: AiReferralWeek[]
+  /** Primele surse după sesiuni, în ordine. */
+  series: AiReferralSeries[]
+  /** Restul surselor, adunate de server; `null` când nu există. */
+  other: { domains: number; sessions: number; values: Array<number | null> } | null
+  rules_version: string
+}
+
 /** Valorile Clarity pe device pentru o metrică din registru. `value: null` = lipsă, nu zero. */
 export interface DeviceCell {
   value: number | null

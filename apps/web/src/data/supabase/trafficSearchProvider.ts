@@ -1,4 +1,4 @@
-import { DEVICES, failed, INDEX_STATES, METRIC_STATUSES, notConnected, ready, type AiReferrals, type ClarityDevices, type Device, type IndexState, type IndexStatus, type IndexedUrl, type LandingPage, type RankCounts, type RankWeek, type SearchKeyword, type SearchProvider, type SearchQueryRow, type TrackingCheck, type TrackingQuality, type TrackingStatus, type TrafficChannels, type TrafficProvider } from '../../contracts'
+import { DEVICES, failed, INDEX_STATES, METRIC_STATUSES, notConnected, ready, type AiReferralSeries, type AiReferralWeek, type AiReferralWeeks, type AiReferrals, type ClarityDevices, type Device, type IndexState, type IndexStatus, type IndexedUrl, type LandingPage, type RankCounts, type RankWeek, type SearchKeyword, type SearchProvider, type SearchQueryRow, type TrackingCheck, type TrackingQuality, type TrackingStatus, type TrafficChannels, type TrafficProvider } from '../../contracts'
 import { formatDate, formatMetricValue } from '../../lib/format'
 import { serverPeriodKind } from '../../lib/period'
 import type { DataClient } from './dataClient'
@@ -9,6 +9,8 @@ const rpcError = (e: { code?: string } | null) => (e?.code === '42501' ? 'Nu ai 
 const num = (v: unknown): number | null => (v === null || v === undefined ? null : Number.isFinite(Number(v)) ? Number(v) : null)
 
 const GA4_OFF = 'Traficul pe site nu este încă colectat pentru acest brand.'
+/** Câte surse AI au linie proprie în grafic; restul vin adunate de server. */
+const AI_TOP_SOURCES = 3
 const TRACKING_STATUSES: readonly TrackingStatus[] = ['ok', 'warning', 'problem', 'unknown']
 const pct = (v: unknown) => formatMetricValue(num(v), 'percent') ?? 'necunoscut'
 const days = (n: number) => (n === 1 ? '1 zi' : `${n} ${n % 100 === 0 || n % 100 >= 20 ? 'de ' : ''}zile`)
@@ -98,6 +100,42 @@ export function createSupabaseTraffic(client: DataClient): TrafficProvider {
         data_as_of: d.data_as_of ?? null,
       }
       return ready(out)
+    },
+
+    // Aceleași vizite, pe săptămâni: gruparea, primele surse și restul adunat vin din `brand_ai_referral_weeks`.
+    async aiReferralWeeks(ctx) {
+      const { data, error } = await client.rpc('brand_ai_referral_weeks', { p_brand_id: ctx.brandId, p_start: ctx.period.from, p_end: ctx.period.to, p_top: AI_TOP_SOURCES })
+      if (error) return failed(rpcError(error))
+      const d = data as { connected?: boolean; weeks?: unknown; series?: unknown; other?: unknown; rules_version?: unknown } | null
+      if (!d || typeof d.connected !== 'boolean') return failed(CONTRACT)
+      if (!d.connected) return notConnected(GA4_OFF)
+      if (!Array.isArray(d.weeks) || !Array.isArray(d.series) || typeof d.rules_version !== 'string') return failed(CONTRACT)
+      const n = d.weeks.length
+      // O valoare pe săptămână; `null` rămâne `null` (săptămână fără colectare), nu devine zero.
+      const values = (v: unknown): Array<number | null> | null => (Array.isArray(v) && v.length === n && v.every((x) => x === null || Number.isFinite(Number(x))) ? v.map((x) => (x === null ? null : Number(x))) : null)
+      const weeks: AiReferralWeek[] = []
+      for (const w of d.weeks as Array<Record<string, unknown>>) {
+        const days = num(w.collected_days)
+        if (typeof w.week_start !== 'string' || typeof w.week_end !== 'string' || days === null) return failed(CONTRACT)
+        weeks.push({ week_start: w.week_start, week_end: w.week_end, collected_days: days })
+      }
+      const series: AiReferralSeries[] = []
+      for (const s of d.series as Array<Record<string, unknown>>) {
+        const v = values(s.values)
+        const total = num(s.sessions)
+        if (typeof s.domain !== 'string' || v === null || total === null) return failed(CONTRACT)
+        series.push({ domain: s.domain, sessions: total, values: v })
+      }
+      let other: AiReferralWeeks['other'] = null
+      if (d.other !== null && d.other !== undefined) {
+        const o = d.other as Record<string, unknown>
+        const v = values(o.values)
+        const total = num(o.sessions)
+        const domains = num(o.domains)
+        if (v === null || total === null || domains === null) return failed(CONTRACT)
+        other = { domains, sessions: total, values: v }
+      }
+      return ready({ weeks, series, other, rules_version: d.rules_version })
     },
 
     async clarityDevices(ctx) {

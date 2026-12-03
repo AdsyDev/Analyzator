@@ -40,6 +40,35 @@ describe('createSupabaseTraffic', () => {
     expect((await createSupabaseTraffic(bad.client).aiReferrals(ctx)).kind).toBe('error')
   })
 
+  it('AI pe săptămâni: primele trei surse, restul adunat de server; null rămâne null, zero rămâne zero', async () => {
+    const weeks = [{ week_start: '2026-09-10', week_end: '2026-09-13', collected_days: 4 }, { week_start: '2026-09-14', week_end: '2026-09-20', collected_days: 0 }, { week_start: '2026-09-21', week_end: '2026-09-27', collected_days: '7' }]
+    const data = { connected: true, rules_version: 'v1', weeks, series: [{ domain: 'chatgpt.com', sessions: '5', values: [2, null, '3'] }, { domain: 'perplexity.ai', sessions: 1, values: [0, null, 1] }], other: { domains: 2, sessions: 3, values: [3, null, 0] } }
+    const { client, rpcs } = fakeDataClient({ rpc: () => ({ data }) })
+    const r = await createSupabaseTraffic(client).aiReferralWeeks(ctx)
+    expect(rpcs[0]).toEqual({ fn: 'brand_ai_referral_weeks', args: { p_brand_id: 'b1', p_start: '2026-09-10', p_end: '2026-10-07', p_top: 3 } })
+    expect(r.kind === 'ready' && r.data).toEqual({
+      rules_version: 'v1',
+      weeks: [{ week_start: '2026-09-10', week_end: '2026-09-13', collected_days: 4 }, { week_start: '2026-09-14', week_end: '2026-09-20', collected_days: 0 }, { week_start: '2026-09-21', week_end: '2026-09-27', collected_days: 7 }],
+      series: [{ domain: 'chatgpt.com', sessions: 5, values: [2, null, 3] }, { domain: 'perplexity.ai', sessions: 1, values: [0, null, 1] }],
+      other: { domains: 2, sessions: 3, values: [3, null, 0] },
+    })
+    const none = fakeDataClient({ rpc: () => ({ data: { ...data, series: [], other: null } }) })
+    const empty = await createSupabaseTraffic(none.client).aiReferralWeeks(ctx)
+    expect(empty.kind === 'ready' && empty.data.other).toBeNull()
+  })
+
+  it('AI pe săptămâni: sursă neconectată, eroare de server și răspuns care încalcă contractul sunt stări diferite', async () => {
+    const run = (rpc: Parameters<typeof fakeDataClient>[0]) => createSupabaseTraffic(fakeDataClient(rpc).client).aiReferralWeeks(ctx)
+    const weeks = [{ week_start: '2026-09-10', week_end: '2026-09-13', collected_days: 4 }]
+    expect((await run({ rpc: () => ({ data: { connected: false } }) })).kind).toBe('not_connected')
+    expect((await run({ rpc: () => ({ data: null, error: { code: '42501', message: 'Nu ai acces la acest spațiu de brand' } }) })).kind).toBe('error')
+    // O serie cu alt număr de valori decât săptămâni nu se completează cu zero: răspunsul e respins.
+    expect((await run({ rpc: () => ({ data: { connected: true, rules_version: 'v1', weeks, series: [{ domain: 'chatgpt.com', sessions: 2, values: [1, 1] }], other: null } }) })).kind).toBe('error')
+    expect((await run({ rpc: () => ({ data: { connected: true, rules_version: 'v1', weeks, series: [{ domain: 'chatgpt.com', sessions: 2, values: ['multe'] }], other: null } }) })).kind).toBe('error')
+    expect((await run({ rpc: () => ({ data: { connected: true, weeks, series: [], other: null } }) })).kind).toBe('error')
+    expect((await run({ rpc: () => ({ data: { connected: true, rules_version: 'v1', weeks, series: [], other: { domains: 1, sessions: 2, values: [] } } }) })).kind).toBe('error')
+  })
+
   it('calitatea trackingului: starea vine de la server, textul explică cifra', async () => {
     const checks = [
       { id: 'key_events', status: 'warning', event_names: 0 },

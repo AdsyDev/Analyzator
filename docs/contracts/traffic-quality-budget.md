@@ -24,6 +24,25 @@ Sesiunile GA4 venite din asistenți AI, pe domeniu, din `web_daily`.
 - `key_events` e `null` când raportul de evenimente cheie (`web_key_events`) nu are date în perioadă, ca la canale (regula 8).
 - `conversion_rate` e mereu `null`: „rata sesiunilor cu key event” nu are definiție în registru (G-1), iar evenimente / sesiuni nu e acea rată. Interfața ascunde coloana cât timp e goală.
 
+## `brand_ai_referral_weeks(p_brand_id, p_start, p_end, p_top default 4)`
+
+Aceleași sesiuni, pe săptămâni și pe sursă, pentru graficul „Vizite din asistenții AI” (decizia AN, migrația `20261203110000_traffic_engagement_rate_ai_weeks.sql`). Același regim E8.
+
+```json
+{
+  "connected": true,
+  "rules_version": "v1",
+  "weeks": [{ "week_start": "2026-10-05", "week_end": "2026-10-11", "collected_days": 7 }],
+  "series": [{ "domain": "chatgpt.com", "sessions": 13, "values": [13] }],
+  "other": { "domains": 2, "sessions": 3, "values": [3] }
+}
+```
+
+- Săptămâna începe luni; prima și ultima sunt tăiate la capetele perioadei. `collected_days` = câte zile ale săptămânii au trafic colectat.
+- `series`: primele `p_top` surse după sesiunile perioadei (1–8, altfel `22023`), în ordine descrescătoare. `other`: restul surselor, adunate; `null` când nu există. Interfața cere `p_top = 3`.
+- Fiecare șir `values` are câte o valoare pe săptămână: `null` pentru o săptămână fără nicio zi colectată, `0` pentru o săptămână colectată fără vizite din sursă (regula 8).
+- Clasificarea și versiunea regulilor sunt cele din `brand_ai_referrals`; suma unei surse pe săptămâni este `sessions` al ei de acolo (verificat în `41_traffic_engagement_ai_weeks.test.sql`).
+
 ## `brand_tracking_quality(p_brand_id, p_start, p_end)`
 
 Verificări ale măsurării GA4, calculate la cerere din datele deja colectate.

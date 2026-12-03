@@ -2,10 +2,9 @@ import { useState } from 'react'
 import type { QueryContext, TrendSeries } from '../../contracts'
 import { TrendChart } from '../../components/TrendChart'
 import type { AsyncState } from '../../data/useAsync'
-import { toChartSeries, type ChartFormat, type ChartSeries } from '../../lib/chartData'
-import { formatRange } from '../../lib/format'
-import { comparisonRange } from '../../lib/period'
+import type { ChartFormat } from '../../lib/chartData'
 import { trendReason } from '../../lib/warnings'
+import { comparisonChart } from '../shared/comparisonTrend'
 import { Section } from '../shared/Section'
 
 /** Indicatorii din comutator. Valorile zilnice (și rata de click a zilei) vin calculate de server, din registru. */
@@ -25,27 +24,13 @@ export function SearchClicksChart({ ctx, trends, onRetry, className }: { ctx: Qu
   const [key, setKey] = useState(INDICATORS[0]!.key)
   const indicator = INDICATORS.find((i) => i.key === key) ?? INDICATORS[0]!
   const series = trends.status === 'done' ? trends.value.find((t) => t.metric_key === indicator.key) : undefined
-  const yearAgo = ctx.comparison === 'year_ago'
-  const cmp = comparisonRange(ctx.period, ctx.comparison)
-
-  let chart: { labels: string[]; series: ChartSeries[] } = { labels: [], series: [] }
-  if (series) {
-    const main = toChartSeries([series])
-    chart = { labels: main.labels, series: main.series.map((s) => ({ ...s, name: 'Perioada aleasă' })) }
-    if (series.comparison_points) {
-      chart.series.push({ key: `${series.metric_key}:cmp`, name: yearAgo ? 'Aceeași perioadă, anul trecut' : 'Perioada anterioară', color: 'var(--text-3)', dashed: true, values: series.comparison_points.map((p) => p.value) })
-    }
-  }
-  const hasComparison = !!series?.comparison_points?.some((p) => p.value !== null)
-  const description = hasComparison
-    ? `Pe zi, față de ${yearAgo ? 'aceeași perioadă de anul trecut' : 'perioada anterioară'} (${formatRange(cmp.from, cmp.to)}, linia punctată).`
-    : `Pe zi, ${formatRange(ctx.period.from, ctx.period.to)}.`
+  const chart = comparisonChart(series, ctx)
 
   return (
     <Section
       id="search-trend"
       title={indicator.title}
-      description={description}
+      description={chart.description}
       className={className}
       action={
         <div role="group" aria-label="Indicatorul din grafic" className="flex flex-none items-center gap-0.5 rounded-full border border-border bg-surface-2 p-0.5">

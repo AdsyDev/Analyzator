@@ -1,6 +1,8 @@
 import trafficFile from '../../../../../tests/fixtures/ui/traffic.json'
-import { DEVICES, failed, notConnected, ready, type ClarityDeviceRow, type Device, type QueryContext, type TrafficProvider, type TrafficChannel } from '../../contracts'
+import { DEVICES, failed, notConnected, ready, type AiReferralWeek, type ClarityDeviceRow, type Device, type QueryContext, type TrafficProvider, type TrafficChannel } from '../../contracts'
+import { addDays, daysBetween, weekStart } from '../../lib/period'
 import { fixtureMetrics } from './metrics'
+import { unit } from './rng'
 
 interface Check {
   id: string
@@ -54,6 +56,42 @@ export function createTrafficFixtures({ allowed, now }: { allowed: Set<string>; 
         rules_version: trafficFile.ai_referrals.rules_version,
         rules_effective_from: trafficFile.ai_referrals.rules_effective_from,
         data_as_of: s.data_as_of,
+      })
+    },
+
+    // Săptămâni fictive, deterministe (doar pentru previzualizare): totalul sursei din tabel, împărțit pe săptămâni.
+    aiReferralWeeks: async (ctx) => {
+      if (!allowed.has(ctx.brandId)) return denied
+      const s = sessions(ctx)
+      if (!s || s.value === null) return notConnected(NO_SESSIONS)
+      const ai = trafficFile.channels.find((c) => c.channel === 'AI referrals')?.share ?? 0
+      const weeks: AiReferralWeek[] = []
+      const last = weekStart(ctx.period.to)
+      for (let start = weekStart(ctx.period.from); start <= last; start = addDays(start, 7)) {
+        const from = start < ctx.period.from ? ctx.period.from : start
+        const end = addDays(start, 6)
+        const to = end > ctx.period.to ? ctx.period.to : end
+        weeks.push({ week_start: from, week_end: to, collected_days: daysBetween(from, to) + 1 })
+      }
+      const all = trafficFile.ai_referrals.domains.map((d) => {
+        // Același total ca în tabelul „Surse AI”, împărțit pe săptămâni cu rest la cele mai mari fracții: suma se păstrează.
+        const total = Math.round((s.value ?? 0) * ai * d.share)
+        const weights = weeks.map((w) => w.collected_days * (0.7 + 0.6 * unit(`${ctx.brandId}:${d.domain}:${w.week_start}`)))
+        const sum = weights.reduce((a, b) => a + b, 0) || 1
+        const exact = weights.map((w) => (total * w) / sum)
+        const values = exact.map(Math.floor)
+        const byRemainder = exact.map((e, i) => ({ i, r: e - Math.floor(e) })).sort((a, b) => b.r - a.r || a.i - b.i)
+        const missing = total - values.reduce((a, b) => a + b, 0)
+        for (let k = 0; k < missing; k++) values[byRemainder[k % byRemainder.length]!.i]! += 1
+        return { domain: d.domain, sessions: total, values }
+      })
+      all.sort((a, b) => b.sessions - a.sessions || a.domain.localeCompare(b.domain))
+      const rest = all.slice(3)
+      return ready({
+        weeks,
+        series: all.slice(0, 3),
+        other: rest.length ? { domains: rest.length, sessions: rest.reduce((a, r) => a + r.sessions, 0), values: weeks.map((_, i) => rest.reduce((a, r) => a + (r.values[i] ?? 0), 0)) } : null,
+        rules_version: trafficFile.ai_referrals.rules_version,
       })
     },
 

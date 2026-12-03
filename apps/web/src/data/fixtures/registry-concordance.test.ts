@@ -30,8 +30,11 @@ const ROW =
 const ROW_AL =
   /\('([a-z0-9_]+)', (\d+), '((?:[^']|'')*)', (null|'(?:[^']|'')*'), '((?:[^']|'')*)',\s*'((?:[^']|'')*)',\s*'(\w+)', '(\w+)', '\w+', [\d.]+, (?:null|'\w+'),\s*(null|'(?:[^']|'')*'), '(\w+)', (?:null|[\d.]+), \d+, '(\w+)', (null|'(?:[^']|'')*'), '[\d-]+', '([^']*)'\)/g
 
-/** Cheile intrate în registru după nivelul A pe care fixtures le acoperă (Overview): rândul lor curent vine din migrația care le-a adăugat. */
-const EXTRA_KEYS = ['ai_mention_rate', 'ai_sov', 'mentions_count']
+/**
+ * Cheile intrate în registru după nivelul A pe care fixtures le acoperă (Overview, apoi rata de implicare din Trafic,
+ * decizia AN): rândul lor curent vine din migrația care le-a adăugat.
+ */
+const EXTRA_KEYS = ['ai_mention_rate', 'ai_sov', 'mentions_count', 'ga4_engagement_rate']
 
 function rowsFrom(text: string) {
   return [...[...text.matchAll(ROW)].map(toRow), ...[...text.matchAll(ROW_AL)].map(toRowAl)]
@@ -106,9 +109,11 @@ describe('fixtures ↔ registrul de metrici', () => {
     expect(FIXTURE_DEFINITIONS).toEqual(parseDefinitions(fixtureRegistry()))
   })
 
-  it('parserul citește și rândurile cu etichetă tehnică și explicație (decizia AL): toate cele 41 de definiții curente', () => {
+  it('parserul citește și rândurile cu etichetă tehnică și explicație (decizia AL): cele 41 de versiuni noi, plus rata de implicare (decizia AN)', () => {
     const al = readdirSync(migrations).filter((f) => f.endsWith('.sql')).flatMap((f) => [...readFileSync(join(migrations, f), 'utf8').matchAll(ROW_AL)].map(toRowAl))
-    expect(al).toHaveLength(41)
+    expect(al).toHaveLength(42)
+    expect(al.filter((r) => r.version === 1).map((r) => r.metric_key)).toEqual(['ga4_engagement_rate'])
+    expect(currentRow('ga4_engagement_rate')).toMatchObject({ version: 1, name_ro: 'Rata de implicare', tech_label: 'Engagement rate', unit: 'percent', lifecycle: 'active' })
     expect(currentRow('gsc_clicks')).toMatchObject({ version: 3, name_ro: 'Clickuri', tech_label: 'Clicks' })
   })
 

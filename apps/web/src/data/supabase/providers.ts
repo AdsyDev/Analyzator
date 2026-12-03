@@ -156,6 +156,7 @@ const NO_SOCIAL_IMPORT = 'Nu există date sociale importate pentru acest brand.'
 const traffic: TrafficProvider = {
   channels: async () => notConnected(TRAFFIC_UNAVAILABLE),
   aiReferrals: async () => notConnected(TRAFFIC_UNAVAILABLE),
+  aiReferralWeeks: async () => notConnected(TRAFFIC_UNAVAILABLE),
   clarityDevices: async () => notConnected('Comportamentul pe dispozitiv nu este încă disponibil pentru acest brand.'),
   trackingQuality: async () => notConnected('Verificările de măsurare nu sunt încă disponibile pentru acest brand.'),
 }

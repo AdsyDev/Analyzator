@@ -50,9 +50,15 @@ export interface TrendChartProps {
    * săptămânal doar la o săptămână lipsă. Tooltipul sare din colectare în colectare.
    */
   cadenceDays?: number
+  /**
+   * Când punctele nu sunt zile (de ex. săptămâni): numele coloanei din tabelul alternativ, cuvântul din eticheta pentru
+   * tastatură și, opțional, etichetele lungi (intervalul întreg) din tooltip și din tabel. Axa păstrează `labels`.
+   */
+  step?: { column: string; plural: string; longLabels?: string[] }
 }
 
-export function TrendChart({ title, series, labels, height = 240, format = 'int', note, loading = false, error = null, onRetry, unavailableReason = null, smooth = false, endMarkers = false, area = false, cadenceDays = 1 }: TrendChartProps) {
+export function TrendChart({ title, series, labels, height = 240, format = 'int', note, loading = false, error = null, onRetry, unavailableReason = null, smooth = false, endMarkers = false, area = false, cadenceDays = 1, step }: TrendChartProps) {
+  const long = (i: number) => step?.longLabels?.[i] ?? labels[i]
   const [hidden, setHidden] = useState<Record<string, boolean>>({})
   const [hover, setHover] = useState<number | null>(null)
   const [asTable, setAsTable] = useState(false)
@@ -211,7 +217,7 @@ export function TrendChart({ title, series, labels, height = 240, format = 'int'
             <caption className="sr-only">{title}</caption>
             <thead>
               <tr className="sticky top-0 bg-surface-2 text-left text-[12px] text-text-2">
-                <th scope="col" className="px-4 py-2 font-semibold">Dată</th>
+                <th scope="col" className="px-4 py-2 font-semibold">{step?.column ?? 'Dată'}</th>
                 {visible.map((s) => (
                   <th key={s.key} scope="col" className="px-4 py-2 text-right font-semibold">{s.name}</th>
                 ))}
@@ -220,7 +226,7 @@ export function TrendChart({ title, series, labels, height = 240, format = 'int'
             <tbody>
               {labels.map((l, i) => (
                 <tr key={`${l}-${i}`} className="border-t border-border">
-                  <th scope="row" className="px-4 py-1.5 text-left font-mono text-[12px] font-normal text-text-2">{l}</th>
+                  <th scope="row" className="whitespace-nowrap px-4 py-1.5 text-left font-mono text-[12px] font-normal text-text-2">{long(i)}</th>
                   {visible.map((s) => {
                     const v = s.values[i] ?? null
                     return (
@@ -239,7 +245,7 @@ export function TrendChart({ title, series, labels, height = 240, format = 'int'
           <div
             role="group"
             tabIndex={0}
-            aria-label={`${title}. Folosește săgețile pentru a parcurge zilele.`}
+            aria-label={`${title}. Folosește săgețile pentru a parcurge ${step?.plural ?? 'zilele'}.`}
             aria-describedby={`${uid}-hint`}
             onPointerMove={onMove}
             onPointerLeave={() => setHover(null)}
@@ -337,7 +343,7 @@ export function TrendChart({ title, series, labels, height = 240, format = 'int'
                   className="glass-strong pointer-events-none absolute top-2 flex min-w-48 flex-col gap-1.5 rounded-xl px-3 py-2.5"
                   style={{ left: `${xp(hi)}%`, transform: xp(hi) > 60 ? 'translateX(calc(-100% - 12px))' : 'translateX(12px)' }}
                 >
-                  <span className="font-mono text-[11.5px] text-text-2">{labels[hi]}</span>
+                  <span className="whitespace-nowrap font-mono text-[11.5px] text-text-2">{long(hi)}</span>
                   {visible.map((s) => {
                     const v = s.values[hi] ?? null
                     return (

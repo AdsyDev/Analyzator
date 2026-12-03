@@ -16,17 +16,17 @@ const columns: Column<AiReferralSource>[] = [
   { key: RATE_KEY, header: 'Rată', align: 'right', sortValue: (s) => s.conversion_rate, render: (s) => formatMetricValue(s.conversion_rate, 'percent') ?? <span className="text-text-3">Fără date</span> },
 ]
 
-export function AiReferralsSection({ state, onRetry }: { state: AsyncState<ProviderResult<AiReferrals>>; onRetry: () => void }) {
+export function AiReferralsSection({ state, onRetry, className }: { state: AsyncState<ProviderResult<AiReferrals>>; onRetry: () => void; className?: string }) {
   const exportName = useExportName('ai referrals')
   return (
-    <Section id="ai-referrals" title="Vizite din asistenții AI" description="Sesiunile venite din linkurile asistenților AI, identificate după domenii și reguli UTM cunoscute.">
-      <Resolved state={state} onRetry={onRetry} loadingLabel="Se încarcă vizitele din asistenții AI" skeletonClass="h-40">
+    <Section id="ai-referrals" title="Surse AI" description="Pe perioada aleasă." className={className}>
+      <Resolved state={state} onRetry={onRetry} loadingLabel="Se încarcă sursele AI" skeletonClass="h-40">
         {(d) => (
           <div className="flex flex-col gap-2">
             {/* Rata apare doar când serverul o trimite: fără definiție în registru, coloana nu se arată goală. */}
-            <SortableTable caption="Vizite din asistenții AI" exportFileName={exportName} columns={d.sources.some((s) => s.conversion_rate !== null) ? columns : columns.filter((c) => c.key !== RATE_KEY)} rows={d.sources} rowKey={(s) => s.domain} pageSize={10} emptyText="Nicio vizită identificată din surse AI în perioada aleasă." />
+            <SortableTable caption="Surse AI" exportFileName={exportName} columns={d.sources.some((s) => s.conversion_rate !== null) ? columns : columns.filter((c) => c.key !== RATE_KEY)} rows={d.sources} rowKey={(s) => s.domain} pageSize={10} emptyText="Nicio vizită identificată din surse AI în perioada aleasă." />
             <p className="text-[12px] leading-snug text-text-2">
-              Reguli de clasificare <strong className="font-semibold text-text">{d.rules_version}</strong>, în vigoare din <span className="font-mono text-[11.5px]">{formatDate(d.rules_effective_from)}</span>. Traficul fără referrer poate ajunge în Direct, iar cel din Google AI Overviews vine ca Google organic: arătăm doar partea identificabilă.
+              Reguli de clasificare <strong className="font-semibold text-text">{d.rules_version}</strong>, în vigoare din <span className="font-mono text-[11.5px]">{formatDate(d.rules_effective_from)}</span>. Sursele sunt identificate după domenii și reguli UTM cunoscute.
             </p>
           </div>
         )}

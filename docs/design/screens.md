@@ -87,6 +87,8 @@ KPI-uri; „Mention Rate pe engine" (card per engine, cu variație și număr de
 
 Filtre Device și Canal; „Canale" (sessions, pondere, variație); „AI referrals" (sursă, sessions, key events, rată); „Tracking quality" (listă de verificări zilnice cu titlu, notă, status).
 
+**După macheta din decembrie 2026 (decizia AN).** Cinci carduri, toate din registru (Rata de implicare are acum definiție). Apoi, pe grila de 12: „Sesiuni pe zi” (8, cu perioada de comparație ca linie punctată) lângă „Sesiuni pe canale” (4, bare în ordinea sesiunilor, cel mult șapte); tabelul „Canale”, cu bară de pondere în celulă și coloana „Implicare”; „Vizite din asistenții AI” (7, linii pe săptămâni pentru primele trei surse, restul spus în text) lângă „Surse AI” (5, tabelul pe perioadă); „Calitatea măsurării”. Când un bloc dintr-o pereche nu are sursă, celălalt ia toată lățimea. „Dispozitive” și „De la vizită la acțiune” din machetă nu sunt pe pagină: datele lor nu se colectează încă (etapa 5).
+
 ## User experience (`/brands/:id/ux`)
 
 Mutat din Trafic (E-1, varianta a): „Comportament" (Microsoft Clarity, pe device: rage clicks, dead clicks, quick backs, scroll depth, cu definiția fiecărei metrici) cu banner de sursă întârziată („Sincronizarea Clarity eșuează din <data>: ... Afișăm ultimele date importate.", „Reconectează în Surse"). Trafic trimite aici printr-un link.

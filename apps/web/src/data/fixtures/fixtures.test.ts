@@ -16,7 +16,7 @@ const ABSENT = ['ai_owned_citation_rate', 'paid_spend', 'listening_mentions', 's
 const SCREENS: Record<string, string[]> = {
   overview: ['ai_sov', 'ai_mention_rate', 'seomonitor_visibility_latest', 'gsc_clicks', 'seomonitor_keywords_top10', 'gsc_ctr', 'ga4_sessions', 'mentions_count'],
   seo: ['gsc_clicks', 'gsc_impressions', 'gsc_ctr', 'gsc_average_position', 'seomonitor_keywords_top3', 'seomonitor_keywords_top10', 'seomonitor_visibility', 'seomonitor_visibility_latest'],
-  traffic: ['ga4_sessions', 'ga4_engaged_sessions', 'ga4_key_events', 'ga4_active_users', 'clarity_rage_click_sessions', 'clarity_dead_click_sessions', 'clarity_quickback_sessions', 'clarity_scroll_depth'],
+  traffic: ['ga4_sessions', 'ga4_engaged_sessions', 'ga4_engagement_rate', 'ga4_key_events', 'ga4_active_users', 'clarity_rage_click_sessions', 'clarity_dead_click_sessions', 'clarity_quickback_sessions', 'clarity_scroll_depth'],
 }
 const REGISTRY_KEYS = [...new Set(Object.values(SCREENS).flat())].filter((k) => !ABSENT.includes(k))
 
@@ -242,6 +242,22 @@ describe('fixtures: interogări și distribuția pozițiilor (previzualizare)', 
     expect(r.data.weeks.some((w) => w.counts)).toBe(true)
     const mobile = await make().search.rankDistribution(ctx('brand-urinal', { filters: { device: 'mobile' } }))
     expect(mobile.kind === 'ready' && mobile.data.device).toBe('mobile')
+  })
+
+  it('vizitele din AI pe săptămâni: săptămâni de luni până duminică tăiate la perioadă, trei surse și restul adunat', async () => {
+    const p = make()
+    const a = await p.traffic.aiReferralWeeks(ctx('brand-minimartieni'))
+    const b = await p.traffic.aiReferralWeeks(ctx('brand-minimartieni'))
+    expect(a).toEqual(b)
+    if (a.kind !== 'ready') throw new Error('previzualizarea nu a răspuns')
+    const c = ctx('brand-minimartieni')
+    expect(a.data.weeks[0]!.week_start).toBe(c.period.from)
+    expect(a.data.weeks.at(-1)!.week_end).toBe(c.period.to)
+    for (const w of a.data.weeks.slice(1)) expect(new Date(`${w.week_start}T12:00:00Z`).getUTCDay()).toBe(1)
+    expect(a.data.series).toHaveLength(3)
+    for (const s of [...a.data.series, a.data.other!]) expect(s.values).toHaveLength(a.data.weeks.length)
+    expect(a.data.series.map((s) => s.sessions)).toEqual([...a.data.series.map((s) => s.sessions)].sort((x, y) => y - x))
+    expect((await p.traffic.aiReferralWeeks(ctx('brand-strain'))).kind).toBe('error')
   })
 
   it('un brand străin e refuzat și la blocurile noi', async () => {

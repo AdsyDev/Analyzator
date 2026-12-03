@@ -74,6 +74,7 @@ Calculul: `metrics.compute` (SQL). Contractul răspunsului: `docs/contracts/metr
 | `ai_sov` | 3 | Cota de voce în AI | SEOmonitor (AI) | percent | ratio (×100) | — | 7 | draft |
 | `ai_valid_answers` | 3 | Răspunsuri AI valide | SEOmonitor (AI) | count | sum | — | 7 | draft |
 | `ai_overviews_mention_rate` | 2 | AI Overviews: rata de mențiune | SEOmonitor (AI) | percent | ratio (×100) | — | 7 | draft |
+| `ga4_engagement_rate` | 1 | Rata de implicare | GA4 | percent | ratio (×100) | — | 8 | active |
 
 Metricile GA4, GSC, SEOmonitor și Clarity au `valid_from = 2026-10-01` și `min_sample = null`. Metricile AI (migrația `20261012230000_ai_metrics.sql`, D-15) au `valid_from = 2026-10-12` și pragul din spec cap. 10: **50 de răspunsuri valide** (`min_sample = 50`, sub prag `insufficient_sample`); acoperirea sub 100% dă `partial`.
 
@@ -108,6 +109,8 @@ Metricile GA4, GSC, SEOmonitor și Clarity au `valid_from = 2026-10-01` și `min
 | ai_valid_answers | v3 | Răspunsuri AI valide | fără | Răspunsurile colectate și validate în perioadă. Toate ratele se calculează din acest număr. |
 | ai_overviews_mention_rate | v2 | AI Overviews: rata de mențiune | AI Overviews Mention Rate | Rata de mențiune doar în rezumatele AI din Google. |
 
+**Rata de implicare (migrația `20261203110000_traffic_engagement_rate_ai_weeks.sql`, decizia AN, `valid_from = 2026-12-03`).** `ga4_engagement_rate` intră în registru ca metrică nouă (versiunea 1), cu numele „Rata de implicare”, eticheta tehnică „Engagement rate” și explicația „Cât din vizite sunt cu implicare.”. Până acum cardul din „Trafic și conversii” nu avea definiție și nu afișa nicio valoare. Toleranța stale e cea a celorlalte metrici de trafic (8 zile), fără prag de eșantion.
+
 ## Metrici de nivel B (import CSV)
 
 Sunt în `docs/metrics/registry-b.md` (aceleași reguli, definiții inserate de migrația `20261008160000_csv_import.sql`). Separate de nivelul A ca fișierul acesta să rămână lista definițiilor de bază din prima migrație.
@@ -126,6 +129,11 @@ Utilizatori activi GA4 din raportul pe **intervalul întreg**. Zilele nu se îns
 
 ### ga4_engaged_sessions
 Sesiunile GA4 cu implicare (engaged sessions); suma zilelor.
+
+### ga4_engagement_rate
+_Observații: view-ul `web_metric_observations` (din `web_daily`): pe fiecare zi, numărătorul e `engaged_sessions`, numitorul e `sessions`; vezi `docs/contracts/google.md`._
+
+100 × sesiuni cu implicare / sesiuni, **din totalurile perioadei**, nu media ratelor zilnice: o zi cu 10 sesiuni nu cântărește cât una cu 1.000. Numărătorul și numitorul sunt aceleași observații ca la `ga4_engaged_sessions` și `ga4_sessions`, deci cele trei carduri sunt mereu coerente între ele. Perioadă fără sesiuni: numitor 0, valoare `null`, `cannot_compute` (nu 0 %). Variația față de comparație e în puncte procentuale. Seria zilnică dă rata fiecărei zile.
 
 ### ga4_key_events
 _Observații: view-ul `web_metric_observations` (din `web_key_events`, suma pe `eventName`); vezi `docs/contracts/google.md`._
