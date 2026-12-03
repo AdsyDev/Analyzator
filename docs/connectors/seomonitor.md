@@ -45,7 +45,7 @@ GitHub → Actions → **seomonitor-weekly** → Run workflow. Durează câteva 
 
 Verifică în pagina fiecărui site mapat → „Istoricul sincronizărilor”: câte o rulare SEOmonitor per brand.
 
-După test, colectarea automată rulează **marțea la 04:00 UTC** (06:00 vara, 05:00 iarna, ora României), după ce `CONNECTOR_SEOMONITOR_ENABLED = true`.
+După test, colectarea automată rulează **miercurea la 04:00 UTC** (07:00 vara, 06:00 iarna, ora României), după ce `CONNECTOR_SEOMONITOR_ENABLED = true`.
 
 ## Prima rulare
 

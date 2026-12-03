@@ -1,7 +1,11 @@
 # Colectarea săptămânală SEOmonitor (API 3.0) pentru toate conexiunile active din source_connections.
 #
-# Programare: marți la 04:00 UTC = 06:00 ora României vara (EEST), 05:00 iarna (EET). Cron-ul GitHub e în UTC și nu
+# Programare: miercuri la 04:00 UTC = 07:00 ora României vara (EEST), 06:00 iarna (EET). Cron-ul GitHub e în UTC și nu
 # urmează ora de vară: vezi nota DST din docs/runbook.md. Reimportă ultimele 35 de zile (până ieri, Europe/Bucharest).
+#
+# De ce miercuri (decizia AX, 3 dec. 2026): răspunsurile AI ale brandului sunt măsurate marțea, iar rularea cere datele
+# până ieri. Cu rularea de marți, măsurarea din aceeași zi intra abia peste o săptămână. Celelalte surse rămân marțea.
+# Programarea e oglindită în apps/web/src/lib/schedule.ts (un test le compară).
 #
 # Rularea programată e DEZACTIVATĂ până când variabila CONNECTOR_SEOMONITOR_ENABLED = "true"
 # (Settings → Secrets and variables → Actions → Variables). workflow_dispatch funcționează oricând.
@@ -13,7 +17,7 @@ name: seomonitor-weekly
 
 on:
   schedule:
-    - cron: '0 4 * * 2'
+    - cron: '0 4 * * 3'
   workflow_dispatch:
     inputs:
       environment:

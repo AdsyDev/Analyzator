@@ -4,7 +4,7 @@ Surse: brief cap. 4 (sincronizare marți 06:00 Europe/Bucharest), spec cap. 9 ș
 
 ## Orchestratorul (`connectors/orchestrator`)
 
-`npm run refresh:weekly [-- --only seomonitor,ga4,gsc]` · workflow `weekly-refresh.yml` (marți 04:00 UTC, dezactivat prin `REFRESH_ENABLED`, `workflow_dispatch` activ).
+`npm run refresh:weekly [-- --only seomonitor,ga4,gsc]` · workflow `weekly-refresh.yml` (marți 04:00 UTC, dezactivat prin `REFRESH_ENABLED`, `workflow_dispatch` activ). SEOmonitor are de la decizia AX rularea lui miercurea (`seomonitor-weekly.yml`); înainte de activarea refresh-ului comun, SEOmonitor se scoate din el sau refresh-ul se mută pe miercuri.
 
 - **Ordinea:** `seomonitor → ga4 → gsc`. Clarity are colectare zilnică proprie (`clarity-daily.yml`, buget de 10 apeluri/zi) și nu intră în refresh-ul săptămânal.
 - **Flag-uri:** `CONNECTOR_SEOMONITOR_ENABLED`, `CONNECTOR_GOOGLE_ENABLED` (ga4 și gsc), `CONNECTOR_CLARITY_ENABLED`; citite **doar** din `connectors/shared/flags.ts`. Un conector dezactivat e sărit (fără sync_run); doar valoarea `true` activează.

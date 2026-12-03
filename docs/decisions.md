@@ -846,3 +846,18 @@ Proprietarul produsului a trimis graficul „Evoluția vizibilității în AI”
 | AW-8 | Întârzierea de o săptămână | De hotărât de proprietar | Rularea e marți la 04:00 UTC și cere datele până luni; măsurarea de marți intră abia peste o săptămână. De aici „Ultimele date sunt din 24 nov.” pe indicatorii AI. Mutarea rulării pe miercuri ar aduce măsurarea a doua zi. Nu am schimbat programarea: e o hotărâre de operare. |
 | AW-9 | Interfața | Neschimbată | Graficul unea deja colectările săptămânale; primea doar puncte greșite. |
 | AW-10 | Verificare | — | `npm run typecheck`; `npm run test` complet (762 de teste pentru conectori, server și analytics; 1535 în `apps/web`); pgTAP pe Postgres local, cu 62 de migrații aplicate de la zero, 49 de fișiere (nou: `48_ai_competitor_dates.test.sql`). Testul `47` avea o zi doar cu brandul, citită ca 100 %: a primit și concurenții. `npm run test:security` și testul de integrare SEOmonitor nu rulează local (cer Supabase CLI); rulează în `supabase-deploy`. Neverificat pe datele reale din staging. |
+
+## AX — Colectarea SEOmonitor se mută de marți pe miercuri (2026-12-03)
+
+Răspunsul proprietarului produsului la AW-8: „mută colectarea pe miercuri”.
+
+| # | Subiect | Decizie | Detalii |
+|---|---|---|---|
+| AX-1 | Programarea | Miercuri, 04:00 UTC | `.github/workflows/seomonitor-weekly.yml`, cron `0 4 * * 3`. Răspunsurile AI ale brandului sunt măsurate marțea, iar rularea cere datele până ieri: miercurea, măsurarea de marți intră a doua zi, nu peste o săptămână. |
+| AX-2 | Celelalte surse | Rămân marțea | Google, Planable și platformele de reclame nu au această decalare. Toleranțele de prospețime ale lui Google (decizia AA) sunt potrivite cu rularea de marți și nu se ating. |
+| AX-3 | Prospețimea SEOmonitor | Toleranța de 7 zile rămâne | După rularea de miercuri, datele sunt până marți. Chiar înaintea rulării următoare, ultima zi cu date e la exact 7 zile în urma lui „ieri”, adică în toleranță. Nicio definiție din registru nu se schimbă. |
+| AX-4 | „Următoarea actualizare estimată” | Urmează programarea | `apps/web/src/lib/schedule.ts` oglindește cron-ul (testul `schedule.test.ts` le compară). Un modul care citește mai multe surse arată cea mai apropiată rulare. |
+| AX-5 | Refresh-ul comun | Neschimbat, cu avertisment | `weekly-refresh.yml` e dezactivat (`REFRESH_ENABLED`), rulează marțea și include SEOmonitor. Înainte de activare se mută pe miercuri sau SEOmonitor se scoate din el; avertismentul e în fișier, în runbook și în `docs/contracts/refresh.md`. |
+| AX-6 | Presupunerea | Ziua de măsurare e marțea | Dedusă din datele din staging (punctele brandului din 10, 17 și 24 nov. 2026). Dacă SEOmonitor o schimbă, rularea se mută în ziua de după ea. |
+| AX-7 | Observat, neschimbat | Rulările programate pornesc târziu | Rularea de marți, 1 dec. 2026, programată la 04:00 UTC, a pornit la 21:59 UTC (23:59 ora României), cu o jumătate de minut înainte ca „ieri” să devină marți. Întârzierea e a GitHub Actions; cu rularea de miercuri nu mai contează pe ce parte a miezului nopții cade. Dacă întârzierea se păstrează, între miezul nopții de joi (ora României) și sfârșitul rulării indicatorii SEOmonitor pot apărea ca întârziați pentru agenție; clientul nu vede mesajul (decizia AV). |
+| AX-8 | Prima rulare | Miercuri, 9 dec. 2026 | Rularea din 1 dec. a avut deja loc. Până pe 9 dec., ultima măsurare AI din aplicație rămâne cea din 24 nov. O rulare manuală (`Actions → seomonitor-weekly → Run workflow`) aduce măsurarea din 1 dec. imediat. |

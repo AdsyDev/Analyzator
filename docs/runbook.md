@@ -69,8 +69,10 @@ Administrare → Utilizatori (doar `agency_admin`): numele și emailul fiecărei
 
   Schimbarea înseamnă o **versiune nouă** cu `effective_from`, fără editare.
 - **Coada de verificare** (`seomonitor_mapping_queue`): grupuri nemapate, multi-brand sau dispărute. Se rezolvă prin mapare; până atunci, datele lor nu intră în niciun brand.
-- **Programare:** `.github/workflows/seomonitor-weekly.yml`, marți la **04:00 UTC**.
-  - Rularea cere datele până în ziua dinainte (luni). Răspunsurile AI ale brandului sunt măsurate marțea, deci măsurarea din ziua rulării intră abia la rularea următoare: datele AI sunt mereu cu o săptămână în urmă, iar indicatorii AI apar ca întârziați pentru agenție. Mutarea rulării pe miercuri ar aduce măsurarea de marți a doua zi (de hotărât, decizia AW-8).
+- **Programare:** `.github/workflows/seomonitor-weekly.yml`, miercuri la **04:00 UTC** (decizia AX, 3 dec. 2026; până atunci marți).
+  - Rularea cere datele până în ziua dinainte. Răspunsurile AI ale brandului sunt măsurate marțea: cu rularea de marți, măsurarea din aceeași zi intra abia peste o săptămână, iar indicatorii AI apăreau ca întârziați. Miercurea, măsurarea de marți intră a doua zi. Celelalte surse rămân marțea.
+  - `weekly-refresh.yml` (dezactivat) rulează tot marțea și include SEOmonitor: mută-l pe miercuri sau scoate SEOmonitor din el înainte de a-l activa.
+  - Dacă SEOmonitor își schimbă ziua de măsurare a răspunsurilor AI, rularea se mută în ziua de după ea, în workflow și în `apps/web/src/lib/schedule.ts`.
   - Prezențele concurenților din răspunsurile AI se salvează în ziua măsurării brandului, nu în ziua cererii (decizia AW). Eroarea `ai_competition_undated` înseamnă că brandul nu a avut nicio măsurare pe acel motor în intervalul colectat și că prezențele concurenților nu au fost salvate; verifică motorul în SEOmonitor și rulează din nou.
   - **Nota DST:** cron-ul GitHub e în UTC și nu urmează ora de vară. Rularea pică la **06:00** ora României vara (EEST, UTC+3) și la **05:00** iarna (EET, UTC+2), de la ultima duminică din octombrie (25 oct 2026) până la ultima duminică din martie. Pentru 06:00 tot anul, cron-ul trebuie schimbat de două ori pe an în `0 3 * * 2` (iarna) și înapoi. Pentru pilot păstrăm 04:00 UTC: datele sunt până ieri, deci ora exactă nu schimbă rezultatul.
   - Activare: `CONNECTOR_SEOMONITOR_ENABLED = true` în GitHub Variables. Secrete în environment-ul `staging`: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`. Rulare manuală: Actions → seomonitor-weekly → Run workflow.
