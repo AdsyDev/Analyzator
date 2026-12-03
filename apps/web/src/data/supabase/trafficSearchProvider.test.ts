@@ -6,6 +6,10 @@ import { createSupabaseSearch, createSupabaseTraffic, parseSearchSplit, parseSha
 
 const ctx: QueryContext = { brandId: 'b1', period: { preset: '28d', from: '2026-09-10', to: '2026-10-07' }, comparison: 'previous', filters: {} }
 
+/** Un răspuns fără nicio verificare de sitemap sau de date structurate (decizia BC). */
+const NO_CHECKS = { structured_data: { checked: 0, detected: 0, valid: 0, types: [] }, sitemaps: { checked_on: null, items: [] } }
+const NO_RICH = { rich_checked: false, rich_verdict: null, rich_valid: null, rich_types: [] }
+
 describe('createSupabaseTraffic', () => {
   it('canalele vin din brand_traffic_channels; key events lipsă rămân null', async () => {
     const { client, rpcs } = fakeDataClient({ rpc: () => ({ data: { connected: true, data_as_of: '2026-10-07', channels: [{ channel: 'Organic Search', sessions: 90, share_pct: 75, change_pct: 0, engagement_rate: 50, key_events: null }] } }) })
@@ -241,9 +245,9 @@ describe('createSupabaseSearch', () => {
   })
 
   it('indexarea: starea și numerele vin clasificate de server; lipsa rămâne null', async () => {
-    const url = { url: 'https://site.test/a', priority: true, state: 'not_indexed', verdict: 'NEUTRAL', coverage_state: 'Crawled - currently not indexed', indexing_state: '', robots_txt_state: null, page_fetch_state: null, crawled_as: null, last_crawl_time: null, crawl_age_days: null, crawl_bucket: 'unknown', google_canonical: null, user_canonical: null, canonical_matches: null, inspected_on: '2026-11-10' }
+    const url = { url: 'https://site.test/a', priority: true, state: 'not_indexed', verdict: 'NEUTRAL', coverage_state: 'Crawled - currently not indexed', indexing_state: '', robots_txt_state: null, page_fetch_state: null, crawled_as: null, last_crawl_time: null, crawl_age_days: null, crawl_bucket: 'unknown', google_canonical: null, user_canonical: null, canonical_matches: null, ...NO_RICH, inspected_on: '2026-11-10' }
     const fresh = { ...url, url: 'https://site.test/b', last_crawl_time: '2026-11-07T08:00:00+00:00', crawl_age_days: '3', crawl_bucket: 'within_7' }
-    const data = { connected: true, inspected_on: '2026-11-10', summary: { total: 2, indexed: 0, not_indexed: 2, unknown: 0, canonical_mismatch: 0 }, crawl: { within_7: 1, within_14: 0, within_30: 0, older: 0, unknown: '1', recent: 1 }, urls: [url, fresh], priority_urls: [{ id: 'p1', url: 'https://site.test/a', inspected: true }] }
+    const data = { connected: true, inspected_on: '2026-11-10', summary: { total: 2, indexed: 0, not_indexed: 2, unknown: 0, canonical_mismatch: 0 }, crawl: { within_7: 1, within_14: 0, within_30: 0, older: 0, unknown: '1', recent: 1 }, ...NO_CHECKS, urls: [url, fresh], priority_urls: [{ id: 'p1', url: 'https://site.test/a', inspected: true }] }
     const { client, rpcs } = fakeDataClient({ rpc: () => ({ data }) })
     const r = await createSupabaseSearch(client).indexStatus('b1')
     expect(rpcs[0]).toEqual({ fn: 'brand_index_status', args: { p_brand_id: 'b1' } })
@@ -260,20 +264,72 @@ describe('createSupabaseSearch', () => {
     const off = fakeDataClient({ rpc: () => ({ data: { connected: false } }) })
     expect((await createSupabaseSearch(off.client).indexStatus('b1')).kind).toBe('not_connected')
     const crawl = { within_7: 0, within_14: 0, within_30: 0, older: 0, unknown: 1, recent: 0 }
-    const base = { connected: true, inspected_on: null, priority_urls: [], crawl }
+    const base = { connected: true, inspected_on: null, priority_urls: [], crawl, ...NO_CHECKS }
     const badState = fakeDataClient({ rpc: () => ({ data: { ...base, summary: { total: 1, indexed: 0, not_indexed: 0, unknown: 1, canonical_mismatch: 0 }, urls: [{ url: 'https://site.test/a', state: 'inventat', inspected_on: '2026-11-10' }] } }) })
     expect((await createSupabaseSearch(badState.client).indexStatus('b1')).kind).toBe('error')
     const noSummary = fakeDataClient({ rpc: () => ({ data: { ...base, summary: { total: 0 }, urls: [] } }) })
     expect((await createSupabaseSearch(noSummary.client).indexStatus('b1')).kind).toBe('error')
     // Prospețimea: fără `crawl`, cu un interval lipsă sau cu un interval necunoscut pe URL, răspunsul e respins, nu completat cu zero.
     const summary = { total: 1, indexed: 0, not_indexed: 0, unknown: 1, canonical_mismatch: 0 }
-    const url = { url: 'https://site.test/a', state: 'unknown', inspected_on: '2026-11-10', crawl_age_days: null, crawl_bucket: 'unknown' }
+    const url = { url: 'https://site.test/a', state: 'unknown', inspected_on: '2026-11-10', crawl_age_days: null, crawl_bucket: 'unknown', ...NO_RICH }
     const run = (data: unknown) => createSupabaseSearch(fakeDataClient({ rpc: () => ({ data }) }).client).indexStatus('b1')
     expect((await run({ ...base, summary, urls: [url] })).kind).toBe('ready')
     expect((await run({ ...base, crawl: undefined, summary, urls: [url] })).kind).toBe('error')
     expect((await run({ ...base, crawl: { ...crawl, older: null }, summary, urls: [url] })).kind).toBe('error')
     expect((await run({ ...base, summary, urls: [{ ...url, crawl_bucket: 'demult' }] })).kind).toBe('error')
     expect((await run({ ...base, summary, urls: [{ ...url, crawl_bucket: undefined }] })).kind).toBe('error')
+  })
+
+  it('indexarea, sitemapuri și date structurate (decizia BC): stările și numărătorile vin de la server; lipsa rămâne null', async () => {
+    const url = { url: 'https://site.test/a', priority: false, state: 'indexed', inspected_on: '2026-11-10', crawl_age_days: 1, crawl_bucket: 'within_7' }
+    const urls = [
+      { ...url, rich_checked: true, rich_verdict: 'PASS', rich_valid: true, rich_types: ['Breadcrumbs', 'FAQ'] },
+      { ...url, url: 'https://site.test/b', rich_checked: true, rich_verdict: 'FAIL', rich_valid: false, rich_types: ['FAQ'] },
+      { ...url, url: 'https://site.test/c', rich_checked: true, rich_verdict: null, rich_valid: null, rich_types: [] },
+      { ...url, url: 'https://site.test/d', ...NO_RICH },
+    ]
+    const map = { path: 'https://site.test/sitemap.xml', is_index: true, type: 'sitemap', state: 'ok', last_submitted: '2026-10-01T08:00:00+00:00', last_downloaded: '2026-11-09T04:10:00+00:00', errors: 0, warnings: 0, urls_submitted: 120 }
+    const pending = { path: 'https://site.test/nou.xml', is_index: null, type: null, state: 'pending', last_submitted: null, last_downloaded: null, errors: null, warnings: null, urls_submitted: null }
+    const data = {
+      connected: true, inspected_on: '2026-11-10', summary: { total: 4, indexed: 4, not_indexed: 0, unknown: 0, canonical_mismatch: 0 }, crawl: { within_7: 4, within_14: 0, within_30: 0, older: 0, unknown: 0, recent: 4 },
+      structured_data: { checked: 3, detected: 2, valid: 1, types: [{ type: 'FAQ', urls: 2 }, { type: 'Breadcrumbs', urls: 1 }] },
+      sitemaps: { checked_on: '2026-11-10', items: [map, pending] },
+      urls, priority_urls: [],
+    }
+    const run = (d: unknown) => createSupabaseSearch(fakeDataClient({ rpc: () => ({ data: d }) }).client).indexStatus('b1')
+    const r = await run(data)
+    if (r.kind !== 'ready') throw new Error('așteptam date')
+    expect(r.data.structured_data).toEqual(data.structured_data)
+    expect(r.data.sitemaps).toEqual({ checked_on: '2026-11-10', items: [map, pending] })
+    expect(r.data.urls.map((u) => [u.rich_checked, u.rich_verdict, u.rich_valid, u.rich_types])).toEqual([[true, 'PASS', true, ['Breadcrumbs', 'FAQ']], [true, 'FAIL', false, ['FAQ']], [true, null, null, []], [false, null, null, []]])
+    // Nicio citire a sitemapurilor și lista goală sunt răspunsuri valide și diferite.
+    const none = await run({ ...data, sitemaps: { checked_on: null, items: [] } })
+    expect(none.kind === 'ready' && none.data.sitemaps).toEqual({ checked_on: null, items: [] })
+    const empty = await run({ ...data, sitemaps: { checked_on: '2026-11-10', items: [] } })
+    expect(empty.kind === 'ready' && empty.data.sitemaps.checked_on).toBe('2026-11-10')
+
+    for (const [name, bad] of [
+      ['fără date structurate', { ...data, structured_data: undefined }],
+      ['fără sitemapuri', { ...data, sitemaps: undefined }],
+      ['numărătoare lipsă', { ...data, structured_data: { ...data.structured_data, valid: null } }],
+      ['mai multe detectate decât verificate', { ...data, structured_data: { ...data.structured_data, detected: 4 } }],
+      ['mai multe valide decât verificate', { ...data, structured_data: { ...data.structured_data, valid: 4 } }],
+      ['tip fără nume', { ...data, structured_data: { ...data.structured_data, types: [{ type: '', urls: 1 }] } }],
+      ['tip pe zero pagini', { ...data, structured_data: { ...data.structured_data, types: [{ type: 'FAQ', urls: 0 }] } }],
+      ['stare de sitemap necunoscută', { ...data, sitemaps: { checked_on: '2026-11-10', items: [{ ...map, state: 'perfect' }] } }],
+      ['erori negative', { ...data, sitemaps: { checked_on: '2026-11-10', items: [{ ...map, errors: -1 }] } }],
+      ['erori lipsă din răspuns (nu null)', { ...data, sitemaps: { checked_on: '2026-11-10', items: [{ ...map, errors: undefined }] } }],
+      ['adrese ca text', { ...data, sitemaps: { checked_on: '2026-11-10', items: [{ ...map, urls_submitted: '120' }] } }],
+      ['sitemap fără cale', { ...data, sitemaps: { checked_on: '2026-11-10', items: [{ ...map, path: '' }] } }],
+      ['sitemapuri fără ziua citirii', { ...data, sitemaps: { checked_on: null, items: [map] } }],
+      ['URL fără câmpul „citit”', { ...data, urls: [{ ...url }] }],
+      ['URL necitit, dar cu tipuri', { ...data, urls: [{ ...url, rich_checked: false, rich_verdict: null, rich_valid: null, rich_types: ['FAQ'] }] }],
+      ['URL necitit, dar cu verdict', { ...data, urls: [{ ...url, rich_checked: false, rich_verdict: 'PASS', rich_valid: true, rich_types: [] }] }],
+      ['tipuri care nu sunt texte', { ...data, urls: [{ ...url, rich_checked: true, rich_verdict: null, rich_valid: null, rich_types: [1] }] }],
+    ] as const) {
+      const out = await run(bad)
+      expect(out.kind === 'error' && out.message, name).toMatch(/nu respectă contractul/)
+    }
   })
 
   it('lista prioritară: scrierea trimite brandul, clientul și autorul; md5-ul îl calculează baza', async () => {

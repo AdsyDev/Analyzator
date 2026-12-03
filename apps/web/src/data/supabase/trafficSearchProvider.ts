@@ -1,4 +1,4 @@
-import { CRAWL_BUCKETS, DEVICES, failed, INDEX_STATES, type CrawlBucket, METRIC_STATUSES, notConnected, ready, type AiReferralSeries, type SearchSplit, type ShareOfSearch, type ShareOfSearchEntity, type AiReferralWeek, type AiReferralWeeks, type AiReferrals, type ClarityDevices, type Device, type UxPageRow, type UxTrendWeek, type IndexState, type IndexStatus, type IndexedUrl, type LandingPage, type RankCounts, type RankWeek, type SearchKeyword, type SearchProvider, type SearchQueryRow, type TrackingCheck, type TrackingQuality, type TrackingStatus, type TrafficChannels, type TrafficProvider } from '../../contracts'
+import { CRAWL_BUCKETS, DEVICES, failed, INDEX_STATES, SITEMAP_STATES, type SitemapInfo, type SitemapState, type CrawlBucket, METRIC_STATUSES, notConnected, ready, type AiReferralSeries, type SearchSplit, type ShareOfSearch, type ShareOfSearchEntity, type AiReferralWeek, type AiReferralWeeks, type AiReferrals, type ClarityDevices, type Device, type UxPageRow, type UxTrendWeek, type IndexState, type IndexStatus, type IndexedUrl, type LandingPage, type RankCounts, type RankWeek, type SearchKeyword, type SearchProvider, type SearchQueryRow, type TrackingCheck, type TrackingQuality, type TrackingStatus, type TrafficChannels, type TrafficProvider } from '../../contracts'
 import { formatDate, formatMetricValue } from '../../lib/format'
 import { serverPeriodKind } from '../../lib/period'
 import type { DataClient } from './dataClient'
@@ -7,6 +7,18 @@ import { QUERY_FAILED } from './dataClient'
 const CONTRACT = 'Răspunsul serverului nu respectă contractul așteptat. Reîncearcă sau anunță echipa tehnică.'
 const rpcError = (e: { code?: string } | null) => (e?.code === '42501' ? 'Nu ai acces la acest spațiu de brand.' : QUERY_FAILED)
 const num = (v: unknown): number | null => (v === null || v === undefined ? null : Number.isFinite(Number(v)) ? Number(v) : null)
+/** Rezultatele îmbogățite ale unui URL: fără câmpurile lor, răspunsul nu respectă contractul (nu presupunem „necitit”). */
+function richChecked(u: Record<string, unknown>): boolean {
+  if (typeof u.rich_checked !== 'boolean') throw new Error(CONTRACT)
+  return u.rich_checked
+}
+function richTypes(u: Record<string, unknown>): string[] {
+  const t = u.rich_types
+  if (!Array.isArray(t) || !t.every((x) => typeof x === 'string' && x !== '')) throw new Error(CONTRACT)
+  // O inspecție care nu a citit rezultatele îmbogățite nu poate avea tipuri sau verdict.
+  if (u.rich_checked === false && (t.length > 0 || (u.rich_verdict !== null && u.rich_verdict !== undefined))) throw new Error(CONTRACT)
+  return t as string[]
+}
 
 const GA4_OFF = 'Traficul pe site nu este încă colectat pentru acest brand.'
 const UX_OFF = 'Comportamentul pe site nu este încă colectat pentru acest brand.'
@@ -419,11 +431,38 @@ export function createSupabaseSearch(client: DataClient): SearchProvider {
       const crawl = { within_7: num(c.within_7), within_14: num(c.within_14), within_30: num(c.within_30), older: num(c.older), unknown: num(c.unknown), recent: num(c.recent) }
       if (Object.values(crawl).some((v) => v === null)) return failed(CONTRACT)
       const str = (v: unknown) => (typeof v === 'string' && v !== '' ? v : null)
+      // Datele structurate și sitemapurile (decizia BC): numărate și clasificate de server; un răspuns fără ele e respins.
+      const sd = (d as { structured_data?: Record<string, unknown> }).structured_data
+      const sm = (d as { sitemaps?: Record<string, unknown> }).sitemaps
+      if (!sd || !Array.isArray(sd.types) || !sm || !Array.isArray(sm.items) || !(sm.checked_on === null || typeof sm.checked_on === 'string')) return failed(CONTRACT)
+      const structured = { checked: num(sd.checked), detected: num(sd.detected), valid: num(sd.valid) }
+      if (Object.values(structured).some((v) => v === null || v < 0 || !Number.isInteger(v))) return failed(CONTRACT)
+      if (structured.detected! > structured.checked! || structured.valid! > structured.checked!) return failed(CONTRACT)
+      const countOrNull = (v: unknown): number | null | undefined => (v === null ? null : typeof v === 'number' && Number.isInteger(v) && v >= 0 ? v : undefined)
       try {
         const out: IndexStatus = {
           inspected_on: str(d.inspected_on),
           summary: summary as IndexStatus['summary'],
           crawl: crawl as IndexStatus['crawl'],
+          structured_data: {
+            checked: structured.checked!, detected: structured.detected!, valid: structured.valid!,
+            types: (sd.types as Array<Record<string, unknown>>).map((t) => {
+              const urls = num(t?.urls)
+              if (typeof t?.type !== 'string' || t.type === '' || urls === null || urls < 1 || urls > structured.checked!) throw new Error(CONTRACT)
+              return { type: t.type, urls }
+            }),
+          },
+          sitemaps: {
+            checked_on: sm.checked_on as string | null,
+            items: (sm.items as Array<Record<string, unknown>>).map((m): SitemapInfo => {
+              const errors = countOrNull(m?.errors), warnings = countOrNull(m?.warnings), urls = countOrNull(m?.urls_submitted)
+              if (typeof m?.path !== 'string' || m.path === '' || !(SITEMAP_STATES as readonly string[]).includes(String(m.state)) || errors === undefined || warnings === undefined || urls === undefined) throw new Error(CONTRACT)
+              return {
+                path: m.path, is_index: typeof m.is_index === 'boolean' ? m.is_index : null, type: str(m.type), state: m.state as SitemapState,
+                last_submitted: str(m.last_submitted), last_downloaded: str(m.last_downloaded), errors, warnings, urls_submitted: urls,
+              }
+            }),
+          },
           urls: d.urls.map((u): IndexedUrl => {
             if (typeof u.url !== 'string' || typeof u.inspected_on !== 'string' || !(INDEX_STATES as readonly string[]).includes(String(u.state))) throw new Error(CONTRACT)
             if (!(CRAWL_BUCKETS as readonly string[]).includes(String(u.crawl_bucket))) throw new Error(CONTRACT)
@@ -433,7 +472,9 @@ export function createSupabaseSearch(client: DataClient): SearchProvider {
               page_fetch_state: str(u.page_fetch_state), crawled_as: str(u.crawled_as), last_crawl_time: str(u.last_crawl_time),
               crawl_age_days: num(u.crawl_age_days), crawl_bucket: u.crawl_bucket as CrawlBucket,
               google_canonical: str(u.google_canonical), user_canonical: str(u.user_canonical),
-              canonical_matches: typeof u.canonical_matches === 'boolean' ? u.canonical_matches : null, inspected_on: u.inspected_on,
+              canonical_matches: typeof u.canonical_matches === 'boolean' ? u.canonical_matches : null,
+              rich_checked: richChecked(u), rich_verdict: str(u.rich_verdict), rich_valid: typeof u.rich_valid === 'boolean' ? u.rich_valid : null, rich_types: richTypes(u),
+              inspected_on: u.inspected_on,
             }
           }),
           priority_urls: d.priority_urls.map((p) => {
@@ -441,6 +482,7 @@ export function createSupabaseSearch(client: DataClient): SearchProvider {
             return { id: p.id, url: p.url, inspected: p.inspected === true }
           }),
         }
+        if (out.sitemaps.checked_on === null && out.sitemaps.items.length > 0) return failed(CONTRACT)
         return ready(out)
       } catch {
         return failed(CONTRACT)

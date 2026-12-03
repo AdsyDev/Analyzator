@@ -184,7 +184,45 @@ export interface IndexedUrl {
   user_canonical: string | null
   /** `null` când Google sau pagina nu declară un canonical: necunoscut, nu „diferit”. */
   canonical_matches: boolean | null
+  /** Inspecția a citit și rezultatele îmbogățite? `false` = inspecție mai veche: despre datele structurate nu știm nimic. */
+  rich_checked: boolean
+  /** Verdictul sursei pentru datele structurate, neschimbat; `null` = nimic detectat sau necitit. */
+  rich_verdict: string | null
+  /** Verdictul valid al sursei, hotărât de server; `null` fără verdict: nici valid, nici cu probleme. */
+  rich_valid: boolean | null
+  /** Tipurile detectate, cu numele date de sursă. Lista goală cu `rich_checked` = nimic detectat. */
+  rich_types: string[]
   inspected_on: IsoDate
+}
+
+/** Starea unui sitemap, clasificată de server (`metrics.sitemap_state`). */
+export const SITEMAP_STATES = ['ok', 'read', 'warnings', 'errors', 'pending', 'not_read'] as const
+export type SitemapState = (typeof SITEMAP_STATES)[number]
+
+export interface SitemapInfo {
+  path: string
+  /** `true` = index de sitemapuri; `null` = sursa nu spune. */
+  is_index: boolean | null
+  type: string | null
+  state: SitemapState
+  last_submitted: IsoDateTime | null
+  last_downloaded: IsoDateTime | null
+  /** `null` = sursa nu raportează numărul; nu e zero. */
+  errors: number | null
+  warnings: number | null
+  /** Adresele de pagini din sitemap, cum le raportează sursa. */
+  urls_submitted: number | null
+}
+
+export interface StructuredData {
+  /** Câte dintre URL-urile inspectate au avut rezultatele îmbogățite citite. Zero = nu știm nimic încă. */
+  checked: number
+  /** Dintre ele, câte au cel puțin un tip detectat. */
+  detected: number
+  /** Dintre ele, câte au verdictul valid al sursei. */
+  valid: number
+  /** Tipurile detectate și pe câte URL-uri, de la cel mai des. */
+  types: Array<{ type: string; urls: number }>
 }
 
 export interface PriorityUrl {
@@ -204,6 +242,10 @@ export interface IndexStatus {
    * `recent` = accesate în cele 14 zile dinaintea inspecției (`within_7` + `within_14`), numărat de server.
    */
   crawl: Record<CrawlBucket, number> & { recent: number }
+  /** Datele structurate, peste ultima inspecție a fiecărui URL (decizia BC). */
+  structured_data: StructuredData
+  /** Ultima citire a listei de sitemapuri. `checked_on: null` = nicio citire; cu o zi și lista goală = niciun sitemap trimis. */
+  sitemaps: { checked_on: IsoDate | null; items: SitemapInfo[] }
   urls: IndexedUrl[]
   priority_urls: PriorityUrl[]
 }

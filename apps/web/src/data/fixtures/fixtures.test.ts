@@ -337,6 +337,29 @@ describe('fixtures: interogări și distribuția pozițiilor (previzualizare)', 
     for (const u of urls) expect(u.crawl_bucket === 'unknown').toBe(u.last_crawl_time === null && u.crawl_age_days === null)
   })
 
+  it('indexarea: datele structurate și sitemapurile previzualizării respectă aceleași reguli ca serverul (decizia BC)', async () => {
+    for (const id of ['brand-urinal', 'brand-minimartieni']) {
+      const r = await make().search.indexStatus(id)
+      if (r.kind !== 'ready') continue
+      const { structured_data: s, sitemaps, urls } = r.data
+      const checked = urls.filter((u) => u.rich_checked)
+      expect(s.checked).toBe(checked.length)
+      expect(s.detected).toBe(checked.filter((u) => u.rich_types.length > 0).length)
+      expect(s.valid).toBe(checked.filter((u) => u.rich_valid === true).length)
+      expect(s.types.reduce((n, t) => n + t.urls, 0)).toBe(checked.reduce((n, u) => n + u.rich_types.length, 0))
+      for (const u of urls) {
+        if (!u.rich_checked) expect([u.rich_verdict, u.rich_valid, u.rich_types]).toEqual([null, null, []])
+        expect(u.rich_valid === null).toBe(u.rich_verdict === null)
+      }
+      expect(sitemaps.checked_on === null).toBe(urls.length === 0)
+      for (const m of sitemaps.items) {
+        if (m.state === 'pending' || m.state === 'not_read') expect(m.last_downloaded === null || m.state === 'pending').toBe(true)
+        if (m.state === 'ok') expect([m.errors, m.warnings]).toEqual([0, 0])
+        if (m.state === 'errors') expect(m.errors).toBeGreaterThan(0)
+      }
+    }
+  })
+
   it('un brand străin e refuzat și la blocurile noi', async () => {
     expect((await make().search.queries(ctx('brand-strain'))).kind).toBe('error')
     expect((await make().search.rankDistribution(ctx('brand-strain'))).kind).toBe('error')

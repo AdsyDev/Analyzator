@@ -46,6 +46,8 @@ export type UrlInspectionRequest = { siteUrl: string; inspectionUrl: string; lan
 export interface UrlInspectionClient {
   /** Răspunsul brut urlInspection.index.inspect (validat de apelant cu UrlInspectionSchema). */
   inspect(req: UrlInspectionRequest): Promise<unknown>
+  /** Răspunsul brut sitemaps.list pentru proprietate (validat de apelant cu SitemapsListSchema). */
+  sitemaps(siteUrl: string): Promise<unknown>
 }
 export type InspectionClientFactory = (credentials: ServiceAccount) => UrlInspectionClient
 
@@ -129,6 +131,9 @@ export const createInspectionClient: InspectionClientFactory = (credentials) => 
       const res = await sc.urlInspection.index.inspect({ requestBody: { siteUrl: req.siteUrl, inspectionUrl: req.inspectionUrl, languageCode: req.languageCode } })
       return res.data
     },
+    async sitemaps(siteUrl) {
+      const res = await sc.sitemaps.list({ siteUrl })
+      return res.data
+    },
   }
 }
-

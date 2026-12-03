@@ -1,6 +1,8 @@
 // Indexare (Etapa 3, L): Search Console URL Inspection pentru URL-urile prioritare ale brandului și pentru paginile cu cele
 // mai multe clickuri. Un apel pe URL; rezultatul se scrie în `index_inspections`, o dată pe zi și URL.
-// Forma răspunsului e derivată din documentația API-ului (urlInspection.index.inspect), neconfirmată pe un cont real.
+// Din decizia BC: din același răspuns se păstrează și rezultatele îmbogățite (`richResultsResult`), iar la sfârșitul rulării
+// se citește lista de sitemapuri a proprietății (`sitemaps.list`, un apel), scrisă în `sitemap_checks`, o dată pe zi și brand.
+// Forma răspunsurilor e derivată din documentația API-ului (urlInspection.index.inspect, sitemaps.list), neconfirmată pe un cont real.
 // Contract: docs/contracts/google.md, secțiunea „Indexare”.
 
 import { createHash } from 'node:crypto'
@@ -18,7 +20,11 @@ import { callWithRetry } from './errors.ts'
 import { sha256 } from './normalize.ts'
 
 export const INDEX_SOURCE = 'gsc_index'
-export const INDEX_SCHEMA_VERSION = 'docs-2026-11-11'
+export const INDEX_SCHEMA_VERSION = 'docs-2026-12-04'
+export const SITEMAPS_SCHEMA_VERSION = 'docs-2026-12-04'
+/** Câte sitemapuri se păstrează dintr-o citire și câte tipuri de date structurate pe un URL. */
+export const SITEMAPS_MAX = 200
+export const RICH_TYPES_MAX = 30
 /** Paginile cu cele mai multe clickuri (apoi afișări) din ultimele 28 de zile, pe lângă lista agenției. */
 export const INDEX_TOP_PAGES = 50
 export const INDEX_TOP_PAGES_DAYS = 28
@@ -27,6 +33,7 @@ export const INDEX_MAX_URLS = 200
 /** Pauza dintre apeluri: sub 600 pe minut, cu rezervă. */
 export const INDEX_PAUSE_MS = 150
 const KEY = ['tenant_id', 'brand_id', 'url_md5', 'inspected_on'] as const
+const SITEMAPS_KEY = ['tenant_id', 'brand_id', 'checked_on'] as const
 
 const text = z.string().nullable().optional()
 export const UrlInspectionSchema = z
@@ -38,8 +45,33 @@ export const UrlInspectionSchema = z
           .passthrough()
           .nullable()
           .optional(),
+        // Absent când Google nu a detectat date structurate pentru rezultate îmbogățite pe pagină.
+        richResultsResult: z
+          .object({ verdict: text, detectedItems: z.array(z.object({ richResultType: text }).passthrough()).nullable().optional() })
+          .passthrough()
+          .nullable()
+          .optional(),
       })
       .passthrough(),
+  })
+  .passthrough()
+
+// Numerele int64 vin ca text în răspunsurile Google; le acceptăm și ca numere.
+const count = z.union([z.string(), z.number()]).nullable().optional()
+export const SitemapsListSchema = z
+  .object({
+    sitemap: z
+      .array(
+        z
+          .object({
+            path: text, lastSubmitted: text, lastDownloaded: text, isPending: z.boolean().nullable().optional(), isSitemapsIndex: z.boolean().nullable().optional(), type: text,
+            warnings: count, errors: count,
+            contents: z.array(z.object({ type: text, submitted: count }).passthrough()).nullable().optional(),
+          })
+          .passthrough(),
+      )
+      .nullable()
+      .optional(),
   })
   .passthrough()
 
@@ -51,6 +83,8 @@ export type IndexOutcome = {
   reason?: string
   urls: number
   rows_written: number
+  /** Câte sitemapuri a raportat proprietatea; `null` = lista nu a fost citită în această rulare. */
+  sitemaps?: number | null
   errors: SyncRunError[]
 }
 
@@ -85,6 +119,45 @@ function isoTime(v: string | null | undefined): string | null {
   return Number.isNaN(t) ? null : new Date(t).toISOString()
 }
 
+/** Un int64 din răspuns ca număr întreg nenegativ; orice altceva (absent, text care nu e număr) rămâne NULL, nu zero. */
+function toCount(v: string | number | null | undefined): number | null {
+  if (typeof v === 'number') return Number.isSafeInteger(v) && v >= 0 ? v : null
+  if (typeof v !== 'string' || !/^\d{1,15}$/.test(v)) return null
+  return Number(v)
+}
+
+/** Tipurile de date structurate detectate pe pagină, fără dubluri, în ordine alfabetică. */
+export function richTypes(payload: z.infer<typeof UrlInspectionSchema>): string[] {
+  const items = payload.inspectionResult.richResultsResult?.detectedItems ?? []
+  const types = new Set<string>()
+  for (const i of items) {
+    const t = cut(i.richResultType?.trim(), 120)
+    if (t) types.add(t)
+  }
+  return [...types].sort((a, b) => a.localeCompare(b)).slice(0, RICH_TYPES_MAX)
+}
+
+/**
+ * Lista de sitemapuri, în forma păstrată în `sitemap_checks.sitemaps`. Câmpul absent din răspuns rămâne `null`.
+ * `urls_submitted` = adresele de pagini (`contents[].type = web`); fără acel rând, `null`, nu suma altor tipuri.
+ */
+export function sitemapList(payload: z.infer<typeof SitemapsListSchema>): Row[] {
+  const out: Row[] = []
+  const seen = new Set<string>()
+  for (const s of payload.sitemap ?? []) {
+    const path = cut(s.path?.trim(), 2048)
+    if (!path || seen.has(path) || out.length >= SITEMAPS_MAX) continue
+    seen.add(path)
+    const web = (s.contents ?? []).find((c) => c.type?.toLowerCase() === 'web')
+    out.push({
+      path, is_index: s.isSitemapsIndex ?? null, is_pending: s.isPending ?? null, type: cut(s.type, 64),
+      last_submitted: isoTime(s.lastSubmitted), last_downloaded: isoTime(s.lastDownloaded),
+      errors: toCount(s.errors), warnings: toCount(s.warnings), urls_submitted: web ? toCount(web.submitted) : null,
+    })
+  }
+  return out.sort((a, b) => String(a.path).localeCompare(String(b.path)))
+}
+
 export function inspectionRow(payload: z.infer<typeof UrlInspectionSchema>, c: Candidate, ctx: { tenant_id: string; brand_id: string; source_id: string; sync_run_id: string; inspected_on: string; collected_at: string }): Row {
   const r = payload.inspectionResult.indexStatusResult ?? {}
   return {
@@ -92,6 +165,8 @@ export function inspectionRow(payload: z.infer<typeof UrlInspectionSchema>, c: C
     verdict: cut(r.verdict, 64), coverage_state: cut(r.coverageState, 512), indexing_state: cut(r.indexingState, 64),
     robots_txt_state: cut(r.robotsTxtState, 64), page_fetch_state: cut(r.pageFetchState, 64), crawled_as: cut(r.crawledAs, 64),
     last_crawl_time: isoTime(r.lastCrawlTime), google_canonical: cut(r.googleCanonical, 2048), user_canonical: cut(r.userCanonical, 2048),
+    // Rândul spune că rezultatele îmbogățite au fost citite: fără ele, lista goală înseamnă „nimic detectat”, nu „necunoscut”.
+    rich_results_checked: true, rich_results_verdict: cut(payload.inspectionResult.richResultsResult?.verdict, 64), rich_results_types: richTypes(payload),
     source_id: ctx.source_id, sync_run_id: ctx.sync_run_id, collected_at: ctx.collected_at, payload_hash: sha256(payload), schema_version: INDEX_SCHEMA_VERSION,
   }
 }
@@ -178,6 +253,7 @@ async function runIndex(deps: IndexDeps, conn: BrandConnection & { brand_id: str
   let calls = 0
   let fatal = false
   let written = 0
+  let sitemaps: number | null = null
   try {
     const credentials = await loadCredentials(db, credentialConnectionId)
     if (!credentials.ok) {
@@ -213,6 +289,25 @@ async function runIndex(deps: IndexDeps, conn: BrandConnection & { brand_id: str
         rows.push(inspectionRow(parsed.data, c, { ...scope, source_id: conn.id, sync_run_id: handle.id, inspected_on: today, collected_at: now().toISOString() }))
       }
       written = await upsertScoped(db, 'index_inspections', KEY, rows, scope)
+
+      // Lista de sitemapuri: un apel pe proprietate. Un eșec aici nu atinge inspecțiile scrise; rularea rămâne parțială.
+      if (!fatal) {
+        if (calls > 0) await sleep(INDEX_PAUSE_MS)
+        const res = await callWithRetry(() => client.sitemaps(siteUrl), { sleep, attempts: RETRY_ATTEMPTS, baseDelayMs: RETRY_BASE_DELAY_MS })
+        calls += res.attempts
+        if (!res.ok) {
+          errors.push({ code: 'sitemaps_failed', status: typeof res.failure.code === 'number' ? res.failure.code : null, message: res.failure.message })
+        } else {
+          const parsed = SitemapsListSchema.safeParse(res.value)
+          if (!parsed.success) {
+            errors.push({ code: 'invalid_sitemaps_payload', status: null, message: 'Forma răspunsului sitemaps.list s-a schimbat.' })
+          } else {
+            const list = sitemapList(parsed.data)
+            await upsertScoped(db, 'sitemap_checks', SITEMAPS_KEY, [{ ...scope, checked_on: today, sitemaps: list, source_id: conn.id, sync_run_id: handle.id, collected_at: now().toISOString(), payload_hash: sha256(parsed.data), schema_version: SITEMAPS_SCHEMA_VERSION }], scope)
+            sitemaps = list.length
+          }
+        }
+      }
     }
   } catch (err) {
     fatal = true
@@ -228,5 +323,5 @@ async function runIndex(deps: IndexDeps, conn: BrandConnection & { brand_id: str
   const real = errors.filter((e) => e.code !== 'call_count_not_recorded')
   const status: SyncRunResult['status'] = (fatal && written === 0) || (real.length > 0 && written === 0) ? 'failed' : real.length > 0 ? 'partial' : 'succeeded'
   await finishSyncRun(db, handle, { status, rows_written: written, attempt_count: 1, errors }, now)
-  return { connection_id: conn.id, brand_id: conn.brand_id, status, urls: candidates.length, rows_written: written, errors }
+  return { connection_id: conn.id, brand_id: conn.brand_id, status, urls: candidates.length, rows_written: written, sitemaps, errors }
 }

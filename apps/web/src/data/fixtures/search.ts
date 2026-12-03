@@ -1,6 +1,6 @@
 import brandsFile from '../../../../../tests/fixtures/ui/brands.json'
 import searchFile from '../../../../../tests/fixtures/ui/search.json'
-import { failed, notConnected, ready, type ContentGap, type CrawlBucket, type IndexState, type IndexedUrl, type LandingPage, type PriorityUrl, type RankCounts, type RankWeek, type SearchKeyword, type SearchProvider, type SearchQueryRow } from '../../contracts'
+import { failed, notConnected, ready, type ContentGap, type CrawlBucket, type IndexState, type IndexedUrl, type LandingPage, type PriorityUrl, type RankCounts, type RankWeek, type SearchKeyword, type SearchProvider, type SearchQueryRow, type SitemapInfo, type SitemapState, type StructuredData } from '../../contracts'
 import { addDays, daysBetween, lastCompleteDay, weekStart } from '../../lib/period'
 import { unit } from './rng'
 import { createBrandTermsStore, queryHasTerm, type BrandTermsStore } from './brandTerms'
@@ -207,7 +207,9 @@ export function createSearchFixtures(allowed: Set<string>, terms: BrandTermsStor
           indexing_state: state === 'unknown' ? null : 'INDEXING_ALLOWED', robots_txt_state: state === 'unknown' ? null : 'ALLOWED', page_fetch_state: state === 'unknown' ? null : 'SUCCESSFUL',
           crawled_as: state === 'unknown' ? null : 'MOBILE', last_crawl_time: age === null ? null : `${addDays(day, -age)}T04:12:00+00:00`, crawl_age_days: age, crawl_bucket: bucket,
           google_canonical: state === 'unknown' ? null : mismatch ? `${url}?ref=canonic` : url, user_canonical: state === 'unknown' ? null : url,
-          canonical_matches: state === 'unknown' ? null : !mismatch, inspected_on: day,
+          canonical_matches: state === 'unknown' ? null : !mismatch,
+          ...richOf(brandId, p.url, state),
+          inspected_on: day,
         }
       })
       const known = new Set(urls.map((u) => u.url))
@@ -217,6 +219,8 @@ export function createSearchFixtures(allowed: Set<string>, terms: BrandTermsStor
         inspected_on: urls.length ? day : null,
         summary: { total: urls.length, indexed: count('indexed'), not_indexed: count('not_indexed'), unknown: count('unknown'), canonical_mismatch: urls.filter((u) => u.canonical_matches === false).length },
         crawl: { within_7: crawled('within_7'), within_14: crawled('within_14'), within_30: crawled('within_30'), older: crawled('older'), unknown: crawled('unknown'), recent: crawled('within_7') + crawled('within_14') },
+        structured_data: structuredOf(urls),
+        sitemaps: urls.length ? { checked_on: day, items: sitemapsOf(absolute(brandId, '/').replace(/\/$/, ''), brandId, day, urls.length) } : { checked_on: null, items: [] },
         urls,
         priority_urls: list.map((u) => ({ ...u, inspected: known.has(u.url) })),
       })
@@ -238,3 +242,49 @@ export function createSearchFixtures(allowed: Set<string>, terms: BrandTermsStor
   }
   return self
 }
+
+// Datele structurate și sitemapurile previzualizării (decizia BC): fictive și deterministe. O pagină cu stare necunoscută
+// e tratată ca o inspecție veche, fără rezultatele îmbogățite citite, ca starea „necunoscut” să se vadă.
+function richOf(brandId: string, path: string, state: IndexState): Pick<IndexedUrl, 'rich_checked' | 'rich_verdict' | 'rich_valid' | 'rich_types'> {
+  if (state === 'unknown') return { rich_checked: false, rich_verdict: null, rich_valid: null, rich_types: [] }
+  const r = unit(`${brandId}:rich:${path}`)
+  const types = path === '/' ? ['Organization'] : r < 0.3 ? ['Breadcrumbs'] : r < 0.5 ? ['Breadcrumbs', 'FAQ'] : r < 0.62 ? ['Product snippets'] : []
+  if (types.length === 0) return { rich_checked: true, rich_verdict: null, rich_valid: null, rich_types: [] }
+  const valid = unit(`${brandId}:rich-verdict:${path}`) >= 0.2
+  return { rich_checked: true, rich_verdict: valid ? 'PASS' : 'FAIL', rich_valid: valid, rich_types: types }
+}
+
+function structuredOf(urls: readonly IndexedUrl[]): StructuredData {
+  const checked = urls.filter((u) => u.rich_checked)
+  const byType = new Map<string, number>()
+  for (const u of checked) for (const t of u.rich_types) byType.set(t, (byType.get(t) ?? 0) + 1)
+  return {
+    checked: checked.length,
+    detected: checked.filter((u) => u.rich_types.length > 0).length,
+    valid: checked.filter((u) => u.rich_valid === true).length,
+    types: [...byType.entries()].map(([type, n]) => ({ type, urls: n })).sort((a, b) => b.urls - a.urls || a.type.localeCompare(b.type)),
+  }
+}
+
+/** Aceeași clasificare ca `metrics.sitemap_state`, doar pentru previzualizare. */
+function sitemapState(pending: boolean | null, downloaded: string | null, errors: number | null, warnings: number | null): SitemapState {
+  if (pending) return 'pending'
+  if (downloaded === null) return 'not_read'
+  if (errors !== null && errors > 0) return 'errors'
+  if (warnings !== null && warnings > 0) return 'warnings'
+  return errors === null || warnings === null ? 'read' : 'ok'
+}
+
+function sitemapsOf(origin: string, brandId: string, day: string, pages: number): SitemapInfo[] {
+  const item = (file: string, o: { is_index: boolean | null; pending: boolean; downloadedDaysAgo: number | null; errors: number | null; warnings: number | null; urls: number | null }): SitemapInfo => {
+    const downloaded = o.downloadedDaysAgo === null ? null : `${addDays(day, -o.downloadedDaysAgo)}T04:10:00+00:00`
+    return { path: `${origin}/${file}`, is_index: o.is_index, type: 'sitemap', state: sitemapState(o.pending, downloaded, o.errors, o.warnings), last_submitted: `${addDays(day, -60)}T08:00:00+00:00`, last_downloaded: downloaded, errors: o.errors, warnings: o.warnings, urls_submitted: o.urls }
+  }
+  const troubled = unit(`${brandId}:sitemap-errors`) < 0.5
+  return [
+    item('sitemap.xml', { is_index: true, pending: false, downloadedDaysAgo: 1, errors: 0, warnings: 0, urls: pages * 6 }),
+    item('sitemap-articole.xml', { is_index: false, pending: false, downloadedDaysAgo: 4, errors: troubled ? 2 : 0, warnings: 3, urls: pages * 4 }),
+    item('sitemap-produse.xml', { is_index: false, pending: true, downloadedDaysAgo: null, errors: null, warnings: null, urls: null }),
+  ]
+}
+
