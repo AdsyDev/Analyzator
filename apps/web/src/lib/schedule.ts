@@ -8,9 +8,11 @@ import type { SourceProviderId } from '../contracts'
 export type Schedule = { kind: 'weekly'; weekday: number; hour: number; minute: number } | { kind: 'daily'; hour: number; minute: number }
 
 const WEEKLY: Schedule = { kind: 'weekly', weekday: 2, hour: 4, minute: 0 }
+/** Miercuri: răspunsurile AI sunt măsurate marțea, iar rularea cere datele până ieri (decizia AX). */
+const WEEKLY_WEDNESDAY: Schedule = { kind: 'weekly', weekday: 3, hour: 4, minute: 0 }
 
 export const COLLECTION_SCHEDULE: Partial<Record<SourceProviderId, Schedule>> = {
-  seomonitor: WEEKLY,
+  seomonitor: WEEKLY_WEDNESDAY,
   ga4: WEEKLY,
   gsc: WEEKLY,
   planable: WEEKLY,

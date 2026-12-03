@@ -32,7 +32,16 @@ describe('programarea colectării', () => {
   it('săptămânal: următoarea marți la 04:00 UTC; în ziua rulării, după oră, trece la săptămâna următoare', () => {
     expect(nextScheduledRun('ga4', new Date('2026-11-10T03:59:00Z'))?.toISOString()).toBe('2026-11-10T04:00:00.000Z')
     expect(nextScheduledRun('ga4', new Date('2026-11-10T04:00:00Z'))?.toISOString()).toBe('2026-11-17T04:00:00.000Z')
-    expect(nextScheduledRun('seomonitor', new Date('2026-11-13T12:00:00Z'))?.toISOString()).toBe('2026-11-17T04:00:00.000Z')
+    expect(nextScheduledRun('gsc', new Date('2026-11-13T12:00:00Z'))?.toISOString()).toBe('2026-11-17T04:00:00.000Z')
+  })
+
+  it('SEOmonitor rulează miercurea (decizia AX): măsurarea AI de marți intră a doua zi', () => {
+    expect(COLLECTION_SCHEDULE.seomonitor).toEqual({ kind: 'weekly', weekday: 3, hour: 4, minute: 0 })
+    expect(nextScheduledRun('seomonitor', new Date('2026-11-13T12:00:00Z'))?.toISOString()).toBe('2026-11-18T04:00:00.000Z')
+    expect(nextScheduledRun('seomonitor', new Date('2026-11-17T12:00:00Z'))?.toISOString()).toBe('2026-11-18T04:00:00.000Z')
+    expect(nextScheduledRun('seomonitor', new Date('2026-11-18T04:00:00Z'))?.toISOString()).toBe('2026-11-25T04:00:00.000Z')
+    // Un modul care citește și căutările Google, și SEOmonitor: cea mai apropiată rulare e cea de marți.
+    expect(nextScheduledRunFor(['gsc', 'seomonitor'], new Date('2026-11-13T12:00:00Z'))?.toISOString()).toBe('2026-11-17T04:00:00.000Z')
   })
 
   it('zilnic (Clarity): azi la 22:05 UTC sau mâine', () => {
