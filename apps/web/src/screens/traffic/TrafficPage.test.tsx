@@ -147,13 +147,13 @@ describe('Trafic: izolarea secțiunilor și providerul real', () => {
   })
 
   it('o singură cerere pe secțiune', async () => {
-    const calls = { ch: 0, ai: 0, aw: 0, cl: 0, tq: 0 }
-    renderApp({ route: ROUTE, wrap: (b) => ({ ...b, traffic: { channels: async (c, d) => (calls.ch++, b.traffic.channels(c, d)), aiReferrals: async (c) => (calls.ai++, b.traffic.aiReferrals(c)), aiReferralWeeks: async (c) => (calls.aw++, b.traffic.aiReferralWeeks(c)), clarityDevices: async (c) => (calls.cl++, b.traffic.clarityDevices(c)), trackingQuality: async (c) => (calls.tq++, b.traffic.trackingQuality(c)) } }) })
+    const calls = { ch: 0, ai: 0, aw: 0, cl: 0, tq: 0, ut: 0, up: 0 }
+    renderApp({ route: ROUTE, wrap: (b) => ({ ...b, traffic: { uxTrend: async (c) => (calls.ut++, b.traffic.uxTrend(c)), uxPages: async (c) => (calls.up++, b.traffic.uxPages(c)), channels: async (c, d) => (calls.ch++, b.traffic.channels(c, d)), aiReferrals: async (c) => (calls.ai++, b.traffic.aiReferrals(c)), aiReferralWeeks: async (c) => (calls.aw++, b.traffic.aiReferralWeeks(c)), clarityDevices: async (c) => (calls.cl++, b.traffic.clarityDevices(c)), trackingQuality: async (c) => (calls.tq++, b.traffic.trackingQuality(c)) } }) })
     await open()
     await new Promise((r) => setTimeout(r, 300))
-    // Clarity nu se mai cere aici: are pagina lui (User experience).
+    // Comportamentul pe site nu se cere aici: are pagina lui (Experiența pe site).
     // Barele și tabelul de canale împart o singură cerere.
-    expect(calls).toEqual({ ch: 1, ai: 1, aw: 1, cl: 0, tq: 1 })
+    expect(calls).toEqual({ ch: 1, ai: 1, aw: 1, cl: 0, tq: 1, ut: 0, up: 0 })
   })
 
   it('un brand nepermis nu declanșează nicio cerere de trafic', async () => {

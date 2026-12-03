@@ -35,20 +35,22 @@ interface Props {
   source: SourceStatusInfo | null
   canManageSources: boolean
   onRetry: () => void
+  /** Lățimea în grila paginii. */
+  className?: string
 }
 
 /**
  * „Comportament (Clarity)": cele patru metrici din registru, pe toate device-urile (din registru) și defalcate
  * pe device (din provider). O metrică absentă rămâne „Fără date", nu zero. Definițiile `draft` sunt marcate.
  */
-export function BehaviorSection({ devices, items, definitions, source, canManageSources, onRetry }: Props) {
+export function BehaviorSection({ devices, items, definitions, source, canManageSources, onRetry, className }: Props) {
   const navigate = useNavigate()
   const { brand } = useLayout()
   const phone = useIsPhone()
   const problem = source && (source.state === 'error' || source.state === 'stale')
 
   return (
-    <Section id="behavior" title="Comportament pe dispozitiv" description="Aceiași indicatori, pe tipul de dispozitiv. Prima coloană e pe toate dispozitivele.">
+    <Section id="behavior" title="Comportament pe dispozitiv" description="Aceiași indicatori, pe tipul de dispozitiv. Prima coloană e pe toate dispozitivele." className={className}>
       {problem && (
         <div role="alert" className="flex flex-wrap items-center gap-3 rounded-lg bg-warn-soft px-4 py-3 text-[13px] text-warn-text">
           <WarningIcon size={16} className="flex-none" aria-hidden="true" />

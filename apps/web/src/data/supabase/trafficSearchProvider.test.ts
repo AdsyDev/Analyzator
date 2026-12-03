@@ -69,6 +69,71 @@ describe('createSupabaseTraffic', () => {
     expect((await run({ rpc: () => ({ data: { connected: true, rules_version: 'v1', weeks, series: [], other: { domains: 1, sessions: 2, values: [] } } }) })).kind).toBe('error')
   })
 
+  it('semnele de frustrare pe săptămâni: valorile vin de la server; null rămâne null, zero rămâne zero', async () => {
+    const weeks = [
+      { week_start: '2026-09-10', week_end: '2026-09-13', collected_days: 4, sessions: 1200, dead_click_pct: '15.0', rage_click_pct: 2 },
+      { week_start: '2026-09-14', week_end: '2026-09-20', collected_days: 0, sessions: null, dead_click_pct: null, rage_click_pct: null },
+      { week_start: '2026-09-21', week_end: '2026-09-27', collected_days: 7, sessions: 500, dead_click_pct: 0, rage_click_pct: null },
+    ]
+    const { client, rpcs } = fakeDataClient({ rpc: () => ({ data: { connected: true, weeks } }) })
+    const r = await createSupabaseTraffic(client).uxTrend(ctx)
+    expect(rpcs[0]).toEqual({ fn: 'brand_ux_trend', args: { p_brand_id: 'b1', p_start: '2026-09-10', p_end: '2026-10-07' } })
+    expect(r.kind === 'ready' && r.data.weeks).toEqual([
+      { week_start: '2026-09-10', week_end: '2026-09-13', collected_days: 4, sessions: 1200, dead_click_pct: 15, rage_click_pct: 2 },
+      { week_start: '2026-09-14', week_end: '2026-09-20', collected_days: 0, sessions: null, dead_click_pct: null, rage_click_pct: null },
+      { week_start: '2026-09-21', week_end: '2026-09-27', collected_days: 7, sessions: 500, dead_click_pct: 0, rage_click_pct: null },
+    ])
+  })
+
+  it('semnele de frustrare pe săptămâni: sursă neconectată, eroare de server și răspuns care încalcă contractul sunt stări diferite', async () => {
+    const run = (rpc: Parameters<typeof fakeDataClient>[0]) => createSupabaseTraffic(fakeDataClient(rpc).client).uxTrend(ctx)
+    const w = { week_start: '2026-09-10', week_end: '2026-09-13', collected_days: 4, sessions: 10, dead_click_pct: 1, rage_click_pct: 1 }
+    expect((await run({ rpc: () => ({ data: { connected: false } }) })).kind).toBe('not_connected')
+    expect((await run({ rpc: () => ({ data: null, error: { code: '42501', message: 'Nu ai acces la acest spațiu de brand' } }) })).kind).toBe('error')
+    expect((await run({ rpc: () => ({ data: { connected: true } }) })).kind).toBe('error')
+    expect((await run({ rpc: () => ({ data: { connected: true, weeks: [{ ...w, collected_days: null }] } }) })).kind).toBe('error')
+    // Un câmp absent sau un text în locul numărului nu devine „fără date”: răspunsul e respins.
+    expect((await run({ rpc: () => ({ data: { connected: true, weeks: [{ ...w, dead_click_pct: undefined }] } }) })).kind).toBe('error')
+    expect((await run({ rpc: () => ({ data: { connected: true, weeks: [{ ...w, rage_click_pct: 'mult' }] } }) })).kind).toBe('error')
+    expect((await run({ rpc: () => ({ data: { connected: true, weeks: [w] } }) })).kind).toBe('ready')
+  })
+
+  it('paginile cu semne de frustrare: pragul, numărătorile și ordinea vin de la server, neschimbate', async () => {
+    const pages = [
+      { url: 'https://site.test/b', sessions: '300', dead_click_pct: 5, rage_click_pct: 10, scroll_depth: null },
+      { url: 'https://site.test/a', sessions: 100, dead_click_pct: 20, rage_click_pct: 5, scroll_depth: '48.0' },
+      { url: 'https://site.test/d', sessions: 50, dead_click_pct: null, rage_click_pct: 0, scroll_depth: 0 },
+    ]
+    const { client, rpcs } = fakeDataClient({ rpc: () => ({ data: { connected: true, min_sessions: 50, total_pages: 5, eligible_pages: 4, pages, data_as_of: '2026-10-06' } }) })
+    const r = await createSupabaseTraffic(client).uxPages(ctx)
+    expect(rpcs[0]).toEqual({ fn: 'brand_ux_pages', args: { p_brand_id: 'b1', p_start: '2026-09-10', p_end: '2026-10-07' } })
+    expect(r.kind === 'ready' && r.data).toEqual({
+      min_sessions: 50, total_pages: 5, eligible_pages: 4, data_as_of: '2026-10-06',
+      pages: [
+        { url: 'https://site.test/b', sessions: 300, dead_click_pct: 5, rage_click_pct: 10, scroll_depth: null },
+        { url: 'https://site.test/a', sessions: 100, dead_click_pct: 20, rage_click_pct: 5, scroll_depth: 48 },
+        { url: 'https://site.test/d', sessions: 50, dead_click_pct: null, rage_click_pct: 0, scroll_depth: 0 },
+      ],
+    })
+    const none = await createSupabaseTraffic(fakeDataClient({ rpc: () => ({ data: { connected: true, min_sessions: 50, total_pages: 0, eligible_pages: 0, pages: [], data_as_of: null } }) }).client).uxPages(ctx)
+    expect(none.kind === 'ready' && none.data).toEqual({ min_sessions: 50, total_pages: 0, eligible_pages: 0, pages: [], data_as_of: null })
+  })
+
+  it('paginile cu semne de frustrare: sursă neconectată, eroare de server și răspuns care încalcă contractul sunt stări diferite', async () => {
+    const run = (rpc: Parameters<typeof fakeDataClient>[0]) => createSupabaseTraffic(fakeDataClient(rpc).client).uxPages(ctx)
+    const ok = { connected: true, min_sessions: 50, total_pages: 1, eligible_pages: 1, data_as_of: null, pages: [{ url: 'https://site.test/a', sessions: 100, dead_click_pct: 20, rage_click_pct: 5, scroll_depth: 48 }] }
+    expect((await run({ rpc: () => ({ data: { connected: false } }) })).kind).toBe('not_connected')
+    expect((await run({ rpc: () => ({ data: null, error: { code: '42501', message: 'Nu ai acces la acest spațiu de brand' } }) })).kind).toBe('error')
+    expect((await run({ rpc: () => ({ data: { ...ok, min_sessions: undefined } }) })).kind).toBe('error')
+    expect((await run({ rpc: () => ({ data: { ...ok, pages: null } }) })).kind).toBe('error')
+    expect((await run({ rpc: () => ({ data: { ...ok, pages: [{ ...ok.pages[0], sessions: null }] } }) })).kind).toBe('error')
+    expect((await run({ rpc: () => ({ data: { ...ok, pages: [{ ...ok.pages[0], url: '' }] } }) })).kind).toBe('error')
+    expect((await run({ rpc: () => ({ data: { ...ok, pages: [{ ...ok.pages[0], scroll_depth: undefined }] } }) })).kind).toBe('error')
+    expect((await run({ rpc: () => ({ data: { ...ok, pages: [{ ...ok.pages[0], dead_click_pct: {} }] } }) })).kind).toBe('error')
+    expect((await run({ rpc: () => ({ data: { ...ok, data_as_of: 20261006 } }) })).kind).toBe('error')
+    expect((await run({ rpc: () => ({ data: ok }) })).kind).toBe('ready')
+  })
+
   it('calitatea trackingului: starea vine de la server, textul explică cifra', async () => {
     const checks = [
       { id: 'key_events', status: 'warning', event_names: 0 },

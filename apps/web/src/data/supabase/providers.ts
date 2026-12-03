@@ -158,6 +158,8 @@ const traffic: TrafficProvider = {
   aiReferrals: async () => notConnected(TRAFFIC_UNAVAILABLE),
   aiReferralWeeks: async () => notConnected(TRAFFIC_UNAVAILABLE),
   clarityDevices: async () => notConnected('Comportamentul pe dispozitiv nu este încă disponibil pentru acest brand.'),
+  uxTrend: async () => notConnected('Comportamentul pe site nu este încă disponibil pentru acest brand.'),
+  uxPages: async () => notConnected('Comportamentul pe site nu este încă disponibil pentru acest brand.'),
   trackingQuality: async () => notConnected('Verificările de măsurare nu sunt încă disponibile pentru acest brand.'),
 }
 

@@ -1,4 +1,4 @@
-import { CRAWL_BUCKETS, DEVICES, failed, INDEX_STATES, type CrawlBucket, METRIC_STATUSES, notConnected, ready, type AiReferralSeries, type AiReferralWeek, type AiReferralWeeks, type AiReferrals, type ClarityDevices, type Device, type IndexState, type IndexStatus, type IndexedUrl, type LandingPage, type RankCounts, type RankWeek, type SearchKeyword, type SearchProvider, type SearchQueryRow, type TrackingCheck, type TrackingQuality, type TrackingStatus, type TrafficChannels, type TrafficProvider } from '../../contracts'
+import { CRAWL_BUCKETS, DEVICES, failed, INDEX_STATES, type CrawlBucket, METRIC_STATUSES, notConnected, ready, type AiReferralSeries, type AiReferralWeek, type AiReferralWeeks, type AiReferrals, type ClarityDevices, type Device, type UxPageRow, type UxTrendWeek, type IndexState, type IndexStatus, type IndexedUrl, type LandingPage, type RankCounts, type RankWeek, type SearchKeyword, type SearchProvider, type SearchQueryRow, type TrackingCheck, type TrackingQuality, type TrackingStatus, type TrafficChannels, type TrafficProvider } from '../../contracts'
 import { formatDate, formatMetricValue } from '../../lib/format'
 import { serverPeriodKind } from '../../lib/period'
 import type { DataClient } from './dataClient'
@@ -9,6 +9,9 @@ const rpcError = (e: { code?: string } | null) => (e?.code === '42501' ? 'Nu ai 
 const num = (v: unknown): number | null => (v === null || v === undefined ? null : Number.isFinite(Number(v)) ? Number(v) : null)
 
 const GA4_OFF = 'Traficul pe site nu este încă colectat pentru acest brand.'
+const UX_OFF = 'Comportamentul pe site nu este încă colectat pentru acest brand.'
+/** `null` (lipsă) sau un număr; orice altceva (text, obiect, câmp absent) încalcă contractul. */
+const nullableNumber = (v: unknown): boolean => v === null || (v !== undefined && v !== '' && typeof v !== 'boolean' && typeof v !== 'object' && Number.isFinite(Number(v)))
 /** Câte surse AI au linie proprie în grafic; restul vin adunate de server. */
 const AI_TOP_SOURCES = 3
 const TRACKING_STATUSES: readonly TrackingStatus[] = ['ok', 'warning', 'problem', 'unknown']
@@ -138,12 +141,52 @@ export function createSupabaseTraffic(client: DataClient): TrafficProvider {
       return ready({ weeks, series, other, rules_version: d.rules_version })
     },
 
+    // Ponderile pe săptămâni vin calculate din `brand_ux_trend`; `null` rămâne `null` (fără valoare confirmată), nu devine zero.
+    async uxTrend(ctx) {
+      const { data, error } = await client.rpc('brand_ux_trend', { p_brand_id: ctx.brandId, p_start: ctx.period.from, p_end: ctx.period.to })
+      if (error) return failed(rpcError(error))
+      const d = data as { connected?: boolean; weeks?: unknown } | null
+      if (!d || typeof d.connected !== 'boolean') return failed(CONTRACT)
+      if (!d.connected) return notConnected(UX_OFF)
+      if (!Array.isArray(d.weeks)) return failed(CONTRACT)
+      const weeks: UxTrendWeek[] = []
+      for (const w of d.weeks as Array<Record<string, unknown>>) {
+        const days = num(w.collected_days)
+        if (typeof w.week_start !== 'string' || typeof w.week_end !== 'string' || days === null) return failed(CONTRACT)
+        if (!nullableNumber(w.sessions) || !nullableNumber(w.dead_click_pct) || !nullableNumber(w.rage_click_pct)) return failed(CONTRACT)
+        weeks.push({ week_start: w.week_start, week_end: w.week_end, collected_days: days, sessions: num(w.sessions), dead_click_pct: num(w.dead_click_pct), rage_click_pct: num(w.rage_click_pct) })
+      }
+      return ready({ weeks })
+    },
+
+    // Pragul, ordinea și ponderile vin din `brand_ux_pages`; aici nu se filtrează și nu se recalculează nimic.
+    async uxPages(ctx) {
+      const { data, error } = await client.rpc('brand_ux_pages', { p_brand_id: ctx.brandId, p_start: ctx.period.from, p_end: ctx.period.to })
+      if (error) return failed(rpcError(error))
+      const d = data as { connected?: boolean; min_sessions?: unknown; total_pages?: unknown; eligible_pages?: unknown; pages?: unknown; data_as_of?: unknown } | null
+      if (!d || typeof d.connected !== 'boolean') return failed(CONTRACT)
+      if (!d.connected) return notConnected(UX_OFF)
+      const min = num(d.min_sessions)
+      const total = num(d.total_pages)
+      const eligible = num(d.eligible_pages)
+      if (min === null || total === null || eligible === null || !Array.isArray(d.pages)) return failed(CONTRACT)
+      if (d.data_as_of !== null && d.data_as_of !== undefined && typeof d.data_as_of !== 'string') return failed(CONTRACT)
+      const pages: UxPageRow[] = []
+      for (const p of d.pages as Array<Record<string, unknown>>) {
+        const sessions = num(p.sessions)
+        if (typeof p.url !== 'string' || p.url === '' || sessions === null) return failed(CONTRACT)
+        if (!nullableNumber(p.dead_click_pct) || !nullableNumber(p.rage_click_pct) || !nullableNumber(p.scroll_depth)) return failed(CONTRACT)
+        pages.push({ url: p.url, sessions, dead_click_pct: num(p.dead_click_pct), rage_click_pct: num(p.rage_click_pct), scroll_depth: num(p.scroll_depth) })
+      }
+      return ready({ min_sessions: min, total_pages: total, eligible_pages: eligible, pages, data_as_of: (d.data_as_of as string | null | undefined) ?? null })
+    },
+
     async clarityDevices(ctx) {
       const { data, error } = await client.rpc('brand_clarity_devices', { p_brand_id: ctx.brandId, p_start: ctx.period.from, p_end: ctx.period.to })
       if (error) return failed(rpcError(error))
       const d = data as { connected?: boolean; rows?: Array<{ metric_key: string; cells: Record<string, { value: unknown; status: unknown }> }>; data_as_of?: string | null } | null
       if (!d || typeof d.connected !== 'boolean') return failed(CONTRACT)
-      if (!d.connected) return notConnected('Comportamentul pe site nu este încă colectat pentru acest brand.')
+      if (!d.connected) return notConnected(UX_OFF)
       try {
         const out: ClarityDevices = {
           data_as_of: d.data_as_of ?? null,

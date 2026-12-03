@@ -20,7 +20,7 @@ Pachetul a fost scris din interfață, fără acces la cod. Unde pachetul și co
 | 0 | Deciziile AJ, pachetul ca referință, planul acesta | Făcută, 2 dec. 2026 |
 | 1 | Tokenurile și fonturile noi; bara laterală grupată pe șase straturi; bara de sus; grila de 12 coloane; tema deschisă implicită și tema închisă refăcută | Făcută, 3 dec. 2026 (decizia AK) |
 | 2 | Textele din `dashboard/spec/03-texte.csv`; termenii din `05-mapare-ecrane.md`; ascunderea numelor de surse pentru client, în interfață, registru, exporturi și API | Făcută, 3 dec. 2026 (decizia AL), mai puțin identificatorii din API (AL-7), care așteaptă decizia proprietarului |
-| 3 | Elementele din date deja colectate, pe ecrane | În lucru. Feliile 1 (Căutări și SEO, decizia AM), 2 (Trafic și conversii, decizia AN) și 3 (Indexare și crawling, decizia AO) făcute, 3 dec. 2026 |
+| 3 | Elementele din date deja colectate, pe ecrane | În lucru. Feliile 1 (Căutări și SEO, decizia AM), 2 (Trafic și conversii, decizia AN), 3 (Indexare și crawling, decizia AO) și 4 (Experiența pe site, decizia AP) făcute, 3 dec. 2026 |
 | 4 | Ecranul Starea datelor (`/brands/{id}/sources`) și definiția ratei de implicare | Definiția ratei de implicare e făcută în etapa 3, felia 2 (decizia AN-1): cardul din Trafic și conversii depindea de ea |
 | 5 | Elementele care cer tabele noi sau extinderi de conector | |
 | 6 | Colectorii și sursele noi | |
@@ -33,7 +33,7 @@ Câte un PR pe felie, în ordinea aceasta:
 1. **Căutări și SEO:** poziția medie ponderată cu afișările, graficul de clickuri cu perioada de comparație, distribuția pozițiilor, interogările de top. Împărțirea brand și generic așteaptă `brand_terms` din etapa 5. **Făcută (decizia AM).**
 2. **Trafic și conversii:** sesiuni pe zi, dispozitive, pâlnia de la vizită la acțiune, vizitele din asistenții AI, plus cele două carduri care azi nu afișează valori. **Făcută (decizia AN)**, cu două excepții: „Dispozitive” și „De la vizită la acțiune” cer date pe care conectorul nu le aduce încă și trec în etapa 5, punctul 7. „Utilizatori activi” are valoare doar pe perioadele terminate în ziua dinaintea colectării (AN-2, de hotărât).
 3. **Indexare și crawling:** accesate recent și prospețimea accesării, din `lastCrawlTime`. **Făcută (decizia AO)**, împreună cu „Starea indexării” ca grafic. „Accesul roboților AI” rămâne în etapa 6, iar „Sitemap și date structurate” (și coloana „Date structurate” din tabel) în etapa 5, punctul 6.
-4. **Experiența pe site:** timpul activ mediu, paginile cu semne de frustrare, evoluția în timp din `clarity_daily`.
+4. **Experiența pe site:** timpul activ mediu, paginile cu semne de frustrare, evoluția în timp din `clarity_daily`. **Făcută (decizia AP)**, cu o excepție: „Timp activ mediu” nu a fost stocat niciodată (sensul câmpului din sursă nu e confirmat) și trece în etapa 5, punctul 8. Cardurile din capul paginii așteaptă o hotărâre (AP-2), iar coloana „De verificat” vine cu etapa 5, punctul 3.
 5. **Social media:** interacțiuni pe postare, evoluția urmăritorilor, harta momentelor de publicare.
 6. **Paid media și Competiție:** cheltuiala pe platformă, tabelul pe campanie, locurile pe canale, cota de voce pe canale și evoluția ei, setul de competitori.
 7. **Portofoliu, Social listening, Analize și acțiuni, AdSy AI:** cardurile noi, coada de revizuire, întrebările sugerate.
@@ -47,6 +47,7 @@ Câte un PR pe felie, în ordinea aceasta:
 5. `alert_rules` și trimiterea pe e-mail.
 6. Sitemap și date structurate: extinderea conectorului Google.
 7. Trafic pe dispozitive și sesiunile cu eveniment cheie: extinderea conectorului de trafic (sesiuni pe `deviceCategory`; sesiuni cu cel puțin un eveniment cheie), pentru blocurile „Dispozitive” și „De la vizită la acțiune” din Trafic și conversii (mutate aici din etapa 3, decizia AN-9).
+8. Timpul activ mediu din Experiența pe site: probă pe date reale pentru câmpurile de timp ale sursei, maparea în conector și definiția în registru (mutat aici din etapa 3, decizia AP-1).
 
 ### Etapa 6
 
@@ -70,4 +71,5 @@ Câte un PR pe felie, în ordinea aceasta:
 | Tehnologia pentru `apps/site` și unde se găzduiește | Dezvoltator, cu proprietarul | Începutul etapei S |
 | Furnizorul de e-mail pentru alerte și rapoarte programate | Dezvoltator, cu proprietarul | Etapa 5, punctele 4 și 5 |
 | „Utilizatori activi” în restul săptămânii: colectare zilnică doar pentru acest raport, sau cardul arată ultimul raport de aceeași lungime, cu data lui (AN-2) | Produs | Cardul are valoare doar în ziua colectării și pe „ultimele date înregistrate” |
+| Indicatorii de comportament: număr de sesiuni (registrul de azi) sau pondere din sesiuni (macheta) (AP-2) | Produs | Cardurile din capul paginii „Experiența pe site” și harta pe dispozitiv |
 | Accesul prin API la Awario și la Meta Ad Library | Produs | Etapa 6 |

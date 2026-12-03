@@ -260,6 +260,38 @@ describe('fixtures: interogări și distribuția pozițiilor (previzualizare)', 
     expect((await p.traffic.aiReferralWeeks(ctx('brand-strain'))).kind).toBe('error')
   })
 
+  it('semnele de frustrare: săptămâni tăiate la perioadă, pagini peste prag în ordinea serverului, fără valori unde registrul nu are', async () => {
+    const p = make()
+    const c = ctx('brand-urinal')
+    const t = await p.traffic.uxTrend(c)
+    expect(t).toEqual(await p.traffic.uxTrend(c))
+    if (t.kind !== 'ready') throw new Error('previzualizarea nu a răspuns')
+    expect(t.data.weeks[0]!.week_start).toBe(c.period.from)
+    expect(t.data.weeks.at(-1)!.week_end).toBe(c.period.to)
+    for (const w of t.data.weeks.slice(1)) expect(new Date(`${w.week_start}T12:00:00Z`).getUTCDay()).toBe(1)
+    for (const w of t.data.weeks) for (const v of [w.dead_click_pct, w.rage_click_pct]) expect(v !== null && v >= 0 && v <= 100).toBe(true)
+
+    const pg = await p.traffic.uxPages(c)
+    if (pg.kind !== 'ready') throw new Error('previzualizarea nu a răspuns')
+    expect(pg.data.pages.length).toBeGreaterThan(0)
+    expect(pg.data.eligible_pages).toBe(pg.data.pages.length)
+    expect(pg.data.total_pages).toBeGreaterThanOrEqual(pg.data.eligible_pages)
+    for (const row of pg.data.pages) expect(row.sessions).toBeGreaterThanOrEqual(pg.data.min_sessions)
+    const dead = pg.data.pages.map((r) => r.dead_click_pct ?? -1)
+    expect(dead).toEqual([...dead].sort((x, y) => y - x))
+
+    // Minimartieni: registrul nu are valoare pentru clickurile fără efect, deci nici previzualizarea nu inventează una.
+    const m = await p.traffic.uxTrend(ctx('brand-minimartieni'))
+    expect(m.kind === 'ready' && m.data.weeks.every((w) => w.dead_click_pct === null && w.rage_click_pct !== null)).toBe(true)
+    const mp = await p.traffic.uxPages(ctx('brand-minimartieni'))
+    expect(mp.kind === 'ready' && mp.data.pages.every((r) => r.dead_click_pct === null)).toBe(true)
+
+    expect((await p.traffic.uxTrend(ctx('brand-proenzi'))).kind).toBe('not_connected')
+    expect((await p.traffic.uxPages(ctx('brand-proenzi'))).kind).toBe('not_connected')
+    expect((await p.traffic.uxTrend(ctx('brand-strain'))).kind).toBe('error')
+    expect((await p.traffic.uxPages(ctx('brand-strain'))).kind).toBe('error')
+  })
+
   it('indexarea: intervalele de prospețime se adună la totalul inspectat, iar „recent” e primele două', async () => {
     const r = await make().search.indexStatus('brand-urinal')
     if (r.kind !== 'ready') throw new Error('previzualizarea nu a răspuns')

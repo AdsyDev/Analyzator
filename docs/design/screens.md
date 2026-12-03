@@ -95,6 +95,8 @@ Filtre Device și Canal; „Canale" (sessions, pondere, variație); „AI referr
 
 Mutat din Trafic (E-1, varianta a): „Comportament" (Microsoft Clarity, pe device: rage clicks, dead clicks, quick backs, scroll depth, cu definiția fiecărei metrici) cu banner de sursă întârziată („Sincronizarea Clarity eșuează din <data>: ... Afișăm ultimele date importate.", „Reconectează în Surse"). Trafic trimite aici printr-un link.
 
+**După macheta din decembrie 2026 (decizia AP).** Pe grila de 12: „Comportament pe dispozitiv” (7 coloane, tabelul de până acum) și „Evoluția semnelor de frustrare” (5 coloane): ponderea sesiunilor cu clickuri fără efect și cu clickuri repetate, pe săptămâni, cu tabel alternativ; săptămâna fără colectare e un gol în linie. Dedesubt, „Pagini cu cele mai multe semne de frustrare”: pagină, sesiuni, cele două ponderi și derularea medie, doar pentru paginile cu cel puțin 50 de sesiuni, în ordinea clickurilor fără efect, cu export CSV; sub tabel, câte pagini sunt peste prag din câte au fost măsurate. Nu au intrat: cardul „Timp activ mediu” (AP-1), cardurile din capul paginii (AP-2), coloana „De verificat” (AP-10) și harta de culoare pe dispozitiv (AP-11).
+
 **Etapa 3 (11 nov. 2026):** „AI referrals” și „Tracking quality” au date reale (J-1…J-3). Rata din „AI referrals” e ascunsă cât timp serverul nu o trimite. „Tracking quality” arată cinci verificări calculate din datele GA4 colectate, cu „Pe datele colectate la”, nu verificări zilnice.
 
 ## Paid Media (`/brands/:id/paid`) și Social (`/brands/:id/social`)
