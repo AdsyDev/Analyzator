@@ -20,7 +20,7 @@ Pachetul a fost scris din interfață, fără acces la cod. Unde pachetul și co
 | 0 | Deciziile AJ, pachetul ca referință, planul acesta | Făcută, 2 dec. 2026 |
 | 1 | Tokenurile și fonturile noi; bara laterală grupată pe șase straturi; bara de sus; grila de 12 coloane; tema deschisă implicită și tema închisă refăcută | Făcută, 3 dec. 2026 (decizia AK) |
 | 2 | Textele din `dashboard/spec/03-texte.csv`; termenii din `05-mapare-ecrane.md`; ascunderea numelor de surse pentru client, în interfață, registru, exporturi și API | Făcută, 3 dec. 2026 (decizia AL), mai puțin identificatorii din API (AL-7), care așteaptă decizia proprietarului |
-| 3 | Elementele din date deja colectate, pe ecrane | În lucru. Feliile 1 (Căutări și SEO, decizia AM), 2 (Trafic și conversii, decizia AN), 3 (Indexare și crawling, decizia AO), 4 (Experiența pe site, decizia AP), 5 (Social media, decizia AQ) și 6 (Paid media, decizia AR; Competiție, decizia AS) făcute, 3 dec. 2026 |
+| 3 | Elementele din date deja colectate, pe ecrane | Făcută, 3 dec. 2026 (deciziile AM până la AT, câte una pe felie). Ce nu s-a putut face din datele existente e trecut în etapa 5 sau în „Ce așteaptă un răspuns” |
 | 4 | Ecranul Starea datelor (`/brands/{id}/sources`) și definiția ratei de implicare | Definiția ratei de implicare e făcută în etapa 3, felia 2 (decizia AN-1): cardul din Trafic și conversii depindea de ea |
 | 5 | Elementele care cer tabele noi sau extinderi de conector | |
 | 6 | Colectorii și sursele noi | |
@@ -36,7 +36,7 @@ Câte un PR pe felie, în ordinea aceasta:
 4. **Experiența pe site:** timpul activ mediu, paginile cu semne de frustrare, evoluția în timp din `clarity_daily`. **Făcută (decizia AP)**, cu o excepție: „Timp activ mediu” nu a fost stocat niciodată (sensul câmpului din sursă nu e confirmat) și trece în etapa 5, punctul 8. Cardurile din capul paginii așteaptă o hotărâre (AP-2), iar coloana „De verificat” vine cu etapa 5, punctul 3.
 5. **Social media:** interacțiuni pe postare, evoluția urmăritorilor, harta momentelor de publicare. **Făcută (decizia AQ)**, cu o excepție: „Interacțiuni pe postare, după format” nu se poate face, pentru că formatul postării nu există în datele colectate (AQ-12). Harta se calculează pe ultimele 90 de zile, nu pe perioada aleasă (AQ-8).
 6. **Paid media și Competiție:** cheltuiala pe platformă, tabelul pe campanie, locurile pe canale, cota de voce pe canale și evoluția ei, setul de competitori. **Paid media făcută (decizia AR)**, fără coloana „Obiectiv” (nu e în datele colectate) și fără eticheta scurtă a campaniei (nu are unde să fie salvată). **Competiție făcută (decizia AS)**, cu o excepție: „Locul în căutări” și rândul „Căutări” din hartă așteaptă `brand_terms` din etapa 5, punctul 2. Cardurile nu au variație și linie de evoluție (AS-9).
-7. **Portofoliu, Social listening, Analize și acțiuni, AdSy AI:** cardurile noi, coada de revizuire, întrebările sugerate.
+7. **Portofoliu, Social listening, Analize și acțiuni, AdSy AI:** cardurile noi, coada de revizuire, întrebările sugerate. **Făcută (decizia AT)**, cu patru excepții. „Rata medie de mențiune în AI” din Portofoliu cere o funcție care citește mai multe branduri, adică o excepție nouă în inventarul de securitate (AT-2, de hotărât). Coada de revizuire a ajuns doar până la cardul „De revizuit” cu drumul spre mențiunile nerevizuite: etichetarea din aplicație și „Timp până la revizuire” cer un jurnal nou și trec în etapa 5, punctul 9. „De unde vin mențiunile” cere tipul sursei, care nu e în date (etapa 5, punctul 10). Coloana cu linia de evoluție din tabelul Portofoliului nu a intrat (AT-7).
 
 ### Etapa 5, în ordine
 
@@ -48,6 +48,8 @@ Câte un PR pe felie, în ordinea aceasta:
 6. Sitemap și date structurate: extinderea conectorului Google.
 7. Trafic pe dispozitive și sesiunile cu eveniment cheie: extinderea conectorului de trafic (sesiuni pe `deviceCategory`; sesiuni cu cel puțin un eveniment cheie), pentru blocurile „Dispozitive” și „De la vizită la acțiune” din Trafic și conversii (mutate aici din etapa 3, decizia AN-9).
 8. Timpul activ mediu din Experiența pe site: probă pe date reale pentru câmpurile de timp ale sursei, maparea în conector și definiția în registru (mutat aici din etapa 3, decizia AP-1).
+9. Revizuirea sentimentului din aplicație: jurnalul `mention_reviews` (inserare prin RLS, trigger care pune eticheta pe mențiune, ca la tranzițiile analizelor), coada de revizuire din Social listening și „Timp până la revizuire” (mutate aici din etapa 3, deciziile AT-11 și AT-12). Cere hotărârea de mai jos despre cine revizuiește.
+10. Tipul sursei unei mențiuni (presă, forum, rețea socială), pentru blocul „De unde vin mențiunile” (decizia AT-13).
 
 ### Etapa 6
 
@@ -72,4 +74,6 @@ Câte un PR pe felie, în ordinea aceasta:
 | Furnizorul de e-mail pentru alerte și rapoarte programate | Dezvoltator, cu proprietarul | Etapa 5, punctele 4 și 5 |
 | „Utilizatori activi” în restul săptămânii: colectare zilnică doar pentru acest raport, sau cardul arată ultimul raport de aceeași lungime, cu data lui (AN-2) | Produs | Cardul are valoare doar în ziua colectării și pe „ultimele date înregistrate” |
 | Indicatorii de comportament: număr de sesiuni (registrul de azi) sau pondere din sesiuni (macheta) (AP-2) | Produs | Cardurile din capul paginii „Experiența pe site” și harta pe dispozitiv |
+| „Rata medie de mențiune în AI” din Portofoliu: acceptăm o funcție care citește toate brandurile cititorului, cu o excepție nouă (E11) în inventarul de securitate, sau cardul rămâne afară (AT-2) | Produs, cu dezvoltatorul | Cardul și coloana cu linia de evoluție din Portofoliu |
+| Cine are voie să revizuiască sentimentul unei mențiuni din aplicație: toată echipa agenției sau doar strategistul și administratorul (AT-11) | Produs | Etapa 5, punctul 9 |
 | Accesul prin API la Awario și la Meta Ad Library | Produs | Etapa 6 |

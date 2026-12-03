@@ -139,6 +139,8 @@ Reguli de derivare a stării (clasificare, nu metrică): fără conexiune → `n
 
 Doar citire. Nu există tabele pentru analize și acțiuni în `supabase/migrations`, deci providerul `supabase` rămâne `not_connected`. Ecranul funcționează pe fixtures în previzualizare. Server: clientul primește doar `published` (RLS); acțiunile vin împreună cu analiza lor.
 
+**Decizia AT (3 dec. 2026).** `InsightsProvider.summary(brandId)` → `InsightsSummary` (`brand_insights_summary`): `as_of`, `window { days, from, to }`, `published`, `actions { open, in_progress, closed, overdue }`. `BrandsProvider.portfolioStatus(ctx, keys)` → `PortfolioStatus` (`brand_portfolio_status`), chemat de Portofoliu o dată pe brand, cu indicatorii din tabel: `status` (`growing`, `watch`, `stable` sau `null`), `up`, `down`, `compared`, `open_actions { value, open, in_progress, overdue }`, `actions[] { id, title, due_date, state, overdue }`. Contract: `docs/contracts/portfolio-status.md`. Cardul „De revizuit” din Social listening citește `unreviewed` și `total` din `MentionsProvider.sentiment`, iar întrebările sugerate din AdSy AI citesc `MetricsProvider.metrics` cu indicatorii de pe cardurile din Imagine de ansamblu: niciuna nu are cerere nouă.
+
 ## Administrare → Utilizatori și Configurare (UI-6, seria 2)
 
 ### Utilizatori — `UsersProvider` (real, prin sesiunea utilizatorului / RLS)

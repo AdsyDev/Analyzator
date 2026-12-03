@@ -83,6 +83,7 @@ const metrics: MetricsProvider = {
 const INSIGHTS_OFF = 'Analizele nu sunt încă disponibile pentru acest brand.'
 const insights: InsightsProvider = {
   list: async () => notConnected(INSIGHTS_OFF),
+  summary: async () => notConnected(INSIGHTS_OFF),
   saveDraft: async () => notConnected(INSIGHTS_OFF),
   deleteDraft: async () => notConnected(INSIGHTS_OFF),
   transition: async () => notConnected(INSIGHTS_OFF),
@@ -123,6 +124,7 @@ const sources: SourcesProvider = {
 const brands: BrandsProvider = {
   list: async () => notConnected('Lista spațiilor de brand nu este încă disponibilă.'),
   competitorSet: async () => notConnected('Setul de competitori nu este încă disponibil pentru acest brand.'),
+  portfolioStatus: async () => notConnected('Starea brandurilor nu este încă disponibilă.'),
 }
 
 const AI_UNAVAILABLE = 'Datele pentru Vizibilitate în AI nu sunt încă disponibile pentru acest brand.'

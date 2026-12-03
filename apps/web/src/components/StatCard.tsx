@@ -28,6 +28,8 @@ export interface StatCardProps {
   /** Ultima zi cu date, când apelantul o are. Cardul nu afișează sursa (decizia AJ-2). */
   dataAsOf?: IsoDate | null
   detail?: ReactNode
+  /** Legătura cardului spre lista din spatele numărului; stă în subsol, lângă stare. */
+  action?: ReactNode
   /** Titlul stării fără valoare; implicit lipsa datelor în interval. Fără sursă, cardul nu se desenează (decizia AG). */
   emptyTitle?: string
 }
@@ -38,7 +40,7 @@ const ICON = { up: ArrowUpRightIcon, down: ArrowDownRightIcon, flat: MinusIcon }
  * Card pentru indicatori care nu sunt metrici din registru (Paid, Social): date importate, calculate de server.
  * Nu are EvidenceDrawer; arată definiția, valoarea sau lipsa explicată, variația și starea.
  */
-export function StatCard({ label, definition, valueText, deltaText = null, deltaDirection = null, goodWhen = 'neutral', status, note = null, compareLabel, loading = false, category, dataAsOf = null, detail = null, emptyTitle = 'Fără date pentru interval' }: StatCardProps) {
+export function StatCard({ label, definition, valueText, deltaText = null, deltaDirection = null, goodWhen = 'neutral', status, note = null, compareLabel, loading = false, category, dataAsOf = null, detail = null, action = null, emptyTitle = 'Fără date pentru interval' }: StatCardProps) {
   const empty = valueText === null
   const tone =
     !deltaDirection || deltaDirection === 'flat' || goodWhen === 'neutral' ? 'text-text-2' : (deltaDirection === goodWhen ? 'text-pos-text' : 'text-neg-text')
@@ -100,6 +102,7 @@ export function StatCard({ label, definition, valueText, deltaText = null, delta
             Date până la <span className="font-mono text-[11px]">{formatDate(dataAsOf)}</span>
           </span>
         )}
+        {action && <span className="min-w-0">{action}</span>}
         <span className="flex-1 max-sm:hidden" />
 
         <CoverageBadge state={coverageStateFor(status)} />

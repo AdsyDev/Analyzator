@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { notConnected, type AutoSentiment, type CompetitionCell, ListeningCompetition, ListeningOverview, type ListeningTopic, type ProviderResult, type TopVoice } from '../../contracts'
+import { notConnected, type AutoSentiment, type CompetitionCell, ListeningCompetition, ListeningOverview, type ListeningTopic, type ProviderResult, type SentimentDistribution, type TopVoice } from '../../contracts'
 import { CoverageBadge } from '../../components/CoverageBadge'
 import { EmptyState } from '../../components/EmptyState'
 import { useMissingOnPage } from '../../components/MissingData'
@@ -63,6 +63,35 @@ const AUTO_DEFINITION =
   'Sentimentul dat automat, la colectare, fiecărei mențiuni externe, neverificat de un om. Procentul = mențiunile pozitive / mențiunile cu sentiment (pozitiv, neutru sau negativ). Net = pozitive minus negative, ca procent din aceleași mențiuni. Postările din conturile proprii și mențiunile în altă limbă decât româna nu intră. Distribuția verificată de echipă e în secțiunea „Sentiment”.'
 
 /** Cardul „Interacțiuni”: suma interacțiunilor raportate de sursă, cu variația față de perioada anterioară. */
+/**
+ * „De revizuit” (decizia AT): mențiunile care încă nu au sentiment confirmat de un om. Numărul e cel din distribuția
+ * sentimentului (`brand_mention_sentiment`), deci e același cu cel din nota secțiunii „Sentiment”. Echipa primește
+ * drumul spre lista lor; clientul vede doar numărul.
+ */
+export function ReviewCard({ state, reviewPath }: { state: AsyncState<ProviderResult<SentimentDistribution>>; reviewPath: string | null }) {
+  const loading = state.status === 'loading'
+  const d = state.status === 'done' && state.value.kind === 'ready' ? state.value.data : null
+  const off = state.status === 'done' && state.value.kind === 'not_connected' ? state.value.reason : null
+  return (
+    <StatCard
+      label="De revizuit"
+      definition="Mențiunile externe din perioadă care au link sau text și nu au încă sentimentul confirmat de un om. Până sunt revizuite, nu intră în procentele de sentiment."
+      valueText={d ? formatInteger(d.unreviewed) : null}
+      status={off !== null ? 'not_connected' : d ? 'ok' : 'unavailable'}
+      note={off ?? (d ? `${formatInteger(d.total)} ${d.total === 1 ? 'mențiune revizuită' : 'mențiuni revizuite'} în perioadă.` : null)}
+      loading={loading}
+      emptyTitle="Nu am putut citi datele"
+      action={
+        reviewPath && d && d.unreviewed > 0 ? (
+          <Link to={reviewPath} className="text-[12px] font-semibold text-accent-text underline-offset-2 hover:underline">
+            Vezi mențiunile
+          </Link>
+        ) : null
+      }
+    />
+  )
+}
+
 export function EngagementCard({ state }: { state: AsyncState<ProviderResult<ListeningOverview>> }) {
   const loading = state.status === 'loading'
   const o = state.status === 'done' && state.value.kind === 'ready' ? state.value.data : null

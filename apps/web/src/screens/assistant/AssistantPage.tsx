@@ -5,6 +5,7 @@ import { EmptyState } from '../../components/EmptyState'
 import { Button } from '../../components/ui/Button'
 import { StatusChip } from '../../components/ui/Chip'
 import { useProviders } from '../../data/DataProvidersContext'
+import { ctxKey, useDefinitions } from '../../data/hooks'
 import { useAsync } from '../../data/useAsync'
 import { formatInteger, formatRange } from '../../lib/format'
 import { brandPath } from '../../lib/navigation'
@@ -12,7 +13,12 @@ import { useLayout } from '../../routing/AppLayout'
 import { EvidenceHost, type EvidenceTarget } from '../shared/EvidenceHost'
 import { Resolved } from '../shared/Resolved'
 import { Section } from '../shared/Section'
+import { KPI_SLOTS } from '../overview/slots'
 import { Documents } from './Documents'
+import { suggestedQuestions } from './suggestions'
+
+/** Indicatorii din care se aleg întrebările sugerate: cei de pe cardurile din Imagine de ansamblu. */
+const SUGGESTION_KEYS: readonly string[] = KPI_SLOTS.map((s) => s.key)
 
 /**
  * AdSy AI (Etapa 4, deciziile M): întrebări despre brand, cu răspunsuri verificate pe server față de dovezi, și cele trei
@@ -39,6 +45,43 @@ function Assistant({ brand, ctx, role }: { brand: Brand; ctx: QueryContext; role
         </div>
       )}
     </Resolved>
+  )
+}
+
+/**
+ * „Întrebări sugerate”: cel mult trei, pentru indicatorii cu cele mai mari variații din perioadă. O întrebare aleasă
+ * ajunge în câmp, nu pleacă singură: o poți schimba, iar o cerere pornește doar la „Întreabă”.
+ * Fără variații peste prag (sau dacă indicatorii nu pot fi citiți), blocul nu se desenează.
+ */
+function Suggestions({ ctx, onPick, fieldId }: { ctx: QueryContext; onPick: (question: string) => void; fieldId: string }) {
+  const providers = useProviders()
+  const id = useId()
+  const metrics = useAsync(() => providers.metrics.metrics(ctx, SUGGESTION_KEYS), [providers, ctxKey(ctx)])
+  const { byKey } = useDefinitions(SUGGESTION_KEYS)
+  const questions = metrics.state.status === 'done' ? suggestedQuestions(metrics.state.value.items, byKey) : []
+  if (questions.length === 0) return null
+  return (
+    <div role="group" aria-labelledby={`${id}-s`} className="flex flex-col gap-2">
+      <div>
+        <p id={`${id}-s`} className="text-[12.5px] font-semibold">Întrebări sugerate</p>
+        <p className="text-[12px] leading-snug text-text-2">Pornesc de la indicatorii cu cele mai mari variații din perioada aleasă. Alege una; o poți schimba înainte să o trimiți.</p>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        {questions.map((q) => (
+          <button
+            key={q.metric_key}
+            type="button"
+            onClick={() => {
+              onPick(q.question)
+              document.getElementById(fieldId)?.focus()
+            }}
+            className="rounded-[14px] border border-border bg-surface px-3 py-1.5 text-left text-[12.5px] leading-snug text-text hover:border-border-strong focus-visible:border-accent"
+          >
+            {q.question}
+          </button>
+        ))}
+      </div>
+    </div>
   )
 }
 
@@ -128,6 +171,7 @@ function Chat({ brand, ctx, settings, canManageSources }: { brand: Brand; ctx: Q
           ))}
         </ol>
       )}
+      <Suggestions ctx={ctx} onPick={setQuestion} fieldId={`${id}-q`} />
       <form onSubmit={submit} className="flex flex-col gap-2" noValidate>
         <label htmlFor={`${id}-q`} className="text-[12.5px] font-semibold">Întrebarea ta</label>
         <textarea

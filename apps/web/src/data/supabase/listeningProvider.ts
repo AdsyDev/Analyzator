@@ -17,6 +17,7 @@ import {
 } from '../../contracts'
 import type { DataClient } from './dataClient'
 import { QUERY_FAILED } from './dataClient'
+import { parseInsightsSummary } from './parsePortfolio'
 import { todayBucharest } from '../../lib/period'
 
 const CONTRACT = 'Răspunsul serverului nu respectă contractul așteptat. Reîncearcă sau anunță echipa tehnică.'
@@ -212,6 +213,13 @@ export function createSupabaseInsights(client: DataClient): InsightsProvider {
       const list = data as Insight[]
       if (list.some((i) => !(INSIGHT_STATUSES as readonly string[]).includes(i.status) || !Array.isArray(i.evidence) || !Array.isArray(i.actions))) return failed(CONTRACT)
       return ready(list)
+    },
+
+    async summary(brandId) {
+      const { data, error } = await client.rpc('brand_insights_summary', { p_brand_id: brandId })
+      if (error) return failed(rpcError(error))
+      const parsed = parseInsightsSummary(data)
+      return parsed ? ready(parsed) : failed(CONTRACT)
     },
 
     async saveDraft(brand, id, draft) {

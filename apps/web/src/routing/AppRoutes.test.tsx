@@ -299,7 +299,7 @@ describe('izolare între branduri', () => {
   })
 
   it('lista de branduri în eroare: mesaj cu „Reîncearcă", nu pagină goală', async () => {
-    setup('/brands/brand-urinal/overview', { providers: (auth) => ({ ...createFixtureProviders({ now: () => NOW, getRole: () => auth.preview?.role ?? 'agency_admin' }), brands: { list: async () => failed('Conexiune întreruptă.'), competitorSet: async () => notConnected('x') } }) })
+    setup('/brands/brand-urinal/overview', { providers: (auth) => ({ ...createFixtureProviders({ now: () => NOW, getRole: () => auth.preview?.role ?? 'agency_admin' }), brands: { list: async () => failed('Conexiune întreruptă.'), competitorSet: async () => notConnected('x'), portfolioStatus: async () => notConnected('x') } }) })
     expect(await screen.findByText('Conexiune întreruptă.')).toBeInTheDocument()
   })
 
@@ -311,7 +311,7 @@ describe('izolare între branduri', () => {
 
   it('cât timp se încarcă brandurile: schelet, nu un flash de „indisponibil"', async () => {
     setup('/brands/brand-urinal/overview', {
-      providers: (auth) => ({ ...createFixtureProviders({ now: () => NOW, getRole: () => auth.preview?.role ?? 'agency_admin' }), brands: { list: () => new Promise(() => {}), competitorSet: async () => notConnected('x') } }),
+      providers: (auth) => ({ ...createFixtureProviders({ now: () => NOW, getRole: () => auth.preview?.role ?? 'agency_admin' }), brands: { list: () => new Promise(() => {}), competitorSet: async () => notConnected('x'), portfolioStatus: async () => notConnected('x') } }),
     })
     expect(await screen.findByRole('status', { name: 'Se încarcă spațiile de brand' })).toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Spațiu de brand indisponibil' })).toBeNull()

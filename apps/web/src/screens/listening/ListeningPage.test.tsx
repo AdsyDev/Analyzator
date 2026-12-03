@@ -344,3 +344,59 @@ describe('Listening', () => {
     })
   })
 })
+
+describe('Social listening: cardul „De revizuit” (decizia AT)', () => {
+  const flat = (e: Element) => (e.textContent ?? '').replace(/[  ]/g, ' ')
+
+  it('arată câte mențiuni așteaptă revizuirea: același număr ca în nota distribuției', async () => {
+    renderApp({ route: URINAL, role: 'strategist' })
+    await pageReady('Social listening')
+    const card = await screen.findByRole('article', { name: 'De revizuit' })
+    await waitFor(() => expect(flat(card)).toMatch(/De revizuit.*2.*8 mențiuni revizuite în perioadă\./))
+    const s = (await screen.findByRole('heading', { level: 2, name: 'Distribuția sentimentului' })).closest('section')!
+    expect(await within(s).findByText(/2 mențiuni așteaptă revizuirea umană/)).toBeInTheDocument()
+  })
+
+  it('echipa are drumul spre mențiunile nerevizuite: filtrul din listă, păstrând perioada', async () => {
+    renderApp({ route: `${URINAL}?period=7d`, role: 'account' })
+    await pageReady('Social listening')
+    const card = await screen.findByRole('article', { name: 'De revizuit' })
+    const link = await within(card).findByRole('link', { name: 'Vezi mențiunile' })
+    expect(link.getAttribute('href')).toBe('/brands/brand-urinal/listening?period=7d&sentiment=unreviewed#feed')
+    await userEvent.click(link)
+    await waitFor(() => expect(where()).toBe('/brands/brand-urinal/listening?period=7d&sentiment=unreviewed'))
+    await waitFor(async () => {
+      const items = await screen.findAllByTestId('mention')
+      for (const i of items) expect(within(i).getByText('Nerevizuit')).toBeInTheDocument()
+    })
+  })
+
+  it('clientul vede numărul, fără niciun control', async () => {
+    renderApp({ route: URINAL, role: 'client_viewer' })
+    await pageReady('Social listening')
+    const card = await screen.findByRole('article', { name: 'De revizuit' })
+    await waitFor(() => expect(flat(card)).toMatch(/De revizuit.*\d/))
+    expect(within(card).queryByRole('link')).toBeNull()
+    expect(within(card).queryByRole('button', { name: /revizui|etichet/i })).toBeNull()
+  })
+
+  it('cu zero mențiuni de revizuit, cardul arată „0” și nu oferă niciun drum', async () => {
+    renderApp({
+      route: URINAL,
+      role: 'strategist',
+      wrap: (b) => ({ ...b, mentions: { ...b.mentions, sentiment: async (c) => { const r = await b.mentions.sentiment(c); return r.kind === 'ready' ? { ...r, data: { ...r.data, unreviewed: 0 } } : r } } }),
+    })
+    await pageReady('Social listening')
+    const card = await screen.findByRole('article', { name: 'De revizuit' })
+    await waitFor(() => expect(flat(card)).toMatch(/De revizuit.*0.*revizuite în perioadă\./))
+    expect(within(card).queryByRole('link')).toBeNull()
+  })
+
+  it('fără mențiuni colectate, cardul nu se desenează', async () => {
+    renderApp({ route: URINAL, wrap: (b) => ({ ...b, mentions: { ...b.mentions, sentiment: async () => ({ kind: 'not_connected', reason: 'Mențiunile nu sunt încă colectate pentru acest brand.' }) } }) })
+    await pageReady('Social listening')
+    await screen.findByRole('article', { name: /^Mențiuni/ })
+    await waitFor(() => expect(screen.queryByRole('article', { name: 'De revizuit' })).toBeNull())
+    expect(screen.queryByText(/Sursă neconectată/)).toBeNull()
+  })
+})

@@ -165,6 +165,12 @@ export function createFixtureProviders(options: FixtureOptions = {}): DataProvid
   const rawInsight = (id: string): Insight | null => edited.get(id) ?? brandsFile.brands.flatMap((b) => insightsFor(b.id)).find((i) => i.id === id) ?? null
   const agencyOnly = <T,>(): ProviderResult<T> | null => (isAgencyRole(getRole()) ? null : failed<T>('Doar echipa agenției poate scrie analize și acțiuni.'))
 
+  /** Ca RLS pe server: clientul vede doar analizele publicate și acțiunile agreate sau mai departe. */
+  const visibleInsights = (brandId: string): Insight[] =>
+    isAgencyRole(getRole())
+      ? allInsights(brandId)
+      : allInsights(brandId).filter((i) => i.status === 'published').map((i) => ({ ...i, actions: i.actions.filter((a) => a.stage !== 'proposed' && a.stage !== 'cancelled') }))
+
   const insights: InsightsProvider = {
     list: async (ctx) => {
       const denied = guard<Insight[]>(ctx.brandId)
@@ -176,6 +182,25 @@ export function createFixtureProviders(options: FixtureOptions = {}): DataProvid
       // Ca RLS pe server: clientul primește doar analizele publicate și acțiunile agreate sau mai departe.
       if (isAgencyRole(getRole())) return ready(all)
       return ready(all.filter((i) => i.status === 'published').map((i) => ({ ...i, actions: i.actions.filter((a) => a.stage !== 'proposed' && a.stage !== 'cancelled') })))
+    },
+    // Înlocuitor de previzualizare pentru `brand_insights_summary`: numără analizele și acțiunile din fixtures, cât vede rolul.
+    summary: async (brandId) => {
+      const denied = guard<never>(brandId)
+      if (denied) return denied
+      const from = daysAgo(89)
+      const visible = visibleInsights(brandId)
+      const acts = visible.flatMap((i) => i.actions)
+      return ready({
+        as_of: today(),
+        window: { days: 90, from, to: today() },
+        published: visible.filter((i) => i.status === 'published' && i.published_at !== null && todayBucharest(new Date(i.published_at)) >= from).length,
+        actions: {
+          open: acts.filter((a) => a.status === 'open').length,
+          in_progress: acts.filter((a) => a.status === 'in_progress').length,
+          closed: acts.filter((a) => a.status === 'done').length,
+          overdue: acts.filter((a) => (a.status === 'open' || a.status === 'in_progress') && a.due !== null && a.due < today()).length,
+        },
+      })
     },
     saveDraft: async (brand, id, draft) => {
       const denied = guard<{ id: string }>(brand.id) ?? agencyOnly<{ id: string }>()
@@ -688,6 +713,40 @@ export function createFixtureProviders(options: FixtureOptions = {}): DataProvid
       if (denied) return denied
       const set = (brandsFile.competitor_sets as Record<string, { version: number; effective_from: string; competitors: Array<{ id: string; name: string; label: string }> }>)[brandId]
       return set ? ready({ brand_id: brandId, ...set }) : notConnected('Setul de competitori nu e configurat pentru acest brand.')
+    },
+    // Înlocuitor de previzualizare pentru `brand_portfolio_status`: aceeași regulă ca `metrics.portfolio_trend`, peste
+    // variațiile din fixtures, și acțiunile deschise din analizele publicate.
+    portfolioStatus: async (ctx, keys) => {
+      const denied = guard<never>(ctx.brandId)
+      if (denied) return denied
+      const bundle = await fixtureMetrics(ctx, keys, now())
+      let up = 0
+      let down = 0
+      let compared = 0
+      for (const item of bundle.items) {
+        const direction = FIXTURE_DEFINITIONS.find((d) => d.metric_key === item.metric_key)?.direction
+        if (!direction || direction === 'neutral' || item.value === null || item.absolute_change === null) continue
+        const delta = direction === 'lower_is_better' ? -item.absolute_change : item.absolute_change
+        compared += 1
+        if (delta > 0) up += 1
+        if (delta < 0) down += 1
+      }
+      const open = visibleInsights(ctx.brandId)
+        .filter((i) => i.status === 'published')
+        .flatMap((i) => i.actions)
+        .filter((a): a is typeof a & { status: 'open' | 'in_progress' } => a.status === 'open' || a.status === 'in_progress')
+        .map((a) => ({ id: a.id, title: a.title, due_date: a.due, state: a.status, overdue: a.due !== null && a.due < today() }))
+        .sort((a, b) => (a.due_date ?? '9999').localeCompare(b.due_date ?? '9999'))
+      return ready({
+        as_of: today(),
+        metric_keys: [...keys],
+        status: compared === 0 ? null : down >= 2 ? 'watch' : up >= 3 ? 'growing' : 'stable',
+        up,
+        down,
+        compared,
+        open_actions: { value: open.length, open: open.filter((a) => a.state === 'open').length, in_progress: open.filter((a) => a.state === 'in_progress').length, overdue: open.filter((a) => a.overdue).length },
+        actions: open.slice(0, 20),
+      })
     },
   }
 

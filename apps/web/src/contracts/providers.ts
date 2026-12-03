@@ -7,6 +7,7 @@ import type { ActionTransition, Insight, InsightDraft, InsightTransition, NewAct
 import type { ListeningOverview, MentionPage, MentionQuery, Page, PvFlag, PvItemRef, PvLogEntry, PvSnapshot, SentimentDistribution } from './mention'
 import type { Evidence, EvidenceQuery, MetricDefinition, MetricsBundle, TrendOptions, TrendSeries } from './metric'
 import type { QueryContext } from './period'
+import type { InsightsSummary, PortfolioStatus } from './portfolio'
 import type { NewPaidBudget, PaidBreakdown, PaidBudget, PaidFilters, PaidRow, PaidSeries, PaidSummary } from './paid'
 import type { ContentGap, IndexStatus, LandingPage, RankDistribution, SearchFilters, SearchKeyword, SearchQueries } from './search'
 import type { SocialCalendarItem, SocialCompetitor, SocialFilters, SocialFollowers, SocialGroups, SocialPost, SocialSummary, SocialTiming } from './social'
@@ -32,6 +33,8 @@ export interface MetricsProvider {
 export interface InsightsProvider {
   /** Clientul primește doar analizele publicate (RLS); agenția primește toate statusurile. */
   list(ctx: QueryContext): Promise<ProviderResult<Insight[]>>
+  /** Cardurile paginii: analizele publicate și acțiunile, numărate de server cu drepturile cititorului (decizia AT). */
+  summary(brandId: BrandId): Promise<ProviderResult<InsightsSummary>>
   /**
    * Scrierile de mai jos sunt ale echipei agenției (RLS și triggerele verifică rolul, nu interfața). Statusul nu se
    * scrie direct: `transition` și `transitionAction` inserează în jurnalele de tranziții, care aplică regulile.
@@ -111,6 +114,8 @@ export interface BrandsProvider {
   /** Exclusiv brandurile permise utilizatorului (RLS). */
   list(): Promise<ProviderResult<Brand[]>>
   competitorSet(brandId: BrandId): Promise<ProviderResult<CompetitorSet>>
+  /** Rândul brandului din `ctx` în Portofoliu: starea din variațiile indicatorilor `keys` și acțiunile deschise (decizia AT). */
+  portfolioStatus(ctx: QueryContext, keys: readonly string[]): Promise<ProviderResult<PortfolioStatus>>
 }
 
 /** AI Visibility (spec cap. 13). Toate cererile primesc contextul din URL și filtrele ecranului. */
