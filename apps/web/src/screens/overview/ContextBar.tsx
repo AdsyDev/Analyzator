@@ -2,7 +2,8 @@ import type { Brand, MetricItem, QueryContext } from '../../contracts'
 import { CoverageBadge } from '../../components/CoverageBadge'
 import { formatDate, formatRange } from '../../lib/format'
 import { comparisonRange } from '../../lib/period'
-import { metricView, type CoverageState } from '../../lib/metricView'
+import { useAgencyView, useMetricView } from '../../components/Audience'
+import type { CoverageState } from '../../lib/metricView'
 
 const ORDER: CoverageState[] = ['complete', 'partial', 'stale', 'unavailable']
 
@@ -11,10 +12,12 @@ const ORDER: CoverageState[] = ['complete', 'partial', 'stale', 'unavailable']
  * indicatorilor. Datele vin din metricile cerute; fiecare card își păstrează propriul `data_as_of`.
  */
 export function ContextBar({ brand, ctx, items }: { brand: Brand; ctx: QueryContext; items: MetricItem[] | null }) {
+  const viewOf = useMetricView()
+  const agency = useAgencyView()
   const cmp = comparisonRange(ctx.period, ctx.comparison)
   const counts = new Map<CoverageState, number>()
   for (const i of items ?? []) {
-    const c = metricView(i).coverage
+    const c = viewOf(i).coverage
     counts.set(c, (counts.get(c) ?? 0) + 1)
   }
   const dates = (items ?? []).map((i) => i.data_as_of).filter((d): d is string => !!d).sort()
@@ -50,7 +53,8 @@ export function ContextBar({ brand, ctx, items }: { brand: Brand; ctx: QueryCont
         {items === null ? (
           <span className="h-5 w-24 rounded bg-skeleton" role="status" aria-label="Se încarcă acoperirea" />
         ) : (
-          ORDER.filter((s) => counts.has(s)).map((s) => (
+          // „Învechit” nu se numără pentru client (decizia AV): eticheta nu există în vederea lui.
+          ORDER.filter((s) => counts.has(s) && (agency || s !== 'stale')).map((s) => (
             <span key={s} className="inline-flex items-center gap-1.5">
               <CoverageBadge state={s} />
               <span className="font-mono text-[12px] text-text" data-testid={`cov-${s}`}>{counts.get(s)}</span>

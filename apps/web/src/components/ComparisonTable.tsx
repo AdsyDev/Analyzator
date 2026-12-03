@@ -2,6 +2,7 @@ import { StarIcon } from '@phosphor-icons/react'
 import type { CompetitionCell, IsoDate, MetricDirection, MetricItem, MetricStatus, MetricUnit } from '../contracts'
 import { cn } from '../lib/cn'
 import { formatDate, formatMetricValue } from '../lib/format'
+import { useAgencyView } from './Audience'
 import { CoverageBadge } from './CoverageBadge'
 import { DataCard, DataCardList } from './ui/DataCard'
 import { InfoTip } from './ui/InfoTip'
@@ -40,9 +41,11 @@ const DEFAULT_REASON: Partial<Record<MetricStatus, string>> = {
 }
 
 /** Aduce cele trei tipuri de celulă la aceeași formă. `null` = celulă cu doar un motiv (N/A). */
-function resolve(c: ComparisonCell | undefined): Resolved | { unavailable: string } | null {
+function resolve(c: ComparisonCell | undefined, agency: boolean): Resolved | { unavailable: string } | null {
   if (!c) return null
   if ('unavailable' in c) return c
+  // Decizia AV: clientului nu i se spune că datele sunt întârziate; celula rămâne „N/A”, fără motiv.
+  if (!agency && c.status === 'stale') return { value: c.value, unit: c.unit, status: c.status, coverage: c.coverage, reason: null }
   if ('metric_key' in c) return { value: c.value, unit: c.unit, status: c.status, coverage: c.coverage, reason: c.value === null ? reasonFor(c) : null }
   return { value: c.value, unit: c.unit, status: c.status, coverage: c.coverage, reason: c.value === null ? (c.reason ?? DEFAULT_REASON[c.status] ?? null) : c.reason }
 }
@@ -83,7 +86,7 @@ interface ComparisonTableProps {
  * O diferență de acoperire împiedică formularea automată a unui clasament (spec 2.4).
  */
 function bestKey(row: ComparisonRow, columns: ComparisonColumn[]): string | null {
-  const cells = columns.map((c) => [c.key, resolve(row.cells[c.key])] as const)
+  const cells = columns.map((c) => [c.key, resolve(row.cells[c.key], true)] as const)
   const complete = (r: ReturnType<typeof resolve>): r is Resolved => !!r && 'status' in r && r.status === 'ok' && r.value !== null
   if (cells.length < 2 || cells.some(([, r]) => !complete(r))) return null
   const direction = row.direction ?? 'higher_is_better'
@@ -106,7 +109,8 @@ function bestKey(row: ComparisonRow, columns: ComparisonColumn[]): string | null
 
 /** Conținutul unei celule: valoarea (cu acoperirea și marcajul celei mai bune) sau „N/A" cu motivul. */
 function CellValue({ row, column, best }: { row: ComparisonRow; column: ComparisonColumn; best: string | null }) {
-  const v = resolve(row.cells[column.key])
+  const agency = useAgencyView()
+  const v = resolve(row.cells[column.key], agency)
   const shown = v && 'status' in v && v.value !== null ? { ...v, value: v.value } : null
   const reason = !v ? null : 'unavailable' in v ? v.unavailable : shown ? null : v.reason
   const isBest = best === column.key
@@ -131,6 +135,7 @@ function CellValue({ row, column, best }: { row: ComparisonRow; column: Comparis
 
 export function ComparisonTable({ caption, columns, groups, setVersion, effectiveFrom, dataAsOf, note, loading = false }: ComparisonTableProps) {
   const phone = useIsPhone()
+  const agency = useAgencyView()
   if (loading) {
     return <div role="status" aria-label="Se încarcă comparația" className="h-64 rounded-xl bg-skeleton" />
   }
@@ -140,7 +145,7 @@ export function ComparisonTable({ caption, columns, groups, setVersion, effectiv
   for (const g of groups) {
     for (const r of g.rows) {
       for (const c of columns) {
-        const v = resolve(r.cells[c.key])
+        const v = resolve(r.cells[c.key], agency)
         const reason = !v ? null : 'unavailable' in v ? v.unavailable : v.value === null ? v.reason : null
         if (reason && !reasons.includes(reason)) reasons.push(reason)
         // O valoare cu acoperire incompletă se afișează, iar motivul ei apare în subsol.

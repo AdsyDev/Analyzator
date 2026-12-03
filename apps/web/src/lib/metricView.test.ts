@@ -183,4 +183,35 @@ describe('sparkPaths', () => {
   it('nu desenează nimic fără cel puțin două puncte', () => {
     expect(sparkPaths([{ date: '2026-10-01', value: 1 }]).line).toBe('')
   })
+  describe('vederea clientului (decizia AV): fără mesaje despre date întârziate', () => {
+    const late = metric({ status: 'stale', data_as_of: '2026-11-24', warnings: [warning('stale'), warning('incomplete_period', { severity: 'info' })] })
+
+    it('cu valoare: aceeași valoare și variație, fără motiv și fără nota de întârziere', () => {
+      const agency = metricView(late)
+      const client = metricView(late, { hideStale: true })
+      expect(agency.caveat).toBe('Ultimele date sunt din 24 nov. 2026; colectarea nu s-a actualizat la timp.')
+      expect(client).toMatchObject({ hasValue: true, valueText: agency.valueText, deltaText: agency.deltaText, caveat: null, coverage: 'stale' })
+      expect(client.notes).toEqual(['Perioadă incompletă.'])
+    })
+
+    it('fără valoare: lipsă de date fără cauză, niciodată zero', () => {
+      const client = metricView({ ...late, value: null, absolute_change: null, relative_change: null }, { hideStale: true })
+      expect(client).toMatchObject({ hasValue: false, valueText: null, emptyTitle: 'Fără date pentru interval', emptyReason: null, coverage: 'unavailable' })
+    })
+
+    it('întârzierea ca avertisment secundar nu mai apare ca notă', () => {
+      const m = metric({ status: 'partial', coverage: 0.8, warnings: [warning('partial'), warning('stale')] })
+      expect(notesFor(m)).toEqual(['Datele sunt întârziate.'])
+      expect(notesFor(m, { hideStale: true })).toEqual([])
+      // Motivul stării principale rămâne: e despre acoperire, nu despre întârziere.
+      expect(metricView(m, { hideStale: true }).caveat).toBe('Date disponibile pentru 80% din zilele intervalului.')
+    })
+
+    it('celelalte stări nu se schimbă', () => {
+      for (const status of ['ok', 'partial', 'insufficient_sample', 'base_zero', 'unavailable', 'cannot_compute', 'not_connected'] as const) {
+        const m = metric({ status, value: status === 'unavailable' || status === 'cannot_compute' || status === 'not_connected' ? null : 10 })
+        expect(metricView(m, { hideStale: true })).toEqual(metricView(m))
+      }
+    })
+  })
 })

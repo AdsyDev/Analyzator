@@ -48,7 +48,16 @@ export interface MetricView {
   /** Titlul și motivul stării fără valoare. */
   emptyTitle: string | null
   emptyReason: string | null
+  /** `stale` rămâne `stale` și pentru client: `CoverageBadge` nu desenează eticheta în vederea lui (decizia AV). */
   coverage: CoverageState
+}
+
+export interface MetricViewOptions {
+  /**
+   * Vederea clientului (decizia AV): fără motivul și fără nota de întârziere. Valoarea și variația rămân aceleași, iar o
+   * metrică întârziată fără valoare apare ca orice lipsă de date, fără cauză. Starea metricii nu se schimbă.
+   */
+  hideStale?: boolean
 }
 
 const EMPTY_TITLES: Partial<Record<MetricStatus, string>> = {
@@ -66,8 +75,9 @@ const dirOf = (n: number, digits: 0 | 1 = 1): DeltaDirection => changeDirection(
  * deduce câmpuri lipsă (regula 4 și 8). Absența valorii se decide după `value`, nu după status:
  * `partial` poate avea `value: null`.
  */
-export function metricView(m: MetricItem): MetricView {
-  const notes = notesFor(m)
+export function metricView(m: MetricItem, opts: MetricViewOptions = {}): MetricView {
+  const quiet = !!opts.hideStale && m.status === 'stale'
+  const notes = notesFor(m, opts)
   if (m.value === null) {
     return {
       hasValue: false,
@@ -77,8 +87,8 @@ export function metricView(m: MetricItem): MetricView {
       caveat: null,
       notes,
       emptyTitle: EMPTY_TITLES[m.status] ?? 'Fără date pentru interval',
-      emptyReason: reasonFor(m),
-      coverage: m.status === 'partial' || m.status === 'insufficient_sample' || m.status === 'stale' ? coverageStateFor(m.status) : 'unavailable',
+      emptyReason: quiet ? null : reasonFor(m),
+      coverage: !quiet && (m.status === 'partial' || m.status === 'insufficient_sample' || m.status === 'stale') ? coverageStateFor(m.status) : 'unavailable',
     }
   }
 
@@ -101,7 +111,7 @@ export function metricView(m: MetricItem): MetricView {
     valueText: formatMetricValue(m.value, m.unit, m.currency),
     deltaText,
     deltaDirection,
-    caveat: caveatStatuses.includes(m.status) ? reasonFor(m) : null,
+    caveat: !quiet && caveatStatuses.includes(m.status) ? reasonFor(m) : null,
     notes,
     emptyTitle: null,
     emptyReason: null,

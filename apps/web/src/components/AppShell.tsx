@@ -36,6 +36,7 @@ import { formatDate, formatRelative } from '../lib/format'
 import { PORTFOLIO_PATH, ROLE_LABELS, adminItemsFor, adminPath, brandNavGroupsFor, brandPath, type NavItem } from '../lib/navigation'
 import { sharedSearch } from '../lib/period'
 import { useTheme } from '../theme/ThemeProvider'
+import { AudienceProvider } from './Audience'
 import { ScrollWave } from './ScrollWave'
 import { Avatar } from './ui/Avatar'
 import { BrandMark } from './ui/BrandMark'
@@ -405,7 +406,9 @@ export function AppShell({ user, brands, brandId, onBrandChange, title, eyebrow,
             {actions}
           </div>
           {filterBar && <div className="print:hidden">{filterBar}</div>}
-          <MissingDataProvider showReason={isAgencyRole(user.role)}>{children}</MissingDataProvider>
+          <AudienceProvider agency={isAgencyRole(user.role)}>
+            <MissingDataProvider showReason={isAgencyRole(user.role)}>{children}</MissingDataProvider>
+          </AudienceProvider>
         </main>
       </div>
       {rightPanel && (

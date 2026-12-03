@@ -4,7 +4,8 @@ import type { Brand, CompetitionMatrix, MetricDefinition, MetricsBundle, Provide
 import { KpiTile } from '../../components/KpiTile'
 import type { AsyncState } from '../../data/useAsync'
 import { formatInteger, formatMetricValue, formatRange } from '../../lib/format'
-import { isGoodChange, metricView } from '../../lib/metricView'
+import { isGoodChange } from '../../lib/metricView'
+import { useMetricView } from '../../components/Audience'
 import { brandPath } from '../../lib/navigation'
 import type { EvidenceTarget } from '../shared/EvidenceHost'
 import { UNREGISTERED_TITLE, definitionText, unregisteredReason } from '../shared/slots'
@@ -65,6 +66,7 @@ function gate<T>(state: AsyncState<ProviderResult<T>>): { data: T } | { tile: { 
  * Fiecare card își păstrează starea: lipsa unei surse nu le blochează pe celelalte.
  */
 export function OverviewKpis({ brand, search, metrics, definitions, registryLoaded, sentiment, matrix, onRetry, onOpen }: Props) {
+  const viewOf = useMetricView()
   const items = metrics.status === 'done' ? metrics.value.items : []
   return (
     <div className="grid grid-cols-2 gap-2.5 sm:gap-3 @3xl:grid-cols-3 @7xl:grid-cols-6" data-testid="kpi-grid">
@@ -108,7 +110,7 @@ export function OverviewKpis({ brand, search, metrics, definitions, registryLoad
         const item = items.find((i) => i.metric_key === card.key) ?? null
         const def = definitions.get(card.key) ?? null
         const label = def?.label ?? card.label
-        const view = item ? metricView(item) : null
+        const view = item ? viewOf(item) : null
         const cmp = item?.evidence_query.comparison_period
         return (
           <KpiTile

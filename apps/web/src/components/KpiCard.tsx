@@ -3,7 +3,8 @@ import type { ReactNode } from 'react'
 import type { MetricDirection, MetricItem, TrendPoint } from '../contracts'
 import { formatDate } from '../lib/format'
 import { cn } from '../lib/cn'
-import { coveragePercent, isGoodChange, metricView, type DeltaDirection } from '../lib/metricView'
+import { coveragePercent, isGoodChange, type DeltaDirection } from '../lib/metricView'
+import { useMetricView } from './Audience'
 import { sparkPaths } from '../lib/spark'
 import { CoverageBadge } from './CoverageBadge'
 import { Button } from './ui/Button'
@@ -56,7 +57,8 @@ const DELTA_ICON: Record<DeltaDirection, typeof ArrowUpRightIcon> = {
 }
 
 export function KpiCard({ label, definition, help = null, tech = null, metric, loading = false, error = null, spark, direction = 'higher_is_better', qualifier = null, compareLabel, emptyReason = null, emptyTitle = null, category, extra = null, detail = null, onOpen, onRetry }: KpiCardProps) {
-  const base = metric ? metricView(metric) : null
+  const viewOf = useMetricView()
+  const base = metric ? viewOf(metric) : null
   const view = base && !base.hasValue ? { ...base, emptyReason: emptyReason ?? base.emptyReason, emptyTitle: emptyTitle ?? base.emptyTitle } : base
   const paths = spark ? sparkPaths(spark) : { line: '', area: '' }
   const state = loading ? 'loading' : error ? 'error' : 'ready'

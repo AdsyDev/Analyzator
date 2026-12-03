@@ -7,7 +7,7 @@ import { SortableTable, type Column } from '../../components/ui/SortableTable'
 import { useProviders } from '../../data/DataProvidersContext'
 import { useDefinitions } from '../../data/hooks'
 import { csvFileName } from '../../lib/csv'
-import { metricView } from '../../lib/metricView'
+import { useMetricView } from '../../components/Audience'
 import { brandPath } from '../../lib/navigation'
 import { sharedSearch } from '../../lib/period'
 import { useLayout } from '../../routing/AppLayout'
@@ -32,6 +32,7 @@ type Loaded = { items?: MetricItem[] | null; error?: string | null; status?: Sta
  */
 export function PortfolioPage() {
   const { brands } = useLayout()
+  const viewOf = useMetricView()
   const providers = useProviders()
   const [params] = useSearchParams()
   // Perioada și comparația vin din URL, ca în modulele de brand; brandul din context e doar purtătorul lor.
@@ -103,7 +104,7 @@ export function PortfolioPage() {
       render: (r) => {
         if (r.items === undefined) return <span aria-hidden="true" className="inline-block h-4 w-14 animate-pulse rounded bg-skeleton align-middle" />
         const m = item(r, slot.key)
-        const v = m ? metricView(m) : null
+        const v = m ? viewOf(m) : null
         if (!v?.hasValue) return <span className="text-text-3" title={v?.emptyReason ?? undefined}>{v?.emptyTitle ?? 'Fără date'}</span>
         return (
           <span className="inline-flex flex-col items-end">
