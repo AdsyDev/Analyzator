@@ -34,8 +34,10 @@ Filtrele ecranului: `engine` (`chatgpt`, `gemini`, `perplexity`, `aio`) și `gro
 | `keywords(ctx, {keywordType})` | `SearchKeyword[]` | Lista de mărime de pilot; sortarea și paginarea sunt în UI. `rank_*` și `change_mobile` pot fi `null`; `competitor` cu etichetă și poziție; `shared` pentru URL comun mai multor branduri. |
 | `landingPages(ctx)` | `LandingPage[]` | `clicks`, `impressions`, `ctr` (calculat de server), `position`, `key_events` (`null` dacă maparea nu e validată), `shared`. |
 | `contentGaps(ctx)` | `ContentGap[]` | Keyword, volum, competitor și poziție. |
+| `queries(ctx)` | `SearchQueries` | „Ce caută oamenii” (AM-8). `rows`: primele 50 de interogări după clickuri, cu `clicks`, `impressions`, `ctr` și `position` calculate de server (`brand_search_queries`); `total_queries` spune câte sunt în perioadă. `position` poate fi `null`. |
+| `rankDistribution(ctx)` | `RankDistribution` | „Distribuția pozițiilor” (AM-4). `device` și câte o intrare pe săptămână; `counts: null` când săptămâna nu are nicio colectare (lipsă, nu zero). Numărătoarea e în `brand_rank_distribution`. |
 
-Filtrul ecranului: `kw` (`brand`, `nonbrand`), în URL. KPI-urile vin din registru (`gsc_*`, `seomonitor_*`).
+Filtrul ecranului: `kw` (`brand`, `nonbrand`), în URL. KPI-urile vin din registru (`gsc_*`, `seomonitor_*`). Graficul de clickuri citește `metrics.trends(ctx, keys, { comparison: true })`: seriile zilnice și, în `comparison_points`, aceleași serii pe perioada de comparație (AM-3).
 
 ## Ce lipsește din registrul de metrici
 

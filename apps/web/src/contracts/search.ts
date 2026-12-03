@@ -50,6 +50,54 @@ export interface ContentGap {
   position: number
 }
 
+/** „Ce caută oamenii”: o interogare din căutările Google, adunată pe perioadă. Valorile vin calculate de server. */
+export interface SearchQueryRow {
+  query: string
+  clicks: number | null
+  impressions: number | null
+  /** Procent din totalurile interogării (clickuri / afișări), nu media ratelor zilnice. */
+  ctr: number | null
+  /** Poziția ponderată cu afișările; `null` când Google nu a raportat poziția. */
+  position: number | null
+}
+
+export interface SearchQueries {
+  /** Câte interogări distincte are perioada; `rows` conține doar primele după clickuri. */
+  total_queries: number
+  rows: SearchQueryRow[]
+}
+
+/** Cuvintele urmărite pe intervale de poziții, la o colectare. Fiecare cuvânt e într-un singur interval. */
+export interface RankCounts {
+  top3: number
+  /** Pozițiile 4-10. */
+  top10: number
+  /** Pozițiile 11-20. */
+  top20: number
+  /** Peste 20. */
+  beyond: number
+  /** Observate fără poziție (neclasate sau peste limita de urmărire). */
+  unranked: number
+  /** Poziția nu a putut fi citită; nu se trec la „fără poziție”. */
+  unreadable: number
+  total: number
+}
+
+export interface RankWeek {
+  week_start: IsoDate
+  week_end: IsoDate
+  /** Ziua ultimei colectări din săptămână; `null` = nicio colectare (lipsă, nu zero). */
+  observed_on: IsoDate | null
+  counts: RankCounts | null
+}
+
+export type RankDevice = 'desktop' | 'mobile'
+
+export interface RankDistribution {
+  device: RankDevice
+  weeks: RankWeek[]
+}
+
 export interface SearchFilters {
   /** `null` = toate; `brand` sau `nonbrand`. */
   keywordType: 'brand' | 'nonbrand' | null

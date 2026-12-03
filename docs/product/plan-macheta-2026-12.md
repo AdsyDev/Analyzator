@@ -20,7 +20,7 @@ Pachetul a fost scris din interfață, fără acces la cod. Unde pachetul și co
 | 0 | Deciziile AJ, pachetul ca referință, planul acesta | Făcută, 2 dec. 2026 |
 | 1 | Tokenurile și fonturile noi; bara laterală grupată pe șase straturi; bara de sus; grila de 12 coloane; tema deschisă implicită și tema închisă refăcută | Făcută, 3 dec. 2026 (decizia AK) |
 | 2 | Textele din `dashboard/spec/03-texte.csv`; termenii din `05-mapare-ecrane.md`; ascunderea numelor de surse pentru client, în interfață, registru, exporturi și API | Făcută, 3 dec. 2026 (decizia AL), mai puțin identificatorii din API (AL-7), care așteaptă decizia proprietarului |
-| 3 | Elementele din date deja colectate, pe ecrane | |
+| 3 | Elementele din date deja colectate, pe ecrane | În lucru. Felia 1 (Căutări și SEO) făcută, 3 dec. 2026 (decizia AM) |
 | 4 | Ecranul Starea datelor (`/brands/{id}/sources`) și definiția ratei de implicare | |
 | 5 | Elementele care cer tabele noi sau extinderi de conector | |
 | 6 | Colectorii și sursele noi | |
@@ -30,7 +30,7 @@ Pachetul a fost scris din interfață, fără acces la cod. Unde pachetul și co
 
 Câte un PR pe felie, în ordinea aceasta:
 
-1. **Căutări și SEO:** poziția medie ponderată cu afișările, graficul de clickuri cu perioada de comparație, distribuția pozițiilor, interogările de top. Împărțirea brand și generic așteaptă `brand_terms` din etapa 5.
+1. **Căutări și SEO:** poziția medie ponderată cu afișările, graficul de clickuri cu perioada de comparație, distribuția pozițiilor, interogările de top. Împărțirea brand și generic așteaptă `brand_terms` din etapa 5. **Făcută (decizia AM).**
 2. **Trafic și conversii:** sesiuni pe zi, dispozitive, pâlnia de la vizită la acțiune, vizitele din asistenții AI, plus cele două carduri care azi nu afișează valori.
 3. **Indexare și crawling:** accesate recent și prospețimea accesării, din `lastCrawlTime`.
 4. **Experiența pe site:** timpul activ mediu, paginile cu semne de frustrare, evoluția în timp din `clarity_daily`.

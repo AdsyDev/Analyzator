@@ -75,6 +75,8 @@ KPI-uri; „Mention Rate pe engine" (card per engine, cu variație și număr de
 
 ## SEO și Search (`/brands/:id/seo`)
 
+**După macheta din decembrie 2026 (decizia AM).** Șapte carduri, pe patru coloane: Clickuri, Afișări, Rata de click, Poziția medie, Vizibilitate în căutări, Cuvinte în Top 3, Cuvinte în Top 10. Sub ele, pe un rând: „Clickuri din căutări” (7 din 12 coloane; linie pe zi, cu perioada de comparație punctată și comutator Clickuri, Afișări, Rata de click) și „Distribuția pozițiilor” (5 din 12; bare stivuite pe săptămâni, cu legendă, valori la trecerea cu mouse-ul sau cu săgețile și „Vezi ca tabel”; săptămâna fără colectare e hașurată). Urmează „Cuvinte-cheie urmărite”, „Ce caută oamenii” (interogare, clickuri, afișări, rata de click, poziție; fără coloana „Tip” până la termenii de brand), „Pagini de destinație din căutări” și „Subiecte acoperite de competitori”. Un bloc fără sursă nu se desenează; dacă dispare unul dintre cele două grafice, celălalt ia toată lățimea.
+
 „Keywords urmărite" (keyword, URL, volum, rank mobil, rank desktop, trend de poziții, competitor în top 10 sau „Niciun competitor în top 10", paginare); „Landing pages din search" (clicks, CTR, poziție); „Content gaps" (căutări în care un competitor e în top 10, iar brandul nu are pagină: volum lunar, competitor, poziție).
 
 ## SEO → Indexare (`/brands/:id/indexing`)

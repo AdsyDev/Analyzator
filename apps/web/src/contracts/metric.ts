@@ -92,12 +92,17 @@ export interface TrendPoint {
   value: number | null
 }
 
+export interface TrendOptions {
+  /** Cere și seria perioadei de comparație a contextului (anterioară sau anul trecut). Implicit nu. */
+  comparison?: boolean
+}
+
 export interface TrendSeries {
   metric_key: string
   label: string
   unit: MetricUnit
   points: TrendPoint[]
-  /** Perioada de comparație, aliniată pe zi relativă; opțională. */
+  /** Perioada de comparație, aliniată pe zi relativă (a n-a zi cu a n-a zi); `null` când nu a fost cerută sau nu are date. */
   comparison_points: TrendPoint[] | null
   status: MetricStatus
 }

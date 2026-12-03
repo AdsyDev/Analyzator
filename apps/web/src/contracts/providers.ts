@@ -5,10 +5,10 @@ import type { CompetitionGap, CompetitionMatrix, CompetitorAdsPage } from './com
 import type { BrandId, ProviderResult, TenantId } from './common'
 import type { ActionTransition, Insight, InsightDraft, InsightTransition, NewAction, NewRecommendation, ClientResponseKind } from './insight'
 import type { ListeningOverview, MentionPage, MentionQuery, Page, PvFlag, PvItemRef, PvLogEntry, PvSnapshot, SentimentDistribution } from './mention'
-import type { Evidence, EvidenceQuery, MetricDefinition, MetricsBundle, TrendSeries } from './metric'
+import type { Evidence, EvidenceQuery, MetricDefinition, MetricsBundle, TrendOptions, TrendSeries } from './metric'
 import type { QueryContext } from './period'
 import type { NewPaidBudget, PaidBudget, PaidFilters, PaidRow, PaidSeries, PaidSummary } from './paid'
-import type { ContentGap, IndexStatus, LandingPage, SearchFilters, SearchKeyword } from './search'
+import type { ContentGap, IndexStatus, LandingPage, RankDistribution, SearchFilters, SearchKeyword, SearchQueries } from './search'
 import type { SocialCalendarItem, SocialCompetitor, SocialFilters, SocialGroups, SocialPost, SocialSummary } from './social'
 import type { ClientsProvider, ConfigProvider, UsersProvider } from './admin'
 import type { NewConnection, NewTenantConnection, OAuthProvider, SourceConnection, SourceFreshness, SourceStatusInfo, SyncRun, TenantConnection, TokenSaved, ValidationOutcome, AccountList, AirbyteInspection, DiscoverKind } from './source'
@@ -24,7 +24,8 @@ export interface MetricsProvider {
   definitions(keys: readonly string[]): Promise<ProviderResult<MetricDefinition[]>>
   /** Un `MetricItem` per cheie cerută, în aceeași ordine; o metrică fără sursă primește `not_connected`. */
   metrics(ctx: QueryContext, keys: readonly string[]): Promise<MetricsBundle>
-  trends(ctx: QueryContext, keys: readonly string[]): Promise<TrendSeries[]>
+  /** Cu `comparison: true`, fiecare serie vine și cu punctele perioadei de comparație (`comparison_points`). */
+  trends(ctx: QueryContext, keys: readonly string[], opts?: TrendOptions): Promise<TrendSeries[]>
   evidence(brandId: BrandId, evidenceQuery: EvidenceQuery): Promise<ProviderResult<Evidence>>
 }
 
@@ -129,6 +130,10 @@ export interface SearchProvider {
   keywords(ctx: QueryContext, f: SearchFilters): Promise<ProviderResult<SearchKeyword[]>>
   landingPages(ctx: QueryContext): Promise<ProviderResult<LandingPage[]>>
   contentGaps(ctx: QueryContext): Promise<ProviderResult<ContentGap[]>>
+  /** Interogările din căutările Google, primele după clickuri. */
+  queries(ctx: QueryContext): Promise<ProviderResult<SearchQueries>>
+  /** Cuvintele urmărite pe intervale de poziții, pe săptămâni; dispozitivul e cel al cardurilor (filtrul paginii, implicit desktop). */
+  rankDistribution(ctx: QueryContext): Promise<ProviderResult<RankDistribution>>
   /** Ultima inspecție a fiecărui URL și lista prioritară; nu depinde de perioada aleasă. */
   indexStatus(brandId: BrandId): Promise<ProviderResult<IndexStatus>>
   /** Lista prioritară o scrie echipa agenției cu acces la brand (RLS verifică rolul, nu interfața). */

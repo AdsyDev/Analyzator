@@ -1,4 +1,4 @@
-import { DEVICES, failed, INDEX_STATES, METRIC_STATUSES, notConnected, ready, type AiReferrals, type ClarityDevices, type Device, type IndexState, type IndexStatus, type IndexedUrl, type LandingPage, type SearchKeyword, type SearchProvider, type TrackingCheck, type TrackingQuality, type TrackingStatus, type TrafficChannels, type TrafficProvider } from '../../contracts'
+import { DEVICES, failed, INDEX_STATES, METRIC_STATUSES, notConnected, ready, type AiReferrals, type ClarityDevices, type Device, type IndexState, type IndexStatus, type IndexedUrl, type LandingPage, type RankCounts, type RankWeek, type SearchKeyword, type SearchProvider, type SearchQueryRow, type TrackingCheck, type TrackingQuality, type TrackingStatus, type TrafficChannels, type TrafficProvider } from '../../contracts'
 import { formatDate, formatMetricValue } from '../../lib/format'
 import { serverPeriodKind } from '../../lib/period'
 import type { DataClient } from './dataClient'
@@ -153,6 +153,10 @@ function indexWriteError(e: { code?: string; message?: string }, fallback: strin
 }
 
 /** SEO din SQL (D-14): keywords SEOmonitor și landing pages Search Console. */
+/** Câte interogări cere tabelul „Ce caută oamenii”; serverul spune câte sunt în total. */
+const QUERY_LIMIT = 50
+const RANK_KEYS = ['top3', 'top10', 'top20', 'beyond', 'unranked', 'unreadable', 'total'] as const satisfies ReadonlyArray<keyof RankCounts>
+
 export function createSupabaseSearch(client: DataClient): SearchProvider {
   return {
     async keywords(ctx, f) {
@@ -182,6 +186,46 @@ export function createSupabaseSearch(client: DataClient): SearchProvider {
           url: String(p.url), clicks: num(p.clicks), impressions: num(p.impressions), ctr: num(p.ctr), position: num(p.position), key_events: num(p.key_events), shared: p.shared === true,
         })),
       )
+    },
+
+    // „Ce caută oamenii”: adunarea, rata de click și poziția ponderată vin din `brand_search_queries`.
+    async queries(ctx) {
+      const { data, error } = await client.rpc('brand_search_queries', { p_brand_id: ctx.brandId, p_start: ctx.period.from, p_end: ctx.period.to, p_limit: QUERY_LIMIT })
+      if (error) return failed(rpcError(error))
+      const d = data as { connected?: boolean; total_queries?: unknown; queries?: unknown } | null
+      if (!d || typeof d.connected !== 'boolean') return failed(CONTRACT)
+      if (!d.connected) return notConnected('Căutările Google nu sunt încă colectate pentru acest brand.')
+      const total = num(d.total_queries)
+      if (total === null || !Array.isArray(d.queries)) return failed(CONTRACT)
+      const rows: SearchQueryRow[] = []
+      for (const q of d.queries as Array<Record<string, unknown>>) {
+        if (typeof q.query !== 'string') return failed(CONTRACT)
+        rows.push({ query: q.query, clicks: num(q.clicks), impressions: num(q.impressions), ctr: num(q.ctr), position: num(q.position) })
+      }
+      return ready({ total_queries: total, rows })
+    },
+
+    // „Distribuția pozițiilor”: numărătoarea pe intervale e în `brand_rank_distribution`, pe dispozitivul cardurilor.
+    async rankDistribution(ctx) {
+      const { data, error } = await client.rpc('brand_rank_distribution', { p_brand_id: ctx.brandId, p_start: ctx.period.from, p_end: ctx.period.to, p_device: ctx.filters?.device === 'mobile' ? 'mobile' : 'desktop' })
+      if (error) return failed(rpcError(error))
+      const d = data as { connected?: boolean; device?: unknown; weeks?: unknown } | null
+      if (!d || typeof d.connected !== 'boolean') return failed(CONTRACT)
+      if (!d.connected) return notConnected('Pozițiile în căutări nu sunt încă colectate pentru acest brand.')
+      if ((d.device !== 'desktop' && d.device !== 'mobile') || !Array.isArray(d.weeks)) return failed(CONTRACT)
+      const weeks: RankWeek[] = []
+      for (const w of d.weeks as Array<Record<string, unknown>>) {
+        if (typeof w.week_start !== 'string' || typeof w.week_end !== 'string') return failed(CONTRACT)
+        // Săptămâna fără colectare vine cu `observed_on` null și fără numere: rămâne lipsă, nu devine zero.
+        if (w.observed_on === null || w.observed_on === undefined) {
+          weeks.push({ week_start: w.week_start, week_end: w.week_end, observed_on: null, counts: null })
+          continue
+        }
+        const c = Object.fromEntries(RANK_KEYS.map((k) => [k, num(w[k])])) as Record<keyof RankCounts, number | null>
+        if (typeof w.observed_on !== 'string' || Object.values(c).some((v) => v === null)) return failed(CONTRACT)
+        weeks.push({ week_start: w.week_start, week_end: w.week_end, observed_on: w.observed_on, counts: c as RankCounts })
+      }
+      return ready({ device: d.device, weeks })
     },
 
     // SEOmonitor nu dă pozițiile organice ale concurenților (doar în AI Search): golurile nu se pot calcula încă.

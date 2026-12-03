@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addDays, comparisonRange, serverPeriodKind, daysBetween, isValidIsoDate, lastCompleteDay, parseQueryContext, periodEndingAt, resolvePeriod, sharedSearch, todayBucharest, writeQueryContext, type FilterDef } from './period'
+import { addDays, comparisonRange, serverPeriodKind, daysBetween, isValidIsoDate, lastCompleteDay, parseQueryContext, periodEndingAt, resolvePeriod, sharedSearch, todayBucharest, weekStart, writeQueryContext, type FilterDef } from './period'
 
 // 6 oct. 2026, 10:00 în București (UTC+3 vara) -> azi = 2026-10-06, ultima zi completă = 2026-10-05.
 const NOW = new Date('2026-10-06T07:00:00Z')
@@ -30,6 +30,15 @@ describe('aritmetică de date', () => {
     expect(isValidIsoDate('2026-10-05')).toBe(true)
     expect(isValidIsoDate('05.10.2026')).toBe(false)
     expect(isValidIsoDate(null)).toBe(false)
+  })
+})
+
+describe('weekStart', () => {
+  it('săptămâna începe luni, ca pe server', () => {
+    expect(weekStart('2026-11-02')).toBe('2026-11-02') // luni
+    expect(weekStart('2026-11-08')).toBe('2026-11-02') // duminică
+    expect(weekStart('2026-12-03')).toBe('2026-11-30') // joi
+    expect(weekStart('2027-01-01')).toBe('2026-12-28') // peste granița de an
   })
 })
 

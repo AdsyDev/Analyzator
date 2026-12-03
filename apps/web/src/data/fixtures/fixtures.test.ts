@@ -210,6 +210,46 @@ describe('fixtures: serii și dovezi', () => {
   })
 })
 
+describe('fixtures: interogări și distribuția pozițiilor (previzualizare)', () => {
+  it('interogările sunt deterministe, ordonate după clickuri, cu totalul mai mare decât lista', async () => {
+    const a = await make().search.queries(ctx('brand-urinal'))
+    const b = await make().search.queries(ctx('brand-urinal'))
+    expect(a).toEqual(b)
+    expect(a.kind).toBe('ready')
+    if (a.kind !== 'ready') return
+    const clicks = a.data.rows.map((r) => r.clicks ?? 0)
+    expect(clicks).toEqual([...clicks].sort((x, y) => y - x))
+    expect(a.data.total_queries).toBeGreaterThan(a.data.rows.length)
+    // Cuvântul fără poziție nu primește o poziție sau clickuri inventate.
+    expect(a.data.rows.filter((r) => r.position === null).every((r) => r.clicks === 0)).toBe(true)
+  })
+
+  it('distribuția: o săptămână începe luni, e tăiată la capetele perioadei, iar intervalele se adună la total', async () => {
+    const r = await make().search.rankDistribution(ctx('brand-urinal'))
+    expect(r.kind).toBe('ready')
+    if (r.kind !== 'ready') return
+    expect(r.data.device).toBe('desktop')
+    expect(r.data.weeks[0]!.week_start).toBe(period.from)
+    expect(r.data.weeks.at(-1)!.week_end).toBe(period.to)
+    for (const w of r.data.weeks) {
+      if (!w.counts) {
+        expect(w.observed_on).toBeNull()
+        continue
+      }
+      const c = w.counts
+      expect(c.top3 + c.top10 + c.top20 + c.beyond + c.unranked + c.unreadable).toBe(c.total)
+    }
+    expect(r.data.weeks.some((w) => w.counts)).toBe(true)
+    const mobile = await make().search.rankDistribution(ctx('brand-urinal', { filters: { device: 'mobile' } }))
+    expect(mobile.kind === 'ready' && mobile.data.device).toBe('mobile')
+  })
+
+  it('un brand străin e refuzat și la blocurile noi', async () => {
+    expect((await make().search.queries(ctx('brand-strain'))).kind).toBe('error')
+    expect((await make().search.rankDistribution(ctx('brand-strain'))).kind).toBe('error')
+  })
+})
+
 describe('fixtures: acces și roluri', () => {
   it('un brand din afara listei e refuzat, nu ghicit', async () => {
     const p = make()

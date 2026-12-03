@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { niceScale } from './chartScale'
+import { countScale, niceScale } from './chartScale'
 
 describe('niceScale', () => {
   it('o serie constantă la 100% nu dă axa 99–101 cu etichete repetate și nu trece de 100', () => {
@@ -26,5 +26,17 @@ describe('niceScale', () => {
   it('pașii fracționari cer zecimale, ca etichetele să rămână distincte', () => {
     const s = niceScale([1, 1.4], 'pct')
     expect(s.decimals).toBeGreaterThan(0)
+  })
+})
+
+describe('countScale', () => {
+  it('pornește din zero și are grilă pe numere întregi rotunde', () => {
+    expect(countScale(12)).toEqual({ top: 15, ticks: [0, 5, 10, 15] })
+    expect(countScale(86)).toEqual({ top: 100, ticks: [0, 25, 50, 75, 100] })
+  })
+
+  it('numărători mici nu primesc trepte fracționare, iar zero nu dă o axă goală', () => {
+    expect(countScale(3)).toEqual({ top: 3, ticks: [0, 1, 2, 3] })
+    expect(countScale(0)).toEqual({ top: 1, ticks: [0, 1] })
   })
 })
