@@ -115,6 +115,56 @@ export function normalizeGa4Daily(report: Ga4Report, ctx: Ctx): { rows: Row[]; i
   return { rows, issues }
 }
 
+/**
+ * Raportul pe zi × categorie de dispozitiv (decizia BD). Categoria se păstrează cum o dă sursa, cu litere mici.
+ * `sessionKeyEventRate` rămâne rata raportată (0–1): numărul de sesiuni cu eveniment cheie se reface în SQL
+ * (`metrics.key_event_sessions`), doar când sesiuni × rată dă un întreg. Aici doar semnalăm când nu dă.
+ */
+export function normalizeGa4Devices(report: Ga4Report, ctx: Ctx): { rows: Row[]; issues: Issue[] } {
+  const issues: Issue[] = []
+  const c = columns(report)
+  const missing = missingHeaders(c, ['date', 'deviceCategory'])
+  if (missing.length) return { rows: [], issues: [{ code: 'missing_dimension_header', message: `lipsesc dimensiunile: ${missing.join(', ')}` }] }
+
+  const byKey = new Map<string, Row>()
+  for (const r of report.rows ?? []) {
+    const date = ga4Date(dimAt(r, c, 'date'))
+    const device = dimAt(r, c, 'deviceCategory')?.trim().toLowerCase() ?? null
+    if (!date || !device) {
+      issues.push({ code: 'invalid_row', message: 'rând fără dată sau categorie de dispozitiv; sărit' })
+      continue
+    }
+    if (device.length > 64) {
+      issues.push({ code: 'dimension_too_long', message: `rând sărit (categorie de dispozitiv prea lungă, ${date})` })
+      continue
+    }
+    const key = `${date}|${device}`
+    if (byKey.has(key)) {
+      issues.push({ code: 'duplicate_row', message: `două rânduri pentru ${date}, ${device}; păstrat primul` })
+      continue
+    }
+    const sessions = metricAt(c, r, 'sessions', true, issues)
+    let rate = metricAt(c, r, 'sessionKeyEventRate', false, issues)
+    if (rate !== null && rate > 1) {
+      issues.push({ code: 'invalid_metric_value', message: `sessionKeyEventRate: ${rate} nu e o rată între 0 și 1 → NULL` })
+      rate = null
+    }
+    if (sessions !== null && rate !== null && Math.abs(sessions * rate - Math.round(sessions * rate)) > 0.01) {
+      issues.push({ code: 'key_event_rate_rounded', message: `${date}, ${device}: sesiuni × rată = ${sessions * rate}, nu un întreg; sesiunile cu eveniment cheie rămân fără valoare` })
+    }
+    byKey.set(key, {
+      ...scope(ctx),
+      date,
+      device_category: device,
+      sessions,
+      engaged_sessions: metricAt(c, r, 'engagedSessions', true, issues),
+      session_key_event_rate: rate,
+      ...provenance(ctx, 1),
+    })
+  }
+  return { rows: [...byKey.values()], issues }
+}
+
 export function normalizeGa4KeyEvents(report: Ga4Report, ctx: Ctx): { rows: Row[]; issues: Issue[] } {
   const issues: Issue[] = []
   const c = columns(report)

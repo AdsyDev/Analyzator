@@ -111,6 +111,7 @@ _De completat._
 - **Istoric GA4 pentru perioade lungi și comparația pe an (H-3):** Actions → `google-weekly` → Run workflow cu `only = ga4`, `brand` = ID-ul site-ului și `from` = prima zi (cel mult 16 luni în urmă). Rulează ferestre de 35 de zile, de la cea mai veche. Înainte, verifică spațiul din bază: un rând pe zi, canal, sursă și landing page. Se face pe fiecare site, o dată.
 - `ga4_incompatible_*` = combinație de dimensiuni și metrici respinsă de `checkCompatibility`; metrica rămâne NULL, nu 0.
 - Un singur site: `--brand <uuid>` (sau `brand` în `google-weekly` → Run workflow). Reimportul istoricului Search Console: `--only gsc --brand <uuid> --from YYYY-MM-DD` (mai jos).
+- Traficul pe dispozitive (decizia BD) se colectează de la prima rulare de după migrația `20261204130000`, pe ultimele 35 de zile. Blocurile „Dispozitive” și „De la vizită la acțiune” apar doar pe perioadele acoperite complet. Pentru perioade mai vechi: `npm run collect:google -- --only ga4 --brand <uuid> --from YYYY-MM-DD`, pe fiecare brand (cel mult 16 luni; reimportă și restul traficului pe aceleași zile, idempotent).
 
 ### Search Console: trecerea pe Domain property și reimportul istoricului (D-27)
 

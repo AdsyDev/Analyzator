@@ -43,6 +43,7 @@ import { activeUsersIntervals } from './intervals.ts'
 import {
   normalizeGa4ActiveUsers,
   normalizeGa4Daily,
+  normalizeGa4Devices,
   normalizeGa4KeyEvents,
   normalizeGscDaily,
   normalizeGscQueries,
@@ -194,6 +195,7 @@ const defaultSleep = (ms: number) => new Promise<void>((resolve) => setTimeout(r
 const KEYS = {
   web_daily: ['tenant_id', 'brand_id', 'date', 'channel_group', 'source_medium', 'landing_page_md5'],
   web_key_events: ['tenant_id', 'brand_id', 'date', 'event_name'],
+  web_device_daily: ['tenant_id', 'brand_id', 'date', 'device_category'],
   web_active_users_interval: ['tenant_id', 'brand_id', 'interval_start', 'interval_end'],
   search_daily: ['tenant_id', 'brand_id', 'date', 'device'],
   search_queries: ['tenant_id', 'brand_id', 'date', 'device', 'query_md5', 'page_md5'],
@@ -407,6 +409,8 @@ const GA4_DAILY: Ga4ReportSpec = {
   metrics: ['sessions', 'activeUsers', 'engagedSessions', 'keyEvents'],
 }
 const GA4_KEY_EVENTS: Ga4ReportSpec = { name: 'web_key_events', dimensions: ['date', 'eventName'], metrics: ['keyEvents'] }
+// Decizia BD: sesiunile pe categoria de dispozitiv și rata sesiunilor cu cel puțin un eveniment cheie.
+const GA4_DEVICES: Ga4ReportSpec = { name: 'web_device_daily', dimensions: ['date', 'deviceCategory'], metrics: ['sessions', 'engagedSessions', 'sessionKeyEventRate'] }
 const GA4_TOTALS: Ga4ReportSpec = { name: 'interval_totals', dimensions: [], metrics: ['sessions', 'engagedSessions', 'keyEvents'] }
 
 export function ga4PropertyName(externalAccountId: string): string | null {
@@ -523,7 +527,8 @@ async function collectGa4(
   }
 
   const ourRows = { sessions: [] as number[], engaged: [] as number[], keyEvents: [] as number[] }
-  const daysSeen = { web_daily: new Set<string>(), web_key_events: new Set<string>() }
+  const daysSeen = { web_daily: new Set<string>(), web_key_events: new Set<string>(), web_device_daily: new Set<string>() }
+  const deviceSessions: number[] = []
   let usedTz = conn.timezone
 
   // 1. web_daily
@@ -563,6 +568,24 @@ async function collectGa4(
     }
   }
 
+  // 2b. web_device_daily (decizia BD): aceleași sesiuni, pe categoria de dispozitiv, plus rata sesiunilor cu eveniment cheie
+  const devices = state.fatal ? null : await prepare(GA4_DEVICES)
+  if (devices && !state.fatal) {
+    const { pages } = await fetchReport(GA4_DEVICES, devices, window)
+    const written: Row[] = []
+    for (const p of pages) {
+      const tz = checkMetadata(GA4_DEVICES, p.report)
+      const n = normalizeGa4Devices(p.report, mkCtx(base, now, p.hash, tz))
+      noteIssues(state, GA4_DEVICES.name, n.issues)
+      written.push(...n.rows)
+    }
+    await write('web_device_daily', written)
+    for (const r of written) {
+      daysSeen.web_device_daily.add(r.date as string)
+      if (r.sessions !== null) deviceSessions.push(r.sessions as number)
+    }
+  }
+
   // 3. totalul raportat de sursă pe fereastră + reconciliere
   const totals = state.fatal ? null : await prepare(GA4_TOTALS)
   if (totals && !state.fatal) {
@@ -579,6 +602,16 @@ async function collectGa4(
         ['key_events', sum(ourRows.keyEvents), parsed.totals.keyEvents ?? null],
       ]
       await recordReconciliations(deps, state, conn, 'ga4', window, tz, property, checks, now, base.sync_run_id)
+      // Fiecare sesiune are o singură categorie de dispozitiv, deci raportul pe dispozitive trebuie să dea același total.
+      // Nu e o reconciliere scrisă în tabelă (aceeași metrică, altă împărțire): diferența peste toleranță e o eroare a rulării.
+      const reported = parsed.totals.sessions ?? null
+      if (deviceSessions.length > 0 && reported !== null) {
+        const ours = deviceSessions.reduce((a, b) => a + b, 0)
+        const off = reported === 0 ? (ours === 0 ? 0 : Infinity) : (Math.abs(ours - reported) / reported) * 100
+        if (off > RECONCILE_TOLERANCE_PCT.ga4) {
+          fail('device_sessions_mismatch', `sesiunile pe dispozitive (${ours}) diferă de totalul raportat (${reported}) cu peste ${RECONCILE_TOLERANCE_PCT.ga4} %`, { dimension: GA4_DEVICES.name })
+        }
+      }
     }
   }
 
@@ -608,6 +641,7 @@ async function collectGa4(
   const cov = (covered: number, expected: number) => ({ expected_days: expected, covered_days: covered, coverage: Math.round((covered / expected) * 10_000) / 10_000 })
   state.coverage.web_daily = cov(daysSeen.web_daily.size, expectedDays)
   state.coverage.web_key_events = cov(daysSeen.web_key_events.size, expectedDays)
+  state.coverage.web_device_daily = cov(daysSeen.web_device_daily.size, expectedDays)
   if (!historyWindow) state.coverage.web_active_users_interval = cov(intervalsCovered, intervals.length)
   void usedTz
 }

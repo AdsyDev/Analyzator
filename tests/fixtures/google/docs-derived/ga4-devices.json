@@ -1,0 +1,205 @@
+{
+  "_header": "derivat din documentație, neconfirmat (nu e un payload real; forma urmează documentația GA4 Data API v1beta, citită 2026-12-03)",
+  "_request": "POST properties/123456789:runReport {dimensions:[date,deviceCategory], metrics:[sessions,engagedSessions,sessionKeyEventRate]}",
+  "payload": {
+    "dimensionHeaders": [
+      {
+        "name": "date"
+      },
+      {
+        "name": "deviceCategory"
+      }
+    ],
+    "metricHeaders": [
+      {
+        "name": "sessions",
+        "type": "TYPE_INTEGER"
+      },
+      {
+        "name": "engagedSessions",
+        "type": "TYPE_INTEGER"
+      },
+      {
+        "name": "sessionKeyEventRate",
+        "type": "TYPE_FLOAT"
+      }
+    ],
+    "rows": [
+      {
+        "dimensionValues": [
+          {
+            "value": "20261005"
+          },
+          {
+            "value": "mobile"
+          }
+        ],
+        "metricValues": [
+          {
+            "value": "100"
+          },
+          {
+            "value": "70"
+          },
+          {
+            "value": "0.05"
+          }
+        ]
+      },
+      {
+        "dimensionValues": [
+          {
+            "value": "20261005"
+          },
+          {
+            "value": "desktop"
+          }
+        ],
+        "metricValues": [
+          {
+            "value": "60"
+          },
+          {
+            "value": "40"
+          },
+          {
+            "value": "0.06666666666666667"
+          }
+        ]
+      },
+      {
+        "dimensionValues": [
+          {
+            "value": "20261006"
+          },
+          {
+            "value": "mobile"
+          }
+        ],
+        "metricValues": [
+          {
+            "value": "130"
+          },
+          {
+            "value": "85"
+          },
+          {
+            "value": "0.05384615384615385"
+          }
+        ]
+      },
+      {
+        "dimensionValues": [
+          {
+            "value": "20261006"
+          },
+          {
+            "value": "desktop"
+          }
+        ],
+        "metricValues": [
+          {
+            "value": "80"
+          },
+          {
+            "value": "55"
+          },
+          {
+            "value": "0.075"
+          }
+        ]
+      },
+      {
+        "dimensionValues": [
+          {
+            "value": "20261006"
+          },
+          {
+            "value": "tablet"
+          }
+        ],
+        "metricValues": [
+          {
+            "value": "10"
+          },
+          {
+            "value": "5"
+          },
+          {
+            "value": "0"
+          }
+        ]
+      },
+      {
+        "dimensionValues": [
+          {
+            "value": "20261007"
+          },
+          {
+            "value": "mobile"
+          }
+        ],
+        "metricValues": [
+          {
+            "value": "90"
+          },
+          {
+            "value": "60"
+          },
+          {
+            "value": "0.03333333333333333"
+          }
+        ]
+      },
+      {
+        "dimensionValues": [
+          {
+            "value": "20261007"
+          },
+          {
+            "value": "desktop"
+          }
+        ],
+        "metricValues": [
+          {
+            "value": "60"
+          },
+          {
+            "value": "45"
+          },
+          {
+            "value": "0.05"
+          }
+        ]
+      },
+      {
+        "dimensionValues": [
+          {
+            "value": "20261007"
+          },
+          {
+            "value": "smart tv"
+          }
+        ],
+        "metricValues": [
+          {
+            "value": "5"
+          },
+          {
+            "value": "3"
+          },
+          {
+            "value": "0"
+          }
+        ]
+      }
+    ],
+    "rowCount": 8,
+    "metadata": {
+      "dataLossFromOtherRow": false,
+      "currencyCode": "RON",
+      "timeZone": "Europe/Bucharest",
+      "subjectToThresholding": false
+    }
+  }
+}

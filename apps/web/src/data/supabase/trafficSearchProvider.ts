@@ -1,4 +1,4 @@
-import { CRAWL_BUCKETS, DEVICES, failed, INDEX_STATES, SITEMAP_STATES, type SitemapInfo, type SitemapState, type CrawlBucket, METRIC_STATUSES, notConnected, ready, type AiReferralSeries, type SearchSplit, type ShareOfSearch, type ShareOfSearchEntity, type AiReferralWeek, type AiReferralWeeks, type AiReferrals, type ClarityDevices, type Device, type UxPageRow, type UxTrendWeek, type IndexState, type IndexStatus, type IndexedUrl, type LandingPage, type RankCounts, type RankWeek, type SearchKeyword, type SearchProvider, type SearchQueryRow, type TrackingCheck, type TrackingQuality, type TrackingStatus, type TrafficChannels, type TrafficProvider } from '../../contracts'
+import { CRAWL_BUCKETS, DEVICE_GROUPS, DEVICES, failed, INDEX_STATES, SITEMAP_STATES, type SitemapInfo, type SitemapState, type CrawlBucket, METRIC_STATUSES, notConnected, ready, type AiReferralSeries, type SearchSplit, type ShareOfSearch, type ShareOfSearchEntity, type AiReferralWeek, type AiReferralWeeks, type AiReferrals, type ClarityDevices, type Device, type UxPageRow, type UxTrendWeek, type IndexState, type IndexStatus, type IndexedUrl, type LandingPage, type RankCounts, type RankWeek, type SearchKeyword, type SearchProvider, type SearchQueryRow, type TrackingCheck, type TrackingQuality, type TrackingStatus, type DeviceGroup, type DeviceSessions, type TrafficChannels, type TrafficDevices, type TrafficFunnel, type TrafficProvider } from '../../contracts'
 import { formatDate, formatMetricValue } from '../../lib/format'
 import { serverPeriodKind } from '../../lib/period'
 import type { DataClient } from './dataClient'
@@ -135,6 +135,52 @@ export function parseSearchSplit(d: Record<string, unknown>): SearchSplit | null
   return { terms: d.terms, total_clicks: num(d.total_clicks), brand, generic, unspecified: { clicks: rest.clicks, share: rest.share } }
 }
 
+const NO_DEVICE_DAYS = 'Nicio zi cu trafic colectat în perioada aleasă.'
+
+/**
+ * Validează răspunsul `brand_traffic_devices` (decizia BD). `{ missing }` = perioada nu e acoperită complet de raportul pe
+ * dispozitive sau nu are nicio zi cu date (blocurile nu se desenează); `null` = în afara contractului.
+ */
+export function parseTrafficDevices(d: Record<string, unknown>): TrafficDevices | { missing: string } | null {
+  const cov = d.coverage
+  if (typeof d.complete !== 'boolean' || !isObject(cov) || !wholeNumber(cov.traffic_days) || !wholeNumber(cov.missing_days)) return null
+  if (cov.covered_from !== null && typeof cov.covered_from !== 'string') return null
+  if (cov.missing_days > cov.traffic_days) return null
+  if (!d.complete) {
+    if (cov.missing_days === 0) return null
+    if (cov.covered_from === null) return { missing: 'Împărțirea traficului pe dispozitive nu a fost colectată încă. Apare după următoarea actualizare a traficului.' }
+    return { missing: `Împărțirea traficului pe dispozitive e colectată din ${formatDate(cov.covered_from)}. ${cov.missing_days === 1 ? 'O zi cu trafic din perioada aleasă nu o are' : `${days(cov.missing_days)} cu trafic din perioada aleasă nu o au`}, așa că nu afișăm numere pe o parte din perioadă.` }
+  }
+  if (cov.missing_days !== 0) return null
+  if (d.device !== null && !(DEVICES as readonly unknown[]).includes(d.device)) return null
+  if (!Array.isArray(d.devices) || !isObject(d.funnel) || !nullableNumber(d.sessions)) return null
+  if (d.data_as_of !== null && typeof d.data_as_of !== 'string') return null
+
+  const whole = (v: unknown): boolean => v === null || (nullableNumber(v) && Number.isInteger(Number(v)) && Number(v) >= 0)
+  const total = num(d.sessions)
+  if (!whole(d.sessions)) return null
+  const devices: DeviceSessions[] = []
+  const seen = new Set<string>()
+  for (const x of d.devices as unknown[]) {
+    if (!isObject(x) || !(DEVICE_GROUPS as readonly unknown[]).includes(x.device) || seen.has(x.device as string)) return null
+    if (!whole(x.sessions) || !shareOrNull(x.share_pct)) return null
+    seen.add(x.device as string)
+    devices.push({ device: x.device as DeviceGroup, sessions: num(x.sessions), share_pct: num(x.share_pct) })
+  }
+  if (devices.length === 0) return total === null ? { missing: NO_DEVICE_DAYS } : null
+  // Dispozitivele sunt o împărțire a totalului: dacă toate au un număr, se adună exact la el.
+  if (devices.every((x) => x.sessions !== null) && devices.reduce((n, x) => n + (x.sessions ?? 0), 0) !== total) return null
+
+  const f = d.funnel
+  if (!whole(f.sessions) || !whole(f.engaged_sessions) || !whole(f.key_event_sessions) || !shareOrNull(f.engaged_pct) || !shareOrNull(f.key_event_pct)) return null
+  const funnel: TrafficFunnel = { sessions: num(f.sessions), engaged_sessions: num(f.engaged_sessions), key_event_sessions: num(f.key_event_sessions), engaged_pct: num(f.engaged_pct), key_event_pct: num(f.key_event_pct) }
+  // O treaptă nu poate depăși sesiunile, iar fără filtru prima treaptă e totalul dispozitivelor.
+  if (funnel.sessions !== null && [funnel.engaged_sessions, funnel.key_event_sessions].some((v) => v !== null && v > funnel.sessions!)) return null
+  if (funnel.sessions === null && (funnel.engaged_pct !== null || funnel.key_event_pct !== null)) return null
+  if (d.device === null && funnel.sessions !== total) return null
+  return { device: d.device as Device | null, sessions: total, devices, funnel, data_as_of: (d.data_as_of as string | null) ?? null }
+}
+
 export function createSupabaseTraffic(client: DataClient): TrafficProvider {
   return {
     async channels(ctx, device) {
@@ -207,6 +253,21 @@ export function createSupabaseTraffic(client: DataClient): TrafficProvider {
         other = { domains, sessions: total, values: v }
       }
       return ready({ weeks, series, other, rules_version: d.rules_version })
+    },
+
+    // Împărțirea pe dispozitive și treptele vin dintr-un singur raport (`brand_traffic_devices`); aici doar se validează.
+    async devices(ctx, device) {
+      const { data, error } = await client.rpc('brand_traffic_devices', { p_brand_id: ctx.brandId, p_start: ctx.period.from, p_end: ctx.period.to, p_device: device })
+      if (error) return failed(rpcError(error))
+      const d = data as Record<string, unknown> | null
+      if (!d || typeof d.connected !== 'boolean') return failed(CONTRACT)
+      if (!d.connected) return notConnected(GA4_OFF)
+      const out = parseTrafficDevices(d)
+      if (out === null) return failed(CONTRACT)
+      if ('missing' in out) return notConnected(out.missing)
+      // Serverul spune pe ce dispozitiv a calculat treptele: trebuie să fie cel cerut.
+      if (out.device !== device) return failed(CONTRACT)
+      return ready(out)
     },
 
     // Ponderile pe săptămâni vin calculate din `brand_ux_trend`; `null` rămâne `null` (fără valoare confirmată), nu devine zero.

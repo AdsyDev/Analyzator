@@ -13,7 +13,7 @@ import type { ContentGap, IndexStatus, LandingPage, RankDistribution, SearchFilt
 import type { SocialCalendarItem, SocialCompetitor, SocialFilters, SocialFollowers, SocialGroups, SocialPost, SocialSummary, SocialTiming } from './social'
 import type { ClientsProvider, ConfigProvider, UsersProvider } from './admin'
 import type { DataStatus, NewConnection, NewTenantConnection, OAuthProvider, SourceConnection, SourceFreshness, SourceStatusInfo, SyncRun, TenantConnection, TokenSaved, ValidationOutcome, AccountList, AirbyteInspection, DiscoverKind } from './source'
-import type { AiReferralWeeks, AiReferrals, ClarityDevices, Device, TrackingQuality, TrafficChannels, UxPages, UxTrend } from './traffic'
+import type { AiReferralWeeks, AiReferrals, ClarityDevices, Device, TrackingQuality, TrafficChannels, TrafficDevices, UxPages, UxTrend } from './traffic'
 
 /**
  * Stratul de date. Ecranele și componentele cer date doar prin aceste interfețe (spec cap. 26);
@@ -172,6 +172,8 @@ export interface TrafficProvider {
   aiReferrals(ctx: QueryContext): Promise<ProviderResult<AiReferrals>>
   /** Aceleași vizite, pe săptămâni și pe sursă. */
   aiReferralWeeks(ctx: QueryContext): Promise<ProviderResult<AiReferralWeeks>>
+  /** Sesiunile pe dispozitive și treptele „De la vizită la acțiune”; filtrul de dispozitiv se aplică doar treptelor. */
+  devices(ctx: QueryContext, device: Device | null): Promise<ProviderResult<TrafficDevices>>
   /** Clarity pe device, pentru metricile din registru (`clarity_*`); coloana „Toate" vine din registru. */
   clarityDevices(ctx: QueryContext): Promise<ProviderResult<ClarityDevices>>
   /** Ponderea sesiunilor cu semne de frustrare, pe săptămâni (decizia AP). */

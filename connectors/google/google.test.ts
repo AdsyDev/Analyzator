@@ -8,6 +8,7 @@ import {
   ga4Date,
   normalizeGa4ActiveUsers,
   normalizeGa4Daily,
+  normalizeGa4Devices,
   normalizeGa4KeyEvents,
   normalizeGscDaily,
   normalizeGscQueries,
@@ -47,7 +48,7 @@ const gsc = (name: string) => GscResponseSchema.parse(fixture(name).payload)
 
 describe('fixtures docs-derived', () => {
   test('toate poartă header-ul „derivat din documentație, neconfirmat”', () => {
-    for (const n of ['ga4-daily', 'ga4-key-events', 'ga4-interval-totals', 'ga4-active-users-interval', 'ga4-check-compatibility-ok', 'ga4-check-compatibility-incompatible', 'gsc-daily', 'gsc-totals-by-date', 'gsc-queries-page1', 'gsc-queries-page2']) {
+    for (const n of ['ga4-daily', 'ga4-devices', 'ga4-key-events', 'ga4-interval-totals', 'ga4-active-users-interval', 'ga4-check-compatibility-ok', 'ga4-check-compatibility-incompatible', 'gsc-daily', 'gsc-totals-by-date', 'gsc-queries-page1', 'gsc-queries-page2']) {
       assert.match(fixture(n).header, /derivat din documentație, neconfirmat/, n)
     }
   })
@@ -140,6 +141,58 @@ describe('normalize GA4', () => {
     assert.equal(ga4PropertyName('123456789'), 'properties/123456789')
     assert.equal(ga4PropertyName('properties/42'), 'properties/42')
     assert.equal(ga4PropertyName('G-ABC123'), null)
+  })
+})
+
+describe('normalize GA4: dispozitive (decizia BD)', () => {
+  test('un rând pe zi și categorie; categoria cu litere mici; rata rămâne cea raportată', () => {
+    const { rows, issues } = normalizeGa4Devices(ga4('ga4-devices'), ctx)
+    assert.deepEqual(issues, [])
+    assert.equal(rows.length, 8)
+    const first = rows[0]!
+    assert.deepEqual(
+      { date: first.date, device_category: first.device_category, sessions: first.sessions, engaged_sessions: first.engaged_sessions, session_key_event_rate: first.session_key_event_rate },
+      { date: '2026-10-05', device_category: 'mobile', sessions: 100, engaged_sessions: 70, session_key_event_rate: 0.05 },
+    )
+    assert.ok(rows.some((r) => r.device_category === 'smart tv'), 'o categorie din afara celor trei se păstrează cum vine')
+    assert.ok(rows.every((r) => r.tenant_id === T1 && r.brand_id === B1 && r.source_id === GA4_CONN && r.window_days === 1))
+    // Rata e numărul împărțit la sesiuni: produsul reface întregul (60 de sesiuni, 4 cu eveniment cheie).
+    const desktop = rows.find((r) => r.date === '2026-10-05' && r.device_category === 'desktop')!
+    assert.equal(Math.round((desktop.sessions as number) * (desktop.session_key_event_rate as number)), 4)
+  })
+
+  test('metrică lipsă = NULL; "0" = zero real; rată peste 1 sau rotunjită e semnalată', () => {
+    const noRate = structuredClone(ga4('ga4-devices'))
+    noRate.metricHeaders = noRate.metricHeaders!.slice(0, 2)
+    for (const r of noRate.rows!) r.metricValues = r.metricValues!.slice(0, 2)
+    const a = normalizeGa4Devices(noRate, ctx)
+    assert.ok(a.rows.every((r) => r.session_key_event_rate === null && r.sessions !== null), 'fără rată în răspuns: NULL, nu zero')
+    assert.deepEqual(a.issues, [])
+
+    const zero = normalizeGa4Devices(ga4('ga4-devices'), ctx).rows.find((r) => r.device_category === 'tablet')!
+    assert.equal(zero.session_key_event_rate, 0)
+
+    const bad = structuredClone(ga4('ga4-devices'))
+    bad.rows![0]!.metricValues![2]!.value = '1.5'
+    bad.rows![1]!.metricValues![2]!.value = '0.07'
+    const b = normalizeGa4Devices(bad, ctx)
+    assert.equal(b.rows[0]!.session_key_event_rate, null, 'o rată peste 1 nu se păstrează')
+    assert.equal(b.rows[1]!.session_key_event_rate, 0.07, 'rata rotunjită se păstrează cum a venit')
+    assert.deepEqual(b.issues.map((i) => i.code), ['invalid_metric_value', 'key_event_rate_rounded'])
+  })
+
+  test('rând fără dată sau categorie, categorie dublată, dimensiune lipsă', () => {
+    const r = structuredClone(ga4('ga4-devices'))
+    r.rows![0]!.dimensionValues![1]!.value = ''
+    r.rows![2]!.dimensionValues![0]!.value = '2026-10-06'
+    r.rows![4]!.dimensionValues![1]!.value = ' Desktop '
+    const out = normalizeGa4Devices(r, ctx)
+    assert.equal(out.rows.length, 5)
+    assert.deepEqual(out.issues.map((i) => i.code), ['invalid_row', 'invalid_row', 'duplicate_row'])
+
+    const noDim = structuredClone(ga4('ga4-devices'))
+    noDim.dimensionHeaders = [{ name: 'date' }]
+    assert.deepEqual(normalizeGa4Devices(noDim, ctx).issues.map((i) => i.code), ['missing_dimension_header'])
   })
 })
 
@@ -346,6 +399,7 @@ type FakeOpts = {
   denyGa4?: boolean
   throwOnce?: Array<{ code: number }>
   dailyOverride?: unknown
+  devicesOverride?: unknown
   totalsOverride?: unknown
   gscTotalsOverride?: unknown
   denyGsc?: boolean
@@ -368,6 +422,7 @@ function fakeClients(opts: FakeOpts = {}) {
       if (req.dimensions.length === 0 && req.metrics.includes('activeUsers')) payload = fixture('ga4-active-users-interval').payload as typeof payload
       else if (req.dimensions.length === 0) payload = (opts.totalsOverride ?? fixture('ga4-interval-totals').payload) as typeof payload
       else if (req.dimensions.includes('eventName')) payload = fixture('ga4-key-events').payload as typeof payload
+      else if (req.dimensions.includes('deviceCategory')) payload = (opts.devicesOverride ?? fixture('ga4-devices').payload) as typeof payload
       else payload = (opts.dailyOverride ?? fixture('ga4-daily').payload) as typeof payload
       // Proiecția pe metricile cerute (ca API-ul real): o metrică eliminată nu mai apare în răspuns.
       const headers = (payload.metricHeaders as Array<{ name: string }> | undefined) ?? []
@@ -442,7 +497,7 @@ describe('collectGoogle: GA4', () => {
     assert.ok(db.tables.source_reconciliations!.every((r) => r.status === 'match' && r.source_timezone === 'Europe/Bucharest' && r.property_ref === 'properties/123456789'))
     assert.deepEqual(o.reconciliations.map((r) => r.status), ['match', 'match', 'match'])
     // checkCompatibility înainte de fiecare runReport (o dată per combinație distinctă)
-    assert.equal(calls.check, 4)
+    assert.equal(calls.check, 5)
     assert.ok(calls.report.length >= 3)
     const run1 = db.tables.sync_runs![0]!
     assert.equal(run1.source, 'ga4')
@@ -468,7 +523,11 @@ describe('collectGoogle: GA4', () => {
       rows: dates.map((d) => row([ymd(d), 'contact'], ['1'])), rowCount: 35, metadata: { timeZone: 'Europe/Bucharest' },
     }
     const totals = { dimensionHeaders: [], metricHeaders: ['sessions', 'engagedSessions', 'keyEvents'].map((name) => ({ name })), rows: [row([], ['350', '175', '35'])], rowCount: 1, metadata: { timeZone: 'Europe/Bucharest' } }
-    const f = fakeClients({ totalsOverride: totals })
+    const devices = {
+      dimensionHeaders: [{ name: 'date' }, { name: 'deviceCategory' }], metricHeaders: ['sessions', 'engagedSessions', 'sessionKeyEventRate'].map((name) => ({ name })),
+      rows: dates.map((d) => row([ymd(d), 'mobile'], ['10', '5', '0.1'])), rowCount: 35, metadata: { timeZone: 'Europe/Bucharest' },
+    }
+    const f = fakeClients({ totalsOverride: totals, devicesOverride: devices })
     const base = f.clients.ga4.runReport.bind(f.clients.ga4)
     f.clients.ga4.runReport = async (req) => (req.dimensions.includes('eventName') ? keyEvents : req.dimensions.includes('landingPagePlusQueryString') ? daily : base(req))
     const db = makeDb()
@@ -602,6 +661,61 @@ describe('collectGoogle: GA4', () => {
     if (o.status === 'not_connected') assert.fail()
     assert.equal(o.status, 'failed')
     assert.equal(calls.check + calls.report.length, 0)
+  })
+})
+
+describe('collectGoogle: GA4 pe dispozitive (decizia BD)', () => {
+  test('scrie web_device_daily cu clientul și brandul conexiunii; al doilea import nu dublează', async () => {
+    const db = makeDb()
+    const { outcomes, calls } = await run(db, {}, 'ga4')
+    const o = outcomes[0]!
+    if (o.status === 'not_connected') assert.fail()
+    assert.equal(o.status, 'succeeded')
+    const rows = db.tables.web_device_daily!
+    assert.equal(rows.length, 8)
+    assert.ok(rows.every((r) => r.tenant_id === T1 && r.brand_id === B1 && r.source_id === GA4_CONN && r.sync_run_id === o.sync_run_id))
+    assert.deepEqual(o.coverage.web_device_daily, { expected_days: 35, covered_days: 3, coverage: 0.0857 })
+    const report = calls.report.find((c) => c.dims === 'date,deviceCategory')!
+    assert.deepEqual(report.metrics, ['sessions', 'engagedSessions', 'sessionKeyEventRate'])
+    assert.equal(report.range, '2026-09-03..2026-10-07', 'aceeași fereastră ca restul rapoartelor')
+
+    await run(db, {}, 'ga4')
+    assert.equal(db.tables.web_device_daily!.length, 8, 'upsert pe (client, brand, zi, categorie)')
+  })
+
+  test('rata incompatibilă cu dimensiunile: raportul vine fără ea, rata rămâne NULL', async () => {
+    const db = makeDb()
+    const { outcomes } = await run(db, { compat: { incompatibleDimensions: [], incompatibleMetrics: ['sessionKeyEventRate'] } }, 'ga4')
+    const o = outcomes[0]!
+    if (o.status === 'not_connected') assert.fail()
+    assert.equal(db.tables.web_device_daily!.length, 8)
+    assert.ok(db.tables.web_device_daily!.every((r) => r.session_key_event_rate === null && r.sessions !== null))
+    assert.ok(o.errors.some((e) => e.code === 'ga4_incompatible_metrics' && e.dimension === 'web_device_daily'))
+  })
+
+  test('sesiunile pe dispozitive diferă de totalul raportat: eroare, rularea nu e „succeeded”', async () => {
+    const db = makeDb()
+    const devices = structuredClone(fixture('ga4-devices').payload) as { rows: Array<{ metricValues: Array<{ value: string }> }> }
+    devices.rows[0]!.metricValues[0]!.value = '400'
+    devices.rows[0]!.metricValues[2]!.value = '0'
+    const { outcomes } = await run(db, { devicesOverride: devices }, 'ga4')
+    const o = outcomes[0]!
+    if (o.status === 'not_connected') assert.fail()
+    assert.equal(o.status, 'partial')
+    assert.deepEqual(o.errors.map((e) => e.code), ['device_sessions_mismatch'])
+    assert.equal(db.tables.source_reconciliations!.length, 3, 'nu se scrie o reconciliere în plus')
+  })
+
+  test('rată rotunjită de sursă: rândul se scrie, problema apare în erorile rulării', async () => {
+    const db = makeDb()
+    const devices = structuredClone(fixture('ga4-devices').payload) as { rows: Array<{ metricValues: Array<{ value: string }> }> }
+    devices.rows[1]!.metricValues[2]!.value = '0.07'
+    const { outcomes } = await run(db, { devicesOverride: devices }, 'ga4')
+    const o = outcomes[0]!
+    if (o.status === 'not_connected') assert.fail()
+    assert.equal(db.tables.web_device_daily!.length, 8)
+    assert.deepEqual(o.errors.map((e) => e.code), ['normalize_key_event_rate_rounded'])
+    assert.equal(o.status, 'partial')
   })
 })
 

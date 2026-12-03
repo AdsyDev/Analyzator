@@ -74,6 +74,70 @@ describe('createSupabaseTraffic', () => {
     expect((await run({ rpc: () => ({ data: { connected: true, rules_version: 'v1', weeks, series: [], other: { domains: 1, sessions: 2, values: [] } } }) })).kind).toBe('error')
   })
 
+  it('dispozitivele și treptele (decizia BD): numerele și procentele vin de la server; lipsa rămâne null', async () => {
+    const data = {
+      connected: true, complete: true, coverage: { traffic_days: 28, missing_days: 0, covered_from: '2026-08-01' }, device: null, sessions: 200, data_as_of: '2026-10-07',
+      devices: [{ device: 'mobile', sessions: 100, share_pct: 50 }, { device: 'desktop', sessions: 90, share_pct: 45 }, { device: 'tablet', sessions: 8, share_pct: 4 }, { device: 'other', sessions: 2, share_pct: 1 }],
+      funnel: { sessions: 200, engaged_sessions: 110, key_event_sessions: 34, engaged_pct: 55, key_event_pct: 17 },
+    }
+    const run = (d: unknown, device: 'mobile' | 'desktop' | 'tablet' | null = null) => {
+      const f = fakeDataClient({ rpc: () => ({ data: d }) })
+      return createSupabaseTraffic(f.client).devices(ctx, device).then((r) => ({ r, rpcs: f.rpcs }))
+    }
+    const { r, rpcs } = await run(data)
+    if (r.kind !== 'ready') throw new Error('așteptam date')
+    expect(rpcs).toEqual([{ fn: 'brand_traffic_devices', args: { p_brand_id: 'b1', p_start: '2026-09-10', p_end: '2026-10-07', p_device: null } }])
+    expect(r.data).toEqual({ device: null, sessions: 200, devices: data.devices, funnel: data.funnel, data_as_of: '2026-10-07' })
+
+    // Treapta a treia fără valoare rămâne null; numerele venite ca text se citesc ca numere.
+    const partial = await run({ ...data, sessions: '200', funnel: { ...data.funnel, key_event_sessions: null, key_event_pct: null } })
+    expect(partial.r.kind === 'ready' && [partial.r.data.sessions, partial.r.data.funnel.key_event_sessions, partial.r.data.funnel.key_event_pct]).toEqual([200, null, null])
+
+    // Cu filtru: treptele pe dispozitivul cerut, împărțirea întreagă.
+    const mobile = await run({ ...data, device: 'mobile', funnel: { sessions: 100, engaged_sessions: 40, key_event_sessions: 8, engaged_pct: 40, key_event_pct: 8 } }, 'mobile')
+    expect(mobile.rpcs[0]?.args).toMatchObject({ p_device: 'mobile' })
+    expect(mobile.r.kind === 'ready' && [mobile.r.data.device, mobile.r.data.funnel.sessions, mobile.r.data.devices.length]).toEqual(['mobile', 100, 4])
+    const noRows = await run({ ...data, device: 'tablet', funnel: { sessions: null, engaged_sessions: null, key_event_sessions: null, engaged_pct: null, key_event_pct: null } }, 'tablet')
+    expect(noRows.r.kind === 'ready' && noRows.r.data.funnel.sessions).toBeNull()
+
+    // Neconectat, acoperire incompletă și perioadă fără nicio zi: blocurile nu au ce arăta (nu e eroare).
+    expect((await run({ connected: false })).r.kind).toBe('not_connected')
+    const before = { connected: true, complete: false, coverage: { traffic_days: 90, missing_days: 55, covered_from: '2026-10-29' }, device: null, sessions: null, devices: [], funnel: null, data_as_of: null }
+    const gap = (await run(before)).r
+    expect(gap.kind === 'not_connected' && gap.reason).toBe('Împărțirea traficului pe dispozitive e colectată din 29 oct. 2026. 55 de zile cu trafic din perioada aleasă nu o au, așa că nu afișăm numere pe o parte din perioadă.')
+    const one = (await run({ ...before, coverage: { traffic_days: 28, missing_days: 1, covered_from: '2026-09-11' } })).r
+    expect(one.kind === 'not_connected' && one.reason).toMatch(/O zi cu trafic din perioada aleasă nu o are/)
+    const never = (await run({ ...before, coverage: { traffic_days: 28, missing_days: 28, covered_from: null } })).r
+    expect(never.kind === 'not_connected' && never.reason).toMatch(/nu a fost colectată încă/)
+    const noDays = (await run({ ...data, coverage: { traffic_days: 0, missing_days: 0, covered_from: '2026-08-01' }, sessions: null, devices: [], data_as_of: null, funnel: { sessions: null, engaged_sessions: null, key_event_sessions: null, engaged_pct: null, key_event_pct: null } })).r
+    expect(noDays.kind === 'not_connected' && noDays.reason).toBe('Nicio zi cu trafic colectat în perioada aleasă.')
+
+    for (const [name, bad, device] of [
+      ['fără `complete`', { ...data, complete: undefined }, null],
+      ['fără acoperire', { ...data, coverage: undefined }, null],
+      ['incomplet, dar fără zile lipsă', { ...before, coverage: { traffic_days: 90, missing_days: 0, covered_from: '2026-10-29' } }, null],
+      ['complet, dar cu zile lipsă', { ...data, coverage: { traffic_days: 28, missing_days: 2, covered_from: '2026-08-01' } }, null],
+      ['mai multe zile lipsă decât zile cu trafic', { ...before, coverage: { traffic_days: 5, missing_days: 6, covered_from: null } }, null],
+      ['dispozitiv necunoscut', { ...data, devices: [{ device: 'watch', sessions: 200, share_pct: 100 }] }, null],
+      ['același dispozitiv de două ori', { ...data, devices: [{ device: 'mobile', sessions: 100, share_pct: 50 }, { device: 'mobile', sessions: 100, share_pct: 50 }] }, null],
+      ['dispozitivele nu se adună la total', { ...data, sessions: 250, funnel: { ...data.funnel, sessions: 250 } }, null],
+      ['sesiuni fracționare', { ...data, devices: [{ device: 'mobile', sessions: 99.5, share_pct: 50 }, ...data.devices.slice(1)] }, null],
+      ['pondere peste 100', { ...data, devices: [{ device: 'mobile', sessions: 100, share_pct: 150 }, ...data.devices.slice(1)] }, null],
+      ['listă goală cu total', { ...data, devices: [] }, null],
+      ['treaptă mai mare decât sesiunile', { ...data, funnel: { ...data.funnel, engaged_sessions: 201 } }, null],
+      ['prima treaptă diferă de total, fără filtru', { ...data, funnel: { ...data.funnel, sessions: 150, engaged_sessions: 110 } }, null],
+      ['procent fără sesiuni', { ...data, device: 'tablet', funnel: { sessions: null, engaged_sessions: null, key_event_sessions: null, engaged_pct: 10, key_event_pct: null } }, 'tablet'],
+      ['fără trepte', { ...data, funnel: null }, null],
+      ['treptele pe alt dispozitiv decât cel cerut', { ...data, device: 'desktop', funnel: { ...data.funnel, sessions: 90, engaged_sessions: 50, key_event_sessions: 4 } }, 'mobile'],
+      ['filtru necunoscut în răspuns', { ...data, device: 'other' }, null],
+    ] as const) {
+      const out = (await run(bad, device)).r
+      expect(out.kind === 'error' && out.message, name).toMatch(/nu respectă contractul/)
+    }
+    const denied = await createSupabaseTraffic(fakeDataClient({ rpc: () => ({ error: { code: '42501' } }) }).client).devices(ctx, null)
+    expect(denied.kind === 'error' && denied.message).toBe('Nu ai acces la acest spațiu de brand.')
+  })
+
   it('semnele de frustrare pe săptămâni: valorile vin de la server; null rămâne null, zero rămâne zero', async () => {
     const weeks = [
       { week_start: '2026-09-10', week_end: '2026-09-13', collected_days: 4, sessions: 1200, dead_click_pct: '15.0', rage_click_pct: 2 },
