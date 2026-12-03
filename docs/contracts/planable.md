@@ -68,6 +68,16 @@ RPC INVOKER (E8), `(p_brand_id, p_start, p_end)`, perioada de cel mult 401 zile.
 | `topics[]`, `topics_tracked` | Topicurile citite cel puțin o zi din perioadă: mențiunile (fără altă limbă), `status` (`partial` când acoperirea < 1 sau ultima citire incompletă), `coverage`, sentimentul automat, interacțiunile, rețelele. |
 | `competition` | `null` fără set în vigoare la `p_end`. Altfel, pe brand și competitori: `mentions` și `share_of_voice` = celulele din `brand_competition` (aceleași valori, stări și motive ca în Competiție), sentimentul automat (competitorii: `competitor_mentions` deduplicate pe competitor, aceeași atribuire a cuvintelor), `tracked`; `platforms[]` cu mențiunile fiecărei entități și `brand_share` doar când share of voice-ul brandului are valoare. |
 
+## În aplicație: Social media (decizia AQ, migrația `20261203140000_social_followers_timing.sql`)
+
+Trei funcții `SECURITY INVOKER`, cu accesul la brand verificat în corp și filtru explicit pe `tenant_id` și `brand_id`. Întorc `{"connected": false}` când brandul nu are colectarea activă.
+
+- **`brand_social(p_brand_id, p_start, p_end, p_platform = null, p_kind = 'custom')`**: răspunsul de până acum, plus câmpul **`interactions_per_post`** → `{value, comparison_value, change, status, posts, maturity_days}`. `value` = suma interacțiunilor / numărul postărilor publicate în perioadă, la ultima observație a fiecăreia, doar pe postările mai vechi de `maturity_days` (7) și cu interacțiuni primite de la sursă; `posts` = câte au intrat. Fără niciuna: `value` `null`, `status` `unavailable`. Lista `kpis` are aceleași cinci chei ca înainte.
+- **`brand_social_followers(p_brand_id, p_start, p_end, p_platform = null)`** → `{connected, weeks: [{week_start, week_end}], series: [{platform, accounts, latest, values}], data_as_of}`. Săptămâna începe luni; prima și ultima sunt tăiate la capetele perioadei. `values[i]` = suma ultimei observații a fiecărui cont în săptămâna `i`, sau `null` dacă măcar un cont al platformei (dintre cele văzute în perioadă) nu are observație în acea săptămână. `latest` = ultima valoare nenulă. Seriile vin în ordinea `latest` descrescător.
+- **`brand_social_timing(p_brand_id, p_platform = null, p_as_of = null)`** → `{connected, window: {start, end}, min_posts, maturity_days, posts, outside_posts, cells: [{weekday, slot, posts, interactions_per_post}]}`. Fereastră fixă de 90 de zile care se termină la `p_as_of` (implicit azi, Europe/Bucharest). `weekday` 1 (luni) … 7 (duminică) și `slot` 0 (08-11) … 4 (20-23), în ora României. Intră doar postările mai vechi de 7 zile, cu interacțiuni. `interactions_per_post` e `null` sub `min_posts` (2). Vin doar celulele cu cel puțin o postare; `outside_posts` = postările publicate între 23:00 și 08:00.
+
+Formatul postării nu există în datele colectate și nu apare în niciunul dintre răspunsuri.
+
 ## Planable Competitors (deciziile Y, 23 nov. 2026)
 
 Rutele au apărut în specificația publică după 12 oct. (recitită la 23 nov. 2026). Funcționează doar pentru paginile Instagram, Facebook, YouTube, TikTok și LinkedIn și cer add-on-ul Analytics (403 altfel). Planable avertizează că interacțiunile paginii proprii sunt cele raportate de platformă, iar ale competitorilor sunt colectate din pagina publică („baze ușor diferite”).

@@ -292,6 +292,42 @@ describe('fixtures: interogări și distribuția pozițiilor (previzualizare)', 
     expect((await p.traffic.uxPages(ctx('brand-strain'))).kind).toBe('error')
   })
 
+  it('social: urmăritorii pe săptămâni, momentele de publicare și cardul pe postare, deterministe și în limitele contractului', async () => {
+    const p = make()
+    const c = ctx('brand-minimartieni')
+    const none = { platform: null, format: null }
+    const fo = await p.social.followers(c, none)
+    expect(fo).toEqual(await p.social.followers(c, none))
+    if (fo.kind !== 'ready') throw new Error('previzualizarea nu a răspuns')
+    expect(fo.data.weeks[0]!.week_start).toBe(c.period.from)
+    expect(fo.data.weeks.at(-1)!.week_end).toBe(c.period.to)
+    expect(fo.data.series.map((s) => s.platform).sort()).toEqual(['facebook', 'instagram'])
+    for (const s of fo.data.series) expect(s.values).toHaveLength(fo.data.weeks.length)
+    expect(fo.data.series.map((s) => s.latest)).toEqual([...fo.data.series.map((s) => s.latest)].sort((x, y) => (y ?? 0) - (x ?? 0)))
+    const only = await p.social.followers(c, { platform: 'instagram', format: null })
+    expect(only.kind === 'ready' && only.data.series.map((s) => s.platform)).toEqual(['instagram'])
+
+    const ti = await p.social.timing(c, none)
+    expect(ti).toEqual(await p.social.timing(c, none))
+    if (ti.kind !== 'ready') throw new Error('previzualizarea nu a răspuns')
+    expect(ti.data.cells.length).toBeGreaterThan(5)
+    for (const cell of ti.data.cells) {
+      expect(cell.weekday >= 1 && cell.weekday <= 7 && cell.slot >= 0 && cell.slot <= 4 && cell.posts >= 1).toBe(true)
+      expect(cell.interactions_per_post === null).toBe(cell.posts < ti.data.min_posts)
+    }
+    expect(ti.data.posts).toBe(ti.data.cells.reduce((a, x) => a + x.posts, 0) + ti.data.outside_posts)
+
+    const s = await p.social.summary(c, none)
+    if (s.kind !== 'ready') throw new Error('previzualizarea nu a răspuns')
+    expect(s.data.kpis.map((k) => k.key)).toEqual(['posts', 'followers', 'net_growth', 'interactions', 'interactions_per_post', 'reach'])
+    expect(s.data.kpis.find((k) => k.key === 'interactions_per_post')!.value).toBeGreaterThan(0)
+
+    expect((await p.social.followers(ctx('brand-urinal'), none)).kind).toBe('not_connected')
+    expect((await p.social.timing(ctx('brand-urinal'), none)).kind).toBe('not_connected')
+    expect((await p.social.followers(ctx('brand-strain'), none)).kind).toBe('error')
+    expect((await p.social.timing(ctx('brand-strain'), none)).kind).toBe('error')
+  })
+
   it('indexarea: intervalele de prospețime se adună la totalul inspectat, iar „recent” e primele două', async () => {
     const r = await make().search.indexStatus('brand-urinal')
     if (r.kind !== 'ready') throw new Error('previzualizarea nu a răspuns')

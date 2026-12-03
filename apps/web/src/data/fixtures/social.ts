@@ -1,7 +1,8 @@
 import brandsFile from '../../../../../tests/fixtures/ui/brands.json'
 import socialFile from '../../../../../tests/fixtures/ui/social.json'
-import { failed, notConnected, ready, type QueryContext, type SocialCalendarItem, type SocialGroupStat, type SocialKpi, type SocialPlatform, type SocialFormat, type SocialPost, type SocialProvider } from '../../contracts'
-import { addDays, daysBetween, lastCompleteDay } from '../../lib/period'
+import { failed, notConnected, ready, SOCIAL_TIMING_SLOTS, type QueryContext, type SocialCalendarItem, type SocialFollowersSeries, type SocialFollowersWeek, type SocialGroupStat, type SocialKpi, type SocialPlatform, type SocialFormat, type SocialPost, type SocialProvider, type SocialTimingCell } from '../../contracts'
+import { addDays, daysBetween, lastCompleteDay, weekStart } from '../../lib/period'
+import { unit } from './rng'
 
 interface PostDef {
   days_ago: number
@@ -25,6 +26,8 @@ interface BrandSocial {
 const data = socialFile.brands as unknown as Record<string, BrandSocial>
 const NO_IMPORT = 'Nu există date sociale importate pentru acest brand.'
 const MATURITY_DAYS = 7
+const TIMING_WINDOW_DAYS = 90
+const TIMING_MIN_POSTS = 2
 
 const median = (xs: number[]): number | null => {
   if (xs.length === 0) return null
@@ -62,7 +65,67 @@ export function createSocialFixtures({ allowed, now }: { allowed: Set<string>; n
       .filter((p) => (!platform || p.platform === platform) && (!format || p.format === format))
       .sort((x, y) => y.published_at.localeCompare(x.published_at))
 
+  const perPost = (posts: SocialPost[]): SocialKpi => {
+    const mature = posts.filter((p) => p.mature && p.interactions !== null)
+    const value = mature.length ? Math.round((mature.reduce((a, p) => a + (p.interactions ?? 0), 0) / mature.length) * 10) / 10 : null
+    return {
+      key: 'interactions_per_post', label: 'Interacțiuni pe postare', value, change: null, status: value === null ? 'unavailable' : 'ok',
+      definition: 'Suma interacțiunilor împărțită la numărul postărilor publicate în perioadă. Postările prea noi și cele fără interacțiuni raportate nu intră în medie.',
+      note: value === null ? `Nicio postare mai veche de ${MATURITY_DAYS} zile, cu interacțiuni raportate, în perioada aleasă.` : `Din ${mature.length} postări mai vechi de ${MATURITY_DAYS} zile.`,
+    }
+  }
+
   return {
+    // Serii fictive, deterministe (doar pentru previzualizare): totalul brandului, împărțit pe platformele postărilor lui.
+    followers: async (ctx, f) => {
+      const b = need(ctx)
+      if (b === undefined) return denied
+      if (!b) return notConnected(NO_IMPORT)
+      const weeks: SocialFollowersWeek[] = []
+      const last = weekStart(ctx.period.to)
+      for (let start = weekStart(ctx.period.from); start <= last; start = addDays(start, 7)) {
+        const end = addDays(start, 6)
+        weeks.push({ week_start: start < ctx.period.from ? ctx.period.from : start, week_end: end > ctx.period.to ? ctx.period.to : end })
+      }
+      const platforms = [...new Set(b.posts.map((p) => p.platform))].filter((p) => !f.platform || p === f.platform).sort()
+      const weights = platforms.map((p) => 0.6 + unit(`${ctx.brandId}:followers:${p}`))
+      const total = weights.reduce((a, w) => a + w, 0) || 1
+      const series = platforms.map<SocialFollowersSeries>((platform, i) => {
+        const share = weights[i]! / total
+        // Săptămâna după ultima zi cu date nu are observație: rămâne goală, nu repetă ultima valoare.
+        const values = weeks.map((w, k) => (w.week_start > asOf() ? null : Math.round(share * (b.followers_start + ((b.followers_end - b.followers_start) * (k + 1)) / weeks.length))))
+        return { platform, accounts: 1, latest: [...values].reverse().find((v) => v !== null) ?? null, values }
+      })
+      series.sort((x, y) => (y.latest ?? -1) - (x.latest ?? -1) || x.platform.localeCompare(y.platform))
+      return ready({ weeks, series, data_as_of: series.length ? addDays(asOf(), -(b.imported_days_ago - 1)) : null })
+    },
+
+    // Celule fictive, deterministe (doar pentru previzualizare), la scara interacțiunilor din postările brandului.
+    timing: async (ctx, f) => {
+      const b = need(ctx)
+      if (b === undefined) return denied
+      if (!b) return notConnected(NO_IMPORT)
+      const mine = b.posts.filter((p) => (!f.platform || p.platform === f.platform) && p.interactions !== null && p.days_ago >= MATURITY_DAYS)
+      const base = mine.length ? mine.reduce((a, p) => a + (p.interactions ?? 0), 0) / mine.length : 0
+      const cells: SocialTimingCell[] = []
+      if (mine.length > 0) {
+        for (let weekday = 1; weekday <= 7; weekday++) {
+          SOCIAL_TIMING_SLOTS.forEach((_, slot) => {
+            const k = `${ctx.brandId}:${f.platform ?? 'all'}:${weekday}:${slot}`
+            const n = Math.floor(unit(`${k}:n`) * 6)
+            if (n === 0) return
+            cells.push({ weekday, slot, posts: n, interactions_per_post: n >= TIMING_MIN_POSTS ? Math.round(base * (0.35 + 1.3 * unit(`${k}:avg`)) * 10) / 10 : null })
+          })
+        }
+      }
+      const outside = mine.length ? Math.floor(unit(`${ctx.brandId}:outside`) * 3) : 0
+      return ready({
+        window: { from: addDays(asOf(), -(TIMING_WINDOW_DAYS - 1)), to: asOf() },
+        min_posts: TIMING_MIN_POSTS, maturity_days: MATURITY_DAYS,
+        posts: cells.reduce((a, c) => a + c.posts, 0) + outside, outside_posts: outside, cells,
+      })
+    },
+
     summary: async (ctx, f) => {
       const b = need(ctx)
       if (b === undefined) return denied
@@ -76,6 +139,8 @@ export function createSocialFixtures({ allowed, now }: { allowed: Set<string>; n
           kpi('followers', 'Followers', b.followers_end, 'Followers la sfârșitul intervalului (ultima observație validă), nu o sumă pe zile.'),
           kpi('net_growth', 'Creștere netă', b.followers_end - b.followers_start, 'Followers la sfârșit minus followers la început; pierderile sunt incluse.'),
           kpi('interactions', 'Interacțiuni', withPerf.length ? withPerf.reduce((a, p) => a + (p.interactions ?? 0), 0) : null, 'Interacțiunile publice ale postărilor cu date de performanță.', withPerf.length < posts.length ? `${posts.length - withPerf.length} postări fără date de performanță nu sunt incluse.` : null),
+          // Stand-in pentru calculul serverului (doar fixtures): media pe postările mature, cu interacțiuni.
+          perPost(posts),
           kpi('reach', 'Reach valid', b.reach_interval, 'Reach din raportul pe intervalul întreg; zilele și postările nu se însumează.'),
         ],
         imported_at: `${addDays(asOf(), -(b.imported_days_ago - 1))}T06:00:00+03:00`,

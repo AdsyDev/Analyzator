@@ -55,9 +55,11 @@ export interface TrendChartProps {
    * tastatură și, opțional, etichetele lungi (intervalul întreg) din tooltip și din tabel. Axa păstrează `labels`.
    */
   step?: { column: string; plural: string; longLabels?: string[] }
+  /** `false` ascunde butoanele de serii: un grafic cu o singură serie, numită de titlul blocului, nu are ce comuta. */
+  legend?: boolean
 }
 
-export function TrendChart({ title, series, labels, height = 240, format = 'int', note, loading = false, error = null, onRetry, unavailableReason = null, smooth = false, endMarkers = false, area = false, cadenceDays = 1, step }: TrendChartProps) {
+export function TrendChart({ title, series, labels, height = 240, format = 'int', note, loading = false, error = null, onRetry, unavailableReason = null, smooth = false, endMarkers = false, area = false, cadenceDays = 1, step, legend = true }: TrendChartProps) {
   const long = (i: number) => step?.longLabels?.[i] ?? labels[i]
   const [hidden, setHidden] = useState<Record<string, boolean>>({})
   const [hover, setHover] = useState<number | null>(null)
@@ -184,26 +186,28 @@ export function TrendChart({ title, series, labels, height = 240, format = 'int'
   return (
     <figure className="flex w-full flex-col gap-3.5" aria-label={title}>
       <div className="flex flex-wrap items-center gap-1.5">
-        <div role="group" aria-label="Serii afișate" className="flex flex-wrap items-center gap-1.5">
-          {series.map((s) => {
-            const on = !hidden[s.key]
-            return (
-              <button
-                key={s.key}
-                type="button"
-                aria-pressed={on}
-                onClick={() => setHidden((h) => ({ ...h, [s.key]: !h[s.key] }))}
-                className={cn(
-                  'inline-flex h-7 items-center gap-2 whitespace-nowrap rounded-[10px] border border-border px-2.5 text-[12.5px] font-medium transition-colors',
-                  on ? 'bg-surface text-text' : 'bg-transparent text-text-3',
-                )}
-              >
-                <span aria-hidden="true" className="w-3.5 border-t-2" style={{ borderColor: s.color, borderTopStyle: s.dashed ? 'dashed' : 'solid', opacity: on ? 1 : 0.4 }} />
-                {s.name}
-              </button>
-            )
-          })}
-        </div>
+        {legend && (
+          <div role="group" aria-label="Serii afișate" className="flex flex-wrap items-center gap-1.5">
+            {series.map((s) => {
+              const on = !hidden[s.key]
+              return (
+                <button
+                  key={s.key}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => setHidden((h) => ({ ...h, [s.key]: !h[s.key] }))}
+                  className={cn(
+                    'inline-flex h-7 items-center gap-2 whitespace-nowrap rounded-[10px] border border-border px-2.5 text-[12.5px] font-medium transition-colors',
+                    on ? 'bg-surface text-text' : 'bg-transparent text-text-3',
+                  )}
+                >
+                  <span aria-hidden="true" className="w-3.5 border-t-2" style={{ borderColor: s.color, borderTopStyle: s.dashed ? 'dashed' : 'solid', opacity: on ? 1 : 0.4 }} />
+                  {s.name}
+                </button>
+              )
+            })}
+          </div>
+        )}
         <span className="flex-1" />
         <Button variant="ghost" aria-pressed={asTable} icon={asTable ? <ChartLineIcon size={14} aria-hidden="true" /> : <TableIcon size={14} aria-hidden="true" />} onClick={() => setAsTable((t) => !t)}>
           {asTable ? 'Vezi graficul' : 'Vezi ca tabel'}

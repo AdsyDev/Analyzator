@@ -178,6 +178,8 @@ const social: SocialProvider = {
   groups: async () => notConnected(NO_SOCIAL_IMPORT),
   calendar: async () => notConnected(NO_SOCIAL_IMPORT),
   competitors: async () => notConnected(NO_SOCIAL_IMPORT),
+  followers: async () => notConnected(NO_SOCIAL_IMPORT),
+  timing: async () => notConnected(NO_SOCIAL_IMPORT),
 }
 
 const users: UsersProvider = {

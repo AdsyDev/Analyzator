@@ -20,9 +20,9 @@ export function CalendarSection({ state, onRetry }: { state: AsyncState<Provider
               {days.map((d) => (
                 <li key={d} className="flex flex-wrap items-center gap-3 px-4 py-2.5">
                   <span className="w-28 flex-none font-mono text-[12px] text-text-2">{formatDate(d)}</span>
-                  <ul className="flex flex-1 flex-wrap items-center gap-2">
+                  <ul className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
                     {items.filter((i) => i.date === d).map((i) => (
-                      <li key={i.post_id} className="flex items-center gap-2 text-[12.5px]">
+                      <li key={i.post_id} className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-[12.5px]">
                         <span className="font-medium">{PLATFORM_LABELS[i.platform]}</span>
                         {i.label && <StatusChip tone="lav">{i.label}</StatusChip>}
                         {!i.has_performance && <StatusChip tone="neutral">Date de performanță indisponibile</StatusChip>}

@@ -84,11 +84,13 @@ Nu sunt în UI (nu au contract): „Observații" (modificări de campanie notate
 
 | Cerere | Răspuns | Note |
 |---|---|---|
-| `summary(ctx, filters)` | `SocialSummary` | Cinci KPI (`posts`, `followers`, `net_growth`, `interactions`, `reach`) cu `definition`, `status` și `note`. Reach din raportul pe interval (nu se însumează); followers la sfârșit de interval. |
+| `summary(ctx, filters)` | `SocialSummary` | Șase KPI (`posts`, `followers`, `net_growth`, `interactions`, `interactions_per_post`, `reach`) cu `definition`, `status` și `note`. `interactions_per_post` vine din câmpul cu același nume al răspunsului, nu din `kpis` (AQ-1…AQ-4); nota lui spune din câte postări e media. Reach din raportul pe interval (nu se însumează); followers la sfârșit de interval. |
 | `posts(ctx, filters)` | `SocialPost[]` | `mature` (fereastra comună de maturizare, 7 zile) decisă de server; `reach` și `interactions` `null` când lipsesc datele de performanță; `permalink` validat în UI. |
 | `groups(ctx, filters)` | `SocialGroups` | Pe topic și pe format: `n`, `posts_per_week`, `median_interactions`. Mediana include doar postările mature cu date; perioada de observare e în răspuns. |
 | `calendar(ctx, filters)` | `SocialCalendarItem[]` | Publicări observate; postările fără analytics rămân, cu `has_performance: false`. |
 | `competitors(ctx)` | `SocialCompetitor[]` | Doar date publice (cadence, followers, interacțiuni pe postare); fără reach privat. |
+| `followers(ctx, filters)` | `SocialFollowers` | „Evoluția urmăritorilor” (AQ-6, AQ-7). `weeks` (`week_start`, `week_end`), `series` în ordinea serverului (`platform`, `accounts`, `latest`, `values` cu câte o valoare pe săptămână; `null` = săptămână în care lipsește observația unui cont), `data_as_of`. Fără serii: mesaj, nu grafic gol. |
+| `timing(ctx, filters)` | `SocialTiming` | „Când reacționează publicul” (AQ-8…AQ-11). `window` (90 de zile, fixă), `min_posts`, `maturity_days`, `posts`, `outside_posts`, `cells` (`weekday` 1-7, `slot` 0-4, `posts`, `interactions_per_post` sau `null` sub prag). Depinde de brand și de platformă, nu de perioadă. |
 
 Filtrele ecranului în URL: `platform` (`facebook`, `instagram`, `linkedin`) și `format` (`image`, `video`, `carousel`, `story`). La Paid: `platform` (`google_ads`, `meta_ads`).
 

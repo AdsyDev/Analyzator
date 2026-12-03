@@ -9,7 +9,7 @@ import type { Evidence, EvidenceQuery, MetricDefinition, MetricsBundle, TrendOpt
 import type { QueryContext } from './period'
 import type { NewPaidBudget, PaidBudget, PaidFilters, PaidRow, PaidSeries, PaidSummary } from './paid'
 import type { ContentGap, IndexStatus, LandingPage, RankDistribution, SearchFilters, SearchKeyword, SearchQueries } from './search'
-import type { SocialCalendarItem, SocialCompetitor, SocialFilters, SocialGroups, SocialPost, SocialSummary } from './social'
+import type { SocialCalendarItem, SocialCompetitor, SocialFilters, SocialFollowers, SocialGroups, SocialPost, SocialSummary, SocialTiming } from './social'
 import type { ClientsProvider, ConfigProvider, UsersProvider } from './admin'
 import type { NewConnection, NewTenantConnection, OAuthProvider, SourceConnection, SourceFreshness, SourceStatusInfo, SyncRun, TenantConnection, TokenSaved, ValidationOutcome, AccountList, AirbyteInspection, DiscoverKind } from './source'
 import type { AiReferralWeeks, AiReferrals, ClarityDevices, Device, TrackingQuality, TrafficChannels, UxPages, UxTrend } from './traffic'
@@ -178,6 +178,10 @@ export interface SocialProvider {
   groups(ctx: QueryContext, f: SocialFilters): Promise<ProviderResult<SocialGroups>>
   calendar(ctx: QueryContext, f: SocialFilters): Promise<ProviderResult<SocialCalendarItem[]>>
   competitors(ctx: QueryContext): Promise<ProviderResult<SocialCompetitor[]>>
+  /** Urmăritorii pe platformă, la sfârșitul fiecărei săptămâni (decizia AQ). */
+  followers(ctx: QueryContext, f: SocialFilters): Promise<ProviderResult<SocialFollowers>>
+  /** Media interacțiunilor pe postare, pe ziua și intervalul orar al publicării, pe fereastra fixă a serverului (decizia AQ). */
+  timing(ctx: QueryContext, f: SocialFilters): Promise<ProviderResult<SocialTiming>>
 }
 
 /** Competiție (spec cap. 20): matricea comparativă și tabelul „Unde apare competiția și noi lipsim". */

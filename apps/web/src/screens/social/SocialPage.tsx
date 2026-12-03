@@ -10,9 +10,11 @@ import { ProviderProblem } from '../../routing/pages'
 import { ImportGate } from '../shared/ImportGate'
 import { CalendarSection } from './CalendarSection'
 import { CompetitorsSection } from './CompetitorsSection'
+import { FollowersChart } from './FollowersChart'
 import { GroupsSection } from './GroupsSection'
 import { PostsSection } from './PostsSection'
 import { SocialKpis } from './SocialKpis'
+import { TimingHeatmap } from './TimingHeatmap'
 
 export function socialFiltersFrom(ctx: QueryContext): SocialFilters {
   const p = ctx.filters.platform
@@ -25,7 +27,8 @@ export function socialFiltersFrom(ctx: QueryContext): SocialFilters {
 
 /**
  * Social propriu (spec cap. 17). Poarta paginii e `social.summary`: fără import, starea „fără sursă” (decizia AG) cu
- * „Importă CSV"; cu import, KPI, performanța conținutului, topic și format, calendar și concurența publică.
+ * „Importă CSV"; cu import, KPI, evoluția urmăritorilor și momentele de publicare (decizia AQ), performanța conținutului,
+ * topic și format, calendar și concurența publică.
  */
 export function SocialPage() {
   const { brand, ctx, user } = useLayout()
@@ -42,6 +45,9 @@ function SocialContent({ brand, ctx, canImport }: { brand: Brand; ctx: QueryCont
   const groups = useAsync(() => providers.social.groups(ctx, f), [providers, key])
   const calendar = useAsync(() => providers.social.calendar(ctx, f), [providers, key])
   const competitors = useAsync(() => providers.social.competitors(ctx), [providers, key])
+  const followers = useAsync(() => providers.social.followers(ctx, f), [providers, key])
+  // Harta are fereastra ei fixă: depinde de brand și de platformă, nu de perioada aleasă.
+  const timing = useAsync(() => providers.social.timing(ctx, f), [providers, ctx.brandId, f.platform])
 
   if (summary.state.status === 'loading') return <div role="status" aria-label="Se încarcă Social media" className="h-64 rounded-xl bg-skeleton" />
   if (summary.state.status === 'failed') return <ProviderProblem result={{ kind: 'error', message: summary.state.message }} onRetry={summary.reload} />
@@ -57,6 +63,8 @@ function SocialContent({ brand, ctx, canImport }: { brand: Brand; ctx: QueryCont
         <span>Importat la <span className="font-mono text-[12px] text-text">{formatDateTime(s.imported_at)}</span></span>
       </p>
       <SocialKpis kpis={s.kpis} ctx={ctx} />
+      <FollowersChart state={followers.state} onRetry={followers.reload} />
+      <TimingHeatmap state={timing.state} onRetry={timing.reload} />
       <PostsSection state={posts.state} onRetry={posts.reload} brandName={brand.name} />
       <GroupsSection state={groups.state} onRetry={groups.reload} />
       <CalendarSection state={calendar.state} onRetry={calendar.reload} />
