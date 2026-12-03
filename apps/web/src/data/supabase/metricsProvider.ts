@@ -56,6 +56,14 @@ export function createSupabaseMetrics(client: DataClient): MetricsProvider {
       }
     },
 
+    async registry() {
+      try {
+        return { kind: 'ready', data: await allDefinitions() }
+      } catch (e) {
+        return { kind: 'error', message: (e as Error).message }
+      }
+    },
+
     async metrics(ctx, keys) {
       const [defs, res] = await Promise.all([
         allDefinitions().catch(() => [] as MetricDefinition[]),

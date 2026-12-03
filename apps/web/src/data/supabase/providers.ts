@@ -66,6 +66,7 @@ export function notConnectedMetric(ctx: QueryContext, metricKey: string): Metric
 
 const metrics: MetricsProvider = {
   definitions: async () => notConnected('Registrul de metrici nu este încă conectat.'),
+  registry: async () => notConnected('Registrul de metrici nu este încă conectat.'),
   // Fără răspuns de server nu există `meta`: UI-ul nu fabrică `tenant_id` sau data generării.
   metrics: async (ctx, keys) => ({ items: keys.map((key) => notConnectedMetric(ctx, key)), meta: null }),
   trends: async (_ctx, keys) =>
@@ -109,6 +110,7 @@ const mentions: MentionsProvider = {
 const sources: SourcesProvider = {
   statuses: async () => notConnected('Starea surselor nu este încă disponibilă pentru acest brand.'),
   freshness: async () => notConnected('Actualitatea surselor nu este încă disponibilă pentru acest brand.'),
+  dataStatus: async () => notConnected('Starea datelor nu este încă disponibilă pentru acest brand.'),
   connections: async () => notConnected('Conexiunile surselor nu sunt încă disponibile pentru acest brand.'),
   syncRuns: async () => notConnected('Istoricul sincronizărilor nu este încă disponibil pentru acest brand.'),
   createConnection: async () => notConnected('Conexiunile surselor nu sunt încă disponibile.'),

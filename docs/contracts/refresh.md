@@ -43,6 +43,8 @@ Prioritatea e cea din tabel (de sus în jos). Toleranța (`grace_days`) vine din
 - Mențiunile (Planable Listening) nu au acoperire pe zile (`coverage` null): o zi fără mențiuni e legitimă.
 - Acoperirea pe o perioadă oarecare se calculează din `source_dataset_days`; fiecare rulare își păstrează și propria acoperire în `sync_runs.coverage` (per set de date).
 
+`public.brand_data_status` (decizia AY) pune aceste view-uri laolaltă pentru ecranul „Starea datelor”: starea fiecărui canal, acoperirea și problemele deschise. Folosește aceeași toleranță (`grace_days`) ca `source_status`, deci cele două nu se pot contrazice. Contract: `docs/contracts/data-status.md`.
+
 ## Alerte de eșec
 
 - `alert_contacts` (e-mail, nume, activ): contacte interne, configurate de `agency_admin`; separate de `pv_contacts`.
@@ -53,4 +55,4 @@ Prioritatea e cea din tabel (de sus în jos). Toleranța (`grace_days`) vine din
 
 ## De făcut mai târziu
 
-- **Acoperirea pe perioada selectată.** Acum acoperirea (`source_status.coverage`) e pe fereastra fixă de 35 de zile. Când UI-ul cere acoperire pe perioada aleasă de utilizator: view/funcție parametrizat pe perioadă (o funcție executabilă de utilizatori în `public` cere extinderea gărzii A10/A11, deci decizie de securitate; alternativ, UI-ul numără din `source_dataset_days`, care e deja citibil). Notat și în `docs/decisions.md`, C-7.
+- **Acoperirea pe perioada selectată.** Acum acoperirea (`source_status.coverage`) e pe fereastra fixă de 35 de zile. Ecranul „Starea datelor” (decizia AY) are propria acoperire, pe ultimele 28 de zile, calculată de `brand_data_status` (`docs/contracts/data-status.md`); nici ea nu urmează perioada aleasă. Când UI-ul cere acoperire pe perioada aleasă de utilizator: view/funcție parametrizat pe perioadă (o funcție executabilă de utilizatori în `public` cere extinderea gărzii A10/A11, deci decizie de securitate; alternativ, UI-ul numără din `source_dataset_days`, care e deja citibil). Notat și în `docs/decisions.md`, C-7.

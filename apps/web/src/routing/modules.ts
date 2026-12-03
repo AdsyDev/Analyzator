@@ -228,6 +228,8 @@ export const BRAND_MODULES: Record<string, BrandModule> = {
   competition: { segment: 'competition', title: 'Competiție', subtitle: () => 'Brandul față de setul de competitori, pe aceleași canale, aceleași definiții și aceeași perioadă.', sources: [], filters: [] },
   insights: { segment: 'insights', title: 'Analize și acțiuni', subtitle: () => 'Interpretările echipei AdSymphony și acțiunile care decurg din ele, fiecare legată de dovada ei.', sources: [], filters: [] },
   assistant: { segment: 'assistant', title: 'AdSy AI', subtitle: () => 'Întrebări despre datele brandului, cu răspunsuri verificate față de dovezi. Un răspuns este o ipoteză pentru echipă, nu o analiză validată.', sources: [], filters: [] },
+  // Starea datelor arată ultima stare cunoscută pe o fereastră fixă de 28 de zile: fără perioadă și fără fâșia de actualitate (pagina e detaliul ei).
+  sources: { segment: 'sources', title: 'Starea datelor', subtitle: () => 'Cât de proaspete și cât de complete sunt datele, pe fiecare canal. Aici vezi dacă te poți baza pe un indicator.', sources: [], filters: [], noPeriod: true },
   reports: { segment: 'reports', title: 'Rapoarte', subtitle: () => 'Raportul perioadei alese: indicatorii și analizele publicate, gata de tipărit, de salvat ca PDF sau de exportat în CSV.', sources: ['seomonitor', 'gsc', 'ga4', 'planable'], filters: [] },
 }
 

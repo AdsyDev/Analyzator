@@ -228,3 +228,71 @@ export interface AirbyteInspection {
   accounts: AirbyteAccount[]
   truncated: boolean
 }
+
+/**
+ * Starea datelor unui brand (`brand_data_status`, decizia AY; contractul: `docs/contracts/data-status.md`). Doar echipa
+ * agenției o primește. Toate numerele vin calculate de server; interfața le afișează și le pune în cuvinte.
+ */
+export const DATA_CHANNEL_KEYS = ['ai', 'rank', 'gsc', 'ga4', 'clarity', 'social', 'mentions', 'google_ads', 'meta_ads', 'tiktok_ads'] as const
+export type DataChannelKey = (typeof DATA_CHANNEL_KEYS)[number]
+
+/** `current` = la zi · `delayed` = întârziat · `failing` = nu răspunde · `no_data` = conectat, fără date · `not_connected`. */
+export const DATA_CHANNEL_STATES = ['current', 'delayed', 'failing', 'no_data', 'not_connected'] as const
+export type DataChannelState = (typeof DATA_CHANNEL_STATES)[number]
+
+export interface DataChannel {
+  key: DataChannelKey
+  /** Cheia sursei din `source_status` (`seomonitor`, `planable_analytics`…); identificator intern. */
+  source: string
+  state: DataChannelState
+  /** De ce e neconectat sau de ce nu răspunde (`no_connection`, `credential_missing`, `credential_invalid`, `no_mapping`, `no_import`); altfel `null`. */
+  reason: string | null
+  /** Ultima zi cu date; `null` = nicio zi. */
+  data_as_of: IsoDate | null
+  /** Toleranța sursei, în zile, din registrul de metrici. */
+  grace_days: number | null
+  /** `day` = zile cu date din 28 · `week` = săptămâni cu măsurare din 4 · `null` = acoperirea nu se aplică. */
+  coverage_unit: 'day' | 'week' | null
+  covered: number | null
+  expected: number | null
+  /** Între 0 și 1; `null` = nu se aplică sau canal neconectat (nu zero). */
+  coverage: number | null
+  /** Ultima dată când a intrat ceva: rulare reușită sau parțială, ori fișier importat. */
+  last_import_at: IsoDateTime | null
+  last_import_method: 'api' | 'csv' | null
+  last_run_at: IsoDateTime | null
+  last_run_status: 'succeeded' | 'partial' | 'failed' | null
+  /** Codurile de eroare ale ultimei rulări, fără mesajele furnizorului. */
+  last_run_errors: Array<{ code: string; dimension: string | null }>
+  /** Acoperirea raportată de ultima rulare, pe seturi de date (pentru motivul unei rulări parțiale). */
+  last_run_coverage: unknown
+  consecutive_failures: number
+}
+
+export type DataIssue =
+  | { code: 'failing'; key: DataChannelKey; cause: 'credential_invalid' | 'runs_failed'; failures: number; data_as_of: IsoDate | null }
+  | { code: 'delayed'; key: DataChannelKey; data_as_of: IsoDate | null; grace_days: number | null; last_import_at: IsoDateTime | null }
+  | { code: 'last_run_failed' | 'last_run_partial'; key: DataChannelKey; data_as_of: IsoDate | null }
+  | { code: 'no_data'; key: DataChannelKey }
+  /** Platformele AI fără niciun răspuns valid în fereastră (cheile din baza de date: `openai`, `google_ai_overview`…). */
+  | { code: 'ai_engines_missing'; key: 'ai'; engines: string[] }
+  | { code: 'not_connected'; items: Array<{ key: DataChannelKey; reason: string | null }> }
+
+export interface DataStatus {
+  /** Ziua de azi la București, la momentul calculului. */
+  as_of: IsoDate
+  /** Fereastra acoperirii: ultimele `days` zile, încheiate ieri. */
+  window: { from: IsoDate; to: IsoDate; days: number }
+  summary: {
+    /** Canalele care nu sunt neconectate. */
+    tracked: number
+    current: number
+    /** Media acoperirii pe canalele urmărite care au acoperire; `null` fără niciunul. */
+    coverage_mean: number | null
+    last_import_at: IsoDateTime | null
+    definitions_total: number
+    definitions_draft: number
+  }
+  channels: DataChannel[]
+  issues: DataIssue[]
+}

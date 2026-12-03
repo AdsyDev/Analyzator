@@ -16,8 +16,11 @@ export interface AdminNavItem extends NavItem {
   roles: readonly Role[]
 }
 
-/** Grupurile meniului: cele șase straturi ale serviciului (decizia AJ-5, `05-mapare-ecrane.md`). Rutele nu se schimbă. */
-export type NavGroupId = 'summary' | 'visibility' | 'site' | 'communication' | 'market' | 'decisions'
+/**
+ * Grupurile meniului: cele șase straturi ale serviciului (decizia AJ-5, `05-mapare-ecrane.md`), plus „Administrare”, unde
+ * stă ecranul de brand „Starea datelor” (decizia AY) lângă paginile de administrare. Rutele nu se schimbă.
+ */
+export type NavGroupId = 'summary' | 'visibility' | 'site' | 'communication' | 'market' | 'decisions' | 'admin'
 
 export const NAV_GROUPS: ReadonlyArray<{ id: NavGroupId; label: string }> = [
   { id: 'summary', label: 'Sinteză' },
@@ -26,6 +29,7 @@ export const NAV_GROUPS: ReadonlyArray<{ id: NavGroupId; label: string }> = [
   { id: 'communication', label: 'Comunicare' },
   { id: 'market', label: 'Piață' },
   { id: 'decisions', label: 'Decizii' },
+  { id: 'admin', label: 'Administrare' },
 ]
 
 export interface BrandNavItem extends NavItem {
@@ -49,6 +53,8 @@ export const BRAND_NAV: readonly BrandNavItem[] = [
   { segment: 'insights', label: 'Analize și acțiuni', icon: 'Notebook', group: 'decisions' },
   { segment: 'reports', label: 'Rapoarte', icon: 'FileText', group: 'decisions' },
   { segment: 'assistant', label: 'AdSy AI', icon: 'Sparkle', group: 'decisions' },
+  // Starea datelor (decizia AY): informații despre sincronizare, deci doar echipa agenției (deciziile AH și AV).
+  { segment: 'sources', label: 'Starea datelor', icon: 'PlugsConnected', group: 'admin', roles: ['agency_admin', 'strategist', 'account'] },
 ]
 
 /** Modulele de brand vizibile pentru un rol, în ordinea meniului (submeniurile imediat după părinte). */

@@ -1,6 +1,7 @@
 import { failed, ready, SOURCE_PROVIDERS, TENANT_PROVIDERS, type FreshnessState, type SourceFreshness, type SourceProviderId, type AccountList, type AccountListOutcome, type AirbyteInspection, type AirbyteOutcome, type CredentialStatus, type DiscoveredAccount, type ProviderResult, type SourceConnection, type SourcesProvider, type TenantConnection, type TenantProviderId, type TokenSaved, type ValidationOutcome, type ValidationOutcomeKind } from '../../contracts'
 import type { DataClient } from './dataClient'
 import { QUERY_FAILED } from './dataClient'
+import { parseDataStatus } from './parseDataStatus'
 import { deriveStatuses, mapConnection, mapSyncRun, SourceContractError, type ConnectionRow, type ImportBatchRow, type SyncRunRow } from './mapSources'
 
 const CONNECTION_COLUMNS =
@@ -182,6 +183,16 @@ export function createSupabaseSources(client: DataClient, now: () => Date = () =
           out.push({ provider: provider as SourceProviderId, data_as_of: r.data_as_of, freshness })
         }
         return out
+      }),
+
+    // Starea datelor (decizia AY): totul vine calculat de `brand_data_status`. Serverul refuză clientul (42501).
+    dataStatus: (brandId) =>
+      guarded(async () => {
+        const { data, error } = await client.rpc('brand_data_status', { p_brand_id: brandId })
+        if (error) throw new Error(error.code === '42501' ? 'Starea datelor este disponibilă doar echipei agenției cu acces la acest brand.' : QUERY_FAILED)
+        const parsed = parseDataStatus(data)
+        if (!parsed) throw new SourceContractError('Răspuns brand_data_status invalid')
+        return parsed
       }),
 
     connections: (brandId) =>

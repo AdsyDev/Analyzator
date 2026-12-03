@@ -12,7 +12,7 @@ import type { NewPaidBudget, PaidBreakdown, PaidBudget, PaidFilters, PaidRow, Pa
 import type { ContentGap, IndexStatus, LandingPage, RankDistribution, SearchFilters, SearchKeyword, SearchQueries } from './search'
 import type { SocialCalendarItem, SocialCompetitor, SocialFilters, SocialFollowers, SocialGroups, SocialPost, SocialSummary, SocialTiming } from './social'
 import type { ClientsProvider, ConfigProvider, UsersProvider } from './admin'
-import type { NewConnection, NewTenantConnection, OAuthProvider, SourceConnection, SourceFreshness, SourceStatusInfo, SyncRun, TenantConnection, TokenSaved, ValidationOutcome, AccountList, AirbyteInspection, DiscoverKind } from './source'
+import type { DataStatus, NewConnection, NewTenantConnection, OAuthProvider, SourceConnection, SourceFreshness, SourceStatusInfo, SyncRun, TenantConnection, TokenSaved, ValidationOutcome, AccountList, AirbyteInspection, DiscoverKind } from './source'
 import type { AiReferralWeeks, AiReferrals, ClarityDevices, Device, TrackingQuality, TrafficChannels, UxPages, UxTrend } from './traffic'
 
 /**
@@ -23,6 +23,8 @@ import type { AiReferralWeeks, AiReferrals, ClarityDevices, Device, TrackingQual
 export interface MetricsProvider {
   /** Definițiile din registrul de metrici (tooltip, formulă). */
   definitions(keys: readonly string[]): Promise<ProviderResult<MetricDefinition[]>>
+  /** Tot registrul (versiunile curente), pentru „Registrul de indicatori”: aceleași texte ca în tooltipurile cardurilor. */
+  registry(): Promise<ProviderResult<MetricDefinition[]>>
   /** Un `MetricItem` per cheie cerută, în aceeași ordine; o metrică fără sursă primește `not_connected`. */
   metrics(ctx: QueryContext, keys: readonly string[]): Promise<MetricsBundle>
   /** Cu `comparison: true`, fiecare serie vine și cu punctele perioadei de comparație (`comparison_points`). */
@@ -78,8 +80,10 @@ export interface MentionsProvider {
 
 export interface SourcesProvider {
   statuses(brandId: BrandId): Promise<ProviderResult<SourceStatusInfo[]>>
-  /** Actualitatea datelor pe sursă, vizibilă oricui are acces la brand (inclusiv clientul). */
+  /** Actualitatea datelor pe sursă: doar rolurile de agenție; clientul primește o listă goală (decizia AH). */
   freshness(brandId: BrandId): Promise<ProviderResult<SourceFreshness[]>>
+  /** Ecranul „Starea datelor” (`brand_data_status`, decizia AY): doar echipa agenției; clientul primește eroare de acces. */
+  dataStatus(brandId: BrandId): Promise<ProviderResult<DataStatus>>
   /** Doar agenția (agency_admin pentru credențiale). */
   connections(brandId: BrandId): Promise<ProviderResult<SourceConnection[]>>
   syncRuns(brandId: BrandId): Promise<ProviderResult<SyncRun[]>>

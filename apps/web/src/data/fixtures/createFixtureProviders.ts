@@ -50,6 +50,7 @@ import { createSearchFixtures } from './search'
 import { createSocialFixtures } from './social'
 import { createTrafficFixtures } from './traffic'
 import { fixtureListeningOverview, type FixtureSet } from './listening'
+import { fixtureDataStatus } from './dataStatus'
 import { FIXTURE_DEFINITIONS, fixtureEvidence, fixtureMetrics, fixtureTrends } from './metrics'
 
 export interface FixtureOptions {
@@ -82,6 +83,7 @@ export function createFixtureProviders(options: FixtureOptions = {}): DataProvid
 
   const metrics: MetricsProvider = {
     definitions: async (keys) => ready(FIXTURE_DEFINITIONS.filter((d) => keys.includes(d.metric_key))),
+    registry: async () => ready([...FIXTURE_DEFINITIONS]),
     metrics: async (ctx, keys) => fixtureMetrics(ctx, keys, now()),
     trends: async (ctx, keys) => fixtureTrends(ctx, keys),
     evidence: async (brandId, q) => {
@@ -530,6 +532,15 @@ export function createFixtureProviders(options: FixtureOptions = {}): DataProvid
             data_as_of: s.data_days_ago === null ? null : daysAgo(s.data_days_ago),
             freshness: s.data_days_ago === null ? 'no_data' : s.state === 'stale' ? 'delayed' : 'current',
           })),
+      )
+    },
+    dataStatus: async (brandId) => {
+      const denied = guard<never>(brandId)
+      if (denied) return denied
+      // Ca în baza de date (decizia AY): funcția refuză clientul.
+      if (!isAgencyRole(getRole())) return failed('Starea datelor este disponibilă doar echipei agenției cu acces la acest brand.')
+      return ready(
+        fixtureDataStatus(statusesFile[brandId] ?? [], { today: today(), daysAgo, instantDaysAgo }, { total: FIXTURE_DEFINITIONS.length, draft: FIXTURE_DEFINITIONS.filter((d) => d.lifecycle === 'draft').length }),
       )
     },
     connections: async (brandId) => {

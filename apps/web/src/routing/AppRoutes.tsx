@@ -22,6 +22,7 @@ import { PortfolioPage } from '../screens/portfolio/PortfolioPage'
 import { ReportsPage } from '../screens/reports/ReportsPage'
 import { SeoPage } from '../screens/seo/SeoPage'
 import { SocialPage } from '../screens/social/SocialPage'
+import { DataStatusPage } from '../screens/sources/DataStatusPage'
 import { TrafficPage } from '../screens/traffic/TrafficPage'
 import { UxPage } from '../screens/ux/UxPage'
 
@@ -41,7 +42,8 @@ function BrandModulePage() {
   const { brand, user } = useLayout()
   const module = segment ? BRAND_MODULES[segment] : undefined
   if (!module || !brand) return <NotFoundPage />
-  // Modul restrâns la un rol (Farmacovigilență: doar agency_admin): spre modulul părinte, fără să confirmi pagina.
+  // Modul restrâns la un rol (Farmacovigilență: doar agency_admin; Starea datelor: doar agenția): spre modulul părinte
+  // sau spre Imagine de ansamblu, fără să confirmi pagina.
   if (!canAccessBrandModule(user.role, module.segment)) {
     const parent = BRAND_NAV.find((i) => i.segment === module.segment)?.parent ?? 'overview'
     return <Navigate to={brandPath(brand.id, parent)} replace />
@@ -61,6 +63,7 @@ function BrandModulePage() {
   if (module.segment === 'insights') return <InsightsPage />
   if (module.segment === 'reports') return <ReportsPage />
   if (module.segment === 'assistant') return <AssistantPage />
+  if (module.segment === 'sources') return <DataStatusPage />
   return <NotFoundPage />
 }
 

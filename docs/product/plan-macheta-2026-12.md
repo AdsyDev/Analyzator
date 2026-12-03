@@ -21,7 +21,7 @@ Pachetul a fost scris din interfață, fără acces la cod. Unde pachetul și co
 | 1 | Tokenurile și fonturile noi; bara laterală grupată pe șase straturi; bara de sus; grila de 12 coloane; tema deschisă implicită și tema închisă refăcută | Făcută, 3 dec. 2026 (decizia AK) |
 | 2 | Textele din `dashboard/spec/03-texte.csv`; termenii din `05-mapare-ecrane.md`; ascunderea numelor de surse pentru client, în interfață, registru, exporturi și API | Făcută, 3 dec. 2026 (decizia AL), mai puțin identificatorii din API (AL-7), care așteaptă decizia proprietarului |
 | 3 | Elementele din date deja colectate, pe ecrane | Făcută, 3 dec. 2026 (deciziile AM până la AT, câte una pe felie). Ce nu s-a putut face din datele existente e trecut în etapa 5 sau în „Ce așteaptă un răspuns” |
-| 4 | Ecranul Starea datelor (`/brands/{id}/sources`) și definiția ratei de implicare | Definiția ratei de implicare e făcută în etapa 3, felia 2 (decizia AN-1): cardul din Trafic și conversii depindea de ea |
+| 4 | Ecranul Starea datelor (`/brands/{id}/sources`) și definiția ratei de implicare | Făcută, 3 dec. 2026 (decizia AY). Ecranul e doar al echipei agenției (AY-1, de confirmat), iar butonul „Reîncearcă importul” nu s-a construit (AY-4, de hotărât). Definiția ratei de implicare e făcută în etapa 3, felia 2 (decizia AN-1) |
 | 5 | Elementele care cer tabele noi sau extinderi de conector | |
 | 6 | Colectorii și sursele noi | |
 | S | Site-ul analyzator.ro, în `apps/site`, în paralel cu etapele 1 până la 6 | |

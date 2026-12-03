@@ -335,7 +335,10 @@ describe('Administrare: acces pe roluri', () => {
     setup('/admin/sources', { role })
     await waitFor(() => expect(where()).toBe('/brands/brand-urinal/overview'))
     expect(screen.queryByRole('heading', { level: 1, name: 'Surse' })).toBeNull()
-    expect(screen.queryByRole('navigation', { name: 'Administrare' })).toBeNull()
+    // Clientul nu are grupul deloc; strategistul și account-ul au în el doar „Starea datelor” (decizia AY), nicio pagină de administrare.
+    const admin = screen.queryByRole('navigation', { name: 'Administrare' })
+    if (role === 'client_viewer') expect(admin).toBeNull()
+    else expect(within(admin!).getAllByRole('link').map((a) => a.textContent)).toEqual(['Starea datelor'])
   })
 
   it('o pagină de administrare necunoscută nu confirmă nimic clientului (același redirect)', async () => {

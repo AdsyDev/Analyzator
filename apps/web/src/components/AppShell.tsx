@@ -133,6 +133,16 @@ function SidebarLink({ item, to, collapsed }: { item: NavItem; to: { pathname: s
 }
 
 /** Titlul unui grup din meniu. Restrâns (doar pe desktop), rămâne o linie care desparte grupurile. */
+/** Linia de proveniență din bara de sus: legătură spre „Starea datelor” când e ales un brand, altfel text simplu. */
+function SyncLine({ to, children }: { to: { pathname: string; search: string } | null; children: ReactNode }) {
+  if (!to) return <>{children}</>
+  return (
+    <NavLink to={to} title="Vezi starea datelor pe fiecare canal" className="rounded-md underline-offset-2 hover:underline focus-visible:underline">
+      {children}
+    </NavLink>
+  )
+}
+
 function GroupLabel({ id, collapsed, children }: { id?: string; collapsed: boolean; children: ReactNode }) {
   return (
     <>
@@ -222,6 +232,9 @@ export function AppShell({ user, brands, brandId, onBrandChange, title, eyebrow,
   const { theme, toggleTheme } = useTheme()
   const search = sharedSearch(params)
   const adminItems = adminItemsFor(user.role)
+  // „Administrare” adună ecranele de brand ale grupului (Starea datelor, doar pentru agenție) și paginile de administrare.
+  const navGroups = brandNavGroupsFor(user.role)
+  const adminBrandItems = navGroups.find((g) => g.id === 'admin')?.items ?? []
 
   function toggleSidebar() {
     setCollapsed((c) => {
@@ -288,7 +301,7 @@ export function AppShell({ user, brands, brandId, onBrandChange, title, eyebrow,
         )}
         {/* Modulele, grupate pe straturile serviciului (decizia AJ-5). Rutele sunt cele de dinainte. */}
         <nav aria-label="Module" className="flex flex-col">
-          {brandNavGroupsFor(user.role).map((group) => (
+          {navGroups.filter((g) => g.id !== 'admin').map((group) => (
             <div key={group.id} role="group" aria-labelledby={`${navId}-${group.id}`} className="flex flex-col gap-0.5">
               <GroupLabel id={`${navId}-${group.id}`} collapsed={collapsed}>{group.label}</GroupLabel>
               {group.items.map((item) => (
@@ -297,9 +310,12 @@ export function AppShell({ user, brands, brandId, onBrandChange, title, eyebrow,
             </div>
           ))}
         </nav>
-        {adminItems.length > 0 && (
+        {adminBrandItems.length + adminItems.length > 0 && (
           <nav aria-label="Administrare" className="flex flex-col gap-0.5">
             <GroupLabel collapsed={collapsed}>Administrare</GroupLabel>
+            {adminBrandItems.map((item) => (
+              <SidebarLink key={item.segment} item={item} collapsed={collapsed} to={brandId ? { pathname: brandPath(brandId, item.segment), search } : null} />
+            ))}
             {adminItems.map((item) => (
               <SidebarLink key={item.segment} item={item} collapsed={collapsed} to={{ pathname: adminPath(item.segment), search: '' }} />
             ))}
@@ -369,23 +385,26 @@ export function AppShell({ user, brands, brandId, onBrandChange, title, eyebrow,
           {/* Proveniența (până când sunt datele, ultimul refresh) e informație de sincronizare: doar pentru agenție (decizia AH). */}
           {isAgencyRole(user.role) && (
             <p className="order-last basis-full pb-2 text-[11.5px] text-text-2 md:order-none md:basis-auto md:pb-0 md:text-[12px]">
-              {dataAsOf || lastRefreshAt ? (
-                <>
-                  {dataAsOf && (
-                    <>
-                      Date până la <span className="font-mono text-[11.5px] text-text">{formatDate(dataAsOf)}</span>
-                    </>
-                  )}
-                  {dataAsOf && lastRefreshAt && <span aria-hidden="true"> · </span>}
-                  {lastRefreshAt && (
-                    <>
-                      Ultimul refresh <span className="text-text">{formatRelative(lastRefreshAt, now)}</span>
-                    </>
-                  )}
-                </>
-              ) : (
-                'Nicio sursă nu a importat date încă'
-              )}
+              {/* Linia duce la „Starea datelor” a brandului ales (decizia AY), unde stă detaliul pe fiecare canal. */}
+              <SyncLine to={brandId ? { pathname: brandPath(brandId, 'sources'), search } : null}>
+                {dataAsOf || lastRefreshAt ? (
+                  <>
+                    {dataAsOf && (
+                      <>
+                        Date până la <span className="font-mono text-[11.5px] text-text">{formatDate(dataAsOf)}</span>
+                      </>
+                    )}
+                    {dataAsOf && lastRefreshAt && <span aria-hidden="true"> · </span>}
+                    {lastRefreshAt && (
+                      <>
+                        Ultimul refresh <span className="text-text">{formatRelative(lastRefreshAt, now)}</span>
+                      </>
+                    )}
+                  </>
+                ) : (
+                  'Nicio sursă nu a importat date încă'
+                )}
+              </SyncLine>
             </p>
           )}
           <button type="button" onClick={toggleTheme} aria-label={themeLabel} title={themeLabel} className="grid size-10 flex-none place-items-center rounded-full text-text hover:bg-neutral-soft md:size-9">
