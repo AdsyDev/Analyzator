@@ -1,0 +1,23 @@
+{
+  "_marker": "analyzator-design-preview-fixture",
+  "_note": "Termeni de brand FICTIVI pentru previzualizare. Termenii brandului își iau volumul din cuvintele urmărite din search.json; volumele competitorilor sunt inventate aici. Competitorii se referă după numele din brands.json, cu litere mici. Un brand fără termeni arată starea neconfigurată.",
+  "brands": {
+    "brand-urinal": {
+      "own": ["urinal", "urinal akut"],
+      "competitors": {
+        "uronova": [{ "term": "uronova", "volume": 3600 }],
+        "cisticare": [{ "term": "cisticare", "volume": 1900 }, { "term": "cisticare forte", "volume": null }],
+        "vitamerin": []
+      }
+    },
+    "brand-minimartieni": {
+      "own": ["minimartieni"],
+      "competitors": {
+        "kidvitto": [{ "term": "kidvitto", "volume": 2600 }],
+        "junivita": [{ "term": "junivita", "volume": 1500 }],
+        "multikinder": [{ "term": "multikinder", "volume": 900 }]
+      }
+    },
+    "brand-proenzi": { "own": [], "competitors": {} }
+  }
+}

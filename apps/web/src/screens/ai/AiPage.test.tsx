@@ -271,7 +271,7 @@ describe('AI Visibility: cine este citat în răspunsuri (decizia AZ)', () => {
     expect(s).toHaveTextContent('Tipurile de surse pe care se sprijină răspunsurile AI din categorie.')
     expect(within(s).getByRole('img', { name: '7 domenii citate, pe tipuri de surse' })).toBeInTheDocument()
     // „Altele” are zero citări: nu ocupă loc în inel și nici în legendă.
-    expect(within(s).getAllByTestId('type-arc').map((a) => a.getAttribute('data-type'))).toEqual(['retailer', 'publication', 'forum', 'competitor', 'own', 'unclassified'])
+    expect(within(s).getAllByTestId('type-arc').map((a) => a.getAttribute('data-part'))).toEqual(['retailer', 'publication', 'forum', 'competitor', 'own', 'unclassified'])
     const legend = within(within(s).getByRole('list', { name: 'Citări pe tipuri de surse' })).getAllByRole('listitem')
     expect(legend.map((l) => plain(l.textContent))).toEqual(['Retaileri40 %', 'Publicații și presă10 %', 'Forumuri și comunități10 %', 'Site-uri ale competitorilor20 %', 'Site-ul propriu10 %', 'Neclasificate încă10 %'])
     expect(legend[0]).toHaveAttribute('title', '4 citări, din 1 domeniu')
@@ -319,7 +319,7 @@ describe('AI Visibility: cine este citat în răspunsuri (decizia AZ)', () => {
     const s = section('Cine este citat în răspunsuri')
     expect(s).not.toHaveTextContent(/Neclasificate|nu are încă un tip/)
     expect(within(s).queryByRole('link', { name: 'Clasifică domeniile' })).toBeNull()
-    expect(within(s).getAllByTestId('type-arc').map((a) => a.getAttribute('data-type'))).toContain('other')
+    expect(within(s).getAllByTestId('type-arc').map((a) => a.getAttribute('data-part'))).toContain('other')
   })
 })
 

@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { cleanup, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { failed, notConnected, ready, type CompetitionChannel, type CompetitionChannels } from '../../contracts'
@@ -67,7 +67,7 @@ describe('Competiție', () => {
 const text = (e: Element) => (e.textContent ?? '').replace(/[  ]/g, ' ')
 const cell = (value: number | null, share_pct: number | null, reason: string | null = null) => ({ value, share_pct, included: share_pct !== null, reason })
 const off = (key: CompetitionChannel['key'], reason: string): CompetitionChannel => ({ key, status: 'unavailable', reason, data_as_of: null, total: null, cells: { b: cell(null, null), c1: cell(null, null), c2: cell(null, null) }, rank: null })
-const SEARCH_REASON = 'Cota de căutare se calculează din căutările după numele fiecărui brand, iar lista acestor cuvinte nu este încă configurată.'
+const SEARCH_REASON = 'Brandul nu are încă termeni de brand configurați.'
 const channels = (over: Partial<CompetitionChannels> = {}): CompetitionChannels => ({
   entities: [
     { id: 'b', name: 'Urinal', kind: 'brand', label: 'Urinal', since: '2026-03-01' },
@@ -105,7 +105,7 @@ describe('Competiție: blocurile din macheta din decembrie 2026 (decizia AS)', (
     expect(text(cards[1]!)).toContain('2 din 3')
     expect(text(cards[2]!)).toContain('2 din 2')
     expect(screen.queryByRole('article', { name: 'Locul în căutări' })).toBeNull()
-    const named = await missingWith(/lista acestor cuvinte nu este încă configurată/)
+    const named = await missingWith(/nu are încă termeni de brand configurați/)
     expect(named).toHaveTextContent('Locul și cota de voce în căutări')
     expectNoSourceDisconnected()
   })
@@ -235,13 +235,22 @@ describe('Competiție: blocurile din macheta din decembrie 2026 (decizia AS)', (
     expect(calls).toEqual(['brand-urinal'])
   })
 
-  it('previzualizarea (fixtures): cotele unui canal se adună la 100 %, iar căutările nu au date', async () => {
+  it('previzualizarea (fixtures): cotele unui canal se adună la 100 %; căutările au cotă doar cu termeni de brand (decizia BA)', async () => {
     renderApp({ route: URINAL })
     await pageReady('Competiție')
     const s = await section('Cota de voce pe canale')
-    const ai = within(s).getAllByTestId('share-row').find((r) => r.getAttribute('data-channel') === 'ai')!
-    const sum = within(ai).getAllByTestId('share-cell').reduce((a, c) => a + Number(text(c).split(' %')[0]!.replace(',', '.')), 0)
-    expect(Math.abs(sum - 100)).toBeLessThan(0.3)
+    const sumOf = (channel: string) => {
+      const row = within(s).getAllByTestId('share-row').find((r) => r.getAttribute('data-channel') === channel)!
+      return within(row).getAllByTestId('share-cell').reduce((a, c) => a + (Number(text(c).split(' %')[0]!.replace(',', '.')) || 0), 0)
+    }
+    expect(Math.abs(sumOf('ai') - 100)).toBeLessThan(0.3)
+    // Brandul are termeni de brand în previzualizare: canalul „Căutări” are rând, iar cotele lui se adună tot la 100.
+    expect(Math.abs(sumOf('search') - 100)).toBeLessThan(0.3)
+    cleanup()
+
+    // Un brand fără termeni: canalul lipsește, iar pagina îl numește.
+    renderApp({ route: '/brands/brand-proenzi/competition' })
+    await pageReady('Competiție')
     expect(await missingNotice()).toHaveTextContent('Locul și cota de voce în căutări')
   })
 })

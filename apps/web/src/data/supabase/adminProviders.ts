@@ -1,4 +1,4 @@
-import { failed, ready, notConnected, type AccessPerson, type CompetitorSetVersion, type CompetitorSuggestions, type ConfigProvider, type CreatedCompetitorSetVersion, type InviteStatus, type MappingKind, type NewSeomonitorMapping, type ProviderResult, type Role, type SeomonitorMapping, type UsersProvider } from '../../contracts'
+import { failed, ready, notConnected, type AccessPerson, type BrandTerm, type BrandTermEntity, type BrandTermsStatus, type CompetitorSetVersion, type CompetitorSuggestions, type ConfigProvider, type CreatedCompetitorSetVersion, type InviteStatus, type MappingKind, type NewSeomonitorMapping, type ProviderResult, type Role, type SeomonitorMapping, type UsersProvider } from '../../contracts'
 import { INVITE_STATUSES, ROLES } from '../../contracts'
 import { addDays, todayBucharest } from '../../lib/period'
 import type { DataClient } from './dataClient'
@@ -154,6 +154,31 @@ export function createSupabaseUsers(client: DataClient): UsersProvider {
 const MAPPING_KINDS: readonly string[] = ['brand', 'multi_brand', 'excluded']
 
 /** Configurarea: citire. Versiunile de competitori sunt imutabile, iar modificările lor cer o funcție server atomică. */
+const TERMS_NO_RIGHT = 'Doar administratorul agenției și strategistul pot schimba termenii de brand.'
+const record = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
+
+/** Validează răspunsul `brand_terms_status`; `null` = în afara contractului. */
+export function parseBrandTerms(d: unknown): BrandTermsStatus | null {
+  if (!record(d) || typeof d.can_edit !== 'boolean' || typeof d.tracking_connected !== 'boolean' || typeof d.has_set !== 'boolean' || !Array.isArray(d.entities)) return null
+  const entities: BrandTermEntity[] = []
+  for (const e of d.entities as unknown[]) {
+    if (!record(e) || typeof e.name !== 'string' || e.name === '' || (e.kind !== 'brand' && e.kind !== 'competitor') || typeof e.in_set !== 'boolean' || !Array.isArray(e.terms)) return null
+    // Brandul nu are cheie; un competitor are numele lui normalizat.
+    if (e.kind === 'brand' ? e.key !== null : typeof e.key !== 'string' || e.key === '') return null
+    const terms: BrandTerm[] = []
+    for (const t of e.terms as unknown[]) {
+      if (!record(t) || typeof t.id !== 'string' || typeof t.term !== 'string' || t.term === '' || typeof t.tracked !== 'boolean') return null
+      if (t.volume !== null && (typeof t.volume !== 'number' || !Number.isFinite(t.volume) || t.volume < 0)) return null
+      // Un termen care nu e urmărit nu are de unde avea volum.
+      if (!t.tracked && t.volume !== null) return null
+      terms.push({ id: t.id, term: t.term, tracked: t.tracked, volume: t.volume })
+    }
+    entities.push({ key: e.key as string | null, name: e.name, kind: e.kind, in_set: e.in_set, terms })
+  }
+  if (entities.filter((e) => e.kind === 'brand').length !== 1 || entities[0]!.kind !== 'brand') return null
+  return { can_edit: d.can_edit, tracking_connected: d.tracking_connected, has_set: d.has_set, entities }
+}
+
 export function createSupabaseConfig(client: DataClient, now: () => Date = () => new Date()): ConfigProvider {
   return {
     async competitorVersions(brandId) {
@@ -235,6 +260,31 @@ export function createSupabaseConfig(client: DataClient, now: () => Date = () =>
           note: r.note,
         })),
       )
+    },
+
+    // Termenii de brand (decizia BA): lista vine întreagă din `brand_terms_status`; scrierea trece prin RLS.
+    async brandTerms(brandId) {
+      const { data, error } = await client.rpc('brand_terms_status', { p_brand_id: brandId })
+      if (error) return failed(error.code === '42501' ? 'Termenii de brand sunt disponibili doar echipei agenției cu acces la acest brand.' : QUERY_FAILED)
+      const parsed = parseBrandTerms(data)
+      return parsed ? ready(parsed) : failed(CONTRACT)
+    },
+
+    async addBrandTerm(brand, competitor, term) {
+      const userId = await currentUserId(client)
+      if (!userId) return failed('Sesiunea a expirat. Autentifică-te din nou.')
+      // Forma comparabilă a termenului (litere mici, fără diacritice) o pune baza de date; aici pleacă textul scris.
+      const { error } = await client.from('brand_terms').insert({ tenant_id: brand.tenant_id, brand_id: brand.id, competitor, term, created_by: userId })
+      if (!error) return ready(null)
+      if (error.code === '23505') return failed('Termenul există deja în această listă.')
+      if (error.code === '23514' || error.code === '23502') return failed('Termenul trebuie să aibă între 2 și 80 de caractere și cel puțin o literă sau o cifră.')
+      return failed(error.code === '42501' ? TERMS_NO_RIGHT : 'Termenul nu a putut fi salvat. Reîncearcă.')
+    },
+
+    async removeBrandTerm(brand, termId) {
+      const { error } = await client.from('brand_terms').delete().eq('tenant_id', brand.tenant_id).eq('brand_id', brand.id).eq('id', termId)
+      if (!error) return ready(null)
+      return failed(error.code === '42501' ? TERMS_NO_RIGHT : 'Termenul nu a putut fi șters. Reîncearcă.')
     },
 
     async saveSeomonitorMappings(tenantId, sourceId, rows: NewSeomonitorMapping[]) {

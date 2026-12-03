@@ -43,6 +43,7 @@ import { addDays, comparisonRange, todayBucharest } from '../../lib/period'
 import { createClientsFixtures } from './clients'
 import { createAdminFixtures } from './admin'
 import { createAiFixtures } from './ai'
+import { createBrandTermsStore } from './brandTerms'
 import { createCompetitionFixtures } from './competition'
 import { createPaidFixtures } from './paid'
 import { createAssistantFixtures } from './assistant'
@@ -365,7 +366,9 @@ export function createFixtureProviders(options: FixtureOptions = {}): DataProvid
   }
   const flagMeta = new Map<string, FlagMeta>()
   const aiFx = createAiFixtures({ allowed, flags, now, getRole })
-  const search = createSearchFixtures(allowed)
+  // Termenii de brand ai sesiunii: aceeași listă pentru Căutări, Competiție și Configurare.
+  const terms = createBrandTermsStore()
+  const search = createSearchFixtures(allowed, terms)
   const traffic = createTrafficFixtures({ allowed, now })
   const paid = createPaidFixtures({ allowed, now })
   const social = createSocialFixtures({ allowed, now })
@@ -761,9 +764,9 @@ export function createFixtureProviders(options: FixtureOptions = {}): DataProvid
     },
   }
 
-  const competition = createCompetitionFixtures({ allowed, ai: aiFx, search, social, mentions })
+  const competition = createCompetitionFixtures({ allowed, ai: aiFx, search, social, mentions, terms })
 
-  const admin = createAdminFixtures({ now, getRole, getUserId: () => getUser().id, allowed })
+  const admin = createAdminFixtures({ now, getRole, getUserId: () => getUser().id, allowed, terms })
   const clients = createClientsFixtures({ now, getRole, connections: (brandId) => (connectionsFile[brandId] ?? []).length })
 
   const assistant = createAssistantFixtures({

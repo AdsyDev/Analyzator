@@ -152,7 +152,7 @@ reset role;
 -- account T1 are acces doar la 1B: își vede interogările lui, nu pe ale lui 1A.
 select tests.authenticate_as('30000000-0000-0000-0000-000000000003');
 select is(public.brand_search_queries('20000000-0000-0000-0000-000000000012', '2026-11-02', '2026-11-22') -> 'queries',
-  '[{"query": "alt brand", "clicks": 50, "impressions": 500, "ctr": 10, "position": 1}]'::jsonb, 'S2: brandul 1B își vede doar interogările lui');
+  '[{"query": "alt brand", "is_brand": null, "clicks": 50, "impressions": 500, "ctr": 10, "position": 1}]'::jsonb, 'S2: brandul 1B își vede doar interogările lui (fără termeni de brand, tipul rămâne null: decizia BA)');
 select is((public.brand_rank_distribution('20000000-0000-0000-0000-000000000012', '2026-11-02', '2026-11-08') -> 'weeks' -> 0 ->> 'total')::int, 1,
   'S2: brandul 1B își numără doar cuvintele lui');
 reset role;

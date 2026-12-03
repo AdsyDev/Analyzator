@@ -9,7 +9,7 @@ import type { Evidence, EvidenceQuery, MetricDefinition, MetricsBundle, TrendOpt
 import type { QueryContext } from './period'
 import type { InsightsSummary, PortfolioStatus } from './portfolio'
 import type { NewPaidBudget, PaidBreakdown, PaidBudget, PaidFilters, PaidRow, PaidSeries, PaidSummary } from './paid'
-import type { ContentGap, IndexStatus, LandingPage, RankDistribution, SearchFilters, SearchKeyword, SearchQueries } from './search'
+import type { ContentGap, IndexStatus, LandingPage, RankDistribution, SearchFilters, SearchKeyword, SearchQueries, SearchSplit, ShareOfSearch } from './search'
 import type { SocialCalendarItem, SocialCompetitor, SocialFilters, SocialFollowers, SocialGroups, SocialPost, SocialSummary, SocialTiming } from './social'
 import type { ClientsProvider, ConfigProvider, UsersProvider } from './admin'
 import type { DataStatus, NewConnection, NewTenantConnection, OAuthProvider, SourceConnection, SourceFreshness, SourceStatusInfo, SyncRun, TenantConnection, TokenSaved, ValidationOutcome, AccountList, AirbyteInspection, DiscoverKind } from './source'
@@ -148,6 +148,10 @@ export interface SearchProvider {
   queries(ctx: QueryContext): Promise<ProviderResult<SearchQueries>>
   /** Cuvintele urmărite pe intervale de poziții, pe săptămâni; dispozitivul e cel al cardurilor (filtrul paginii, implicit desktop). */
   rankDistribution(ctx: QueryContext): Promise<ProviderResult<RankDistribution>>
+  /** „Cota de căutare”: setul de competitori în vigoare la sfârșitul perioadei; volumele sunt cele de la ultima colectare. */
+  shareOfSearch(ctx: QueryContext): Promise<ProviderResult<ShareOfSearch>>
+  /** „Căutări de brand și căutări generice”, pe perioada aleasă. */
+  brandSplit(ctx: QueryContext): Promise<ProviderResult<SearchSplit>>
   /** Ultima inspecție a fiecărui URL și lista prioritară; nu depinde de perioada aleasă. */
   indexStatus(brandId: BrandId): Promise<ProviderResult<IndexStatus>>
   /** Lista prioritară o scrie echipa agenției cu acces la brand (RLS verifică rolul, nu interfața). */

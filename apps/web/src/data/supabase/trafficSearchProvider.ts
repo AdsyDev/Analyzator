@@ -1,4 +1,4 @@
-import { CRAWL_BUCKETS, DEVICES, failed, INDEX_STATES, type CrawlBucket, METRIC_STATUSES, notConnected, ready, type AiReferralSeries, type AiReferralWeek, type AiReferralWeeks, type AiReferrals, type ClarityDevices, type Device, type UxPageRow, type UxTrendWeek, type IndexState, type IndexStatus, type IndexedUrl, type LandingPage, type RankCounts, type RankWeek, type SearchKeyword, type SearchProvider, type SearchQueryRow, type TrackingCheck, type TrackingQuality, type TrackingStatus, type TrafficChannels, type TrafficProvider } from '../../contracts'
+import { CRAWL_BUCKETS, DEVICES, failed, INDEX_STATES, type CrawlBucket, METRIC_STATUSES, notConnected, ready, type AiReferralSeries, type SearchSplit, type ShareOfSearch, type ShareOfSearchEntity, type AiReferralWeek, type AiReferralWeeks, type AiReferrals, type ClarityDevices, type Device, type UxPageRow, type UxTrendWeek, type IndexState, type IndexStatus, type IndexedUrl, type LandingPage, type RankCounts, type RankWeek, type SearchKeyword, type SearchProvider, type SearchQueryRow, type TrackingCheck, type TrackingQuality, type TrackingStatus, type TrafficChannels, type TrafficProvider } from '../../contracts'
 import { formatDate, formatMetricValue } from '../../lib/format'
 import { serverPeriodKind } from '../../lib/period'
 import type { DataClient } from './dataClient'
@@ -67,6 +67,62 @@ function trackingCheck(c: Record<string, unknown>): TrackingCheck {
 }
 
 /** Trafic din SQL (D-14): canale GA4 și Clarity pe device; RPC INVOKER, formule în `metrics`. */
+const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
+const wholeNumber = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 0
+const shareOrNull = (v: unknown): boolean => v === null || (nullableNumber(v) && Number(v) >= 0 && Number(v) <= 100)
+
+/**
+ * Validează răspunsul `brand_share_of_search`. Întoarce cota, `{ missing }` când serverul spune că nu se poate calcula
+ * (cu motivul lui) sau `null` când răspunsul nu respectă contractul. Nimic nu se completează și nu se recalculează aici.
+ */
+export function parseShareOfSearch(d: Record<string, unknown>): ShareOfSearch | { missing: string } | null {
+  if (!Array.isArray(d.entities) || d.entities.length === 0 || !isObject(d.channel)) return null
+  const c = d.channel
+  if (c.key !== 'search' || (c.status !== 'ok' && c.status !== 'partial' && c.status !== 'unavailable') || !isObject(c.cells)) return null
+  if (c.reason !== null && typeof c.reason !== 'string') return null
+  if (c.status === 'unavailable') return typeof c.reason === 'string' && c.reason !== '' ? { missing: c.reason } : null
+  if (c.status === 'partial' && !c.reason) return null
+  if (c.data_as_of !== null && (typeof c.data_as_of !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(c.data_as_of))) return null
+  const total = num(c.total)
+  if (total === null || total <= 0 || !isObject(c.rank)) return null
+  const { position, of } = c.rank
+  if (!wholeNumber(position) || !wholeNumber(of) || position < 1 || position > of) return null
+  const entities: ShareOfSearchEntity[] = []
+  const ids = new Set<string>()
+  for (const e of d.entities as unknown[]) {
+    if (!isObject(e) || typeof e.id !== 'string' || typeof e.name !== 'string' || e.name === '' || (e.kind !== 'brand' && e.kind !== 'competitor') || ids.has(e.id)) return null
+    const cell = c.cells[e.id]
+    if (!isObject(cell) || typeof cell.included !== 'boolean' || !nullableNumber(cell.value) || !shareOrNull(cell.share_pct)) return null
+    if (cell.reason !== null && typeof cell.reason !== 'string') return null
+    // O entitate inclusă are volum și cotă; una lăsată pe dinafară nu are niciuna (lipsa nu e zero).
+    if (cell.included !== (cell.value !== null) || cell.included !== (cell.share_pct !== null)) return null
+    ids.add(e.id)
+    entities.push({ id: e.id, name: e.name, kind: e.kind, volume: num(cell.value), share_pct: num(cell.share_pct), included: cell.included, reason: cell.reason })
+  }
+  if (Object.keys(c.cells).length !== entities.length) return null
+  // Brandul e primul și are cotă; altfel serverul ar fi spus `unavailable`.
+  if (entities[0]!.kind !== 'brand' || !entities[0]!.included || entities.slice(1).some((e) => e.kind === 'brand')) return null
+  if (of !== entities.filter((e) => e.included).length) return null
+  return { status: c.status, reason: c.reason, data_as_of: c.data_as_of as string | null, total, entities, rank: { position, of } }
+}
+
+/** Validează răspunsul `brand_search_split`; `null` = în afara contractului. */
+export function parseSearchSplit(d: Record<string, unknown>): SearchSplit | null {
+  if (!wholeNumber(d.terms) || d.terms < 1 || !nullableNumber(d.total_clicks)) return null
+  const part = (v: unknown, withQueries: boolean) => {
+    if (!isObject(v) || !nullableNumber(v.clicks) || !shareOrNull(v.share)) return null
+    if (withQueries && !wholeNumber(v.queries)) return null
+    return { clicks: num(v.clicks), share: num(v.share), queries: withQueries ? (v.queries as number) : 0 }
+  }
+  const brand = part(d.brand, true)
+  const generic = part(d.generic, true)
+  const rest = part(d.unspecified, false)
+  if (!brand || !generic || !rest) return null
+  // Cele două grupe vin împreună: ori sunt interogări în perioadă (și amândouă au un număr), ori nu sunt deloc.
+  if ((brand.clicks === null) !== (generic.clicks === null)) return null
+  return { terms: d.terms, total_clicks: num(d.total_clicks), brand, generic, unspecified: { clicks: rest.clicks, share: rest.share } }
+}
+
 export function createSupabaseTraffic(client: DataClient): TrafficProvider {
   return {
     async channels(ctx, device) {
@@ -277,13 +333,46 @@ export function createSupabaseSearch(client: DataClient): SearchProvider {
       if (!d || typeof d.connected !== 'boolean') return failed(CONTRACT)
       if (!d.connected) return notConnected('Căutările Google nu sunt încă colectate pentru acest brand.')
       const total = num(d.total_queries)
-      if (total === null || !Array.isArray(d.queries)) return failed(CONTRACT)
+      const configured = (d as { terms_configured?: unknown }).terms_configured
+      if (total === null || !Array.isArray(d.queries) || typeof configured !== 'boolean') return failed(CONTRACT)
       const rows: SearchQueryRow[] = []
       for (const q of d.queries as Array<Record<string, unknown>>) {
-        if (typeof q.query !== 'string') return failed(CONTRACT)
-        rows.push({ query: q.query, clicks: num(q.clicks), impressions: num(q.impressions), ctr: num(q.ctr), position: num(q.position) })
+        if (typeof q.query !== 'string' || (q.is_brand !== null && typeof q.is_brand !== 'boolean')) return failed(CONTRACT)
+        // Fără termeni de brand, serverul nu clasifică nimic; un tip venit totuși e în afara contractului.
+        if (!configured && q.is_brand !== null) return failed(CONTRACT)
+        rows.push({ query: q.query, is_brand: q.is_brand, clicks: num(q.clicks), impressions: num(q.impressions), ctr: num(q.ctr), position: num(q.position) })
       }
-      return ready({ total_queries: total, rows })
+      return ready({ total_queries: total, terms_configured: configured, rows })
+    },
+
+    // „Cota de căutare”: volumele, cotele și locul vin din `brand_share_of_search` (aceeași regulă ca în Competiție).
+    async shareOfSearch(ctx) {
+      const { data, error } = await client.rpc('brand_share_of_search', { p_brand_id: ctx.brandId, p_on: ctx.period.to })
+      if (error) return failed(rpcError(error))
+      const d = data as Record<string, unknown> | null
+      if (!d || typeof d.connected !== 'boolean') return failed(CONTRACT)
+      if (!d.connected) return notConnected('Pozițiile în căutări nu sunt încă colectate pentru acest brand.')
+      if (typeof d.has_set !== 'boolean') return failed(CONTRACT)
+      if (!d.has_set) return notConnected('Brandul nu are încă un set de competitori cu care să fie comparat.')
+      const parsed = parseShareOfSearch(d)
+      if (parsed === null) return failed(CONTRACT)
+      return 'missing' in parsed ? notConnected(parsed.missing) : ready(parsed)
+    },
+
+    // „Căutări de brand și căutări generice”: clasificarea și adunarea sunt în `brand_search_split`.
+    async brandSplit(ctx) {
+      const { data, error } = await client.rpc('brand_search_split', { p_brand_id: ctx.brandId, p_start: ctx.period.from, p_end: ctx.period.to })
+      if (error) return failed(rpcError(error))
+      const d = data as Record<string, unknown> | null
+      if (!d || typeof d.connected !== 'boolean') return failed(CONTRACT)
+      if (!d.connected) return notConnected('Căutările Google nu sunt încă colectate pentru acest brand.')
+      if (typeof d.configured !== 'boolean') return failed(CONTRACT)
+      if (!d.configured) return notConnected('Brandul nu are încă termeni de brand configurați.')
+      const parsed = parseSearchSplit(d)
+      if (parsed === null) return failed(CONTRACT)
+      // Fără nicio interogare raportată în perioadă nu există ce împărți: lipsă de date, nu zero.
+      if (parsed.brand.clicks === null) return notConnected('Nicio interogare cu date în perioada aleasă.')
+      return ready(parsed)
     },
 
     // „Distribuția pozițiilor”: numărătoarea pe intervale e în `brand_rank_distribution`, pe dispozitivul cardurilor.

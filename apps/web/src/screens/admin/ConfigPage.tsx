@@ -11,6 +11,7 @@ import { formatDate } from '../../lib/format'
 import { useLayout } from '../../routing/AppLayout'
 import { Resolved } from '../shared/Resolved'
 import { Section } from '../shared/Section'
+import { BrandTermsSection } from './BrandTerms'
 import { CompetitorSetDialog } from './CompetitorSetDialog'
 
 const KIND_LABELS = { brand: 'Brand', multi_brand: 'Multi-brand', excluded: 'Exclus' } as const
@@ -51,7 +52,7 @@ const versionColumns: Column<CompetitorSetVersion>[] = [
   { key: 'note', header: 'Notă', render: (v) => v.note ?? <span className="text-text-3">—</span> },
 ]
 
-/** Administrare → Configurare (doar `agency_admin`): competitori cu versiune, aliasuri, grupuri SEOmonitor → brand. */
+/** Administrare → Configurare (doar `agency_admin`): competitori cu versiune, termeni de brand, aliasuri, grupuri SEOmonitor → brand. */
 export function ConfigPage() {
   const { activeBrand, brands } = useLayout()
   return (
@@ -93,6 +94,7 @@ function BrandConfig({ brand }: { brand: Brand }) {
         </Resolved>
       </Section>
       {editing && list && <CompetitorSetDialog brand={brand} versions={list} onClose={() => setEditing(false)} onCreated={versions.reload} />}
+      <BrandTermsSection brand={brand} />
       <Section id="aliases" title="Aliasuri" description="Denumirile sub care brandul e căutat în răspunsurile AI și în mențiuni.">
         <Resolved state={aliases.state} onRetry={aliases.reload} loadingLabel="Se încarcă aliasurile" skeletonClass="h-24">
           {(list) =>

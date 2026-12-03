@@ -22,7 +22,7 @@ Pachetul a fost scris din interfață, fără acces la cod. Unde pachetul și co
 | 2 | Textele din `dashboard/spec/03-texte.csv`; termenii din `05-mapare-ecrane.md`; ascunderea numelor de surse pentru client, în interfață, registru, exporturi și API | Făcută, 3 dec. 2026 (decizia AL), mai puțin identificatorii din API (AL-7), care așteaptă decizia proprietarului |
 | 3 | Elementele din date deja colectate, pe ecrane | Făcută, 3 dec. 2026 (deciziile AM până la AT, câte una pe felie). Ce nu s-a putut face din datele existente e trecut în etapa 5 sau în „Ce așteaptă un răspuns” |
 | 4 | Ecranul Starea datelor (`/brands/{id}/sources`) și definiția ratei de implicare | Făcută, 3 dec. 2026 (decizia AY). Ecranul e doar al echipei agenției (AY-1, de confirmat), iar butonul „Reîncearcă importul” nu s-a construit (AY-4, de hotărât). Definiția ratei de implicare e făcută în etapa 3, felia 2 (decizia AN-1) |
-| 5 | Elementele care cer tabele noi sau extinderi de conector | În lucru. Punctul 1 făcut, 3 dec. 2026 (decizia AZ) |
+| 5 | Elementele care cer tabele noi sau extinderi de conector | În lucru. Punctele 1 și 2 făcute, 3 dec. 2026 (deciziile AZ și BA) |
 | 6 | Colectorii și sursele noi | |
 | S | Site-ul analyzator.ro, în `apps/site`, în paralel cu etapele 1 până la 6 | |
 
@@ -41,7 +41,7 @@ Câte un PR pe felie, în ordinea aceasta:
 ### Etapa 5, în ordine
 
 1. `domain_type` și ecranul de clasificare a domeniilor citate. **Făcut (decizia AZ):** tabela `domain_types`, „Cine este citat în răspunsuri”, „Surse citate” cu tip, pondere și variație, ecranul „Domenii citate”. Clasificarea e a brandului, nu a clientului (AZ-1, de confirmat).
-2. `brand_terms`, cota de căutare și împărțirea brand și generic.
+2. `brand_terms`, cota de căutare și împărțirea brand și generic. **Făcut (decizia BA):** tabela `brand_terms`, blocurile „Cota de căutare” și „Căutări de brand și căutări generice” în Căutări și SEO, coloana „Tip” în „Ce caută oamenii”, rândul „Căutări” din Competiție și secțiunea „Termeni de brand” din Administrare → Configurare. Cota de căutare nu are rând în registru (BA-5, de confirmat). Un termen primește volum doar dacă e și cuvânt urmărit (BA-3).
 3. Tabla de acțiuni (grupare pe trei coloane peste stările existente) și `annotations`.
 4. `report_schedules` și `generated_reports`.
 5. `alert_rules` și trimiterea pe e-mail.

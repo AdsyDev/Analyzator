@@ -1,4 +1,5 @@
 import adminFile from '../../../../../tests/fixtures/ui/admin.json'
+import { createBrandTermsStore, type BrandTermsStore } from './brandTerms'
 import { failed, ready, type AccessPerson, type BrandAlias, type CompetitorSetVersion, type CompetitorSuggestions, type ConfigProvider, type MappingKind, type Role, type SeomonitorMapping, type UsersProvider } from '../../contracts'
 import { addDays, todayBucharest } from '../../lib/period'
 
@@ -7,6 +8,8 @@ interface Options {
   getRole: () => Role
   getUserId: () => string
   allowed: Set<string>
+  /** Termenii de brand ai sesiunii de previzualizare; fără ei, o listă nouă. */
+  terms?: BrandTermsStore
 }
 
 /**
@@ -14,7 +17,7 @@ interface Options {
  * sesiunea; nimic nu pleacă spre un server. Aceleași reguli ca la server: doar `agency_admin`, iar o persoană nu
  * își poate modifica singură rolul sau accesul.
  */
-export function createAdminFixtures({ now, getRole, getUserId, allowed }: Options): { users: UsersProvider; config: ConfigProvider } {
+export function createAdminFixtures({ now, getRole, getUserId, allowed, terms = createBrandTermsStore() }: Options): { users: UsersProvider; config: ConfigProvider } {
   const today = () => todayBucharest(now())
   const instantDaysAgo = (n: number) => new Date(now().getTime() - n * 86_400_000).toISOString()
 
@@ -165,6 +168,24 @@ export function createAdminFixtures({ now, getRole, getUserId, allowed }: Option
   }
 
   const config: ConfigProvider = {
+    // Aceleași reguli ca RLS și ca `brand_terms_status`: clientul e refuzat, scriu administratorul agenției și strategistul.
+    brandTerms: async (brandId) => {
+      if (!allowed.has(brandId)) return failed('Acces refuzat la acest spațiu de brand.')
+      if (getRole() === 'client_viewer') return failed('Termenii de brand sunt disponibili doar echipei agenției cu acces la acest brand.')
+      return ready(terms.status(brandId, ['agency_admin', 'strategist'].includes(getRole())))
+    },
+    addBrandTerm: async (brand, competitor, term) => {
+      if (!allowed.has(brand.id) || !['agency_admin', 'strategist'].includes(getRole())) return failed('Doar administratorul agenției și strategistul pot schimba termenii de brand.')
+      const r = terms.add(brand.id, competitor, term)
+      if (r === 'duplicate') return failed('Termenul există deja în această listă.')
+      if (r === 'invalid') return failed('Termenul trebuie să aibă între 2 și 80 de caractere și cel puțin o literă sau o cifră.')
+      return ready(null)
+    },
+    removeBrandTerm: async (brand, termId) => {
+      if (!allowed.has(brand.id) || !['agency_admin', 'strategist'].includes(getRole())) return failed('Doar administratorul agenției și strategistul pot schimba termenii de brand.')
+      terms.remove(brand.id, termId)
+      return ready(null)
+    },
     competitorVersions: async (brandId) => {
       if (!allowed.has(brandId)) return failed('Acces refuzat la acest spațiu de brand.')
       return ready(listVersions(brandId))

@@ -3,6 +3,7 @@ import searchFile from '../../../../../tests/fixtures/ui/search.json'
 import { failed, notConnected, ready, type ContentGap, type CrawlBucket, type IndexState, type IndexedUrl, type LandingPage, type PriorityUrl, type RankCounts, type RankWeek, type SearchKeyword, type SearchProvider, type SearchQueryRow } from '../../contracts'
 import { addDays, daysBetween, lastCompleteDay, weekStart } from '../../lib/period'
 import { unit } from './rng'
+import { createBrandTermsStore, queryHasTerm, type BrandTermsStore } from './brandTerms'
 
 interface KwDef {
   keyword: string
@@ -31,7 +32,7 @@ interface GapDef {
 }
 const data = searchFile.brands as unknown as Record<string, { keywords: KwDef[]; pages: PageDef[]; gaps: GapDef[] }>
 
-export function createSearchFixtures(allowed: Set<string>): SearchProvider {
+export function createSearchFixtures(allowed: Set<string>, terms: BrandTermsStore = createBrandTermsStore()): SearchProvider {
   const denied = failed<never>('Acces refuzat la acest spațiu de brand.')
   /** Lista prioritară din sesiunea de previzualizare (doar în memorie); pornește cu prima pagină a brandului. */
   const priority = new Map<string, PriorityUrl[]>()
@@ -44,7 +45,7 @@ export function createSearchFixtures(allowed: Set<string>): SearchProvider {
   }
   const competitorName = (brandId: string, label: string) => (brandsFile.competitor_sets as Record<string, { competitors: Array<{ name: string; label: string }> }>)[brandId]?.competitors.find((c) => c.label === label)?.name ?? label
 
-  return {
+  const self: SearchProvider = {
     keywords: async (ctx, f) => {
       if (!allowed.has(ctx.brandId)) return denied
       return ready(
@@ -99,17 +100,55 @@ export function createSearchFixtures(allowed: Set<string>): SearchProvider {
       const kws = data[ctx.brandId]?.keywords
       if (!kws) return notConnected('Căutările Google nu sunt încă colectate pentru acest brand.')
       const days = daysBetween(ctx.period.from, ctx.period.to) + 1
+      const own = terms.ownTerms(ctx.brandId)
       const rows = kws
         .map<SearchQueryRow>((k) => {
           const rank = k.rank_mobile ?? k.rank_desktop
           const r = unit(`${ctx.brandId}:query:${k.keyword}:${ctx.period.to}`)
           const impressions = Math.round((((k.volume ?? 300) * days) / 30) * (0.35 + 0.3 * r))
           const clicks = rank === null ? 0 : Math.round((impressions * (0.3 + 0.2 * r)) / (rank + 1))
-          return { query: k.keyword, clicks, impressions, ctr: impressions > 0 ? Math.round((1000 * clicks) / impressions) / 10 : null, position: rank === null ? null : Math.round((rank + 2 * r) * 10) / 10 }
+          return { query: k.keyword, is_brand: queryHasTerm(k.keyword, own), clicks, impressions, ctr: impressions > 0 ? Math.round((1000 * clicks) / impressions) / 10 : null, position: rank === null ? null : Math.round((rank + 2 * r) * 10) / 10 }
         })
         .sort((a, b) => (b.clicks ?? 0) - (a.clicks ?? 0) || (b.impressions ?? 0) - (a.impressions ?? 0) || a.query.localeCompare(b.query, 'ro'))
       // În previzualizare, lista urmărită e mai scurtă decât ce raportează Google: totalul e mai mare decât tabelul.
-      return ready({ total_queries: rows.length + 40 + Math.round(60 * unit(`${ctx.brandId}:queries-total`)), rows })
+      return ready({ total_queries: rows.length + 40 + Math.round(60 * unit(`${ctx.brandId}:queries-total`)), terms_configured: own.length > 0, rows })
+    },
+
+    // Cota de căutare din termenii de previzualizare; aceeași formă ca pe server (canalul „Căutări” din Competiție).
+    shareOfSearch: async (ctx) => {
+      if (!allowed.has(ctx.brandId)) return denied
+      if (!data[ctx.brandId]) return notConnected('Pozițiile în căutări nu sunt încă colectate pentru acest brand.')
+      const brand = (brandsFile.brands as Array<{ id: string; name: string }>).find((b) => b.id === ctx.brandId)
+      const set = (brandsFile.competitor_sets as Record<string, { competitors: Array<{ id: string; name: string }> }>)[ctx.brandId]
+      if (!brand || !set) return notConnected('Brandul nu are încă un set de competitori cu care să fie comparat.')
+      const entities = [{ id: brand.id, name: brand.name, kind: 'brand' as const }, ...set.competitors.map((c) => ({ id: c.id, name: c.name, kind: 'competitor' as const }))]
+      const ch = terms.channel(ctx.brandId, entities, ctx.period.to)
+      if (ch.status === 'unavailable' || ch.total === null || ch.rank === null) return notConnected(ch.reason ?? 'Cota de căutare nu se poate calcula.')
+      return ready({
+        status: ch.status,
+        reason: ch.reason,
+        data_as_of: ch.data_as_of,
+        total: ch.total,
+        entities: entities.map((e) => ({ ...e, volume: ch.cells[e.id]!.value, share_pct: ch.cells[e.id]!.share_pct, included: ch.cells[e.id]!.included, reason: ch.cells[e.id]!.reason })),
+        rank: ch.rank,
+      })
+    },
+
+    // Împărțirea din interogările de previzualizare; o parte fixă rămâne „nespecificată”, ca starea să se vadă.
+    brandSplit: async (ctx) => {
+      if (!allowed.has(ctx.brandId)) return denied
+      const q = await self.queries(ctx)
+      if (q.kind !== 'ready') return q
+      const own = terms.ownTerms(ctx.brandId)
+      if (own.length === 0) return notConnected('Brandul nu are încă termeni de brand configurați.')
+      const of = (brand: boolean) => q.data.rows.filter((r) => r.is_brand === brand)
+      const clicks = (rows: SearchQueryRow[]) => rows.reduce((a, r) => a + (r.clicks ?? 0), 0)
+      const b = clicks(of(true))
+      const g = clicks(of(false))
+      const rest = Math.round((b + g) * (0.12 + 0.1 * unit(`${ctx.brandId}:split-rest`)))
+      const total = b + g + rest
+      const share = (v: number) => (total > 0 ? Math.round((10000 * v) / total) / 100 : null)
+      return ready({ terms: own.length, total_clicks: total, brand: { clicks: b, queries: of(true).length, share: share(b) }, generic: { clicks: g, queries: of(false).length, share: share(g) }, unspecified: { clicks: rest, share: share(rest) } })
     },
 
     // Distribuție fictivă: pozițiile din fixture, cu o abatere stabilă pe săptămână. Ultima săptămână e cea din tabel.
@@ -197,4 +236,5 @@ export function createSearchFixtures(allowed: Set<string>): SearchProvider {
       return ready(null)
     },
   }
+  return self
 }

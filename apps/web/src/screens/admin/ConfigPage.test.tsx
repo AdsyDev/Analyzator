@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { createSupabaseConfig } from '../../data/supabase/adminProviders'
@@ -7,6 +7,8 @@ import { fakeDataClient } from '../../test/fakeDataClient'
 import { addDays, todayBucharest } from '../../lib/period'
 import { pageReady, renderApp, where } from '../../test/renderApp'
 import { expectNoSourceDisconnected, missingNotice, missingWith } from '../../test/missing'
+import { termsSample } from '../../test/searchShare'
+import { failed, ready, type DataProviders } from '../../contracts'
 
 const URL = '/admin/config'
 const useBrand = (id: string) => window.localStorage.setItem('az-brand', id)
@@ -150,13 +152,115 @@ describe('Administrare → Configurare (fixtures de previzualizare)', () => {
   })
 })
 
+describe('Administrare → Configurare: termenii de brand (decizia BA)', () => {
+  const text = (el: Element) => (el.textContent ?? '').replace(/ /g, ' ')
+  const entities = (s: HTMLElement) => within(within(s).getByRole('list', { name: 'Termeni de brand pe entități' })).getAllByRole('listitem').filter((li) => li.parentElement?.getAttribute('aria-label') === 'Termeni de brand pe entități')
+  const termsOf = (s: HTMLElement, name: string) => within(within(s).getByRole('list', { name: `Termenii pentru ${name}` })).getAllByRole('listitem').map((li) => text(li))
+  const withTerms = (config: Partial<DataProviders['config']>) => (b: DataProviders): DataProviders => ({ ...b, config: { ...b.config, ...config } })
+
+  it('lista: brandul întâi, apoi competitorii din set; fiecare termen își spune volumul, „fără volum” sau „neurmărit”, niciodată zero', async () => {
+    useBrand('brand-urinal')
+    renderApp({ route: URL, wrap: withTerms({ brandTerms: async () => ready(termsSample()) }) })
+    await pageReady('Configurare')
+    const s = await section('Termeni de brand')
+    await within(s).findByRole('list', { name: 'Termeni de brand pe entități' })
+    expect(entities(s).map((li) => text(li.firstElementChild!))).toEqual(['Brand 1ABrandul', 'Competitor 1', 'Competitor 2', 'fost competitorNu mai e în set'])
+    expect(termsOf(s, 'Brand 1A')).toEqual(['neurmaritneurmărit', 'urinal1.000 pe lună'])
+    expect(termsOf(s, 'Competitor 1')).toEqual(['competitor unufără volum'])
+    expect(entities(s)[2]).toHaveTextContent('Niciun termen. Competitorul nu intră în cota de căutare.')
+    // Un competitor scos din set nu mai primește termeni; cei rămași se pot doar șterge.
+    expect(within(s).getAllByRole('textbox').map((i) => i.getAttribute('aria-label'))).toEqual(['Termen nou pentru Brand 1A', 'Termen nou pentru Competitor 1', 'Termen nou pentru Competitor 2'])
+    expect(within(s).getByRole('button', { name: 'Șterge termenul fostul de la fost competitor' })).toBeInTheDocument()
+    expect(s).not.toHaveTextContent(/Doar administratorul agenției și strategistul|nu sunt colectate|nu are un set de competitori/)
+  })
+
+  it('adăugare și ștergere în previzualizare: lista se recitește fără să dispară, iar termenul apare în forma comparabilă', async () => {
+    useBrand('brand-urinal')
+    renderApp({ route: URL })
+    await pageReady('Configurare')
+    const s = await section('Termeni de brand')
+    await within(s).findByRole('list', { name: 'Termenii pentru Urinal' })
+    expect(termsOf(s, 'Urinal').map((t) => t.replace(/\d.*$/, ''))).toEqual(['urinal', 'urinal akut'])
+    const add = within(entities(s)[3]!).getByRole('button', { name: 'Adaugă' })
+    expect(entities(s)[3]).toHaveTextContent('Vitamerin')
+    expect(add).toBeDisabled()
+    await userEvent.type(within(s).getByRole('textbox', { name: 'Termen nou pentru Vitamerin' }), '  Vitamerin FORTE ')
+    await userEvent.click(add)
+    await waitFor(() => expect(termsOf(s, 'Vitamerin')).toEqual(['vitamerin forteneurmărit']))
+    expect(within(s).getByRole('textbox', { name: 'Termen nou pentru Vitamerin' })).toHaveValue('')
+    await userEvent.click(within(s).getByRole('button', { name: 'Șterge termenul vitamerin forte de la Vitamerin' }))
+    await waitFor(() => expect(within(s).queryByRole('list', { name: 'Termenii pentru Vitamerin' })).toBeNull())
+    expect(within(s).queryByRole('alert')).toBeNull()
+  })
+
+  it('scrierea pleacă spre server cu brandul, entitatea și textul scris; refuzul apare lângă entitate, iar textul rămâne în câmp', async () => {
+    useBrand('brand-urinal')
+    const sent: unknown[] = []
+    let fail = true
+    renderApp({
+      route: URL,
+      wrap: withTerms({
+        brandTerms: async () => ready(termsSample()),
+        addBrandTerm: async (brand, competitor, term) => (sent.push(['add', brand.id, brand.tenant_id !== undefined, competitor, term]), fail ? failed('Termenul există deja în această listă.') : ready(null)),
+        removeBrandTerm: async (brand, id) => (sent.push(['remove', brand.id, id]), ready(null)),
+      }),
+    })
+    await pageReady('Configurare')
+    const s = await section('Termeni de brand')
+    const input = await within(s).findByRole('textbox', { name: 'Termen nou pentru Competitor 1' })
+    await userEvent.type(input, 'Competitor Unu{Enter}')
+    const alert = await within(s).findByRole('alert')
+    expect(alert).toHaveTextContent('Termenul există deja în această listă.')
+    expect(entities(s)[1]).toContainElement(alert)
+    expect(input).toHaveValue('Competitor Unu')
+    fail = false
+    await userEvent.click(within(entities(s)[1]!).getByRole('button', { name: 'Adaugă' }))
+    await waitFor(() => expect(input).toHaveValue(''))
+    expect(within(s).queryByRole('alert')).toBeNull()
+    await userEvent.click(within(s).getByRole('button', { name: 'Șterge termenul urinal de la Brand 1A' }))
+    await waitFor(() => expect(sent).toHaveLength(3))
+    expect(sent).toEqual([['add', 'brand-urinal', true, 'competitor 1', 'Competitor Unu'], ['add', 'brand-urinal', true, 'competitor 1', 'Competitor Unu'], ['remove', 'brand-urinal', 't2']])
+  })
+
+  it('fără drept de editare: lista se vede, fără câmpuri și fără butoane; notele spun ce lipsește', async () => {
+    useBrand('brand-urinal')
+    renderApp({ route: URL, wrap: withTerms({ brandTerms: async () => ready(termsSample({ can_edit: false, tracking_connected: false, has_set: false })) }) })
+    await pageReady('Configurare')
+    const s = await section('Termeni de brand')
+    await within(s).findByRole('list', { name: 'Termenii pentru Brand 1A' })
+    expect(within(s).queryByRole('textbox')).toBeNull()
+    expect(within(s).queryByRole('button')).toBeNull()
+    expect(s).toHaveTextContent('Doar administratorul agenției și strategistul pot schimba termenii.')
+    expect(s).toHaveTextContent('Pozițiile în căutări nu sunt colectate pentru acest brand, deci niciun termen nu are încă volum.')
+    expect(s).toHaveTextContent('Brandul nu are un set de competitori')
+  })
+
+  it('brand fără termeni: se spune ce nu se poate calcula fără ei; eroarea de citire are „Reîncearcă” și nu oprește restul paginii', async () => {
+    useBrand('brand-proenzi')
+    renderApp({ route: URL })
+    await pageReady('Configurare')
+    expect(await within(await section('Termeni de brand')).findByText(/Fără termenii brandului, cota de căutare și împărțirea brand și generic nu se calculează/)).toBeInTheDocument()
+    cleanup()
+
+    useBrand('brand-urinal')
+    let n = 0
+    renderApp({ route: URL, wrap: (b) => withTerms({ brandTerms: async (id) => (++n === 1 ? failed('Termenii nu au putut fi citiți.') : b.config.brandTerms(id)) })(b) })
+    await pageReady('Configurare')
+    const s = await section('Termeni de brand')
+    expect(await within(s).findByText('Termenii nu au putut fi citiți.')).toBeInTheDocument()
+    expect(await within(await section('Aliasuri')).findByText('Urinal Forte')).toBeInTheDocument()
+    await userEvent.click(within(s).getByRole('button', { name: 'Reîncearcă' }))
+    expect(await within(s).findByRole('list', { name: 'Termenii pentru Urinal' })).toBeInTheDocument()
+  })
+})
+
 describe('Administrare → Configurare cu providerul real', () => {
-  it('fără client (decizia AG): secțiunile nu apar; pagina le numește pe toate trei, cu motivul în tooltip', async () => {
+  it('fără client (decizia AG): secțiunile nu apar; pagina le numește pe toate, cu motivul în tooltip', async () => {
     useBrand('brand-urinal')
     renderApp({ route: URL, wrap: (b) => ({ ...b, config: createSupabaseProviders().config }) })
     await pageReady('Configurare')
     const notice = await missingNotice()
-    for (const name of ['Competitori', 'Aliasuri', 'Grupuri SEOmonitor → brand']) await waitFor(() => expect(notice).toHaveTextContent(name))
+    for (const name of ['Competitori', 'Termeni de brand', 'Aliasuri', 'Grupuri SEOmonitor → brand']) await waitFor(() => expect(notice).toHaveTextContent(name))
     expectNoSourceDisconnected()
   })
 

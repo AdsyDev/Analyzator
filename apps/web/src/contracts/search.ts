@@ -53,6 +53,8 @@ export interface ContentGap {
 /** „Ce caută oamenii”: o interogare din căutările Google, adunată pe perioadă. Valorile vin calculate de server. */
 export interface SearchQueryRow {
   query: string
+  /** Interogarea conține un termen de brand (regula e pe server). `null` cât timp brandul nu are termeni: nu se ghicește. */
+  is_brand: boolean | null
   clicks: number | null
   impressions: number | null
   /** Procent din totalurile interogării (clickuri / afișări), nu media ratelor zilnice. */
@@ -62,9 +64,59 @@ export interface SearchQueryRow {
 }
 
 export interface SearchQueries {
+  /** Brandul are termeni de brand configurați, deci `is_brand` are sens. */
+  terms_configured: boolean
   /** Câte interogări distincte are perioada; `rows` conține doar primele după clickuri. */
   total_queries: number
   rows: SearchQueryRow[]
+}
+
+/**
+ * „Cota de căutare” (decizia BA): volumul lunar de căutare al termenilor de brand ai fiecărei entități din setul de
+ * competitori, ca parte din suma volumelor celor care au volum. Totul vine calculat de server.
+ */
+export interface ShareOfSearchEntity {
+  id: string
+  name: string
+  kind: 'brand' | 'competitor'
+  /** Căutări pe lună. `null` = termenii entității nu au volum (sau nu are termeni), nu zero. */
+  volume: number | null
+  share_pct: number | null
+  /** `false` = entitatea nu intră în total; `reason` spune de ce. */
+  included: boolean
+  reason: string | null
+}
+
+export interface ShareOfSearch {
+  /** `partial` = cota există, dar un competitor a rămas pe dinafară (spus în `reason`). */
+  status: 'ok' | 'partial'
+  reason: string | null
+  /** Ziua la care au fost citite volumele. */
+  data_as_of: IsoDate | null
+  total: number
+  /** Brandul, apoi competitorii în ordinea din set. */
+  entities: ShareOfSearchEntity[]
+  rank: { position: number; of: number }
+}
+
+/** O parte din „Căutări de brand și căutări generice”. `clicks: null` = necunoscut, nu zero. */
+export interface SearchSplitPart {
+  clicks: number | null
+  /** Procent din totalul de clickuri al perioadei. */
+  share: number | null
+}
+
+/**
+ * Clickurile din căutări, după cum interogarea conține sau nu un termen de brand (decizia BA). „Nespecificat” sunt
+ * clickurile pe care Google nu le raportează pe interogare; nu se redistribuie.
+ */
+export interface SearchSplit {
+  /** Câți termeni de brand are brandul. */
+  terms: number
+  total_clicks: number | null
+  brand: SearchSplitPart & { queries: number }
+  generic: SearchSplitPart & { queries: number }
+  unspecified: SearchSplitPart
 }
 
 /** Cuvintele urmărite pe intervale de poziții, la o colectare. Fiecare cuvânt e într-un singur interval. */
