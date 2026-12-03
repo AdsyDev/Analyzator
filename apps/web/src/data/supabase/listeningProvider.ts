@@ -17,7 +17,7 @@ import {
 } from '../../contracts'
 import type { DataClient } from './dataClient'
 import { QUERY_FAILED } from './dataClient'
-import { parseInsightsSummary } from './parsePortfolio'
+import { parseActionBoard, parseAnnotations, parseInsightsSummary } from './parsePortfolio'
 import { todayBucharest } from '../../lib/period'
 
 const CONTRACT = 'Răspunsul serverului nu respectă contractul așteptat. Reîncearcă sau anunță echipa tehnică.'
@@ -308,6 +308,8 @@ export function createSupabaseInsights(client: DataClient): InsightsProvider {
         due_date: action.due,
         effort: action.effort?.trim() || null,
         tracked_metric_key: action.tracked_metric_key,
+        // Prioritatea pleacă doar când a fost aleasă: fără ea, coloana rămâne NULL (nestabilită).
+        ...(action.priority ? { priority: action.priority } : {}),
       })
       return error ? failed(writeError(error, 'Acțiunea nu a putut fi adăugată. Reîncearcă.')) : ready(null)
     },
@@ -326,6 +328,38 @@ export function createSupabaseInsights(client: DataClient): InsightsProvider {
     async addComment(insightId, body) {
       const { error } = await client.from('insight_comments').insert({ insight_id: insightId, body: body.trim() })
       return error ? failed(writeError(error, 'Comentariul nu a putut fi salvat. Reîncearcă.')) : ready(null)
+    },
+
+    async actionBoard(brandId) {
+      const { data, error } = await client.rpc('brand_action_board', { p_brand_id: brandId })
+      if (error) return failed(rpcError(error))
+      const parsed = parseActionBoard(data)
+      return parsed ? ready(parsed) : failed(CONTRACT)
+    },
+
+    async annotations(brandId) {
+      const { data, error } = await client.rpc('brand_annotations', { p_brand_id: brandId })
+      if (error) return failed(rpcError(error))
+      const parsed = parseAnnotations(data)
+      return parsed ? ready(parsed) : failed(CONTRACT)
+    },
+
+    // Eticheta pleacă așa cum a fost scrisă; spațiile duble și dublurile din module le curăță baza de date.
+    async addAnnotation(brand, a) {
+      const me = await currentUser(client)
+      if (!me) return failed('Sesiunea a expirat. Autentifică-te din nou.')
+      const { error } = await client.from('annotations').insert({ tenant_id: brand.tenant_id, brand_id: brand.id, occurred_on: a.date, label: a.label, modules: a.modules, created_by: me })
+      if (!error) return ready(null)
+      if (error.code === '23505') return failed('Există deja o adnotare cu această etichetă în aceeași zi.')
+      if (error.code === '23514' || error.code === '23502') return failed('Adnotarea are nevoie de o dată și de o etichetă de cel mult 30 de caractere.')
+      if (error.code === '42501') return failed('Doar echipa agenției poate nota evenimente pe grafice.')
+      return failed('Adnotarea nu a putut fi salvată. Reîncearcă.')
+    },
+
+    async removeAnnotation(brand, id) {
+      const { error } = await client.from('annotations').delete().eq('tenant_id', brand.tenant_id).eq('brand_id', brand.id).eq('id', id)
+      if (!error) return ready(null)
+      return failed(error.code === '42501' ? 'Doar echipa agenției poate șterge adnotări.' : 'Adnotarea nu a putut fi ștearsă. Reîncearcă.')
     },
   }
 }

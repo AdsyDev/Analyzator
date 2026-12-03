@@ -46,6 +46,8 @@ export function FollowersChart({ state, onRetry, className }: { state: AsyncStat
                     <TrendChart
                       title={`${PLATFORM_LABELS[s.platform]}: urmăritori pe săptămâni`}
                       labels={labels}
+                      dates={d.weeks.map((w) => w.week_start)}
+                      dateSpanDays={7}
                       step={{ column: 'Săptămână', plural: 'săptămânile', longLabels }}
                       series={[{ key: s.platform, name: 'Urmăritori', color: 'var(--accent)', values: s.values }]}
                       legend={false}

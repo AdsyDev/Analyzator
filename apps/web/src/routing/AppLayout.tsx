@@ -13,6 +13,7 @@ import { useProviders } from '../data/DataProvidersContext'
 import { useAsync } from '../data/useAsync'
 import { BRAND_NAV, NAV_GROUPS, PORTFOLIO_PATH, brandPath } from '../lib/navigation'
 import { sharedSearch } from '../lib/period'
+import { ChartEventsHost } from './ChartEventsHost'
 import { ADMIN_MODULES, BRAND_MODULES } from './modules'
 import { NoAccessPage, NoBrandsPage, ProviderProblem } from './pages'
 import { useQueryContext } from './useQueryContext'
@@ -213,7 +214,9 @@ export function AppLayout() {
       <div className="flex min-w-0 flex-col gap-5">
         {showFreshness ? <ModuleFreshness sources={module.sources} freshness={freshness} syncedAt={lastRefreshAt} /> : null}
         {/* `key` pe rol: la comutarea rolului în previzualizare, ecranele se reîncarcă cu datele noului rol. */}
-        <Outlet key={user.role} context={context} />
+        <ChartEventsHost brandId={urlBrand?.id ?? null} segment={segment}>
+          <Outlet key={user.role} context={context} />
+        </ChartEventsHost>
       </div>
     )
   }

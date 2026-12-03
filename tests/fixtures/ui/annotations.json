@@ -1,0 +1,9 @@
+{
+  "_marker": "analyzator-design-preview-fixture",
+  "_note": "Adnotări FICTIVE pentru previzualizare. `days_ago` e față de ziua curentă; `modules` gol înseamnă toate graficele de evoluție. Autorii sunt cheile din insights.json.",
+  "annotations": [
+    { "id": "ann-u-1", "brand_id": "brand-urinal", "days_ago": 19, "label": "Start campanie", "modules": [], "author": "av" },
+    { "id": "ann-u-2", "brand_id": "brand-urinal", "days_ago": 8, "label": "Pagină nouă de produs", "modules": ["seo", "traffic"], "author": "ip" },
+    { "id": "ann-m-1", "brand_id": "brand-minimartieni", "days_ago": 12, "label": "Ambalaj nou", "modules": [], "author": "ip" }
+  ]
+}

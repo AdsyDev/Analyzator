@@ -3,7 +3,7 @@ import type { AiPolicyInput, AiPreferenceInput, AiDraftResult, AiReply, BrandDoc
 import type { Brand, CompetitorSet } from './brand'
 import type { CompetitionChannels, CompetitionGap, CompetitionMatrix, CompetitorAdsPage } from './competition'
 import type { BrandId, ProviderResult, TenantId } from './common'
-import type { ActionTransition, Insight, InsightDraft, InsightTransition, NewAction, NewRecommendation, ClientResponseKind } from './insight'
+import type { ActionBoard, ActionTransition, AnnotationList, Insight, InsightDraft, InsightTransition, NewAction, NewAnnotation, NewRecommendation, ClientResponseKind } from './insight'
 import type { ListeningOverview, MentionPage, MentionQuery, Page, PvFlag, PvItemRef, PvLogEntry, PvSnapshot, SentimentDistribution } from './mention'
 import type { Evidence, EvidenceQuery, MetricDefinition, MetricsBundle, TrendOptions, TrendSeries } from './metric'
 import type { QueryContext } from './period'
@@ -62,6 +62,13 @@ export interface InsightsProvider {
   respondToRecommendation(recommendationId: string, response: ClientResponseKind, comment?: string): Promise<ProviderResult<null>>
   /** Un comentariu pe o analiză publicată, de la client sau de la echipă. */
   addComment(insightId: string, body: string): Promise<ProviderResult<null>>
+  /** Tabla de acțiuni: acțiunile brandului pe stări, cu aceleași numărători ca `summary` (decizia BB). Fără perioadă. */
+  actionBoard(brandId: BrandId): Promise<ProviderResult<ActionBoard>>
+  /** Evenimentele de pe grafice: cele notate de echipă și schimbările setului de competitori (decizia BB). */
+  annotations(brandId: BrandId): Promise<ProviderResult<AnnotationList>>
+  /** Scriu doar rolurile de agenție (RLS). O adnotare nu se modifică: se șterge și se adaugă alta. */
+  addAnnotation(brand: Pick<Brand, 'id' | 'tenant_id'>, annotation: NewAnnotation): Promise<ProviderResult<null>>
+  removeAnnotation(brand: Pick<Brand, 'id' | 'tenant_id'>, id: string): Promise<ProviderResult<null>>
 }
 
 export interface MentionsProvider {

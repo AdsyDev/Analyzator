@@ -182,6 +182,42 @@ describe('analize: scrieri (Supabase)', () => {
     expect(calls[0]?.payload).toEqual({ tenant_id: 't1', brand_id: 'b1', insight_id: 'i1', title: 'Rescrie pagina', responsible_user_id: 'me', due_date: '2026-11-20', effort: null, tracked_metric_key: null })
   })
 
+  it('acțiune nouă: prioritatea pleacă doar când a fost aleasă (decizia BB); nestabilită nu se trimite ca 0 sau ca null', async () => {
+    const chosen = fakeDataClient({ userId: 'me' })
+    await createSupabaseInsights(chosen.client).addAction(brand, 'i1', { title: 'Audit', due: null, effort: null, tracked_metric_key: null, priority: 1 })
+    expect(chosen.calls[0]).toMatchObject({ table: 'actions', op: 'insert' })
+    expect(chosen.calls[0]?.payload).toMatchObject({ priority: 1 })
+    const unset = fakeDataClient({ userId: 'me' })
+    await createSupabaseInsights(unset.client).addAction(brand, 'i1', { title: 'Audit', due: null, effort: null, tracked_metric_key: null, priority: null })
+    expect(unset.calls[0]?.payload).not.toHaveProperty('priority')
+  })
+
+  it('adnotare nouă (decizia BB): pleacă brandul cu tenantul lui, ziua, eticheta, modulele și autorul; nimic altceva', async () => {
+    const { client, calls } = fakeDataClient({ userId: 'me' })
+    expect(await createSupabaseInsights(client).addAnnotation(brand, { date: '2026-11-14', label: 'Start campanie', modules: ['seo', 'traffic'] })).toEqual({ kind: 'ready', data: null })
+    expect(calls.map((c) => [c.table, c.op, c.payload])).toEqual([['annotations', 'insert', { tenant_id: 't1', brand_id: 'b1', occurred_on: '2026-11-14', label: 'Start campanie', modules: ['seo', 'traffic'], created_by: 'me' }]])
+  })
+
+  it('adnotare nouă: fiecare refuz al bazei de date are mesajul lui; fără sesiune nu pleacă nimic', async () => {
+    const ask = async (code: string) => createSupabaseInsights(fakeDataClient({ userId: 'me', errors: { 'annotations:insert': { code, message: 'x' } } }).client).addAnnotation(brand, { date: '2026-11-14', label: 'Start', modules: [] })
+    expect(await ask('23505')).toEqual({ kind: 'error', message: 'Există deja o adnotare cu această etichetă în aceeași zi.' })
+    expect(await ask('23514')).toEqual({ kind: 'error', message: 'Adnotarea are nevoie de o dată și de o etichetă de cel mult 30 de caractere.' })
+    expect(await ask('42501')).toEqual({ kind: 'error', message: 'Doar echipa agenției poate nota evenimente pe grafice.' })
+    expect(await ask('XX000')).toEqual({ kind: 'error', message: 'Adnotarea nu a putut fi salvată. Reîncearcă.' })
+    const anon = fakeDataClient({ userId: null })
+    expect(await createSupabaseInsights(anon.client).addAnnotation(brand, { date: '2026-11-14', label: 'Start', modules: [] })).toEqual({ kind: 'error', message: 'Sesiunea a expirat. Autentifică-te din nou.' })
+    expect(anon.calls).toEqual([])
+  })
+
+  it('ștergerea unei adnotări e legată de tenant și de brand, nu doar de id', async () => {
+    const { client, calls } = fakeDataClient({ userId: 'me' })
+    expect(await createSupabaseInsights(client).removeAnnotation(brand, 'n1')).toEqual({ kind: 'ready', data: null })
+    expect(calls[0]).toMatchObject({ table: 'annotations', op: 'delete' })
+    expect(calls[0]?.filters).toEqual([['tenant_id', 'eq', 't1'], ['brand_id', 'eq', 'b1'], ['id', 'eq', 'n1']])
+    const refused = fakeDataClient({ userId: 'me', errors: { 'annotations:delete': { code: '42501', message: 'x' } } })
+    expect(await createSupabaseInsights(refused.client).removeAnnotation(brand, 'n1')).toEqual({ kind: 'error', message: 'Doar echipa agenției poate șterge adnotări.' })
+  })
+
   it('mesajele triggerelor noastre ajung la utilizator; erorile de schemă rămân generice', async () => {
     const ask = async (error: { code?: string; message: string }) => createSupabaseInsights(fakeDataClient({ errors: { 'insight_transitions:insert': error } }).client).transition('i1', 'in_review')
     expect(await ask({ code: '23514', message: 'Analiza nu poate fi trimisă la review; lipsesc: limite, dovezi' })).toEqual({ kind: 'error', message: 'Analiza nu poate fi trimisă la review; lipsesc: limite, dovezi.' })

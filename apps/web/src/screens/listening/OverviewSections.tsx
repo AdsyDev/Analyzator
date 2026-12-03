@@ -195,6 +195,7 @@ export function MentionsPerDay({ state, onRetry }: { state: AsyncState<ProviderR
               <TrendChart
                 title="Mențiuni pe zi"
                 labels={labels}
+                dates={o.days}
                 series={series}
                 smooth
                 area={view === 'total'}

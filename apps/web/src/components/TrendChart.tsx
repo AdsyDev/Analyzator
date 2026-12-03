@@ -1,10 +1,12 @@
 import { ChartLineIcon, TableIcon, WarningCircleIcon } from '@phosphor-icons/react'
 import { useId, useMemo, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import type { ChartFormat, ChartSeries } from '../lib/chartData'
+import { placeEvents } from '../lib/chartEvents'
 import { continuousRuns, coveredDays, linePath, seriesMaxStep } from '../lib/chartPath'
 import { niceScale } from '../lib/chartScale'
 import { cn } from '../lib/cn'
-import { formatCompact } from '../lib/format'
+import { formatCompact, formatDate } from '../lib/format'
+import { useChartEvents } from './ChartEvents'
 import { Button } from './ui/Button'
 import { MissingData } from './MissingData'
 
@@ -57,9 +59,16 @@ export interface TrendChartProps {
   step?: { column: string; plural: string; longLabels?: string[] }
   /** `false` ascunde butoanele de serii: un grafic cu o singură serie, numită de titlul blocului, nu are ce comuta. */
   legend?: boolean
+  /**
+   * Ziua fiecărui punct, ISO, în ordinea din `labels`. Cu ele, graficul își desenează evenimentele notate de echipă
+   * (decizia BB) ca linii verticale punctate, cu etichetă. Fără ele, graficul nu are cum să le așeze și nu le arată.
+   */
+  dates?: readonly string[]
+  /** Câte zile ține un punct (7 pentru puncte săptămânale): un eveniment din ultima săptămână stă pe ultimul punct. */
+  dateSpanDays?: number
 }
 
-export function TrendChart({ title, series, labels, height = 240, format = 'int', note, loading = false, error = null, onRetry, unavailableReason = null, smooth = false, endMarkers = false, area = false, cadenceDays = 1, step, legend = true }: TrendChartProps) {
+export function TrendChart({ title, series, labels, height = 240, format = 'int', note, loading = false, error = null, onRetry, unavailableReason = null, smooth = false, endMarkers = false, area = false, cadenceDays = 1, step, legend = true, dates, dateSpanDays = 1 }: TrendChartProps) {
   const long = (i: number) => step?.longLabels?.[i] ?? labels[i]
   const [hidden, setHidden] = useState<Record<string, boolean>>({})
   const [hover, setHover] = useState<number | null>(null)
@@ -70,6 +79,8 @@ export function TrendChart({ title, series, labels, height = 240, format = 'int'
   const visible = useMemo(() => series.filter((s) => !hidden[s.key]), [series, hidden])
   const allValues = useMemo(() => visible.flatMap((s) => s.values).filter((v): v is number => v !== null), [visible])
   const hasAnyData = series.some((s) => s.values.some((v) => v !== null))
+  const events = useChartEvents()
+  const placed = useMemo(() => (dates && dates.length === n && events.length > 0 ? placeEvents(dates, events, Math.max(0, dateSpanDays - 1)) : []), [dates, n, events, dateSpanDays])
 
   if (loading) {
     return <div role="status" aria-label="Se încarcă graficul" className="rounded-xl bg-skeleton" style={{ height }} />
@@ -215,6 +226,15 @@ export function TrendChart({ title, series, labels, height = 240, format = 'int'
         {note && <span className="basis-full text-[12px] leading-snug text-text-2">{note}</span>}
       </div>
 
+      {placed.length > 0 && (
+        <ul aria-label="Evenimente notate" className={cn('flex flex-wrap gap-x-4 gap-y-1 text-[12.5px] text-text-2', !asTable && 'sr-only')}>
+          {placed.map((e) => (
+            <li key={e.id}>
+              <span className="font-mono text-[12px]">{formatDate(e.date)}</span>: {e.label}
+            </li>
+          ))}
+        </ul>
+      )}
       {asTable ? (
         <div className="relative max-h-[360px] overflow-auto rounded-xl border border-border bg-surface">
           <table className="w-full border-collapse text-[13px]">
@@ -277,6 +297,20 @@ export function TrendChart({ title, series, labels, height = 240, format = 'int'
                 {g.width > 9 && <span className="absolute left-1/2 top-1.5 -translate-x-1/2 whitespace-nowrap text-[11px] font-medium text-text-3">Fără date</span>}
               </div>
             ))}
+            {placed.map((e, k) => {
+              const left = n > 1 ? (e.position / (n - 1)) * 100 : 50
+              return (
+                <div key={e.id} aria-hidden="true" data-testid="chart-event" data-date={e.date} className="pointer-events-none absolute inset-y-0 border-l border-dashed border-text-2" style={{ left: `${left}%` }}>
+                  {/* Etichetele alăturate coboară pe trei rânduri, ca să nu se acopere; lângă marginea dreaptă trec în stânga liniei. */}
+                  <span
+                    className={cn('absolute max-w-[14rem] truncate whitespace-nowrap rounded border border-border bg-surface px-1.5 py-[3px] text-[10.5px] font-medium leading-none text-text-2', left > 70 ? 'right-1' : 'left-1')}
+                    style={{ top: 4 + (k % 3) * 19 }}
+                  >
+                    {e.label}
+                  </span>
+                </div>
+              )
+            })}
             <svg viewBox={`0 0 1000 ${height}`} preserveAspectRatio="none" aria-hidden="true" className="absolute inset-0 size-full overflow-visible">
               {area && primary && !primary.dashed && (
                 <>
@@ -358,6 +392,14 @@ export function TrendChart({ title, series, labels, height = 240, format = 'int'
                       </div>
                     )
                   })}
+                  {placed
+                    .filter((e) => e.index === hi)
+                    .map((e) => (
+                      <div key={e.id} className="flex items-baseline gap-2 border-t border-border pt-1.5 text-[12px] text-text-2">
+                        <span className="whitespace-nowrap">Eveniment</span>
+                        <span className="flex-1 text-right font-medium text-text">{e.label}</span>
+                      </div>
+                    ))}
                 </div>
               </>
             )}

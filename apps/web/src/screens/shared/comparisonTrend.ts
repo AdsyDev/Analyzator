@@ -5,6 +5,8 @@ import { comparisonRange } from '../../lib/period'
 
 export interface ComparisonChart {
   labels: string[]
+  /** Zilele punctelor, ISO, pentru evenimentele notate pe grafic. */
+  dates: string[]
   series: ChartSeries[]
   /** Fraza de sub titlu: perioada aleasă și, când există, perioada de comparație. */
   description: string
@@ -17,10 +19,11 @@ export interface ComparisonChart {
 export function comparisonChart(series: TrendSeries | undefined, ctx: QueryContext): ComparisonChart {
   const yearAgo = ctx.comparison === 'year_ago'
   const cmp = comparisonRange(ctx.period, ctx.comparison)
-  const chart: { labels: string[]; series: ChartSeries[] } = { labels: [], series: [] }
+  const chart: { labels: string[]; dates: string[]; series: ChartSeries[] } = { labels: [], dates: [], series: [] }
   if (series) {
     const main = toChartSeries([series])
     chart.labels = main.labels
+    chart.dates = main.dates
     chart.series = main.series.map((s) => ({ ...s, name: 'Perioada aleasă' }))
     if (series.comparison_points) {
       chart.series.push({ key: `${series.metric_key}:cmp`, name: yearAgo ? 'Aceeași perioadă, anul trecut' : 'Perioada anterioară', color: 'var(--text-3)', dashed: true, values: series.comparison_points.map((p) => p.value) })

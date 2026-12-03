@@ -1,4 +1,5 @@
 import brandsFile from '../../../../../tests/fixtures/ui/brands.json'
+import annotationsFile from '../../../../../tests/fixtures/ui/annotations.json'
 import insightsFile from '../../../../../tests/fixtures/ui/insights.json'
 import mentionsFile from '../../../../../tests/fixtures/ui/mentions.json'
 import sourcesFile from '../../../../../tests/fixtures/ui/sources.json'
@@ -11,7 +12,13 @@ import {
   type BrandsProvider,
   type DataProviders,
   ACTION_NEXT,
+  ANNOTATION_MODULES,
+  type ActionPriority,
   type ActionStage,
+  type AnnotationModule,
+  type BoardAction,
+  type BoardState,
+  type ChartAnnotation,
   type Insight,
   type InsightAction,
   type InsightsProvider,
@@ -137,6 +144,22 @@ export function createFixtureProviders(options: FixtureOptions = {}): DataProvid
   const removed = new Set<string>()
   const addedActions = new Map<string, InsightAction[]>()
   const actionState = new Map<string, Pick<InsightAction, 'status' | 'stage' | 'result_note'>>()
+  // Prioritatea și data încheierii nu sunt pe `InsightAction` (le întoarce doar tabla de acțiuni), deci stau separat.
+  const priorityOf = new Map<string, ActionPriority>(
+    insightsFile.insights.flatMap((i) => i.actions.flatMap((a) => ('priority' in a && typeof a.priority === 'number' ? [[a.id, a.priority as ActionPriority] as const] : []))),
+  )
+  const implementedOn = new Map<string, string>()
+  // Adnotările sesiunii de previzualizare: pornesc din fișier, iar adăugările și ștergerile rămân în memorie.
+  let annotationSeq = 0
+  const notes: Array<ChartAnnotation & { brand_id: string }> = annotationsFile.annotations.map((a) => ({
+    id: a.id,
+    brand_id: a.brand_id,
+    kind: 'note',
+    date: daysAgo(a.days_ago),
+    label: a.label,
+    modules: a.modules as AnnotationModule[],
+    author: person(a.author),
+  }))
   // Răspunsurile clientului și comentariile din previzualizare; regulile oglindesc triggerele din `client_feedback`.
   const responses = new Map<string, ClientResponse & { userId: string }>()
   const comments = new Map<string, Array<InsightComment & { userId: string }>>()
@@ -316,7 +339,9 @@ export function createFixtureProviders(options: FixtureOptions = {}): DataProvid
         if (!p) return failed('Responsabilul trebuie să fie un membru activ al agenției.')
         owner = { id: p.user_id, name: p.name ?? p.email ?? p.user_id, role: 'Echipa agenției' }
       }
-      list.push({ id: `action-preview-${++insightSeq}`, title: action.title.trim(), owner, due: action.due, status: 'open', stage: 'proposed', effort: action.effort?.trim() || null, tracked_metric: def ? { metric_key: def.metric_key, label: def.label } : null, result_note: null })
+      const newId = `action-preview-${++insightSeq}`
+      if (action.priority) priorityOf.set(newId, action.priority)
+      list.push({ id: newId, title: action.title.trim(), owner, due: action.due, status: 'open', stage: 'proposed', effort: action.effort?.trim() || null, tracked_metric: def ? { metric_key: def.metric_key, label: def.label } : null, result_note: null })
       addedActions.set(insightId, list)
       return ready(null)
     },
@@ -330,6 +355,7 @@ export function createFixtureProviders(options: FixtureOptions = {}): DataProvid
       if (t.to === 'cancelled' && !t.reason?.trim()) return failed('Anularea cere un motiv.')
       if (t.to === 'measured' && !t.result_note?.trim()) return failed('Starea measured cere rezultatul urmărit (result_note).')
       actionState.set(actionId, { stage: t.to, status: STAGE_STATUS[t.to], result_note: t.to === 'measured' ? (t.result_note?.trim() ?? null) : (a.result_note ?? null) })
+      if (t.to === 'done') implementedOn.set(actionId, today())
       return ready(null)
     },
     respondToRecommendation: async (recommendationId, response, comment) => {
@@ -350,6 +376,81 @@ export function createFixtureProviders(options: FixtureOptions = {}): DataProvid
       if (!text || text.length > 2000) return failed('Comentariul are între 1 și 2.000 de caractere.')
       const me = getUser().id
       comments.set(insightId, [...(comments.get(insightId) ?? []), { id: `comment-preview-${++feedbackSeq}`, body: text, created_at: now().toISOString(), author_role: isAgencyRole(getRole()) ? 'agency' : 'client', author: `Utilizator ${me.slice(0, 8)}`, own: true, userId: me }])
+      return ready(null)
+    },
+    // Înlocuitor de previzualizare pentru `brand_action_board`: aceeași grupare, aceeași ordine și aceleași numărători ca
+    // `summary` de mai sus, cât vede rolul.
+    actionBoard: async (brandId) => {
+      const denied = guard<never>(brandId)
+      if (denied) return denied
+      const STATE: Record<ActionStage, BoardState> = { proposed: 'open', agreed: 'open', in_progress: 'in_progress', done: 'closed', measured: 'closed', cancelled: 'cancelled' }
+      const actions = visibleInsights(brandId).flatMap((i) =>
+        i.actions.map<BoardAction>((a) => {
+          const stage = a.stage ?? STATUS_STAGE[a.status]
+          const state = STATE[stage]
+          const live = state === 'open' || state === 'in_progress'
+          return {
+            id: a.id,
+            title: a.title,
+            state,
+            stage,
+            owner: a.owner,
+            due: a.due,
+            overdue: live && a.due !== null && a.due < today(),
+            priority: priorityOf.get(a.id) ?? null,
+            effort: a.effort ?? null,
+            tracked_metric: a.tracked_metric ?? null,
+            result_note: a.result_note ?? null,
+            implemented_at: state === 'closed' ? (implementedOn.get(a.id) ?? (a.due !== null && a.due < today() ? a.due : today())) : null,
+            insight: { id: i.id, title: i.title, status: i.status },
+          }
+        }),
+      )
+      const ORDER: BoardState[] = ['open', 'in_progress', 'closed', 'cancelled']
+      const key = (a: BoardAction) => (a.state === 'closed' ? `~${a.implemented_at}` : (a.due ?? '9999-12-31'))
+      actions.sort((a, b) => ORDER.indexOf(a.state) - ORDER.indexOf(b.state) || (a.state === 'closed' ? key(b).localeCompare(key(a)) : key(a).localeCompare(key(b))))
+      const count = (s: BoardState) => actions.filter((a) => a.state === s).length
+      return ready({
+        as_of: today(),
+        window: { days: 90, from: daysAgo(89), to: today() },
+        can_edit: isAgencyRole(getRole()),
+        limit: 100,
+        counts: { open: count('open'), in_progress: count('in_progress'), closed: count('closed'), cancelled: count('cancelled') },
+        actions,
+      })
+    },
+    // Înlocuitor de previzualizare pentru `brand_annotations`: adnotările sesiunii, plus fiecare versiune a setului de
+    // competitori de după prima, pe graficele care compară brandul cu competitorii.
+    annotations: async (brandId) => {
+      const denied = guard<never>(brandId)
+      if (denied) return denied
+      const versions = await admin.config.competitorVersions(brandId)
+      const sets = versions.kind === 'ready' ? [...versions.data].sort((a, b) => a.effective_from.localeCompare(b.effective_from)).slice(1) : []
+      const mine = notes.filter((n) => n.brand_id === brandId).map(({ brand_id: _brand, ...n }) => n)
+      const all: ChartAnnotation[] = [
+        ...mine,
+        ...sets.map<ChartAnnotation>((v) => ({ id: `set-${v.version}`, kind: 'competitor_set', date: v.effective_from, label: `Set de competitori v${v.version}`, modules: ['competition', 'overview'], author: null })),
+      ]
+      all.sort((a, b) => b.date.localeCompare(a.date) || a.id.localeCompare(b.id))
+      return ready({ can_edit: isAgencyRole(getRole()), limit: 300, total: mine.length, annotations: all })
+    },
+    addAnnotation: async (brand, a) => {
+      const denied = guard<null>(brand.id) ?? agencyOnly<null>()
+      if (denied) return denied
+      // Ca în baza de date: eticheta fără spații duble, cel mult 30 de caractere; modulele fără dubluri, în ordine.
+      const label = a.label.replace(/\s+/g, ' ').trim()
+      if (label.length < 1 || label.length > 30 || !/^\d{4}-\d{2}-\d{2}$/.test(a.date) || a.modules.some((m) => !(ANNOTATION_MODULES as readonly string[]).includes(m))) {
+        return failed('Adnotarea are nevoie de o dată și de o etichetă de cel mult 30 de caractere.')
+      }
+      if (notes.some((n) => n.brand_id === brand.id && n.date === a.date && n.label.toLowerCase() === label.toLowerCase())) return failed('Există deja o adnotare cu această etichetă în aceeași zi.')
+      notes.push({ id: `ann-preview-${++annotationSeq}`, brand_id: brand.id, kind: 'note', date: a.date, label, modules: [...new Set(a.modules)].sort(), author: me() })
+      return ready(null)
+    },
+    removeAnnotation: async (brand, id) => {
+      const denied = guard<null>(brand.id) ?? agencyOnly<null>()
+      if (denied) return denied
+      const i = notes.findIndex((n) => n.brand_id === brand.id && n.id === id)
+      if (i >= 0) notes.splice(i, 1)
       return ready(null)
     },
   }

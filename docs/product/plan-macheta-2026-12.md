@@ -42,7 +42,7 @@ Câte un PR pe felie, în ordinea aceasta:
 
 1. `domain_type` și ecranul de clasificare a domeniilor citate. **Făcut (decizia AZ):** tabela `domain_types`, „Cine este citat în răspunsuri”, „Surse citate” cu tip, pondere și variație, ecranul „Domenii citate”. Clasificarea e a brandului, nu a clientului (AZ-1, de confirmat).
 2. `brand_terms`, cota de căutare și împărțirea brand și generic. **Făcut (decizia BA):** tabela `brand_terms`, blocurile „Cota de căutare” și „Căutări de brand și căutări generice” în Căutări și SEO, coloana „Tip” în „Ce caută oamenii”, rândul „Căutări” din Competiție și secțiunea „Termeni de brand” din Administrare → Configurare. Cota de căutare nu are rând în registru (BA-5, de confirmat). Un termen primește volum doar dacă e și cuvânt urmărit (BA-3).
-3. Tabla de acțiuni (grupare pe trei coloane peste stările existente) și `annotations`.
+3. Tabla de acțiuni (grupare pe trei coloane peste stările existente) și `annotations`. **Făcut (decizia BB):** „Tabla de acțiuni” în Analize și acțiuni (Deschise, În lucru, Încheiate, cu aceleași numere ca pe carduri; echipa mută un card prin pașii existenți, nu prin tragere), prioritatea opțională a unei acțiuni, tabela `annotations`, secțiunea „Adnotări pe grafice” și liniile evenimentelor pe graficele de evoluție. Schimbările setului de competitori apar automat pe graficele de comparație. De confirmat: BB-2, BB-4, BB-6.
 4. `report_schedules` și `generated_reports`.
 5. `alert_rules` și trimiterea pe e-mail.
 6. Sitemap și date structurate: extinderea conectorului Google.

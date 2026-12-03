@@ -95,6 +95,10 @@ const insights: InsightsProvider = {
   transitionAction: async () => notConnected(INSIGHTS_OFF),
   respondToRecommendation: async () => notConnected(INSIGHTS_OFF),
   addComment: async () => notConnected(INSIGHTS_OFF),
+  actionBoard: async () => notConnected(INSIGHTS_OFF),
+  annotations: async () => notConnected(INSIGHTS_OFF),
+  addAnnotation: async () => notConnected(INSIGHTS_OFF),
+  removeAnnotation: async () => notConnected(INSIGHTS_OFF),
 }
 
 const mentions: MentionsProvider = {

@@ -24,7 +24,7 @@ export function EngineTrend({ state, onRetry, className }: Props) {
           const withData = trends.filter((t) => t.points.length > 0)
           const labels = (withData[0]?.points ?? []).map((p) => formatDayMonth(p.date))
           const series: ChartSeries[] = withData.map((t, i) => ({ key: t.engine, name: AI_ENGINE_LABELS[t.engine], color: COLORS[i % COLORS.length] ?? 'var(--accent)', values: t.points.map((p) => p.value) }))
-          return <TrendChart title="Rata de mențiune pe platformă" labels={labels} series={series} format="pct" cadenceDays={AI_CADENCE_DAYS} note={withData.length < trends.length ? 'Platformele fără răspunsuri valide în perioadă nu apar în grafic.' : undefined} />
+          return <TrendChart title="Rata de mențiune pe platformă" labels={labels} dates={(withData[0]?.points ?? []).map((p) => p.date)} series={series} format="pct" cadenceDays={AI_CADENCE_DAYS} note={withData.length < trends.length ? 'Platformele fără răspunsuri valide în perioadă nu apar în grafic.' : undefined} />
         }}
       </Resolved>
     </Section>

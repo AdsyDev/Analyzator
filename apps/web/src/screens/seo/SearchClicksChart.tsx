@@ -48,6 +48,7 @@ export function SearchClicksChart({ ctx, trends, onRetry, className }: { ctx: Qu
       <TrendChart
         title={`${indicator.title}, pe zi`}
         labels={chart.labels}
+        dates={chart.dates}
         series={chart.series}
         height={240}
         format={indicator.format}
