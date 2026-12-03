@@ -1,4 +1,4 @@
-import type { AiAnswerDetail, AiAnswerSummary, AiCitedSource, AiEngineStat, AiEngineTrend, AiFilters, AiTopicMatrix } from './ai'
+import type { AiAnswerDetail, AiAnswerSummary, AiCited, AiDomainTypes, AiEngineStat, AiEngineTrend, AiFilters, AiTopicMatrix, DomainType } from './ai'
 import type { AiPolicyInput, AiPreferenceInput, AiDraftResult, AiReply, BrandDocument, NewBrandDocument, AiServerStatus, AiSettings } from './assistant'
 import type { Brand, CompetitorSet } from './brand'
 import type { CompetitionChannels, CompetitionGap, CompetitionMatrix, CompetitorAdsPage } from './competition'
@@ -129,7 +129,12 @@ export interface AiVisibilityProvider {
   engines(ctx: QueryContext, f: AiFilters): Promise<ProviderResult<AiEngineStat[]>>
   trends(ctx: QueryContext, f: AiFilters): Promise<ProviderResult<AiEngineTrend[]>>
   topicMatrix(ctx: QueryContext, f: AiFilters): Promise<ProviderResult<AiTopicMatrix>>
-  citedSources(ctx: QueryContext, f: AiFilters): Promise<ProviderResult<AiCitedSource[]>>
+  /** Domeniile citate, cu tip, pondere și variație, plus citările pe tipuri de surse (decizia AZ). */
+  citedSources(ctx: QueryContext, f: AiFilters): Promise<ProviderResult<AiCited>>
+  /** Lista de clasificat a domeniilor citate. Doar echipa agenției; serverul refuză clientul. */
+  domainTypes(brandId: BrandId): Promise<ProviderResult<AiDomainTypes>>
+  /** Dă unui domeniu un tip sau, cu `null`, îi șterge clasificarea agenției. Scrie prin RLS: doar administratorul agenției și strategistul. */
+  setDomainType(brand: Pick<Brand, 'id' | 'tenant_id'>, domain: string, type: DomainType | null): Promise<ProviderResult<null>>
   answers(ctx: QueryContext, f: AiFilters, page: { page: number; page_size: number }): Promise<ProviderResult<Page<AiAnswerSummary>>>
   answer(brandId: BrandId, id: string): Promise<ProviderResult<AiAnswerDetail>>
 }

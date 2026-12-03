@@ -138,6 +138,8 @@ const ai: AiVisibilityProvider = {
   trends: async () => notConnected(AI_UNAVAILABLE),
   topicMatrix: async () => notConnected(AI_UNAVAILABLE),
   citedSources: async () => notConnected(AI_UNAVAILABLE),
+  domainTypes: async () => notConnected(AI_UNAVAILABLE),
+  setDomainType: async () => notConnected(AI_UNAVAILABLE),
   answers: async () => notConnected(AI_UNAVAILABLE),
   answer: async () => notConnected(AI_UNAVAILABLE),
 }

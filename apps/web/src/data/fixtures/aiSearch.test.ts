@@ -63,8 +63,15 @@ describe('fixtures AI: reproductibilitate (spec cap. 13, acceptare)', () => {
     if (cited.kind !== 'ready') throw new Error('surse')
     const expected = new Map<string, number>()
     for (const a of answers.filter((x) => VALID_OUTCOMES.has(x.outcome))) for (const c of a.citations) expected.set(c.domain, (expected.get(c.domain) ?? 0) + 1)
-    for (const s of cited.data) expect(s.count).toBe(expected.get(s.domain))
-    expect(cited.data.map((s) => s.count)).toEqual([...cited.data.map((s) => s.count)].sort((a, b) => b - a))
+    const { sources, types } = cited.data
+    for (const s of sources) expect(s.count).toBe(expected.get(s.domain))
+    expect(sources.map((s) => s.count)).toEqual([...sources.map((s) => s.count)].sort((a, b) => b - a))
+    // Citările pe tipuri (decizia AZ) se adună la totalul citărilor, iar site-ul brandului e recunoscut ca propriu.
+    expect(types.reduce((n, t) => n + t.citations, 0)).toBe(cited.data.citations_total)
+    expect(types.reduce((n, t) => n + t.domains, 0)).toBe(cited.data.domains_total)
+    expect(cited.data.citations_total).toBe([...expected.values()].reduce((a, b) => a + b, 0))
+    expect(sources.filter((s) => s.type === 'own').map((s) => s.type_origin)).toEqual(['source'])
+    expect(sources.some((s) => s.type === null)).toBe(true)
   })
 })
 

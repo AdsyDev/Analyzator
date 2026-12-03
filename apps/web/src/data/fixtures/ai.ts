@@ -8,7 +8,13 @@ import {
   ready,
   type AiAnswerDetail,
   type AiCitation,
+  type AiCited,
   type AiCitedSource,
+  type AiCitedType,
+  type AiDomainRow,
+  DOMAIN_TYPES,
+  type DomainType,
+  type DomainTypeOrigin,
   type AiEngine,
   type AiEngineStat,
   type AiEngineTrend,
@@ -20,6 +26,7 @@ import {
   type AnswerOutcome,
   type AnswerSegment,
   type PvFlag,
+  type Role,
 } from '../../contracts'
 import { addDays, daysBetween, lastCompleteDay } from '../../lib/period'
 import { unit } from './rng'
@@ -35,6 +42,7 @@ interface BrandAi {
 
 const ai = aiFile.brands as unknown as Record<string, BrandAi>
 const THIRD_PARTY = aiFile.third_party_domains
+const PREVIEW_TYPES = aiFile.domain_types as Record<string, DomainType>
 const COLLECTION_NOTES: Partial<Record<AiEngine, string>> = {
   gemini: 'Furnizorul numește suprafața „Gemini AI Mode”; ruta de colectare e în curs de clarificare.',
   aio: 'Suprafață AI Overviews, colectată din rezultatele Google.',
@@ -156,7 +164,38 @@ export interface AiFixtures {
   plainText: (brandId: string, id: string) => string | null
 }
 
-export function createAiFixtures({ allowed, flags, now }: { allowed: Set<string>; flags: Map<string, PvFlag>; now: () => Date }): AiFixtures {
+export function createAiFixtures({ allowed, flags, now, getRole }: { allowed: Set<string>; flags: Map<string, PvFlag>; now: () => Date; getRole: () => Role }): AiFixtures {
+  // Clasificarea domeniilor, pe brand: pornește din fișierul de previzualizare și se schimbă în memorie.
+  const manual = new Map<string, Map<string, DomainType>>()
+  const manualFor = (brandId: string) => {
+    let m = manual.get(brandId)
+    if (!m) manual.set(brandId, (m = new Map(Object.entries(PREVIEW_TYPES))))
+    return m
+  }
+  /** Aceeași ordine ca `metrics.domain_type`: site-ul propriu, apoi clasificarea agenției. Previzualizarea nu are domenii de competitori. */
+  const typeOf = (brandId: string, domain: string, owned: boolean): { type: DomainType | null; type_origin: DomainTypeOrigin | null } => {
+    if (owned) return { type: 'own', type_origin: 'source' }
+    const t = manualFor(brandId).get(domain)
+    return t ? { type: t, type_origin: 'manual' } : { type: null, type_origin: null }
+  }
+  /** Domeniile citate în răspunsurile valide date: răspunsuri, citări și dacă sursa le-a marcat ca proprii. */
+  const citedIn = (list: AiAnswerDetail[]) => {
+    const by = new Map<string, { domain: string; owned: boolean; answers: number; citations: number; last: string }>()
+    for (const a of list.filter((x) => VALID_OUTCOMES.has(x.outcome))) {
+      const seen = new Set<string>()
+      for (const c of a.citations) {
+        const cur = by.get(c.domain) ?? { domain: c.domain, owned: false, answers: 0, citations: 0, last: '' }
+        cur.owned = cur.owned || c.owned
+        cur.citations += 1
+        if (!seen.has(c.domain)) cur.answers += 1
+        seen.add(c.domain)
+        const day = a.collected_at.slice(0, 10)
+        if (day > cur.last) cur.last = day
+        by.set(c.domain, cur)
+      }
+    }
+    return [...by.values()]
+  }
   const denied = failed<never>('Acces refuzat la acest spațiu de brand.')
   const cache = new Map<string, AiAnswerDetail[]>()
   // Ultima zi cerută la listare, ca detaliul unui răspuns să afișeze aceeași dată de colectare.
@@ -244,16 +283,62 @@ export function createAiFixtures({ allowed, flags, now }: { allowed: Set<string>
 
     citedSources: async (ctx, f) => {
       if (!allowed.has(ctx.brandId)) return denied
-      const valid = scoped(answersFor(ctx.brandId, ctx.period.to), f).filter((a) => VALID_OUTCOMES.has(a.outcome))
-      const counts = new Map<string, AiCitedSource>()
-      for (const a of valid) {
-        for (const c of a.citations) {
-          const cur = counts.get(c.domain) ?? { domain: c.domain, kind: c.owned ? 'owned' : 'third_party', count: 0, brand_id: c.owned ? ctx.brandId : null }
-          cur.count += 1
-          counts.set(c.domain, cur)
-        }
+      const list = scoped(answersFor(ctx.brandId, ctx.period.to), f)
+      const valid = list.filter((a) => VALID_OUTCOMES.has(a.outcome)).length
+      const cited = citedIn(list)
+      const sources = cited
+        .map<AiCitedSource>((d) => ({
+          domain: d.domain,
+          ...typeOf(ctx.brandId, d.domain, d.owned),
+          count: d.answers,
+          share: pct(d.answers, valid),
+          // Variația fictivă, deterministă: stand-in pentru comparația calculată de server.
+          delta_pp: valid === 0 ? null : Math.round((unit(`${ctx.brandId}:${d.domain}:cd`) - 0.5) * 80) / 10,
+        }))
+        .sort((a, b) => b.count - a.count || a.domain.localeCompare(b.domain))
+      const citations = cited.reduce((n, d) => n + d.citations, 0)
+      const types = [...DOMAIN_TYPES, 'unclassified' as const].map<AiCitedType>((type) => {
+        const mine = cited.filter((d) => (typeOf(ctx.brandId, d.domain, d.owned).type ?? 'unclassified') === type)
+        const n = mine.reduce((sum, d) => sum + d.citations, 0)
+        return { type, domains: mine.length, citations: n, share: citations === 0 ? null : Math.round((10_000 * n) / citations) / 100 }
+      })
+      const days = daysBetween(ctx.period.from, ctx.period.to)
+      const cited_: AiCited = {
+        valid_answers: valid,
+        comparison: { start: addDays(ctx.period.from, -days - 1), end: addDays(ctx.period.from, -1), valid_answers: valid },
+        domains_total: cited.length,
+        citations_total: citations,
+        sources,
+        types,
       }
-      return ready([...counts.values()].sort((a, b) => b.count - a.count || a.domain.localeCompare(b.domain)).slice(0, 8))
+      return ready(cited_)
+    },
+
+    domainTypes: async (brandId) => {
+      if (!allowed.has(brandId)) return denied
+      const role = getRole()
+      if (role === 'client_viewer') return failed('Clasificarea domeniilor este disponibilă doar echipei agenției cu acces la acest brand.')
+      const domains = citedIn(answersFor(brandId, toFor(brandId)))
+        .map<AiDomainRow>((d) => ({ domain: d.domain, ...typeOf(brandId, d.domain, d.owned), manual_type: manualFor(brandId).get(d.domain) ?? null, citations: d.citations, answers: d.answers, last_cited_on: d.last || null }))
+        .sort((a, b) => Number(b.type === null) - Number(a.type === null) || b.citations - a.citations || a.domain.localeCompare(b.domain))
+      const off = domains.filter((d) => d.type === null)
+      return ready({
+        can_edit: role === 'agency_admin' || role === 'strategist',
+        domains_total: domains.length,
+        domains_unclassified: off.length,
+        citations_total: domains.reduce((n, d) => n + d.citations, 0),
+        citations_unclassified: off.reduce((n, d) => n + d.citations, 0),
+        domains,
+      })
+    },
+
+    setDomainType: async (brand, domain, type) => {
+      if (!allowed.has(brand.id)) return denied
+      const role = getRole()
+      if (role !== 'agency_admin' && role !== 'strategist') return failed('Doar administratorul agenției și strategistul pot clasifica domeniile.')
+      if (type === null) manualFor(brand.id).delete(domain)
+      else manualFor(brand.id).set(domain, type)
+      return ready(null)
     },
 
     answers: async (ctx, f, { page, page_size }) => {

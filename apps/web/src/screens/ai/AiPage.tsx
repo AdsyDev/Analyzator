@@ -3,12 +3,14 @@ import { AI_ENGINES, type AiEngine, type AiFilters, type Brand, type QueryContex
 import { useProviders } from '../../data/DataProvidersContext'
 import { ctxKey, useDefinitions, useMetrics, useTrends } from '../../data/hooks'
 import { useAsync } from '../../data/useAsync'
+import { brandPath } from '../../lib/navigation'
 import { useLayout } from '../../routing/AppLayout'
 import { EvidenceHost, type EvidenceTarget } from '../shared/EvidenceHost'
 import { KpiGrid } from '../shared/KpiGrid'
 import { AI_KPI_KEYS, AI_KPI_SLOTS } from './slots'
 import { AnswerExplorer } from './AnswerExplorer'
 import { CitedSources } from './CitedSources'
+import { CitedTypes } from './CitedTypes'
 import { EngineCards } from './EngineCards'
 import { EngineTrend } from './EngineTrend'
 import { TopicMatrix } from './TopicMatrix'
@@ -30,10 +32,10 @@ export function aiFiltersFrom(ctx: QueryContext): AiFilters {
 export function AiPage() {
   const { brand, ctx, changeFilters, user } = useLayout()
   if (!brand || !ctx) return null
-  return <AiContent brand={brand} ctx={ctx} canManageSources={user.role === 'agency_admin'} onFilters={(engine) => changeFilters({ filters: { ...ctx.filters, engine: engine ?? 'all' } })} />
+  return <AiContent brand={brand} ctx={ctx} canManageSources={user.role === 'agency_admin'} canClassify={user.role === 'agency_admin' || user.role === 'strategist'} onFilters={(engine) => changeFilters({ filters: { ...ctx.filters, engine: engine ?? 'all' } })} />
 }
 
-function AiContent({ brand, ctx, canManageSources, onFilters }: { brand: Brand; ctx: QueryContext; canManageSources: boolean; onFilters: (engine: AiEngine | null) => void }) {
+function AiContent({ brand, ctx, canManageSources, canClassify, onFilters }: { brand: Brand; ctx: QueryContext; canManageSources: boolean; canClassify: boolean; onFilters: (engine: AiEngine | null) => void }) {
   const providers = useProviders()
   const [target, setTarget] = useState<EvidenceTarget | null>(null)
   const f = aiFiltersFrom(ctx)
@@ -51,11 +53,13 @@ function AiContent({ brand, ctx, canManageSources, onFilters }: { brand: Brand; 
     <div className="flex flex-col gap-5">
       <KpiGrid slots={AI_KPI_SLOTS} page="Vizibilitate în AI" metrics={metrics.state} definitions={byKey} registryLoaded={registryLoaded} trends={sparks.state} onRetry={metrics.reload} onOpen={setTarget} />
       <EngineCards state={engines.state} onRetry={engines.reload} selected={f.engine} onSelect={onFilters} />
-      <EngineTrend state={trends.state} onRetry={trends.reload} />
-      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-        <TopicMatrix state={matrix.state} onRetry={matrix.reload} />
-        <CitedSources state={cited.state} onRetry={cited.reload} />
+      {/* Macheta: tendințele pe 7 coloane, lângă „Cine este citat în răspunsuri” pe 5 (decizia AZ). */}
+      <div className="az-grid az-pair">
+        <EngineTrend state={trends.state} onRetry={trends.reload} className="az-s7" />
+        <CitedTypes state={cited.state} onRetry={cited.reload} classifyHref={canClassify ? brandPath(brand.id, 'domains') : null} className="az-s5" />
       </div>
+      <TopicMatrix state={matrix.state} onRetry={matrix.reload} />
+      <CitedSources state={cited.state} onRetry={cited.reload} />
       <AnswerExplorer key={key} brand={brand} ctx={ctx} filters={f} />
       <EvidenceHost brand={brand} target={target} onClose={() => setTarget(null)} canManageSources={canManageSources} />
     </div>

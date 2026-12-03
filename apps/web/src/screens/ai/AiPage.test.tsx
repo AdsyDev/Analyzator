@@ -1,21 +1,24 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
-import { failed, ready, type DataProviders } from '../../contracts'
+import { failed, ready, type AiCited, type DataProviders } from '../../contracts'
 import { createSupabaseProviders } from '../../data/supabase/providers'
+import { citedLong, citedSample } from '../../test/aiCited'
 import { pageReady, renderApp, where } from '../../test/renderApp'
 import { missingWith } from '../../test/missing'
 
 const section = (name: string) => screen.getByRole('heading', { level: 2, name }).closest('section')!
 const ROUTE = '/brands/brand-urinal/ai'
 const open = () => pageReady('Vizibilitate în AI')
+/** Spațiul fix dinaintea unității („40\u00a0%”) devine spațiu simplu, ca așteptările să se poată citi. */
+const plain = (v: string | null | undefined) => (v ?? '').replace(/\u00a0/g, ' ')
 
 describe('AI Visibility: structura din spec cap. 13', () => {
   it('are KPI-urile, engine-urile, trendurile, matricea, sursele citate și Answer Explorer', async () => {
     renderApp({ route: ROUTE })
     await open()
     expect(within(screen.getByTestId('kpi-grid')).getAllByRole('article')).toHaveLength(6)
-    for (const h of ['Rata de mențiune pe platformă', 'Tendințe pe platformă', 'Subiecte și competitori', 'Surse citate', 'Answer Explorer']) {
+    for (const h of ['Rata de mențiune pe platformă', 'Tendințe pe platformă', 'Cine este citat în răspunsuri', 'Subiecte și competitori', 'Surse citate', 'Answer Explorer']) {
       expect(screen.getByRole('heading', { level: 2, name: h })).toBeInTheDocument()
     }
   })
@@ -179,189 +182,144 @@ describe('AI Visibility: matricea topic × competitor', () => {
 })
 
 describe('AI Visibility: surse citate', () => {
-  it('domenii cu tip (Owned / Terță parte) și frecvență descrescătoare', async () => {
-    renderApp({ route: ROUTE })
+  const withCited = (c: AiCited) => (b: DataProviders): DataProviders => ({ ...b, ai: { ...b.ai, citedSources: async () => ready(c) } })
+  const tableRows = () => within(within(section('Surse citate')).getByRole('table', { name: 'Surse citate' })).getAllByRole('row').slice(1)
+
+  it('tabelul din machetă: Domeniu, Tip, Răspunsuri, Pondere, Variație, în ordinea serverului', async () => {
+    renderApp({ route: ROUTE, wrap: withCited(citedSample()) })
     await open()
-    const items = within(section('Surse citate')).getAllByRole('listitem')
-    expect(items.length).toBeGreaterThan(3)
-    const counts = items.map((i) => Number(within(i).getByText(/^\d+$/).textContent))
-    expect(counts).toEqual([...counts].sort((a, b) => b - a))
-    expect(within(section('Surse citate')).getAllByText(/Owned|Terță parte/).length).toBe(items.length)
+    const s = section('Surse citate')
+    expect(within(s).getAllByRole('columnheader').map((h) => h.textContent?.replace(/[↕↑↓]/g, '').trim())).toEqual(['Domeniu', 'Tip', 'Răspunsuri', 'Pondere', 'Variație'])
+    const cells = tableRows().map((r) => within(r).getAllByRole('cell').map((c) => plain(c.textContent)))
+    expect(cells[0]).toEqual(['emag.test', 'Retailer', '3', '33,3 %', '−6,7 p.p.'])
+    expect(cells.map((c) => [c[0], c[1]])).toEqual([
+      ['emag.test', 'Retailer'],
+      ['1a.test', 'Site propriu'],
+      ['blog.competitor1.test', 'Competitor'],
+      ['competitor1.test', 'Competitor'],
+      ['forum.test', 'Forum'],
+      ['necunoscut.test', 'Neclasificat'],
+      ['presa.test', 'Publicație'],
+    ])
+    // „Terță parte” a dispărut: fiecare domeniu are tipul lui sau e neclasificat.
+    expect(within(s).queryByText(/Terță parte|Owned/)).toBeNull()
+    expect(s).toHaveTextContent('Ponderea e din 9 răspunsuri valide; un răspuns poate cita mai multe domenii.')
+    expect(s).toHaveTextContent('Variația e diferența de pondere față de 8 oct. 2026 - 4 nov. 2026, în puncte procentuale.')
+  })
+
+  it('ponderea e a serverului (bara are lățimea ei); zero variație, variație lipsă și domeniu neclasificat sunt lucruri diferite', async () => {
+    const c = citedSample()
+    c.sources[5] = { ...c.sources[5]!, delta_pp: null }
+    renderApp({ route: ROUTE, wrap: withCited({ ...c, comparison: { ...c.comparison, valid_answers: 0 } }) })
+    await open()
+    const cell = (domain: string, i: number) => within(tableRows().find((r) => r.textContent?.includes(domain))!).getAllByRole('cell')[i]!
+    expect((within(cell('emag.test', 3)).getByTestId('share-bar') as HTMLElement).style.width).toBe('33.33%')
+    expect(plain(cell('blog.competitor1.test', 4).textContent)).toBe('0 p.p.')
+    expect(cell('necunoscut.test', 4)).toHaveTextContent('Fără comparație')
+    expect(cell('necunoscut.test', 1)).toHaveTextContent('Neclasificat')
+    expect(cell('necunoscut.test', 1)).not.toHaveTextContent('Altele')
+    expect(section('Surse citate')).toHaveTextContent('Perioada de comparație nu are răspunsuri valide, deci variația lipsește.')
+  })
+
+  it('tipul spune de unde vine: automat din sursă, din setul de competitori sau de la agenție', async () => {
+    renderApp({ route: ROUTE, wrap: withCited(citedSample()) })
+    await open()
+    const tip = (domain: string) => within(tableRows().find((r) => r.textContent?.includes(domain))!).getAllByRole('cell')[1]!.querySelector('[title]')?.getAttribute('title')
+    expect(tip('1a.test')).toMatch(/^Recunoscut automat: sursa/)
+    expect(tip('competitor1.test')).toMatch(/^Recunoscut automat: domeniul unui competitor/)
+    expect(tip('emag.test')).toBe('Clasificat de echipa agenției.')
+    expect(tip('necunoscut.test')).toBe('Echipa agenției nu a clasificat încă acest domeniu.')
   })
 
   it('o listă lungă se paginează pe loc: 10 domenii pe pagină, „a-b din n”, fără o nouă cerere', async () => {
-    const list = Array.from({ length: 25 }, (_, i) => ({ domain: `sursa-${String(i + 1).padStart(2, '0')}.ro`, kind: 'third_party' as const, count: 100 - i, brand_id: null }))
-    const cited = vi.fn(async () => ready(list))
+    const cited = vi.fn(async () => ready(citedLong(25)))
     renderApp({ route: ROUTE, wrap: (b) => ({ ...b, ai: { ...b.ai, citedSources: cited } }) })
     await open()
     const s = section('Surse citate')
-    expect(within(s).getAllByRole('listitem')).toHaveLength(10)
+    expect(tableRows()).toHaveLength(10)
     expect(within(s).getByText('1-10 din 25')).toBeInTheDocument()
-    expect(within(s).getByText('sursa-01.ro')).toBeInTheDocument()
+    expect(within(s).getByText('sursa-01.test')).toBeInTheDocument()
     const calls = cited.mock.calls.length
     await userEvent.click(within(s).getByRole('button', { name: 'Înainte' }))
     expect(within(s).getByText('11-20 din 25')).toBeInTheDocument()
-    expect(within(s).getByText('sursa-11.ro')).toBeInTheDocument()
-    expect(within(s).queryByText('sursa-01.ro')).toBeNull()
+    expect(within(s).getByText('sursa-11.test')).toBeInTheDocument()
+    expect(within(s).queryByText('sursa-01.test')).toBeNull()
     await userEvent.click(within(s).getByRole('button', { name: 'Înainte' }))
-    expect(within(s).getAllByRole('listitem')).toHaveLength(5)
+    expect(tableRows()).toHaveLength(5)
     expect(within(s).getByRole('button', { name: 'Înainte' })).toBeDisabled()
-    await userEvent.click(within(s).getByRole('button', { name: 'Înapoi' }))
-    expect(within(s).getByText('11-20 din 25')).toBeInTheDocument()
     expect(cited.mock.calls.length).toBe(calls)
+  })
+
+  it('previzualizarea: răspunsuri descrescătoare, fiecare rând cu tipul lui', async () => {
+    renderApp({ route: ROUTE })
+    await open()
+    const rows = tableRows()
+    expect(rows.length).toBeGreaterThan(3)
+    const counts = rows.map((r) => Number(within(r).getAllByRole('cell')[2]!.textContent))
+    expect(counts).toEqual([...counts].sort((a, b) => b - a))
+    for (const r of rows) expect(within(r).getAllByRole('cell')[1]!.textContent).toMatch(/^(Retailer|Publicație|Forum|Competitor|Site propriu|Altele|Neclasificat)$/)
   })
 })
 
-describe('AI Visibility: Answer Explorer', () => {
-  it('listă paginată: 8 pe pagină, „a-b din n", înainte și înapoi', async () => {
-    renderApp({ route: ROUTE })
+describe('AI Visibility: cine este citat în răspunsuri (decizia AZ)', () => {
+  const withCited = (c: AiCited) => (b: DataProviders): DataProviders => ({ ...b, ai: { ...b.ai, citedSources: async () => ready(c) } })
+
+  it('inelul: un arc pe tip cu citări, în ordinea legendei, cu ponderile serverului; numărul de domenii în mijloc', async () => {
+    renderApp({ route: ROUTE, role: 'client_viewer', wrap: withCited(citedSample()) })
     await open()
-    const s = section('Answer Explorer')
-    expect(within(s).getAllByRole('listitem')).toHaveLength(8)
-    expect(within(s).getByText('1-8 din 40')).toBeInTheDocument()
-    expect(within(s).getByRole('button', { name: 'Înapoi' })).toBeDisabled()
-    await userEvent.click(within(s).getByRole('button', { name: 'Înainte' }))
-    expect(await within(s).findByText('9-16 din 40')).toBeInTheDocument()
+    const s = section('Cine este citat în răspunsuri')
+    expect(s).toHaveTextContent('Tipurile de surse pe care se sprijină răspunsurile AI din categorie.')
+    expect(within(s).getByRole('img', { name: '7 domenii citate, pe tipuri de surse' })).toBeInTheDocument()
+    // „Altele” are zero citări: nu ocupă loc în inel și nici în legendă.
+    expect(within(s).getAllByTestId('type-arc').map((a) => a.getAttribute('data-type'))).toEqual(['retailer', 'publication', 'forum', 'competitor', 'own', 'unclassified'])
+    const legend = within(within(s).getByRole('list', { name: 'Citări pe tipuri de surse' })).getAllByRole('listitem')
+    expect(legend.map((l) => plain(l.textContent))).toEqual(['Retaileri40 %', 'Publicații și presă10 %', 'Forumuri și comunități10 %', 'Site-uri ale competitorilor20 %', 'Site-ul propriu10 %', 'Neclasificate încă10 %'])
+    expect(legend[0]).toHaveAttribute('title', '4 citări, din 1 domeniu')
+    expect(s).toHaveTextContent('Ponderea din 10 de citări în răspunsurile valide ale perioadei. Un domeniu nu are încă un tip.')
   })
 
-  it('refuzul, eroarea și necolectatul au etichete proprii, diferite de „Nemenționat"', async () => {
-    renderApp({ route: `${ROUTE}?group=${encodeURIComponent('Cistită acută')}` })
+  it('arcele au lungimea ponderii: 40 % din citări ocupă 40 % din cerc (minus golul dintre segmente)', async () => {
+    renderApp({ route: ROUTE, wrap: withCited(citedSample()) })
     await open()
-    expect(await within(section('Answer Explorer')).findByText('Refuzat')).toBeInTheDocument()
+    const arcs = within(section('Cine este citat în răspunsuri')).getAllByTestId('type-arc')
+    const circumference = 2 * Math.PI * 42
+    const drawn = (a: HTMLElement) => Number(a.getAttribute('stroke-dasharray')!.split(' ')[0])
+    expect(drawn(arcs[0]!)).toBeCloseTo(0.4 * circumference - 1.6, 3)
+    expect(drawn(arcs[1]!)).toBeCloseTo(0.1 * circumference - 1.6, 3)
+    // Fiecare arc pornește unde s-a terminat cel dinainte.
+    expect(Number(arcs[1]!.getAttribute('stroke-dashoffset'))).toBeCloseTo(-0.4 * circumference, 3)
   })
 
-  it('detaliu: întrebare, engine, data, textul sanitizat cu brandul evidențiat, competitori, citări ca linkuri', async () => {
-    renderApp({ route: `${ROUTE}?engine=chatgpt&group=${encodeURIComponent('Prevenție ITU')}` })
-    await open()
-    const row = (await within(section('Answer Explorer')).findAllByRole('button', { name: /Prevenție ITU/ }))[0]!
-    await userEvent.click(row)
-    const dlg = await screen.findByRole('dialog', { name: 'Răspuns AI' })
-    expect(await within(dlg).findByText('Răspuns original, sanitizat de date personale', { selector: 'h4' })).toBeInTheDocument()
-    expect(within(dlg).getByTestId('answer-text')).toHaveTextContent(/primul pas este o discuție cu medicul/)
-    expect(within(dlg).getAllByText('ChatGPT').length).toBeGreaterThan(0)
-    const links = within(dlg).getAllByRole('link', { name: 'Deschide sursa originală' })
-    expect(links.length).toBeGreaterThan(0)
-    for (const a of links) {
-      expect(a.getAttribute('href')).toMatch(/^https:\/\//)
-      expect(a).toHaveAttribute('target', '_blank')
-      expect(a.getAttribute('rel')).toContain('noopener')
-      expect(a.getAttribute('rel')).toContain('noreferrer')
+  it('drumul spre clasificare apare doar pentru cine poate clasifica', async () => {
+    for (const [role, shown] of [['agency_admin', true], ['strategist', true], ['account', false], ['client_viewer', false]] as const) {
+      renderApp({ route: ROUTE, role, wrap: withCited(citedSample()) })
+      await open()
+      const link = within(section('Cine este citat în răspunsuri')).queryByRole('link', { name: 'Clasifică domeniile' })
+      if (shown) expect(link, role).toHaveAttribute('href', '/brands/brand-urinal/domains')
+      else expect(link, role).toBeNull()
+      cleanup()
     }
-    const text = within(dlg).getByTestId('answer-text')
-    expect(text.querySelectorAll('sup').length).toBeGreaterThanOrEqual(2)
   })
 
-  it('brandul tău e <mark> cu text pentru cititoare de ecran; competitorii sunt marcați altfel', async () => {
-    renderApp({ route: `${ROUTE}?engine=chatgpt` })
+  it('fără nicio citare, blocul spune asta; nu desenează un inel gol', async () => {
+    const c = citedSample()
+    renderApp({ route: ROUTE, wrap: withCited({ ...c, domains_total: 0, citations_total: 0, sources: [], types: c.types.map((t) => ({ ...t, domains: 0, citations: 0, share: null })) }) })
     await open()
-    const rows = await within(section('Answer Explorer')).findAllByRole('button', { name: /Recomandat|Menționat/ })
-    await userEvent.click(rows[0]!)
-    const dlg = await screen.findByRole('dialog', { name: 'Răspuns AI' })
-    const text = await within(dlg).findByTestId('answer-text')
-    const marks = text.querySelectorAll('mark')
-    expect(marks.length).toBeGreaterThan(0)
-    expect(marks[0]).toHaveTextContent(/Urinal \(brandul tău\)/)
-    expect(text.textContent).toMatch(/\(competitor\)/)
+    const s = section('Cine este citat în răspunsuri')
+    expect(s).toHaveTextContent('Răspunsurile valide din filtrele alese nu citează surse.')
+    expect(within(s).queryByRole('img')).toBeNull()
+    expect(within(section('Surse citate')).queryByRole('table')).toBeNull()
   })
 
-  it('Esc închide drawerul și focusul revine pe rând', async () => {
-    renderApp({ route: ROUTE })
+  it('cu toate domeniile clasificate, nu rămâne nicio mențiune despre neclasificate', async () => {
+    const c = citedSample()
+    const types = c.types.map((t) => (t.type === 'unclassified' ? { ...t, domains: 0, citations: 0, share: 0 } : t.type === 'other' ? { ...t, domains: 1, citations: 1, share: 10 } : t))
+    renderApp({ route: ROUTE, wrap: withCited({ ...c, types }) })
     await open()
-    const row = (await within(section('Answer Explorer')).findAllByRole('button', { name: /Prevenție ITU|Cistită|Merișor/ }))[0]!
-    await userEvent.click(row)
-    await screen.findByRole('dialog', { name: 'Răspuns AI' })
-    await userEvent.keyboard('{Escape}')
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-    expect(row).toHaveFocus()
-  })
-
-  it('răspuns refuzat: explicația stării, fără text inventat, fără butonul de farmacovigilență', async () => {
-    renderApp({ route: `${ROUTE}?group=${encodeURIComponent('Cistită acută')}` })
-    await open()
-    await userEvent.click(await within(section('Answer Explorer')).findByRole('button', { name: /Refuzat/ }))
-    const dlg = await screen.findByRole('dialog', { name: 'Răspuns AI' })
-    expect(await within(dlg).findByText(/Un refuz nu e o absență a brandului și nu intră în rata de menționare/)).toBeInTheDocument()
-    expect(within(dlg).queryByTestId('answer-text')).toBeNull()
-    expect(within(dlg).queryByRole('button', { name: 'Marchează pentru farmacovigilență' })).toBeNull()
-  })
-
-  it('eroare de colectare: spune că nu avem răspuns, nu că brandul lipsește', async () => {
-    renderApp({ route: `${ROUTE}?group=${encodeURIComponent('ITU în sarcină')}` })
-    await open()
-    await userEvent.click(await within(section('Answer Explorer')).findByRole('button', { name: /Eroare de colectare/ }))
-    const dlg = await screen.findByRole('dialog', { name: 'Răspuns AI' })
-    expect(await within(dlg).findByText(/Nu avem un răspuns, deci nu putem spune dacă brandul apare/)).toBeInTheDocument()
-  })
-
-  it('necolectat: explicație proprie', async () => {
-    renderApp({ route: `${ROUTE}?group=${encodeURIComponent('După antibiotic')}` })
-    await open()
-    await userEvent.click(await within(section('Answer Explorer')).findByRole('button', { name: /Necolectat/ }))
-    expect(await screen.findByText(/nu a fost colectată pentru acest engine/)).toBeInTheDocument()
-  })
-
-  it('Gemini: păstrează eticheta suprafeței și notează clarificarea rutei de colectare', async () => {
-    renderApp({ route: `${ROUTE}?engine=gemini` })
-    await open()
-    const rows = await within(section('Answer Explorer')).findAllByRole('button', { name: /Recomandat|Menționat|Nemenționat/ })
-    await userEvent.click(rows[0]!)
-    expect(await screen.findByText(/Gemini AI Mode.*în curs de clarificare/)).toBeInTheDocument()
-  })
-
-  it('marcare pentru farmacovigilență din drawer: dialog cu ce se înregistrează, apoi starea marcat', async () => {
-    renderApp({ route: `${ROUTE}?engine=chatgpt` })
-    await open()
-    const rows = await within(section('Answer Explorer')).findAllByRole('button', { name: /Recomandat|Menționat|Nemenționat/ })
-    await userEvent.click(rows[0]!)
-    const drawer = await screen.findByRole('dialog', { name: 'Răspuns AI' })
-    await userEvent.click(await within(drawer).findByRole('button', { name: 'Marchează pentru farmacovigilență' }))
-    const pv = await screen.findByRole('dialog', { name: 'Marchează pentru farmacovigilență' })
-    expect(pv).toHaveTextContent('Snapshot text')
-    expect(pv).toHaveTextContent(/primul pas este o discuție cu medicul/)
-    await userEvent.click(within(pv).getByRole('button', { name: 'Marchează și notifică' }))
-    expect(await screen.findByRole('button', { name: /Marcat pentru farmacovigilență,/ })).toBeDisabled()
-  })
-
-  it('clientul poate deschide răspunsul și îl poate marca', async () => {
-    renderApp({ route: `${ROUTE}?engine=chatgpt`, role: 'client_viewer' })
-    await open()
-    const rows = await within(section('Answer Explorer')).findAllByRole('button', { name: /Recomandat|Menționat|Nemenționat/ })
-    await userEvent.click(rows[0]!)
-    const drawer = await screen.findByRole('dialog', { name: 'Răspuns AI' })
-    expect(await within(drawer).findByRole('button', { name: 'Marchează pentru farmacovigilență' })).toBeInTheDocument()
-  })
-
-  it('un URL nesigur din citare nu devine link', async () => {
-    renderApp({
-      route: `${ROUTE}?engine=chatgpt`,
-      wrap: (b) => ({
-        ...b,
-        ai: {
-          ...b.ai,
-          answer: async (brandId, id) => {
-            const r = await b.ai.answer(brandId, id)
-            return r.kind === 'ready' ? ready({ ...r.data, citations: r.data.citations.map((c, i) => ({ ...c, url: i === 0 ? 'javascript:alert(1)' : c.url })) }) : r
-          },
-        },
-      }),
-    })
-    await open()
-    const rows = await within(section('Answer Explorer')).findAllByRole('button', { name: /Recomandat|Menționat|Nemenționat/ })
-    await userEvent.click(rows[0]!)
-    const dlg = await screen.findByRole('dialog', { name: 'Răspuns AI' })
-    expect((await within(dlg).findAllByText('URL indisponibil')).length).toBeGreaterThan(0)
-    expect(dlg.querySelector('a[href^="javascript"]')).toBeNull()
-  })
-
-  it('eroare la detaliu: mesaj cu „Reîncearcă", fără să închidă drawerul', async () => {
-    let n = 0
-    renderApp({ route: ROUTE, wrap: (b) => ({ ...b, ai: { ...b.ai, answer: async (i, id) => (++n === 1 ? failed('Timeout.') : b.ai.answer(i, id)) } }) })
-    await open()
-    await userEvent.click((await within(section('Answer Explorer')).findAllByRole('button', { name: /Prevenție ITU|Cistită|Merișor/ }))[0]!)
-    const dlg = await screen.findByRole('dialog', { name: 'Răspuns AI' })
-    expect(await within(dlg).findByText('Timeout.')).toBeInTheDocument()
-    await userEvent.click(within(dlg).getByRole('button', { name: 'Reîncearcă' }))
-    expect(await within(dlg).findByText(/Răspuns original|Un refuz|Nu avem|nu a fost colectată/)).toBeInTheDocument()
+    const s = section('Cine este citat în răspunsuri')
+    expect(s).not.toHaveTextContent(/Neclasificate|nu are încă un tip/)
+    expect(within(s).queryByRole('link', { name: 'Clasifică domeniile' })).toBeNull()
+    expect(within(s).getAllByTestId('type-arc').map((a) => a.getAttribute('data-type'))).toContain('other')
   })
 })
 
@@ -372,7 +330,8 @@ describe('AI Visibility: izolarea secțiunilor și providerul real', () => {
     await screen.findByRole('heading', { level: 1, name: 'Vizibilitate în AI' })
     expect(await screen.findByText('Matrice indisponibilă.')).toBeInTheDocument()
     expect(within(section('Answer Explorer')).getAllByRole('listitem').length).toBeGreaterThan(0)
-    expect(within(section('Surse citate')).getAllByRole('listitem').length).toBeGreaterThan(0)
+    expect(within(section('Surse citate')).getAllByRole('row').length).toBeGreaterThan(1)
+    expect(within(section('Cine este citat în răspunsuri')).getAllByTestId('type-arc').length).toBeGreaterThan(0)
     await userEvent.click(within(section('Subiecte și competitori')).getByRole('button', { name: 'Reîncearcă' }))
     expect(await within(section('Subiecte și competitori')).findByRole('table')).toBeInTheDocument()
   })

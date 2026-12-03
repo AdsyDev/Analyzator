@@ -6,7 +6,15 @@ import {
   ready,
   type AiAnswerDetail,
   type AiAnswerSummary,
+  type AiCited,
   type AiCitedSource,
+  type AiCitedType,
+  type AiDomainRow,
+  type AiDomainTypes,
+  DOMAIN_TYPE_ORIGINS,
+  DOMAIN_TYPES,
+  type DomainType,
+  type DomainTypeOrigin,
   type AiEngineStat,
   type AiEngineTrend,
   type AiTopicMatrix,
@@ -24,6 +32,58 @@ const OUTCOMES = ['recommended', 'mentioned', 'not_mentioned', 'refused', 'error
 const isEngine = (v: unknown) => (AI_ENGINES as readonly string[]).includes(String(v))
 const isStatus = (v: unknown) => (METRIC_STATUSES as readonly string[]).includes(String(v))
 const num = (v: unknown): number | null => (v === null || v === undefined ? null : Number.isFinite(Number(v)) ? Number(v) : null)
+
+const isCount = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 0
+const isShare = (v: unknown): v is number | null => v === null || (typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 100)
+const isDelta = (v: unknown): v is number | null => v === null || (typeof v === 'number' && Number.isFinite(v) && Math.abs(v) <= 100)
+const isIsoDate = (v: unknown): v is string => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v)
+const isType = (v: unknown): v is DomainType => (DOMAIN_TYPES as readonly unknown[]).includes(v)
+const isOrigin = (v: unknown): v is DomainTypeOrigin => (DOMAIN_TYPE_ORIGINS as readonly unknown[]).includes(v)
+/** Tipul și originea vin împreună: un domeniu neclasificat nu are origine, unul clasificat are. */
+const typed = (r: Record<string, unknown>): { type: DomainType | null; type_origin: DomainTypeOrigin | null } | null => {
+  if (r.type === null && r.type_origin === null) return { type: null, type_origin: null }
+  return isType(r.type) && isOrigin(r.type_origin) ? { type: r.type, type_origin: r.type_origin } : null
+}
+const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
+
+/** Validează răspunsul `brand_ai_cited_sources`; orice abatere e eroare de contract, nu lipsă și nu zero. */
+export function parseCited(d: Record<string, unknown>): AiCited | null {
+  const c = d.comparison
+  if (!isCount(d.valid_answers) || !isCount(d.domains_total) || !isCount(d.citations_total)) return null
+  if (!isRecord(c) || !isIsoDate(c.start) || !isIsoDate(c.end) || !isCount(c.valid_answers)) return null
+  if (!Array.isArray(d.sources) || !Array.isArray(d.types)) return null
+  const sources: AiCitedSource[] = []
+  for (const s of d.sources as unknown[]) {
+    if (!isRecord(s) || typeof s.domain !== 'string' || s.domain === '' || !isCount(s.count) || !isShare(s.share) || !isDelta(s.delta_pp)) return null
+    const t = typed(s)
+    if (!t) return null
+    sources.push({ domain: s.domain, ...t, count: s.count, share: s.share, delta_pp: s.delta_pp })
+  }
+  const types: AiCitedType[] = []
+  for (const t of d.types as unknown[]) {
+    if (!isRecord(t) || !(isType(t.type) || t.type === 'unclassified') || !isCount(t.domains) || !isCount(t.citations) || !isShare(t.share)) return null
+    types.push({ type: t.type, domains: t.domains, citations: t.citations, share: t.share })
+  }
+  // Inelul și totalul spun același lucru: fiecare tip o singură dată, iar citările lor dau totalul.
+  if (new Set(types.map((t) => t.type)).size !== types.length || types.length !== DOMAIN_TYPES.length + 1) return null
+  if (types.reduce((n, t) => n + t.citations, 0) !== d.citations_total || types.reduce((n, t) => n + t.domains, 0) !== d.domains_total) return null
+  return { valid_answers: d.valid_answers, comparison: { start: c.start, end: c.end, valid_answers: c.valid_answers }, domains_total: d.domains_total, citations_total: d.citations_total, sources, types }
+}
+
+/** Validează răspunsul `brand_ai_domain_types`. */
+export function parseDomainTypes(d: Record<string, unknown>): AiDomainTypes | null {
+  if (typeof d.can_edit !== 'boolean' || !isCount(d.domains_total) || !isCount(d.domains_unclassified) || !isCount(d.citations_total) || !isCount(d.citations_unclassified)) return null
+  if (d.domains_unclassified > d.domains_total || d.citations_unclassified > d.citations_total || !Array.isArray(d.domains)) return null
+  const domains: AiDomainRow[] = []
+  for (const r of d.domains as unknown[]) {
+    if (!isRecord(r) || typeof r.domain !== 'string' || r.domain === '' || !isCount(r.citations) || !isCount(r.answers)) return null
+    if (!(r.manual_type === null || isType(r.manual_type)) || !(r.last_cited_on === null || isIsoDate(r.last_cited_on))) return null
+    const t = typed(r)
+    if (!t) return null
+    domains.push({ domain: r.domain, ...t, manual_type: r.manual_type, citations: r.citations, answers: r.answers, last_cited_on: r.last_cited_on })
+  }
+  return { can_edit: d.can_edit, domains_total: d.domains_total, domains_unclassified: d.domains_unclassified, citations_total: d.citations_total, citations_unclassified: d.citations_unclassified, domains }
+}
 
 /**
  * AI Visibility din SQL (D-15): RPC INVOKER pe răspunsurile AI SEOmonitor. Ratele, numărătorii și numitorii vin de la
@@ -83,11 +143,35 @@ export function createSupabaseAi(client: DataClient): AiVisibilityProvider {
       }),
 
     citedSources: (ctx, f) =>
-      call('brand_ai_cited_sources', { ...base(ctx), p_engine: f.engine, p_group: f.group }, (d) => {
-        const list = d.sources as Array<Record<string, unknown>>
-        if (!Array.isArray(list)) return null
-        return list.map<AiCitedSource>((s) => ({ domain: String(s.domain), kind: s.kind === 'owned' ? 'owned' : 'third_party', count: Number(s.count), brand_id: typeof s.brand_id === 'string' ? s.brand_id : null }))
-      }),
+      call('brand_ai_cited_sources', { ...base(ctx), p_engine: f.engine, p_group: f.group, p_kind: serverPeriodKind(ctx.period.preset, ctx.comparison) }, parseCited),
+
+    async domainTypes(brandId) {
+      const { data, error } = await client.rpc('brand_ai_domain_types', { p_brand_id: brandId })
+      if (error) return failed(error.code === '42501' ? 'Clasificarea domeniilor este disponibilă doar echipei agenției cu acces la acest brand.' : QUERY_FAILED)
+      const d = data as Record<string, unknown> | null
+      if (!d || typeof d.connected !== 'boolean') return failed(CONTRACT)
+      if (!d.connected) return notConnected(NO_SOURCE)
+      const out = parseDomainTypes(d)
+      return out === null ? failed(CONTRACT) : ready(out)
+    },
+
+    async setDomainType(brand, domain, type) {
+      const DENIED = 'Doar administratorul agenției și strategistul pot clasifica domeniile.'
+      const FAILED = 'Clasificarea nu a putut fi salvată. Reîncearcă.'
+      const row = () => client.from('domain_types')
+      if (type === null) {
+        const { error } = await row().delete().eq('tenant_id', brand.tenant_id).eq('brand_id', brand.id).eq('domain', domain)
+        return error ? failed(error.code === '42501' ? DENIED : FAILED) : ready(null)
+      }
+      const user = (await client.auth.getSession()).data.session?.user.id ?? null
+      if (!user) return failed('Sesiunea a expirat. Autentifică-te din nou.')
+      const inserted = await row().insert({ tenant_id: brand.tenant_id, brand_id: brand.id, domain, type, created_by: user })
+      if (!inserted.error) return ready(null)
+      // Domeniul are deja un tip dat de agenție: se schimbă tipul rândului existent.
+      if (inserted.error.code !== '23505') return failed(inserted.error.code === '42501' ? DENIED : FAILED)
+      const { error } = await row().update({ type }).eq('tenant_id', brand.tenant_id).eq('brand_id', brand.id).eq('domain', domain)
+      return error ? failed(error.code === '42501' ? DENIED : FAILED) : ready(null)
+    },
 
     answers: (ctx, f, page) =>
       call('brand_ai_answers', { ...base(ctx), p_engine: f.engine, p_group: f.group, p_page: page.page, p_page_size: page.page_size }, (d) => {

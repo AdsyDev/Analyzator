@@ -880,3 +880,23 @@ Ecranul din machetă (`dashboard/starea-datelor.html`) la `/brands/{id}/sources`
 | AY-10 | Așezarea blocurilor de jos | 5 și 7 coloane, nu 6 și 6 | Registrul are patru coloane de text și nu încăpea citibil pe jumătate de pagină. |
 | AY-11 | Datele din machetă | Necopiate | Valorile din machetă sunt ilustrative. Previzualizarea folosește stările din `tests/fixtures/ui/sources.json`; în staging și producție totul vine de la server (regula 1). |
 | AY-12 | Neverificat | Ecranul nu a fost văzut pe staging | Funcția e testată local (pgTAP, `49_brand_data_status.test.sql`), iar ecranul în previzualizare. `npm run test:security` rulează în gate-ul de deploy. |
+
+## AZ — Etapa 5, punctul 1: tipul domeniilor citate (2026-12-03)
+
+Tabela `domain_types`, blocul „Cine este citat în răspunsuri”, tabelul „Surse citate” cu tip, pondere și variație, și ecranul „Domenii citate” (`/brands/{id}/domains`). Contract: `docs/contracts/ai-cited-sources.md`. Unde pachetul lasă loc de interpretare sau contrazice o regulă a proiectului, s-a ales varianta de mai jos; punctele marcate „de confirmat” așteaptă proprietarul produsului.
+
+| # | Subiect | Decizie | Detalii |
+|---|---|---|---|
+| AZ-1 | A cui e clasificarea | A brandului. **De confirmat.** | Pachetul spune „brand_id opțional”, adică o clasificare comună tuturor brandurilor unui client. Un rând comun ar fi lăsat un strategist să schimbe graficul unui brand la care nu are acces. Fiecare brand își clasifică domeniile lui; același retailer se clasifică o dată pe brand. Dacă devine o povară, pasul următor e o sugestie din clasificările celorlalte branduri, nu un rând comun. |
+| AZ-2 | Cine clasifică | Administratorul agenției și strategistul | Aceleași roluri care întrețin setul de competitori. Account-ul vede ecranul, fără să schimbe. Clientul nu are ecranul (serverul îl refuză), dar vede tipurile în „Vizibilitate în AI”. |
+| AZ-3 | Ce se recunoaște automat | Site-ul propriu și competitorii din set | Site-ul propriu vine marcat de sursă și nu se reclasifică. Domeniile competitorilor din setul în vigoare (și subdomeniile lor) sunt „Competitor” fără nicio intervenție. Clasificarea agenției are întâietate față de set. |
+| AZ-4 | Domeniile fără tip | Rămân „Neclasificate încă” | Apar ca felie separată în grafic și ca „Neclasificat” în tabel, și pentru client. Nu se trec la „Altele” (regula 8) și nu s-a încărcat nicio clasificare de pornire: până clasifică agenția, graficul arată cât e neclasificat. **De confirmat** dacă clientul poate vedea felia „Neclasificate încă”. |
+| AZ-5 | „Variație” | Diferența de pondere, în puncte procentuale | Față de perioada de comparație, ca la cardurile platformelor. Macheta arată un procent fără să spună din ce; o variație relativă a unei ponderi mici ar fi arătat salturi de sute de procente. |
+| AZ-6 | Cele două ponderi | Numitori diferiți, spuși pe ecran | În tabel: răspunsurile care citează domeniul, din răspunsurile valide. În grafic: citările tipului, din toate citările. |
+| AZ-7 | Așezarea | „Tendințe pe platformă” 7 coloane, „Cine este citat” 5 | Macheta îl pune lângă „Rata de mențiune pe platformă”, care la noi sunt cardurile din capul paginii. „Surse citate” a trecut pe toată lățimea, ca să încapă cele cinci coloane. |
+| AZ-8 | Meniul | „Domenii citate” la „Administrare” | Pentru rolurile de agenție, sub „Starea datelor”. Din „Cine este citat” duce acolo legătura „Clasifică domeniile”, vizibilă doar celor care pot clasifica. |
+| AZ-9 | Lista de clasificat | Toate citările colectate, fără perioadă | Cele neclasificate întâi, cel mult 500 de domenii; ecranul spune când lista e tăiată. Schimbarea se salvează pe loc. |
+| AZ-10 | Culorile graficului | Paleta pachetului | Șase culori din ghidul de design, plus gri pentru neclasificate; site-ul propriu poartă accentul. Paleta nu trece pragurile de contrast între felii vecine, așa că graficul nu se bazează doar pe culoare: legenda are numele și valorile, iar feliile sunt despărțite. |
+| AZ-11 | Datele din machetă | Necopiate | Previzualizarea folosește domeniile `.example` din `tests/fixtures/ui/ai.json`; în staging și producție totul vine de la server (regula 1). |
+| AZ-12 | Compatibilitate | `brand_ai_cited_sources` păstrează `kind` și `brand_id` | Funcția a primit parametrul `p_kind` și câmpuri noi. Cele două câmpuri vechi rămân în răspuns până când interfața nouă e publicată peste tot. `brand_ai_answer` (detaliul unui răspuns) nu s-a atins. |
+| AZ-13 | Neverificat | Ecranele nu au fost văzute pe staging | Migrația și funcțiile sunt testate local (pgTAP, `50_domain_types.test.sql`), iar ecranele în previzualizare. `npm run test:security` rulează în gate-ul de deploy. |

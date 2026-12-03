@@ -1,56 +1,94 @@
-import { useState } from 'react'
-import type { AiCitedSource, ProviderResult } from '../../contracts'
+import type { AiCited, AiCitedSource, ProviderResult } from '../../contracts'
 import { EmptyState } from '../../components/EmptyState'
 import { StatusChip } from '../../components/ui/Chip'
-import { paginate, Pager } from '../../components/ui/Pager'
+import { SortableTable, type Column } from '../../components/ui/SortableTable'
 import type { AsyncState } from '../../data/useAsync'
-import { formatInteger } from '../../lib/format'
+import { cn } from '../../lib/cn'
+import { domainTypeLabel, domainTypeOrigin } from '../../lib/domainTypes'
+import { formatAbsoluteChange, formatDate, formatInteger, formatMetricValue } from '../../lib/format'
 import { Resolved } from '../shared/Resolved'
 import { Section } from '../shared/Section'
 
 interface Props {
-  state: AsyncState<ProviderResult<AiCitedSource[]>>
+  state: AsyncState<ProviderResult<AiCited>>
   onRetry: () => void
 }
 
-/** Câte domenii pe pagină: lista (cel mult 200 de la server) nu mai întinde coloana mult sub matricea de subiecte. */
+/** Câte domenii pe pagină: lista (cel mult 200 de la server) se răsfoiește pe loc. */
 export const CITED_PAGE_SIZE = 10
+
+const missing = (text: string, title?: string) => (
+  <span title={title} className="text-text-3">
+    {text}
+  </span>
+)
+
+/** Coloanele din machetă: Domeniu, Tip, Răspunsuri, Pondere, Variație. Toate numerele vin de la server. */
+const columns: Column<AiCitedSource>[] = [
+  { key: 'domain', header: 'Domeniu', cardTitle: true, sortValue: (s) => s.domain, render: (s) => <span className="font-mono text-[12.5px] font-medium">{s.domain}</span> },
+  {
+    key: 'type',
+    header: 'Tip',
+    sortValue: (s) => (s.type === null ? null : domainTypeLabel(s.type)),
+    exportValue: (s) => domainTypeLabel(s.type),
+    render: (s) => (
+      <span title={domainTypeOrigin(s.type_origin)}>
+        <StatusChip tone={s.type === 'own' ? 'accent' : 'neutral'}>{domainTypeLabel(s.type)}</StatusChip>
+      </span>
+    ),
+  },
+  { key: 'count', header: 'Răspunsuri', align: 'right', sortValue: (s) => s.count, render: (s) => <span className="font-semibold tabular-nums">{formatInteger(s.count)}</span> },
+  {
+    key: 'share',
+    header: 'Pondere',
+    sortValue: (s) => s.share,
+    render: (s) =>
+      s.share === null ? (
+        missing('Fără date')
+      ) : (
+        <span className="flex min-w-[8rem] items-center gap-2">
+          <span aria-hidden="true" className="h-1.5 flex-1 overflow-hidden rounded-full bg-neutral-soft">
+            <span data-testid="share-bar" className={cn('block h-full rounded-full', s.type === 'own' ? 'bg-accent' : 'bg-c1')} style={{ width: `${Math.min(100, s.share)}%` }} />
+          </span>
+          <span className="w-14 flex-none text-right font-mono text-[12px] tabular-nums">{formatMetricValue(s.share, 'percent')}</span>
+        </span>
+      ),
+  },
+  {
+    key: 'delta',
+    header: 'Variație',
+    align: 'right',
+    sortValue: (s) => s.delta_pp,
+    render: (s) =>
+      s.delta_pp === null ? (
+        missing('Fără comparație', 'Perioada de comparație nu are răspunsuri valide.')
+      ) : (
+        <span className={cn('font-mono text-[12px] font-semibold tabular-nums', s.delta_pp > 0 ? 'text-pos-text' : s.delta_pp < 0 ? 'text-neg-text' : 'text-text-2')}>{formatAbsoluteChange(s.delta_pp, 'percent')}</span>
+      ),
+  },
+]
 
 export function CitedSources({ state, onRetry }: Props) {
   return (
     <Section id="cited" title="Surse citate" description="Domeniile pe care se sprijină răspunsurile AI, cu numărul de răspunsuri valide în care apar.">
       <Resolved state={state} onRetry={onRetry} loadingLabel="Se încarcă sursele citate">
-        {(sources) =>
-          sources.length === 0 ? <EmptyState compact title="Nicio sursă citată" text="Răspunsurile valide din filtrele alese nu citează surse." /> : <SourceList sources={sources} />
+        {(d) =>
+          d.sources.length === 0 ? (
+            <EmptyState compact title="Nicio sursă citată" text="Răspunsurile valide din filtrele alese nu citează surse." />
+          ) : (
+            <>
+              <SortableTable caption="Surse citate" columns={columns} rows={d.sources} rowKey={(s) => s.domain} pageSize={CITED_PAGE_SIZE} emptyText="Nicio sursă citată." />
+              <p className="text-[12.5px] leading-snug text-text-2">
+                {`Ponderea e din ${formatInteger(d.valid_answers)} ${d.valid_answers === 1 ? 'răspuns valid' : 'răspunsuri valide'}; un răspuns poate cita mai multe domenii. `}
+                {d.comparison.valid_answers > 0
+                  ? `Variația e diferența de pondere față de ${formatDate(d.comparison.start)} - ${formatDate(d.comparison.end)}, în puncte procentuale.`
+                  : 'Perioada de comparație nu are răspunsuri valide, deci variația lipsește.'}
+                {d.domains_total > d.sources.length && ` Sunt afișate primele ${formatInteger(d.sources.length)} din ${formatInteger(d.domains_total)} domenii.`}
+              </p>
+            </>
+          )
         }
       </Resolved>
     </Section>
-  )
-}
-
-/** Lista e încărcată o dată; paginile se schimbă pe loc. Barele se raportează la domeniul cel mai citat din toată lista. */
-function SourceList({ sources }: { sources: AiCitedSource[] }) {
-  const [page, setPage] = useState(1)
-  const max = Math.max(...sources.map((s) => s.count))
-  const { visible, current, pages } = paginate(sources, page, CITED_PAGE_SIZE)
-  return (
-    <div className="flex flex-col gap-3">
-      <ul className="flex flex-col gap-3">
-        {visible.map((s) => (
-          <li key={s.domain} className="flex flex-col gap-1.5">
-            <div className="flex items-center gap-2 text-[13px]">
-              <span className="font-mono text-[12.5px] font-medium">{s.domain}</span>
-              <StatusChip tone={s.kind === 'owned' ? 'accent' : 'neutral'}>{s.kind === 'owned' ? 'Owned' : 'Terță parte'}</StatusChip>
-              <span className="flex-1" />
-              <span className="font-semibold tabular-nums">{formatInteger(s.count)}</span>
-            </div>
-            <div aria-hidden="true" className="h-1 rounded-sm bg-neutral-soft">
-              <div className={s.kind === 'owned' ? 'h-full rounded-sm bg-accent' : 'h-full rounded-sm bg-c1'} style={{ width: `${Math.max(4, (100 * s.count) / max)}%` }} />
-            </div>
-          </li>
-        ))}
-      </ul>
-      <Pager current={current} pages={pages} pageSize={CITED_PAGE_SIZE} total={sources.length} onPage={setPage} className="border-t border-border pt-2" />
-    </div>
   )
 }

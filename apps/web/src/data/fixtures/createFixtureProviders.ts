@@ -364,7 +364,7 @@ export function createFixtureProviders(options: FixtureOptions = {}): DataProvid
     notifiedTo: string[]
   }
   const flagMeta = new Map<string, FlagMeta>()
-  const aiFx = createAiFixtures({ allowed, flags, now })
+  const aiFx = createAiFixtures({ allowed, flags, now, getRole })
   const search = createSearchFixtures(allowed)
   const traffic = createTrafficFixtures({ allowed, now })
   const paid = createPaidFixtures({ allowed, now })

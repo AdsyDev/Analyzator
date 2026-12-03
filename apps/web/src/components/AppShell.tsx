@@ -15,6 +15,7 @@ import {
   MoonIcon,
   NotebookIcon,
   PlugsConnectedIcon,
+  TagIcon,
   ScalesIcon,
   SlidersHorizontalIcon,
   SparkleIcon,
@@ -60,6 +61,7 @@ const ICONS: Record<string, Icon> = {
   Stack: StackIcon,
   Buildings: BuildingsIcon,
   PlugsConnected: PlugsConnectedIcon,
+  Tag: TagIcon,
   UserList: UserListIcon,
   SlidersHorizontal: SlidersHorizontalIcon,
 }

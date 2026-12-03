@@ -230,6 +230,7 @@ export const BRAND_MODULES: Record<string, BrandModule> = {
   assistant: { segment: 'assistant', title: 'AdSy AI', subtitle: () => 'Întrebări despre datele brandului, cu răspunsuri verificate față de dovezi. Un răspuns este o ipoteză pentru echipă, nu o analiză validată.', sources: [], filters: [] },
   // Starea datelor arată ultima stare cunoscută pe o fereastră fixă de 28 de zile: fără perioadă și fără fâșia de actualitate (pagina e detaliul ei).
   sources: { segment: 'sources', title: 'Starea datelor', subtitle: () => 'Cât de proaspete și cât de complete sunt datele, pe fiecare canal. Aici vezi dacă te poți baza pe un indicator.', sources: [], filters: [], noPeriod: true },
+  domains: { segment: 'domains', title: 'Domenii citate', subtitle: () => 'Ce fel de sursă este fiecare domeniu citat în răspunsurile AI. Clasificarea hrănește blocul „Cine este citat în răspunsuri”.', sources: [], filters: [], noPeriod: true },
   reports: { segment: 'reports', title: 'Rapoarte', subtitle: () => 'Raportul perioadei alese: indicatorii și analizele publicate, gata de tipărit, de salvat ca PDF sau de exportat în CSV.', sources: ['seomonitor', 'gsc', 'ga4', 'planable'], filters: [] },
 }
 

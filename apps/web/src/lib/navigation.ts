@@ -55,6 +55,8 @@ export const BRAND_NAV: readonly BrandNavItem[] = [
   { segment: 'assistant', label: 'AdSy AI', icon: 'Sparkle', group: 'decisions' },
   // Starea datelor (decizia AY): informații despre sincronizare, deci doar echipa agenției (deciziile AH și AV).
   { segment: 'sources', label: 'Starea datelor', icon: 'PlugsConnected', group: 'admin', roles: ['agency_admin', 'strategist', 'account'] },
+  // Clasificarea domeniilor citate în răspunsurile AI (decizia AZ): întreținută de agenție; account-ul o vede, fără să o schimbe.
+  { segment: 'domains', label: 'Domenii citate', icon: 'Tag', group: 'admin', roles: ['agency_admin', 'strategist', 'account'] },
 ]
 
 /** Modulele de brand vizibile pentru un rol, în ordinea meniului (submeniurile imediat după părinte). */

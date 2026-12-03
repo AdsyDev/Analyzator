@@ -1,4 +1,4 @@
-import type { BrandId, IsoDateTime } from './common'
+import type { BrandId, IsoDate, IsoDateTime } from './common'
 import type { PvFlag } from './mention'
 import type { MetricStatus, TrendPoint } from './metric'
 
@@ -76,13 +76,65 @@ export interface AiTopicMatrix {
   cells: Record<string, Record<string, AiMatrixCell>>
 }
 
+/** Tipurile unui domeniu citat (decizia AZ). Ordinea e cea a legendei din „Cine este citat în răspunsuri”. */
+export const DOMAIN_TYPES = ['retailer', 'publication', 'forum', 'competitor', 'own', 'other'] as const
+export type DomainType = (typeof DOMAIN_TYPES)[number]
+/** De unde vine tipul: marcajul sursei (site-ul propriu), clasificarea agenției sau setul de competitori. */
+export const DOMAIN_TYPE_ORIGINS = ['source', 'manual', 'competitor_set'] as const
+export type DomainTypeOrigin = (typeof DOMAIN_TYPE_ORIGINS)[number]
+
 export interface AiCitedSource {
   domain: string
-  kind: 'owned' | 'third_party'
+  /** `null` = neclasificat (nu „altele”). */
+  type: DomainType | null
+  type_origin: DomainTypeOrigin | null
   /** Numărul de răspunsuri valide în care apare domeniul. */
   count: number
-  /** Brandul asociat (pentru `owned`). */
-  brand_id: string | null
+  /** Ponderea din răspunsurile valide ale perioadei, în procente; `null` fără răspunsuri valide. */
+  share: number | null
+  /** Variația ponderii față de perioada de comparație, în puncte procentuale; `null` fără răspunsuri valide atunci. */
+  delta_pp: number | null
+}
+
+/** Citările unui tip de sursă. `unclassified` = domenii pe care agenția nu le-a clasificat încă. */
+export interface AiCitedType {
+  type: DomainType | 'unclassified'
+  domains: number
+  citations: number
+  /** Ponderea din totalul citărilor, în procente; `null` fără nicio citare. */
+  share: number | null
+}
+
+/** Răspunsul `brand_ai_cited_sources`: domeniile citate (cel mult 200) și citările pe tipuri (pe toate domeniile). */
+export interface AiCited {
+  valid_answers: number
+  comparison: { start: IsoDate; end: IsoDate; valid_answers: number }
+  domains_total: number
+  citations_total: number
+  sources: AiCitedSource[]
+  types: AiCitedType[]
+}
+
+/** Un domeniu din lista de clasificat (`brand_ai_domain_types`). */
+export interface AiDomainRow {
+  domain: string
+  type: DomainType | null
+  type_origin: DomainTypeOrigin | null
+  /** Tipul dat de agenție, dacă există un rând al ei (chiar dacă alt tip are prioritate). */
+  manual_type: DomainType | null
+  citations: number
+  answers: number
+  last_cited_on: IsoDate | null
+}
+
+export interface AiDomainTypes {
+  can_edit: boolean
+  domains_total: number
+  domains_unclassified: number
+  citations_total: number
+  citations_unclassified: number
+  /** Cele neclasificate primele, apoi după citări; cel mult 500. */
+  domains: AiDomainRow[]
 }
 
 export interface AiAnswerSummary {

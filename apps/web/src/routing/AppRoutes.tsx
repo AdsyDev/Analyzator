@@ -23,6 +23,7 @@ import { ReportsPage } from '../screens/reports/ReportsPage'
 import { SeoPage } from '../screens/seo/SeoPage'
 import { SocialPage } from '../screens/social/SocialPage'
 import { DataStatusPage } from '../screens/sources/DataStatusPage'
+import { DomainTypesPage } from '../screens/domains/DomainTypesPage'
 import { TrafficPage } from '../screens/traffic/TrafficPage'
 import { UxPage } from '../screens/ux/UxPage'
 
@@ -64,6 +65,7 @@ function BrandModulePage() {
   if (module.segment === 'reports') return <ReportsPage />
   if (module.segment === 'assistant') return <AssistantPage />
   if (module.segment === 'sources') return <DataStatusPage />
+  if (module.segment === 'domains') return <DomainTypesPage />
   return <NotFoundPage />
 }
 
