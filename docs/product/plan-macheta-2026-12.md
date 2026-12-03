@@ -35,7 +35,7 @@ Câte un PR pe felie, în ordinea aceasta:
 3. **Indexare și crawling:** accesate recent și prospețimea accesării, din `lastCrawlTime`. **Făcută (decizia AO)**, împreună cu „Starea indexării” ca grafic. „Accesul roboților AI” rămâne în etapa 6, iar „Sitemap și date structurate” (și coloana „Date structurate” din tabel) în etapa 5, punctul 6.
 4. **Experiența pe site:** timpul activ mediu, paginile cu semne de frustrare, evoluția în timp din `clarity_daily`. **Făcută (decizia AP)**, cu o excepție: „Timp activ mediu” nu a fost stocat niciodată (sensul câmpului din sursă nu e confirmat) și trece în etapa 5, punctul 8. Cardurile din capul paginii așteaptă o hotărâre (AP-2), iar coloana „De verificat” vine cu etapa 5, punctul 3.
 5. **Social media:** interacțiuni pe postare, evoluția urmăritorilor, harta momentelor de publicare. **Făcută (decizia AQ)**, cu o excepție: „Interacțiuni pe postare, după format” nu se poate face, pentru că formatul postării nu există în datele colectate (AQ-12). Harta se calculează pe ultimele 90 de zile, nu pe perioada aleasă (AQ-8).
-6. **Paid media și Competiție:** cheltuiala pe platformă, tabelul pe campanie, locurile pe canale, cota de voce pe canale și evoluția ei, setul de competitori.
+6. **Paid media și Competiție:** cheltuiala pe platformă, tabelul pe campanie, locurile pe canale, cota de voce pe canale și evoluția ei, setul de competitori. **Paid media făcută (decizia AR)**, fără coloana „Obiectiv” (nu e în datele colectate) și fără eticheta scurtă a campaniei (nu are unde să fie salvată).
 7. **Portofoliu, Social listening, Analize și acțiuni, AdSy AI:** cardurile noi, coada de revizuire, întrebările sugerate.
 
 ### Etapa 5, în ordine

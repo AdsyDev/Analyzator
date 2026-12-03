@@ -14,8 +14,10 @@ import { ImportGate } from '../shared/ImportGate'
 import { Resolved } from '../shared/Resolved'
 import { Section } from '../shared/Section'
 import { BudgetSection } from './BudgetSection'
+import { CampaignsTable } from './CampaignsTable'
 import { PaidKpis } from './PaidKpis'
 import { PaidTable } from './PaidTable'
+import { PlatformSpend } from './PlatformSpend'
 
 export function paidFiltersFrom(ctx: QueryContext): PaidFilters {
   const p = ctx.filters.platform
@@ -42,6 +44,7 @@ function PaidContent({ brand, ctx, canImport, canEditBudget, onPeriod }: { brand
   const budget = useAsync(() => providers.paid.budget(ctx), [providers, brand.id, ctx.period.to])
   const series = useAsync(() => providers.paid.series(ctx, f), [providers, key])
   const rows = useAsync(() => providers.paid.rows(ctx, f), [providers, key])
+  const breakdown = useAsync(() => providers.paid.breakdown(ctx, f), [providers, key])
 
   if (summary.state.status === 'loading') return <div role="status" aria-label="Se încarcă Paid media" className="h-64 rounded-xl bg-skeleton" />
   if (summary.state.status === 'failed') return <ProviderProblem result={{ kind: 'error', message: summary.state.message }} onRetry={summary.reload} />
@@ -62,28 +65,32 @@ function PaidContent({ brand, ctx, canImport, canEditBudget, onPeriod }: { brand
         <NoDataInPeriod lastDay={s.data_as_of} ctx={ctx} onShow={() => onPeriod(periodEndingAt(s.data_as_of, ctx.period))} />
       )}
       <PaidKpis kpis={s.kpis} ctx={ctx} />
-      <BudgetSection
-        state={budget.state}
-        onRetry={budget.reload}
-        editing={
-          canEditBudget
-            ? {
-                defaultPeriod: { from: ctx.period.from, to: ctx.period.to },
-                defaultCurrency: /^[A-Z]{3}$/.test(s.currency) ? s.currency : 'RON',
-                onSave: async (b) => {
-                  const r = await providers.paid.saveBudget(brand, b)
-                  if (r.kind === 'ready') budget.reload()
-                  return r.kind === 'ready' ? null : r.kind === 'error' ? r.message : r.reason
-                },
-                onDelete: async (id) => {
-                  const r = await providers.paid.deleteBudget(id)
-                  if (r.kind === 'ready') budget.reload()
-                  return r.kind === 'ready' ? null : r.kind === 'error' ? r.message : r.reason
-                },
-              }
-            : undefined
-        }
-      />
+      <div className="az-grid az-pair">
+        <BudgetSection
+          className="az-s7"
+          state={budget.state}
+          onRetry={budget.reload}
+          editing={
+            canEditBudget
+              ? {
+                  defaultPeriod: { from: ctx.period.from, to: ctx.period.to },
+                  defaultCurrency: /^[A-Z]{3}$/.test(s.currency) ? s.currency : 'RON',
+                  onSave: async (b) => {
+                    const r = await providers.paid.saveBudget(brand, b)
+                    if (r.kind === 'ready') budget.reload()
+                    return r.kind === 'ready' ? null : r.kind === 'error' ? r.message : r.reason
+                  },
+                  onDelete: async (id) => {
+                    const r = await providers.paid.deleteBudget(id)
+                    if (r.kind === 'ready') budget.reload()
+                    return r.kind === 'ready' ? null : r.kind === 'error' ? r.message : r.reason
+                  },
+                }
+              : undefined
+          }
+        />
+        <PlatformSpend state={breakdown.state} onRetry={breakdown.reload} className="az-s5" />
+      </div>
       <Section id="evolution" title="Evoluție" description={`Cost (${s.currency}) și rezultate, în grafice separate. Zilele neimportate apar ca gol, nu ca zero.`}>
         <Resolved state={series.state} onRetry={series.reload} loadingLabel="Se încarcă evoluția" skeletonClass="h-60">
           {(d) => {
@@ -97,6 +104,7 @@ function PaidContent({ brand, ctx, canImport, canEditBudget, onPeriod }: { brand
           }}
         </Resolved>
       </Section>
+      <CampaignsTable state={breakdown.state} onRetry={breakdown.reload} />
       <PaidTable state={rows.state} currency={s.currency} onRetry={rows.reload} />
     </div>
   )

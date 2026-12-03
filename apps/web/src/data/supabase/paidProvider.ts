@@ -1,4 +1,4 @@
-import { failed, notConnected, PAID_PLATFORMS, ready, type PaidBudget, type PaidFilters, type PaidKpi, type PaidProvider, type PaidRow, type PaidSeries, type PaidSummary, type ProviderResult, type QueryContext } from '../../contracts'
+import { failed, notConnected, PAID_PLATFORMS, ready, type PaidBreakdown, type PaidBudget, type PaidCampaign, type PaidPlatformSpend, type PaidFilters, type PaidKpi, type PaidProvider, type PaidRow, type PaidSeries, type PaidSummary, type ProviderResult, type QueryContext } from '../../contracts'
 import { METRIC_STATUSES } from '../../contracts'
 import { serverPeriodKind } from '../../lib/period'
 import type { DataClient } from './dataClient'
@@ -20,6 +20,11 @@ type Report = {
   rows: Array<Record<string, unknown>>
 }
 
+/** `null` sau un număr finit: lipsa câmpului, un text gol sau un obiect încalcă contractul (nu devin `null`). */
+const nullableNumber = (v: unknown): boolean => v === null || (v !== undefined && v !== '' && typeof v !== 'boolean' && typeof v !== 'object' && Number.isFinite(Number(v)))
+const count = (v: unknown): boolean => typeof v === 'number' && Number.isInteger(v) && v >= 0
+const isPlatform = (v: unknown): v is PaidCampaign['platform'] => (PAID_PLATFORMS as readonly string[]).includes(String(v))
+const isCurrency = (v: unknown): v is string => typeof v === 'string' && /^[A-Z]{3}$/.test(v)
 const num = (v: unknown): number | null => (v === null || v === undefined ? null : Number.isFinite(Number(v)) ? Number(v) : null)
 
 function kpi(v: unknown): PaidKpi {
@@ -162,6 +167,32 @@ export function createSupabasePaid(client: DataClient): PaidProvider {
       }))
       if (rows.some((x) => !(PAID_PLATFORMS as readonly string[]).includes(x.platform))) return failed(CONTRACT)
       return ready(rows)
+    },
+
+    async breakdown(ctx, f) {
+      const { data, error } = await client.rpc('brand_paid_breakdown', { p_brand_id: ctx.brandId, p_start: ctx.period.from, p_end: ctx.period.to, p_platform: f.platform })
+      if (error) return failed(error.code === '42501' ? 'Nu ai acces la acest spațiu de brand.' : 'Costul pe platformă și pe campanie nu a putut fi citit. Reîncearcă.')
+      const d = data as Record<string, unknown> | null
+      if (!d || typeof d.connected !== 'boolean') return failed(CONTRACT)
+      if (!d.connected) return notConnected(NO_SOURCE)
+      if (typeof d.mixed_currency !== 'boolean' || !Array.isArray(d.platforms) || !Array.isArray(d.campaigns) || !nullableNumber(d.total_spend) || !count(d.total_campaigns)) return failed(CONTRACT)
+      if (d.currency !== null && !isCurrency(d.currency)) return failed(CONTRACT)
+      const platforms: PaidPlatformSpend[] = []
+      for (const v of d.platforms as Array<Record<string, unknown>>) {
+        if (!isPlatform(v.platform) || !nullableNumber(v.spend) || !nullableNumber(v.share_pct) || !count(v.campaigns) || (v.currency !== null && !isCurrency(v.currency))) return failed(CONTRACT)
+        platforms.push({ platform: v.platform, currency: v.currency as string | null, spend: num(v.spend), share_pct: num(v.share_pct), campaigns: Number(v.campaigns) })
+      }
+      const campaigns: PaidCampaign[] = []
+      for (const v of d.campaigns as Array<Record<string, unknown>>) {
+        if (!isPlatform(v.platform) || typeof v.campaign_id !== 'string' || typeof v.campaign !== 'string' || typeof v.account !== 'string' || !isCurrency(v.currency) || !count(v.days)) return failed(CONTRACT)
+        if (![v.spend, v.impressions, v.clicks, v.ctr, v.cpc, v.share_pct].every(nullableNumber)) return failed(CONTRACT)
+        campaigns.push({
+          platform: v.platform, account: v.account, campaign_id: v.campaign_id, campaign: v.campaign, currency: v.currency, days: Number(v.days),
+          spend: num(v.spend), impressions: num(v.impressions), clicks: num(v.clicks), ctr: num(v.ctr), cpc: num(v.cpc), share_pct: num(v.share_pct),
+        })
+      }
+      const out: PaidBreakdown = { currency: d.currency as string | null, mixed_currency: d.mixed_currency, total_spend: num(d.total_spend), platforms, campaigns, total_campaigns: Number(d.total_campaigns) }
+      return ready(out)
     },
   }
 }

@@ -170,6 +170,7 @@ const paid: PaidProvider = {
   deleteBudget: async () => notConnected(NO_PAID_IMPORT),
   series: async () => notConnected(NO_PAID_IMPORT),
   rows: async () => notConnected(NO_PAID_IMPORT),
+  breakdown: async () => notConnected(NO_PAID_IMPORT),
 }
 
 const social: SocialProvider = {

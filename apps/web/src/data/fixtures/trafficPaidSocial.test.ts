@@ -110,7 +110,7 @@ describe('fixtures Paid Media', () => {
     const p = make()
     for (const brand of ['brand-urinal', 'brand-proenzi']) {
       const c = ctx(brand)
-      for (const r of await Promise.all([p.paid.summary(c, { platform: null }), p.paid.budget(c), p.paid.series(c, { platform: null }), p.paid.rows(c, { platform: null })])) {
+      for (const r of await Promise.all([p.paid.summary(c, { platform: null }), p.paid.budget(c), p.paid.series(c, { platform: null }), p.paid.rows(c, { platform: null }), p.paid.breakdown(c, { platform: null })])) {
         expect(r.kind).toBe('not_connected')
       }
     }
@@ -178,6 +178,27 @@ describe('fixtures Paid Media', () => {
     expect(s.data.spend.slice(-1)[0]!.value).toBeNull()
     expect(s.data.spend.slice(0, 5).every((p) => p.value !== null && p.value > 0)).toBe(true)
     expect(s.data.results_label).toBe('Conversii')
+  })
+
+  it('pe platformă și pe campanie: aceleași rânduri ca tabelul pe zi; ponderile se adună la 100', async () => {
+    const p = make()
+    const rows = await p.paid.rows(ctx(MINI), { platform: null })
+    const b = await p.paid.breakdown(ctx(MINI), { platform: null })
+    if (rows.kind !== 'ready' || b.kind !== 'ready') throw new Error('breakdown')
+    const spend = rows.data.reduce((a, r) => a + (r.spend ?? 0), 0)
+    expect(b.data.total_spend).toBeCloseTo(spend, 1)
+    expect(b.data.platforms.reduce((a, x) => a + (x.spend ?? 0), 0)).toBeCloseTo(spend, 1)
+    expect(b.data.campaigns.reduce((a, x) => a + (x.spend ?? 0), 0)).toBeCloseTo(spend, 1)
+    expect(b.data.platforms.reduce((a, x) => a + (x.share_pct ?? 0), 0)).toBeCloseTo(100, 0)
+    expect(b.data.campaigns.reduce((a, x) => a + (x.share_pct ?? 0), 0)).toBeCloseTo(100, 0)
+    expect(b.data.campaigns).toHaveLength(b.data.total_campaigns)
+    expect(b.data.campaigns.map((x) => x.spend)).toEqual([...b.data.campaigns.map((x) => x.spend)].sort((x, y) => (y ?? 0) - (x ?? 0)))
+    const one = b.data.campaigns[0]!
+    const mine = rows.data.filter((r) => r.campaign === one.campaign && r.platform === one.platform)
+    expect(one.clicks).toBe(mine.reduce((a, r) => a + (r.clicks ?? 0), 0))
+    expect(one.days).toBe(new Set(mine.map((r) => r.date)).size)
+    const g = await p.paid.breakdown(ctx(MINI), { platform: 'google_ads' })
+    expect(g.kind === 'ready' && g.data.platforms.map((x) => [x.platform, x.share_pct])).toEqual([['google_ads', 100]])
   })
 
   it('filtrul de platformă restrânge rândurile, seria și KPI-urile', async () => {

@@ -75,6 +75,7 @@ Starea sincronizării Clarity (bannerul „Sincronizarea Clarity are probleme") 
 | `budget(ctx)` | `PaidBudget` | `approved_budget` (încărcat de agenție), `spent`, zile trecute/planificate, `spend_pct` și `time_pct` calculate de server. UI-ul arată cele două procente fără verdict. |
 | `series(ctx, {platform})` | `PaidSeries` | Spend și rezultate separate, cu zile `null` unde nu există import. |
 | `rows(ctx, {platform})` | `PaidRow[]` | Câte un rând pe zi, platformă, cont, campanie, cu `attribution_window`. `conversions` și `cpa` sunt `null` unde nu se aplică. |
+| `breakdown(ctx, {platform})` | `PaidBreakdown` | „Cheltuială pe platformă” și „Campanii, pe toată perioada” (decizia AR), dintr-o singură cerere. `currency`, `mixed_currency`, `total_spend`, `platforms` (`platform`, `currency`, `spend`, `share_pct`, `campaigns`), `campaigns` în ordinea costului (`platform`, `account`, `campaign_id`, `campaign`, `currency`, `days`, `spend`, `impressions`, `clicks`, `ctr`, `cpc`, `share_pct`), `total_campaigns`. Cu monede diferite, totalul și ponderile sunt `null`. |
 
 Nu sunt în UI (nu au contract): „Observații" (modificări de campanie notate de echipă) și „Creatives proprii" (după lansare; designul cere explicit fără galerie).
 

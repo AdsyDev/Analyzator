@@ -7,7 +7,7 @@ import type { ActionTransition, Insight, InsightDraft, InsightTransition, NewAct
 import type { ListeningOverview, MentionPage, MentionQuery, Page, PvFlag, PvItemRef, PvLogEntry, PvSnapshot, SentimentDistribution } from './mention'
 import type { Evidence, EvidenceQuery, MetricDefinition, MetricsBundle, TrendOptions, TrendSeries } from './metric'
 import type { QueryContext } from './period'
-import type { NewPaidBudget, PaidBudget, PaidFilters, PaidRow, PaidSeries, PaidSummary } from './paid'
+import type { NewPaidBudget, PaidBreakdown, PaidBudget, PaidFilters, PaidRow, PaidSeries, PaidSummary } from './paid'
 import type { ContentGap, IndexStatus, LandingPage, RankDistribution, SearchFilters, SearchKeyword, SearchQueries } from './search'
 import type { SocialCalendarItem, SocialCompetitor, SocialFilters, SocialFollowers, SocialGroups, SocialPost, SocialSummary, SocialTiming } from './social'
 import type { ClientsProvider, ConfigProvider, UsersProvider } from './admin'
@@ -169,6 +169,8 @@ export interface PaidProvider {
   deleteBudget(id: string): Promise<ProviderResult<null>>
   series(ctx: QueryContext, f: PaidFilters): Promise<ProviderResult<PaidSeries>>
   rows(ctx: QueryContext, f: PaidFilters): Promise<ProviderResult<PaidRow[]>>
+  /** Costul pe platformă și pe campanie, pe toată perioada (decizia AR). */
+  breakdown(ctx: QueryContext, f: PaidFilters): Promise<ProviderResult<PaidBreakdown>>
 }
 
 /** Social propriu (spec cap. 17), date din Planable. `summary` e poarta paginii, ca la `PaidProvider`. */

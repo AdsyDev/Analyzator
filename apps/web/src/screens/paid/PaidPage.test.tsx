@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
-import { failed } from '../../contracts'
+import { failed, ready, type PaidBreakdown, type PaidCampaign } from '../../contracts'
 import { createSupabaseProviders } from '../../data/supabase/providers'
 import { pageReady, renderApp, where } from '../../test/renderApp'
 import { expectNoSourceDisconnected, missingNotice, missingWith } from '../../test/missing'
@@ -230,16 +230,148 @@ describe('Paid Media cu import', () => {
   })
 
   it('o singură cerere pe secțiune; un brand nepermis nu face nicio cerere', async () => {
-    const calls = { s: 0, b: 0, se: 0, r: 0 }
-    renderApp({ route: MINI, wrap: (b) => ({ ...b, paid: { ...b.paid, summary: async (c, f) => (calls.s++, b.paid.summary(c, f)), budget: async (c) => (calls.b++, b.paid.budget(c)), series: async (c, f) => (calls.se++, b.paid.series(c, f)), rows: async (c, f) => (calls.r++, b.paid.rows(c, f)) } }) })
+    const calls = { s: 0, b: 0, se: 0, r: 0, br: 0 }
+    renderApp({ route: MINI, wrap: (b) => ({ ...b, paid: { ...b.paid, summary: async (c, f) => (calls.s++, b.paid.summary(c, f)), budget: async (c) => (calls.b++, b.paid.budget(c)), series: async (c, f) => (calls.se++, b.paid.series(c, f)), rows: async (c, f) => (calls.r++, b.paid.rows(c, f)), breakdown: async (c, f) => (calls.br++, b.paid.breakdown(c, f)) } }) })
     await open()
     await screen.findByTestId('paid-kpis')
     await new Promise((r) => setTimeout(r, 300))
-    expect(calls).toEqual({ s: 1, b: 1, se: 1, r: 1 })
+    expect(calls).toEqual({ s: 1, b: 1, se: 1, r: 1, br: 1 })
     const { providers } = renderApp({ route: '/brands/brand-strain/paid' })
     const spy = vi.spyOn(providers.paid, 'summary')
     expect(await screen.findByRole('heading', { name: 'Spațiu de brand indisponibil' })).toBeInTheDocument()
     expect(spy).not.toHaveBeenCalled()
+  })
+})
+
+describe('Paid media: blocurile din macheta din decembrie 2026 (decizia AR)', () => {
+  const PLATFORMS = 'Cheltuială pe platformă'
+  const CAMPAIGNS = 'Campanii, pe toată perioada'
+  const text = (e: Element) => (e.textContent ?? '').replace(/[  ]/g, ' ')
+  type Providers = Parameters<NonNullable<Parameters<typeof renderApp>[0]['wrap']>>[0]
+  const withBreakdown = (data: Partial<PaidBreakdown>) => (b: Providers): Providers => ({
+    ...b,
+    paid: { ...b.paid, breakdown: async () => ready({ currency: 'RON', mixed_currency: false, total_spend: null, platforms: [], campaigns: [], total_campaigns: 0, ...data }) },
+  })
+  const headers = (table: HTMLElement) => within(table).getAllByRole('columnheader').map((h) => (h.textContent ?? '').replace('↕', '').trim())
+  const campaign = (c: Partial<PaidCampaign>): PaidCampaign => ({ platform: 'meta_ads', account: 'Cont', campaign_id: 'c', campaign: 'Campanie', currency: 'RON', days: 1, spend: null, impressions: null, clicks: null, ctr: null, cpc: null, share_pct: null, ...c })
+
+  it('ordinea în pagină: buget lângă platforme, evoluție, campanii, apoi tabelul pe zi', async () => {
+    renderApp({ route: MINI })
+    await open()
+    await waitForSection(CAMPAIGNS)
+    await waitFor(() => expect(screen.queryAllByRole('status', { name: /Se încarcă/ })).toHaveLength(0))
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Buget și ritm de cheltuire', PLATFORMS, 'Evoluție', CAMPAIGNS, 'Performanță pe zi'])
+    expect(section(PLATFORMS)).toHaveTextContent('Cum se împarte costul perioadei între platforme.')
+    expect(section(PLATFORMS).parentElement).toBe(section('Buget și ritm de cheltuire').parentElement)
+  })
+
+  it('platformele: în ordinea serverului, cu costul și ponderea primite; totalul și numărul de campanii în notă', async () => {
+    renderApp({
+      route: MINI,
+      wrap: withBreakdown({ total_spend: 200, total_campaigns: 3, platforms: [{ platform: 'meta_ads', currency: 'RON', spend: 150, share_pct: 75, campaigns: 2 }, { platform: 'google_ads', currency: 'RON', spend: 50, share_pct: 25, campaigns: 1 }] }),
+    })
+    await open()
+    const s = await waitForSection(PLATFORMS)
+    const items = await within(s).findAllByTestId('platform-spend')
+    expect(items.map(text)).toEqual(['Meta Ads150,00 RON75 %', 'Google Ads50,00 RON25 %'])
+    expect(text(s)).toContain('Total: 200,00 RON, din 3 campanii.')
+    expect(s).not.toHaveTextContent('O singură platformă')
+  })
+
+  it('platformele: una singură e spusă ca atare; platforma fără cost e numită, nu trecută cu zero', async () => {
+    renderApp({
+      route: MINI,
+      wrap: withBreakdown({ total_spend: 150, total_campaigns: 1, platforms: [{ platform: 'meta_ads', currency: 'RON', spend: 150, share_pct: 100, campaigns: 1 }] }),
+    })
+    await open()
+    const s = await waitForSection(PLATFORMS)
+    expect((await within(s).findAllByTestId('platform-spend')).map(text)).toEqual(['Meta Ads150,00 RON100 %'])
+    expect(text(s)).toContain('din o campanie. O singură platformă are date în perioada și filtrele alese.')
+  })
+
+  it('platformele: una fără cost raportat nu primește bară; e numită în notă', async () => {
+    renderApp({
+      route: MINI,
+      wrap: withBreakdown({ total_spend: 150, total_campaigns: 2, platforms: [{ platform: 'meta_ads', currency: 'RON', spend: 150, share_pct: 100, campaigns: 1 }, { platform: 'tiktok_ads', currency: 'RON', spend: null, share_pct: null, campaigns: 1 }] }),
+    })
+    await open()
+    const s = await waitForSection(PLATFORMS)
+    expect(await within(s).findAllByTestId('platform-spend')).toHaveLength(1)
+    expect(s).toHaveTextContent('Fără cost raportat: TikTok Ads.')
+  })
+
+  it('platformele: monede diferite nu se adună; costul fiecăreia rămâne, fără total și fără ponderi', async () => {
+    renderApp({
+      route: MINI,
+      wrap: withBreakdown({ currency: null, mixed_currency: true, total_spend: null, total_campaigns: 3, platforms: [{ platform: 'meta_ads', currency: 'RON', spend: 150, share_pct: null, campaigns: 2 }, { platform: 'google_ads', currency: null, spend: null, share_pct: null, campaigns: 2 }], campaigns: [campaign({ campaign: 'În euro', currency: 'EUR', spend: 10, cpc: 2 })] }),
+    })
+    await open()
+    const s = await waitForSection(PLATFORMS)
+    expect((await within(s).findAllByTestId('platform-spend')).map(text)).toEqual(['Meta Ads150,00 RON', 'Google AdsFără total'])
+    expect(s).toHaveTextContent('Costurile din perioadă sunt în monede diferite. Nu le adunăm și nu le convertim, deci nu există un total și nici ponderi.')
+    expect(s).not.toHaveTextContent('%')
+    const table = await within(await waitForSection(CAMPAIGNS)).findByRole('table')
+    expect(headers(table)).toContain('Cost')
+    expect(headers(table)).not.toContain('Cost (RON)')
+    expect(text(within(table).getAllByRole('row')[1]!)).toContain('10,00 EUR')
+  })
+
+  it('fără rânduri în perioadă: un mesaj în fiecare secțiune, nu bare sau tabel gol', async () => {
+    renderApp({ route: MINI, wrap: withBreakdown({}) })
+    await open()
+    expect(await within(await waitForSection(PLATFORMS)).findByText('Niciun rând importat pentru filtrele și perioada alese.')).toBeInTheDocument()
+    expect(await within(await waitForSection(CAMPAIGNS)).findByText('Nicio campanie cu rânduri importate pentru filtrele și perioada alese.')).toBeInTheDocument()
+  })
+
+  it('platformele: cu rânduri, dar fără niciun cost raportat, mesajul o spune', async () => {
+    renderApp({ route: MINI, wrap: withBreakdown({ total_campaigns: 1, platforms: [{ platform: 'meta_ads', currency: 'RON', spend: null, share_pct: null, campaigns: 1 }] }) })
+    await open()
+    expect(await within(await waitForSection(PLATFORMS)).findByText('Platformele nu au raportat niciun cost în perioada aleasă.')).toBeInTheDocument()
+  })
+
+  it('campaniile: coloanele, valorile serverului, N/A cu motiv unde rata nu se poate calcula, lista tăiată e spusă', async () => {
+    renderApp({
+      route: MINI,
+      wrap: withBreakdown({
+        total_spend: 150, total_campaigns: 7,
+        campaigns: [
+          campaign({ campaign_id: 'm1', campaign: 'Toamna', days: 3, spend: 100, impressions: 4000, clicks: 50, ctr: 1.25, cpc: 2, share_pct: 66.67 }),
+          campaign({ campaign_id: 'm2', campaign: 'Notorietate', platform: 'google_ads', days: 1, spend: 50, impressions: 5000, clicks: 0, ctr: 0, cpc: null, share_pct: 33.33 }),
+        ],
+      }),
+    })
+    await open()
+    const s = await waitForSection(CAMPAIGNS)
+    const table = await within(s).findByRole('table')
+    expect(headers(table)).toEqual(['Campanie', 'Platformă', 'Cont', 'Zile cu date', 'Cost (RON)', 'Afișări', 'Clickuri', 'Rata de click', 'Cost pe click', 'Pondere din cost'])
+    const rows = within(table).getAllByRole('row').slice(1).map((r) => within(r).getAllByRole('cell').map(text))
+    expect(rows[0]).toEqual(['Toamna', 'Meta Ads', 'Cont', '3', '100,00 RON', '4.000', '50', '1,3 %', '2,00 RON', '66,7 %'])
+    expect(rows[1]).toEqual(['Notorietate', 'Google Ads', 'Cont', '1', '50,00 RON', '5.000', '0', '0 %', 'N/A', '33,3 %'])
+    expect(within(table).getByTitle('Campania nu are clickuri în perioadă')).toHaveTextContent('N/A')
+    expect(text(s)).toContain('Primele 2 campanii după cost, din 7.')
+    expect(within(s).getByRole('button', { name: /Exportă CSV/ })).toBeInTheDocument()
+  })
+
+  it('filtrul de platformă ajunge la cererea nouă', async () => {
+    const seen: Array<string | null> = []
+    renderApp({ route: `${MINI}?platform=google_ads`, wrap: (b) => ({ ...b, paid: { ...b.paid, breakdown: async (c, f) => (seen.push(f.platform), b.paid.breakdown(c, f)) } }) })
+    await open()
+    const s = await waitForSection(PLATFORMS)
+    expect((await within(s).findAllByTestId('platform-spend')).map((i) => text(i).replace(/\d.*$/, ''))).toEqual(['Google Ads'])
+    expect(seen).toEqual(['google_ads'])
+  })
+
+  it('cererea căzută: ambele secțiuni arată eroarea cu „Reîncearcă”, restul paginii rămâne', async () => {
+    let fail = true
+    renderApp({ route: MINI, wrap: (b) => ({ ...b, paid: { ...b.paid, breakdown: async (c, f) => (fail ? failed('Campaniile nu au putut fi citite.') : b.paid.breakdown(c, f)) } }) })
+    await open()
+    expect(await screen.findAllByText('Campaniile nu au putut fi citite.')).toHaveLength(2)
+    expect(screen.getByTestId('paid-kpis')).toBeInTheDocument()
+    expect(await within(await waitForSection('Performanță pe zi')).findByRole('table')).toBeInTheDocument()
+    fail = false
+    await userEvent.click(within(section(CAMPAIGNS)).getByRole('button', { name: 'Reîncearcă' }))
+    expect(await within(section(CAMPAIGNS)).findByRole('table')).toBeInTheDocument()
+    expect(await within(section(PLATFORMS)).findAllByTestId('platform-spend')).not.toHaveLength(0)
   })
 })
 

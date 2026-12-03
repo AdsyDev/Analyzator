@@ -89,4 +89,50 @@ describe('createSupabasePaid', () => {
     const { client } = fakeDataClient({ rpc: () => ({ data: bad }) })
     expect((await createSupabasePaid(client).summary(ctx, { platform: null })).kind).toBe('error')
   })
+
+  const breakdown = {
+    connected: true, currency: 'RON', mixed_currency: false, total_spend: '200', total_campaigns: 3,
+    platforms: [{ platform: 'meta_ads', currency: 'RON', spend: 150, share_pct: 75, campaigns: 2 }, { platform: 'google_ads', currency: 'RON', spend: '50', share_pct: 25, campaigns: 1 }],
+    campaigns: [
+      { platform: 'meta_ads', account: 'Cont', campaign_id: 'm1', campaign: 'Toamna', currency: 'RON', days: 3, spend: '100', impressions: 4000, clicks: 50, ctr: 1.25, cpc: 2, share_pct: 50 },
+      { platform: 'meta_ads', account: 'Cont', campaign_id: 'm2', campaign: 'Notorietate', currency: 'RON', days: 1, spend: 50, impressions: 5000, clicks: 0, ctr: 0, cpc: null, share_pct: 25 },
+    ],
+  }
+
+  it('costul pe platformă și pe campanie: un apel brand_paid_breakdown, valorile serverului, null rămâne null', async () => {
+    const { client, rpcs } = fakeDataClient({ rpc: () => ({ data: breakdown }) })
+    const r = await createSupabasePaid(client).breakdown(ctx, { platform: 'meta_ads' })
+    expect(rpcs).toEqual([{ fn: 'brand_paid_breakdown', args: { p_brand_id: 'b1', p_start: '2026-09-10', p_end: '2026-10-07', p_platform: 'meta_ads' } }])
+    if (r.kind !== 'ready') throw new Error('breakdown')
+    expect(r.data.total_spend).toBe(200)
+    expect(r.data.platforms.map((x) => [x.platform, x.spend, x.share_pct])).toEqual([['meta_ads', 150, 75], ['google_ads', 50, 25]])
+    expect(r.data.campaigns.map((x) => [x.campaign, x.spend, x.cpc, x.ctr])).toEqual([['Toamna', 100, 2, 1.25], ['Notorietate', 50, null, 0]])
+    expect(r.data.total_campaigns).toBe(3)
+  })
+
+  it('costul pe platformă și pe campanie: fără sursă, refuz și răspuns în afara contractului', async () => {
+    const off = fakeDataClient({ rpc: () => ({ data: { connected: false } }) })
+    expect((await createSupabasePaid(off.client).breakdown(ctx, { platform: null })).kind).toBe('not_connected')
+    const denied = fakeDataClient({ rpc: () => ({ data: null, error: { code: '42501', message: 'x' } }) })
+    expect(await createSupabasePaid(denied.client).breakdown(ctx, { platform: null })).toEqual({ kind: 'error', message: 'Nu ai acces la acest spațiu de brand.' })
+    const bad = (patch: Record<string, unknown>) => createSupabasePaid(fakeDataClient({ rpc: () => ({ data: { ...breakdown, ...patch } }) }).client).breakdown(ctx, { platform: null })
+    for (const patch of [
+      { total_spend: undefined },
+      { mixed_currency: 'nu' },
+      { currency: 'lei' },
+      { platforms: [{ ...breakdown.platforms[0], platform: 'altceva' }] },
+      { platforms: [{ ...breakdown.platforms[0], share_pct: '' }] },
+      { campaigns: [{ ...breakdown.campaigns[0], cpc: undefined }] },
+      { campaigns: [{ ...breakdown.campaigns[0], currency: null }] },
+      { campaigns: [{ ...breakdown.campaigns[0], days: -1 }] },
+    ]) {
+      expect((await bad(patch)).kind, JSON.stringify(patch)).toBe('error')
+    }
+  })
+
+  it('costul pe platformă și pe campanie: cu monede diferite, totalul și ponderile rămân null', async () => {
+    const mixed = { ...breakdown, currency: null, mixed_currency: true, total_spend: null, platforms: [{ platform: 'meta_ads', currency: 'RON', spend: 150, share_pct: null, campaigns: 2 }, { platform: 'google_ads', currency: null, spend: null, share_pct: null, campaigns: 2 }] }
+    const r = await createSupabasePaid(fakeDataClient({ rpc: () => ({ data: mixed }) }).client).breakdown(ctx, { platform: null })
+    expect(r.kind === 'ready' && [r.data.currency, r.data.total_spend, r.data.platforms.map((x) => x.spend)]).toEqual([null, null, [150, null]])
+  })
 })

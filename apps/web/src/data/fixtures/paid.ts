@@ -1,5 +1,5 @@
 import paidFile from '../../../../../tests/fixtures/ui/paid.json'
-import { failed, notConnected, ready, type PaidBudget, type PaidKpi, type PaidProvider, type PaidRow, type QueryContext } from '../../contracts'
+import { failed, notConnected, ready, type PaidBreakdown, type PaidBudget, type PaidKpi, type PaidProvider, type PaidRow, type QueryContext } from '../../contracts'
 import { addDays, comparisonRange, daysBetween, lastCompleteDay } from '../../lib/period'
 import { unit } from './rng'
 
@@ -183,6 +183,38 @@ export function createPaidFixtures({ allowed, now }: { allowed: Set<string>; now
       if (b === undefined) return denied
       if (!b) return notConnected(NO_IMPORT)
       return ready(rowsIn(ctx.brandId, b, ctx.period.from, ctx.period.to, f.platform).sort((x, y) => y.date.localeCompare(x.date) || x.campaign.localeCompare(y.campaign)))
+    },
+
+    // Stand-in pentru `brand_paid_breakdown`: aceleași rânduri fictive, adunate pe platformă și pe campanie.
+    breakdown: async (ctx, f) => {
+      const b = need(ctx)
+      if (b === undefined) return denied
+      if (!b) return notConnected(NO_IMPORT)
+      const rows = rowsIn(ctx.brandId, b, ctx.period.from, ctx.period.to, f.platform)
+      const total = rows.length ? r2(sum(rows, 'spend')) : null
+      const share = (spend: number) => (total ? r2((100 * spend) / total) : null)
+      const groups = (key: (r: PaidRow) => string) => [...new Set(rows.map(key))].map((k) => rows.filter((r) => key(r) === k))
+      const out: PaidBreakdown = {
+        currency: rows.length ? b.currency : null,
+        mixed_currency: false,
+        total_spend: total,
+        platforms: groups((r) => r.platform)
+          .map((rs) => ({ platform: rs[0]!.platform, currency: b.currency, spend: r2(sum(rs, 'spend')), share_pct: share(sum(rs, 'spend')), campaigns: new Set(rs.map((r) => r.campaign)).size }))
+          .sort((x, y) => y.spend - x.spend),
+        campaigns: groups((r) => `${r.platform}|${r.campaign}`)
+          .map((rs) => {
+            const spend = r2(sum(rs, 'spend'))
+            const impressions = sum(rs, 'impressions')
+            const clicks = sum(rs, 'clicks')
+            return {
+              platform: rs[0]!.platform, account: rs[0]!.account, campaign_id: rs[0]!.campaign, campaign: rs[0]!.campaign, currency: b.currency, days: new Set(rs.map((r) => r.date)).size,
+              spend, impressions, clicks, ctr: impressions ? r2((100 * clicks) / impressions) : null, cpc: clicks ? r2(spend / clicks) : null, share_pct: share(spend),
+            }
+          })
+          .sort((x, y) => y.spend - x.spend),
+        total_campaigns: new Set(rows.map((r) => `${r.platform}|${r.campaign}`)).size,
+      }
+      return ready(out)
     },
   }
 }

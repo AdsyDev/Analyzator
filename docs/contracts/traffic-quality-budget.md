@@ -100,3 +100,24 @@ Pragurile stau în `metrics.tracking_thresholds()` (10 % pentru ambele cote) și
 - `data_as_of`: ultima zi cu cost din plan. `elapsed_days` se numără până la ea, ca cele două procente să se refere la aceeași zi.
 - `currency_mismatch: true` când costul e în altă monedă decât planul sau în mai multe monede: `spent` și `spend_pct` sunt `null`. Monedele nu se convertesc.
 - `spend_pct` = 100 × cost / buget; `time_pct` = 100 × zile trecute / zile planificate, ambele prin `metrics.ratio`. Sunt repere liniare, fără verdict.
+
+## `brand_paid_breakdown(p_brand_id, p_start, p_end, p_platform default null, p_limit default 200)`
+
+Decizia AR, migrația `20261203150000_paid_breakdown.sql`. `SECURITY INVOKER`, cu accesul la brand verificat în corp și filtru explicit pe `tenant_id` și `brand_id`. Aceleași rânduri ca `brand_paid`: fără defalcare, din platformele cu colectare, cu filtrul de platformă.
+
+```json
+{
+  "connected": true, "currency": "RON", "mixed_currency": false, "total_spend": 200, "total_campaigns": 3,
+  "platforms": [{ "platform": "meta_ads", "currency": "RON", "spend": 150, "share_pct": 75, "campaigns": 2 }],
+  "campaigns": [{ "platform": "meta_ads", "account": "Cont", "campaign_id": "m1", "campaign": "Toamna", "currency": "RON", "days": 3,
+                  "spend": 100, "impressions": 4000, "clicks": 50, "ctr": 1.25, "cpc": 2, "share_pct": 50 }]
+}
+```
+
+- `{"connected": false}` când nicio platformă cerută nu are colectare.
+- `share_pct` = 100 × costul platformei sau al campaniei / `total_spend`, prin `metrics.ratio`. `ctr` și `cpc` se calculează din totalurile campaniei.
+- Cu mai multe monede în perioadă: `mixed_currency: true`, `currency`, `total_spend` și toate `share_pct` sunt `null`. Platforma cu o singură monedă își păstrează `spend` și `currency`; cea cu mai multe le are `null`. Monedele nu se convertesc.
+- `spend: null` înseamnă că sursa nu a trimis niciun cost pentru rândurile respective; nu e zero.
+- `campaign` și `account` sunt numele din cea mai recentă zi a perioadei. `days` = zile din perioadă cu rânduri pentru campanie.
+- Campaniile vin în ordinea costului, cel mult `p_limit` (1–500); `total_campaigns` e numărul real din perioadă.
+- Obiectivul campaniei nu e în datele colectate și nu apare în răspuns.

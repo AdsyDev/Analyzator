@@ -43,7 +43,7 @@ interface Props {
  * Buget și pacing: spend cumulat față de bugetul aprobat și zilele trecute față de zilele planificate.
  * Progresul liniar e un reper, nu un verdict: cele două procente se arată separat, fără o judecată automată.
  */
-export function BudgetSection({ state, onRetry, editing }: Props) {
+export function BudgetSection({ state, onRetry, editing, className }: Props & { className?: string }) {
   const [open, setOpen] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -58,7 +58,7 @@ export function BudgetSection({ state, onRetry, editing }: Props) {
   }
 
   return (
-    <Section id="budget" title="Buget și ritm de cheltuire" description="Cheltuiala cumulată față de bugetul aprobat introdus de agenție. Progresul liniar este un reper, nu un verdict.">
+    <Section id="budget" className={className} title="Buget și ritm de cheltuire" description="Cheltuiala cumulată față de bugetul aprobat introdus de agenție. Progresul liniar este un reper, nu un verdict.">
       <Resolved state={state} onRetry={onRetry} loadingLabel="Se încarcă bugetul" skeletonClass="h-32">
         {(b) => (
           <div className="flex flex-col gap-4">
