@@ -92,7 +92,7 @@ Proveniență pe fiecare rând: `source_id`, `sync_run_id`, `collected_at`, `col
   | lipsă | `technical_error` (absența nu se deduce) |
 
   **`refusal` nu se atribuie automat:** documentația nu expune un semnal de refuz al motorului. Valoarea există în schemă pentru un câmp documentat ulterior sau pentru revizuire umană.
-- **Concurenți (`competition/ais`):** documentația descrie `competitors[].rank` ca poziție organică Google, dar ruta ca poziții de citare AI. Ambiguu: `rank` NULL, valoarea în `rank_original`. Fără dată per observație: `crawl_at = end_date`, `window_days` = lungimea intervalului.
+- **Concurenți (`competition/ais`):** documentația descrie `competitors[].rank` ca poziție organică Google, dar ruta ca poziții de citare AI. Ambiguu: `rank` NULL, valoarea în `rank_original`. Fără dată per observație: `crawl_at` = ziua ultimei măsurări a brandului pe același cuvânt-cheie din aceeași colectare (`daily-ranks/ais`) sau, dacă brandul nu are rang pe acel cuvânt-cheie, ultima lui măsurare pe același motor; `window_days` = lungimea intervalului cerut (decizia AW). Până pe 3 dec. 2026 se scria `crawl_at = end_date`, ceea ce punea brandul și concurenții în zile diferite; rândurile vechi au fost realiniate de migrația `20261203180000_ai_competitor_dates.sql`. Dacă brandul nu are nicio măsurare pe motor în intervalul colectat, prezențele concurenților nu se salvează, iar rularea primește eroarea `ai_competition_undated` (și devine `partial`). **De confirmat pe o rulare reală:** dacă ruta întoarce starea de la ultima măsurare din interval sau prezența din orice moment al intervalului.
 
 ### Unitatea pentru visibility: DE CONFIRMAT
 

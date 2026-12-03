@@ -199,6 +199,8 @@ _Sursa observațiilor AI: view-ul `ai_metric_observations`, pe ziua colectării;
 ### ai_sov
 100 × prezențele brandului / suma prezențelor brandului și ale competitorilor din setul în vigoare la data colectării, maximum una per brand și răspuns (spec cap. 11). Prezențele vin din `ai_brand_observations`; un competitor contează doar dacă domeniul observat e în setul de competitori. Nu e Share of Voice-ul calculat de furnizor (spec cap. 3). **Draft.**
 
+**Zilele cu observație (decizia AW, 3 dec. 2026, migrația `20261203180000_ai_competitor_dates.sql`):** indicatorul are observație doar în zilele în care, pe același motor, au fost măsurați și brandul, și concurenții. O zi doar cu brandul ar da 100 %, una doar cu concurenții 0 %; amândouă sunt lipsă, nu valori. Prezențele concurenților nu au dată proprie în sursă și stau în ziua măsurării brandului pe care o descriu (vezi `docs/contracts/seomonitor.md`). Formula și versiunea din registru nu s-au schimbat.
+
 ### ai_valid_answers
 Numărul de răspunsuri AI fără eroare tehnică (inclusiv refuzurile valide), însumat pe zilele de colectare. Numitorul ratelor de mai sus și reperul pentru pragul de 50. **Draft.**
 
