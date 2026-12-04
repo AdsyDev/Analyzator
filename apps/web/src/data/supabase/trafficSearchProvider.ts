@@ -1,6 +1,7 @@
 import { CRAWL_BUCKETS, DEVICE_GROUPS, DEVICES, failed, INDEX_STATES, SITEMAP_STATES, type SitemapInfo, type SitemapState, type CrawlBucket, METRIC_STATUSES, notConnected, ready, type AiReferralSeries, type SearchSplit, type ShareOfSearch, type ShareOfSearchEntity, type AiReferralWeek, type AiReferralWeeks, type AiReferrals, type ClarityDevices, type Device, type UxPageRow, type UxTrendWeek, type IndexState, type IndexStatus, type IndexedUrl, type LandingPage, type RankCounts, type RankWeek, type SearchKeyword, type SearchProvider, type SearchQueryRow, type TrackingCheck, type TrackingQuality, type TrackingStatus, type DeviceGroup, type DeviceSessions, type TrafficChannels, type TrafficDevices, type TrafficFunnel, type TrafficProvider } from '../../contracts'
 import { formatDate, formatMetricValue } from '../../lib/format'
 import { serverPeriodKind } from '../../lib/period'
+import { parseAiCrawlerAccess } from './crawlerAccess'
 import type { DataClient } from './dataClient'
 import { QUERY_FAILED } from './dataClient'
 
@@ -561,6 +562,12 @@ export function createSupabaseSearch(client: DataClient): SearchProvider {
     async removeIndexUrl(id) {
       const { error } = await client.from('index_urls').delete().eq('id', id)
       return error ? failed(indexWriteError(error, 'URL-ul nu a putut fi șters. Reîncearcă.')) : ready(null)
+    },
+
+    // „Accesul roboților AI” (decizia BG): starea fiecărui robot o hotărăște `brand_ai_crawler_access`, din regulile fișierului.
+    async aiCrawlerAccess(brandId) {
+      const { data, error } = await client.rpc('brand_ai_crawler_access', { p_brand_id: brandId })
+      return error ? failed(rpcError(error)) : parseAiCrawlerAccess(data)
     },
   }
 }

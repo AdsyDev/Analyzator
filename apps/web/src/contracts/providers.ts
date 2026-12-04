@@ -9,7 +9,7 @@ import type { Evidence, EvidenceQuery, MetricDefinition, MetricsBundle, TrendOpt
 import type { QueryContext } from './period'
 import type { InsightsSummary, PortfolioStatus } from './portfolio'
 import type { NewPaidBudget, PaidBreakdown, PaidBudget, PaidFilters, PaidRow, PaidSeries, PaidSummary } from './paid'
-import type { ContentGap, IndexStatus, LandingPage, RankDistribution, SearchFilters, SearchKeyword, SearchQueries, SearchSplit, ShareOfSearch } from './search'
+import type { AiCrawlerAccess, ContentGap, IndexStatus, LandingPage, RankDistribution, SearchFilters, SearchKeyword, SearchQueries, SearchSplit, ShareOfSearch } from './search'
 import type { SocialCalendarItem, SocialCompetitor, SocialFilters, SocialFollowers, SocialGroups, SocialPost, SocialSummary, SocialTiming } from './social'
 import type { ClientsProvider, ConfigProvider, UsersProvider } from './admin'
 import type { DataStatus, NewConnection, NewTenantConnection, OAuthProvider, SourceConnection, SourceFreshness, SourceStatusInfo, SyncRun, TenantConnection, TokenSaved, ValidationOutcome, AccountList, AirbyteInspection, DiscoverKind } from './source'
@@ -173,6 +173,8 @@ export interface SearchProvider {
   /** Lista prioritară o scrie echipa agenției cu acces la brand (RLS verifică rolul, nu interfața). */
   addIndexUrl(brand: Brand, url: string): Promise<ProviderResult<null>>
   removeIndexUrl(id: string): Promise<ProviderResult<null>>
+  /** Ultima citire a fișierului robots.txt pentru roboții AI; nu depinde de perioadă și nici de Search Console. */
+  aiCrawlerAccess(brandId: BrandId): Promise<ProviderResult<AiCrawlerAccess>>
 }
 
 /** Trafic și conversii (spec cap. 16). KPI-urile GA4 și Clarity ale brandului vin din registru prin `MetricsProvider`. */

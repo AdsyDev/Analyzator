@@ -1,6 +1,6 @@
 import brandsFile from '../../../../../tests/fixtures/ui/brands.json'
 import searchFile from '../../../../../tests/fixtures/ui/search.json'
-import { failed, notConnected, ready, type ContentGap, type CrawlBucket, type IndexState, type IndexedUrl, type LandingPage, type PriorityUrl, type RankCounts, type RankWeek, type SearchKeyword, type SearchProvider, type SearchQueryRow, type SitemapInfo, type SitemapState, type StructuredData } from '../../contracts'
+import { failed, notConnected, ready, type AiCrawler, type ContentGap, type CrawlerRule, type CrawlBucket, type IndexState, type IndexedUrl, type LandingPage, type PriorityUrl, type RankCounts, type RankWeek, type SearchKeyword, type SearchProvider, type SearchQueryRow, type SitemapInfo, type SitemapState, type StructuredData } from '../../contracts'
 import { addDays, daysBetween, lastCompleteDay, weekStart } from '../../lib/period'
 import { unit } from './rng'
 import { createBrandTermsStore, queryHasTerm, type BrandTermsStore } from './brandTerms'
@@ -238,6 +238,30 @@ export function createSearchFixtures(allowed: Set<string>, terms: BrandTermsStor
     removeIndexUrl: async (id) => {
       for (const [brandId, list] of priority) priority.set(brandId, list.filter((u) => u.id !== id))
       return ready(null)
+    },
+
+    // Stări fictive și deterministe (doar pentru previzualizare), alese ca toate cele patru să se vadă.
+    aiCrawlerAccess: async (brandId) => {
+      if (!allowed.has(brandId)) return denied
+      if (!data[brandId]) return notConnected('Fișierul robots.txt al site-ului nu a fost citit încă. Se citește săptămânal.')
+      const day = addDays(lastCompleteDay(), -1)
+      const general: CrawlerRule[] = [{ type: 'disallow', path: '/cont' }, { type: 'disallow', path: '/cos' }]
+      const all: CrawlerRule[] = [{ type: 'disallow', path: '/' }]
+      const named = (robot: string, operator: string, purpose: string | null, status: Exclude<AiCrawler['status'], 'unspecified'>, rules: CrawlerRule[], previous: AiCrawler['previous'] = null): AiCrawler =>
+        ({ robot, operator, purpose, status, general_effect: null, rules, rules_total: rules.length, previous })
+      const gptBlocked = unit(`${brandId}:robots`) < 0.5
+      return ready({
+        checked_on: day,
+        file_found: true,
+        robots_url: absolute(brandId, '/robots.txt'),
+        robots: [
+          gptBlocked ? named('GPTBot', 'OpenAI', 'pentru antrenare', 'blocked', all, { status: 'allowed', general_effect: null, changed_on: day }) : named('GPTBot', 'OpenAI', 'pentru antrenare', 'allowed', []),
+          named('OAI-SearchBot', 'OpenAI', 'pentru căutare', 'allowed', [{ type: 'allow', path: '/' }]),
+          { robot: 'Google-Extended', operator: 'Google', purpose: 'pentru modelele Gemini', status: 'unspecified', general_effect: 'partial', rules: general, rules_total: general.length, previous: null },
+          named('ClaudeBot', 'Anthropic', null, 'partial', [{ type: 'disallow', path: '/cautare' }, ...general]),
+          gptBlocked ? { robot: 'PerplexityBot', operator: 'Perplexity', purpose: null, status: 'unspecified', general_effect: 'partial', rules: general, rules_total: general.length, previous: null } : named('PerplexityBot', 'Perplexity', null, 'blocked', all),
+        ],
+      })
     },
   }
   return self

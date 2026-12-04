@@ -337,6 +337,25 @@ describe('fixtures: interogări și distribuția pozițiilor (previzualizare)', 
     for (const u of urls) expect(u.crawl_bucket === 'unknown').toBe(u.last_crawl_time === null && u.crawl_age_days === null)
   })
 
+  it('accesul roboților AI: previzualizarea respectă contractul serverului și arată toate cele patru stări (decizia BG)', async () => {
+    const seen = new Set<string>()
+    for (const id of ['brand-urinal', 'brand-minimartieni', 'brand-proenzi']) {
+      const r = await make().search.aiCrawlerAccess(id)
+      if (r.kind !== 'ready') continue
+      expect(r.data.file_found).toBe(true)
+      expect(r.data.robots.map((x) => x.robot)).toEqual(['GPTBot', 'OAI-SearchBot', 'Google-Extended', 'ClaudeBot', 'PerplexityBot'])
+      for (const x of r.data.robots) {
+        seen.add(x.status)
+        expect(x.status === 'unspecified').toBe(x.general_effect !== null)
+        expect(x.rules_total).toBeGreaterThanOrEqual(x.rules.length)
+        if (x.status === 'blocked') expect(x.rules).toContainEqual({ type: 'disallow', path: '/' })
+        if (x.previous) expect(x.previous.changed_on <= r.data.checked_on).toBe(true)
+      }
+    }
+    expect([...seen].sort()).toEqual(['allowed', 'blocked', 'partial', 'unspecified'])
+    expect((await make().search.aiCrawlerAccess('brand-strain')).kind).toBe('error')
+  })
+
   it('indexarea: datele structurate și sitemapurile previzualizării respectă aceleași reguli ca serverul (decizia BC)', async () => {
     for (const id of ['brand-urinal', 'brand-minimartieni']) {
       const r = await make().search.indexStatus(id)

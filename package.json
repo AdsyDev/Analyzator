@@ -31,6 +31,7 @@
     "collect:meta": "node --experimental-strip-types --env-file-if-exists=.env.local connectors/meta/collect.ts",
     "collect:planable": "node --experimental-strip-types --env-file-if-exists=.env.local connectors/planable/collect.ts",
     "collect:ads-transparency": "node --experimental-strip-types --env-file-if-exists=.env.local connectors/ads-transparency/collect.ts",
+    "collect:robots": "node --experimental-strip-types --env-file-if-exists=.env.local connectors/robots/collect.ts",
     "competitor-sets": "node --experimental-strip-types --env-file-if-exists=.env.local connectors/competitor-sets/run.ts",
     "collect:airbyte": "node --experimental-strip-types --env-file-if-exists=.env.local connectors/airbyte/collect.ts",
     "map:airbyte": "node --experimental-strip-types --env-file-if-exists=.env.local connectors/airbyte/map.ts",

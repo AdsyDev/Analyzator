@@ -1,0 +1,10 @@
+{
+  "version": "2026-12-04",
+  "crawlers": [
+    { "robot": "GPTBot", "operator": "OpenAI", "purpose": "pentru antrenare" },
+    { "robot": "OAI-SearchBot", "operator": "OpenAI", "purpose": "pentru căutare" },
+    { "robot": "Google-Extended", "operator": "Google", "purpose": "pentru modelele Gemini" },
+    { "robot": "ClaudeBot", "operator": "Anthropic", "purpose": null },
+    { "robot": "PerplexityBot", "operator": "Perplexity", "purpose": null }
+  ]
+}

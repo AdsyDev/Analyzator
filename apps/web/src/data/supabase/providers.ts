@@ -162,6 +162,7 @@ const search: SearchProvider = {
   indexStatus: async () => notConnected(SEARCH_UNAVAILABLE),
   addIndexUrl: async () => notConnected(SEARCH_UNAVAILABLE),
   removeIndexUrl: async () => notConnected(SEARCH_UNAVAILABLE),
+  aiCrawlerAccess: async () => notConnected(SEARCH_UNAVAILABLE),
 }
 
 const TRAFFIC_UNAVAILABLE = 'Datele de trafic nu sunt încă disponibile pentru acest brand.'

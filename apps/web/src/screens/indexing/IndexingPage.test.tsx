@@ -1,9 +1,9 @@
 import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
-import { failed, notConnected, ready, type IndexStatus } from '../../contracts'
+import { failed, notConnected, ready, type AiCrawler, type AiCrawlerAccess, type IndexStatus, type ProviderResult } from '../../contracts'
 import { pageReady, renderApp } from '../../test/renderApp'
-import { missingWith } from '../../test/missing'
+import { missingNotice, missingWith } from '../../test/missing'
 
 const ROUTE = '/brands/brand-urinal/indexing'
 const open = () => pageReady('Indexare și crawling')
@@ -262,6 +262,149 @@ describe('Indexare', () => {
       await open()
       expect(within(checks()).getByRole('table', { name: 'Sitemapuri trimise' })).toBeInTheDocument()
       expect(within(check('Date structurate detectate')).getByText('Pagini verificate')).toBeInTheDocument()
+    })
+  })
+  describe('Accesul roboților AI (decizia BG)', () => {
+    const crawler = (o: Partial<AiCrawler> & Pick<AiCrawler, 'robot'>): AiCrawler => ({ operator: 'Operator', purpose: null, status: 'allowed', general_effect: null, rules: [], rules_total: 0, previous: null, ...o })
+    const ACCESS: AiCrawlerAccess = {
+      checked_on: '2026-12-08',
+      file_found: true,
+      robots_url: 'https://urinal.example/robots.txt',
+      robots: [
+        crawler({ robot: 'GPTBot', operator: 'OpenAI', purpose: 'pentru antrenare', status: 'blocked', rules: [{ type: 'disallow', path: '/' }], rules_total: 1, previous: { status: 'allowed', general_effect: null, changed_on: '2026-12-01' } }),
+        crawler({ robot: 'OAI-SearchBot', operator: 'OpenAI', purpose: 'pentru căutare' }),
+        crawler({ robot: 'Google-Extended', operator: 'Google', purpose: 'pentru modelele Gemini', status: 'unspecified', general_effect: 'blocked', rules: [{ type: 'disallow', path: '/' }], rules_total: 1, previous: { status: 'unspecified', general_effect: 'allowed', changed_on: '2026-12-08' } }),
+        crawler({ robot: 'ClaudeBot', operator: 'Anthropic', status: 'partial', rules: [{ type: 'disallow', path: '/cont' }, { type: 'allow', path: '/cont/ajutor' }, { type: 'disallow', path: '/cos' }, { type: 'disallow', path: '/cautare' }], rules_total: 12 }),
+        crawler({ robot: 'PerplexityBot', operator: 'Perplexity', status: 'unspecified', general_effect: 'partial', rules: [{ type: 'disallow', path: '/cont' }], rules_total: 1 }),
+      ],
+    }
+    type Wrap = NonNullable<Parameters<typeof renderApp>[0]['wrap']>
+    const withRobots = (robots: () => Promise<ProviderResult<AiCrawlerAccess>>, index?: IndexStatus | null): Wrap => (b) => ({
+      ...b,
+      search: { ...b.search, aiCrawlerAccess: robots, ...(index === undefined ? {} : { indexStatus: async () => (index === null ? notConnected('Search Console nu este conectat pentru acest brand.') : ready(index)) }) },
+    })
+    const rows = () => within(section('Accesul roboților AI')).getAllByTestId('ai-crawler')
+    const row = (name: string) => rows().find((r) => within(r).queryByText(name))!
+
+    it('fiecare robot cu starea hotărâtă de server, operatorul și explicația; blocul stă în rând cu celelalte două', async () => {
+      renderApp({ route: ROUTE, wrap: withRobots(async () => ready(ACCESS), STATUS) })
+      await open()
+      await waitFor(() => expect(rows()).toHaveLength(5))
+      expect(rows().map((r) => [r.getAttribute('data-status'), within(r).getByText(/^(Permis|Blocat parțial|Blocat|Nespecificat)$/).textContent])).toEqual([
+        ['blocked', 'Blocat'], ['allowed', 'Permis'], ['unspecified', 'Nespecificat'], ['partial', 'Blocat parțial'], ['unspecified', 'Nespecificat'],
+      ])
+      expect(row('GPTBot')).toHaveTextContent('OpenAI, pentru antrenare. O regulă Disallow blochează tot site-ul.')
+      expect(row('OAI-SearchBot')).toHaveTextContent('OpenAI, pentru căutare. Fișierul îl numește și nu îi interzice nimic.')
+      expect(row('ClaudeBot')).toHaveTextContent('Anthropic. Regulile lui blochează o parte din site.')
+      // Un robot nenumit nu e „permis”: se spune ce face regula generală.
+      expect(row('Google-Extended')).toHaveTextContent('Fișierul nu îl numește. Regula generală blochează tot site-ul.')
+      expect(row('PerplexityBot')).toHaveTextContent('Fișierul nu îl numește. Regula generală blochează o parte din site.')
+      // Eticheta își explică starea (regula 7).
+      expect(within(row('GPTBot')).getByText('Blocat').parentElement).toHaveAttribute('title', 'Fișierul numește robotul și îi interzice tot site-ul.')
+      expect(within(row('PerplexityBot')).getByText('Nespecificat').parentElement).toHaveAttribute('title', expect.stringContaining('regula generală'))
+
+      const s = section('Accesul roboților AI')
+      expect(s).toHaveTextContent('Ce spune fișierul robots.txt al site-ului despre roboții asistenților AI.')
+      expect(s).toHaveTextContent('După citirea din 8 dec. 2026.')
+      expect(within(s).getByRole('link', { name: 'https://urinal.example/robots.txt' })).toHaveAttribute('rel', 'noopener noreferrer')
+      const grid = s.parentElement!
+      expect(grid).toHaveClass('az-grid', 'az-trio')
+      expect([...grid.children].map((c) => c.querySelector('h2')?.textContent)).toEqual(['Starea indexării', 'Prospețimea accesării', 'Accesul roboților AI'])
+      for (const c of grid.children) expect(c).toHaveClass('az-s4')
+    })
+
+    it('regulile se arată cum sunt în fișier, doar unde restrâng o parte din site; restul se numără', async () => {
+      renderApp({ route: ROUTE, wrap: withRobots(async () => ready(ACCESS), STATUS) })
+      await open()
+      await waitFor(() => expect(rows()).toHaveLength(5))
+      const rules = (name: string) => within(within(row(name)).getByRole('list', { name: `Reguli pentru ${name}` })).getAllByRole('listitem').map((li) => li.textContent)
+      expect(rules('ClaudeBot')).toEqual(['Disallow: /cont', 'Allow: /cont/ajutor', 'Disallow: /cos', 'și încă 9 reguli'])
+      expect(rules('PerplexityBot')).toEqual(['Disallow: /cont'])
+      for (const name of ['GPTBot', 'OAI-SearchBot', 'Google-Extended']) expect(within(row(name)).queryByRole('list')).toBeNull()
+    })
+
+    it('ultima schimbare: ziua citirii și starea de dinainte, și pentru regula generală', async () => {
+      renderApp({ route: ROUTE, wrap: withRobots(async () => ready(ACCESS), STATUS) })
+      await open()
+      await waitFor(() => expect(rows()).toHaveLength(5))
+      expect(row('GPTBot')).toHaveTextContent('Schimbat la citirea din 1 dec. 2026. Înainte: Permis.')
+      expect(row('Google-Extended')).toHaveTextContent('Schimbat la citirea din 8 dec. 2026. Înainte: Nespecificat (regula generală nu interzicea nimic).')
+      expect(row('ClaudeBot')).not.toHaveTextContent('Schimbat')
+    })
+
+    it('fără nicio citire: blocul nu se desenează, pagina îl numește cu motivul, iar celelalte două împart rândul', async () => {
+      renderApp({ route: ROUTE, wrap: withRobots(async () => notConnected('Fișierul robots.txt al site-ului nu a fost citit încă. Se citește săptămânal.'), STATUS) })
+      await open()
+      const named = await missingWith('Fișierul robots.txt al site-ului nu a fost citit încă.')
+      expect(named).toHaveTextContent('Accesul roboților AI')
+      expect(screen.getByRole('heading', { level: 2, name: 'Accesul roboților AI', hidden: true }).closest('section')).not.toBeVisible()
+      expect(section('Starea indexării')).toBeVisible()
+      expect(section('Prospețimea accesării')).toBeVisible()
+      // Nicio stare inventată în locul celei lipsă.
+      expect(screen.queryByText('Permis')).toBeNull()
+    })
+
+    it('nu depinde de Search Console: fără inspecție, blocul apare, iar pagina numește doar inspecția ca lipsă', async () => {
+      renderApp({ route: ROUTE, wrap: withRobots(async () => ready(ACCESS), null) })
+      await open()
+      await waitFor(() => expect(rows()).toHaveLength(5))
+      const notice = await missingNotice()
+      expect(notice).toHaveTextContent('Pentru perioada selectată nu avem date pentru Starea indexării.')
+      expect(notice).not.toHaveTextContent('Accesul roboților AI')
+      expect(await missingWith('Search Console nu este conectat pentru acest brand.')).toHaveTextContent('Starea indexării')
+      expect(screen.queryByRole('heading', { level: 2, name: 'URL-uri inspectate' })).toBeNull()
+    })
+
+    it('înainte de prima inspecție, blocul apare sub explicație, pe toată lățimea', async () => {
+      const empty: IndexStatus = { inspected_on: null, summary: { total: 0, indexed: 0, not_indexed: 0, unknown: 0, canonical_mismatch: 0 }, crawl: { within_7: 0, within_14: 0, within_30: 0, older: 0, unknown: 0, recent: 0 }, ...NO_CHECKS, urls: [], priority_urls: [] }
+      renderApp({ route: ROUTE, wrap: withRobots(async () => ready(ACCESS), empty) })
+      await open()
+      await waitFor(() => expect(rows()).toHaveLength(5))
+      expect(within(section('Starea indexării')).getByText('Nicio inspecție încă')).toBeInTheDocument()
+      expect(section('Accesul roboților AI')).not.toHaveClass('az-s4')
+      expect(screen.getAllByRole('heading', { level: 2, name: 'Accesul roboților AI' })).toHaveLength(1)
+    })
+
+    it('site fără robots.txt: se spune o dată, iar roboții rămân nespecificați, fără restricții', async () => {
+      const none: AiCrawlerAccess = { ...ACCESS, file_found: false, robots: ACCESS.robots.map((r) => crawler({ robot: r.robot, operator: r.operator, purpose: r.purpose, status: 'unspecified', general_effect: 'allowed' })) }
+      renderApp({ route: ROUTE, wrap: withRobots(async () => ready(none), STATUS) })
+      await open()
+      await waitFor(() => expect(rows()).toHaveLength(5))
+      expect(section('Accesul roboților AI')).toHaveTextContent('Site-ul nu are fișier robots.txt: niciun robot nu are restricții.')
+      for (const r of rows()) {
+        expect(r).toHaveAttribute('data-status', 'unspecified')
+        expect(r).toHaveTextContent('Fără fișier, nu are nicio restricție.')
+      }
+      expect(screen.queryByText('Permis')).toBeNull()
+    })
+
+    it('o eroare la citire rămâne vizibilă, cu „Reîncearcă”, și nu atinge restul paginii', async () => {
+      let calls = 0
+      renderApp({ route: ROUTE, wrap: withRobots(async () => (++calls === 1 ? failed('Nu am putut citi datele. Reîncearcă.') : ready(ACCESS)), STATUS) })
+      await open()
+      const s = await waitFor(() => section('Accesul roboților AI'))
+      expect(await within(s).findByText('Nu am putut citi datele. Reîncearcă.')).toBeInTheDocument()
+      expect(section('Starea indexării')).toBeVisible()
+      expect(screen.getByRole('table', { name: 'URL-uri inspectate' })).toBeInTheDocument()
+      await userEvent.click(within(s).getByRole('button', { name: 'Reîncearcă' }))
+      await waitFor(() => expect(rows()).toHaveLength(5))
+    })
+
+    it('clientul vede aceleași stări, fără motivul tehnic al lipsei; previzualizarea are blocul', async () => {
+      renderApp({ route: ROUTE, role: 'client_viewer', wrap: withRobots(async () => ready(ACCESS), STATUS) })
+      await open()
+      await waitFor(() => expect(rows()).toHaveLength(5))
+      expect(row('GPTBot')).toHaveTextContent('Blocat')
+      cleanup()
+      renderApp({ route: ROUTE, role: 'client_viewer', wrap: withRobots(async () => notConnected('Fișierul robots.txt al site-ului nu a fost citit încă. Se citește săptămânal.'), STATUS) })
+      await open()
+      const notice = await missingNotice()
+      expect(notice).toHaveTextContent('Accesul roboților AI')
+      expect(notice.querySelector('[title]')).toBeNull()
+      cleanup()
+      renderApp({ route: ROUTE })
+      await open()
+      await waitFor(() => expect(rows()).toHaveLength(5))
     })
   })
 })

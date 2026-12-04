@@ -1,0 +1,82 @@
+# Accesul roboților AI: citește /robots.txt de pe domeniul fiecărui brand activ și scrie ce reguli se aplică roboților
+# din connectors/robots/crawlers.json (decizia BG). Nu folosește nicio sursă plătită și niciun token de furnizor.
+#
+# Programare: marți la 05:45 UTC, odată cu inspecția de indexare (gsc-index-weekly, 05:30 UTC). Cron-ul GitHub e în UTC
+# și nu urmează ora de vară: vezi nota DST din docs/runbook.md.
+#
+# Rularea programată e DEZACTIVATĂ până când variabila CONNECTOR_ROBOTS_ENABLED = "true" (Settings → Secrets and
+# variables → Actions → Variables). workflow_dispatch funcționează oricând.
+#
+# Secrete în environment-ul GitHub ales (implicit „staging"): SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY.
+
+name: robots-weekly
+
+on:
+  schedule:
+    - cron: '45 5 * * 2'
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Environment GitHub cu secretele Supabase'
+        type: choice
+        options: [staging]
+        default: staging
+      brand:
+        description: 'Doar un site: ID-ul din adresa paginii site-ului, /admin/clients/<id> (gol = toate)'
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: robots-weekly
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    if: github.event_name == 'workflow_dispatch' || vars.CONNECTOR_ROBOTS_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: ${{ inputs.environment || 'staging' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Dependențe
+        run: npm ci
+
+      - name: Teste conector (fără rețea)
+        run: node --experimental-strip-types --test 'connectors/robots/**/*.test.ts' 'connectors/shared/**/*.test.ts'
+
+      - name: Citirea fișierelor robots.txt
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          # Câmpul text trece prin mediu, nu direct în script (fără injecție de comenzi); conectorul îl validează.
+          BRAND: ${{ inputs.brand }}
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_SERVICE_ROLE_KEY" ]; then
+            echo "::error::Lipsesc secretele SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY în environment-ul ${{ inputs.environment || 'staging' }}."
+            exit 1
+          fi
+          ARGS=()
+          if [ -n "$BRAND" ]; then ARGS+=(--brand "$BRAND"); fi
+          node --experimental-strip-types connectors/robots/collect.ts "${ARGS[@]}" | tee collect.log
+
+      - name: Rezumat
+        if: always()
+        run: |
+          {
+            echo "### Accesul roboților AI (robots.txt): $(date -u +%Y-%m-%dT%H:%MZ)"
+            echo
+            echo '```'
+            [ -f collect.log ] && cat collect.log || echo "fără output"
+            echo '```'
+            echo
+            echo "Detalii: sync_runs (source = robots_txt, errors) și ai_crawler_access."
+          } >> "$GITHUB_STEP_SUMMARY"

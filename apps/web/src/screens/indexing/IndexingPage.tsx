@@ -1,6 +1,7 @@
 import { useId, useState, type FormEvent } from 'react'
 import type { Brand, CrawlBucket, IndexState, IndexStatus, IndexedUrl, SitemapInfo, SitemapState } from '../../contracts'
 import { EmptyState } from '../../components/EmptyState'
+import { MissingData } from '../../components/MissingData'
 import { Button } from '../../components/ui/Button'
 import { StatusChip, type ChipTone } from '../../components/ui/Chip'
 import { SortableTable, type Column } from '../../components/ui/SortableTable'
@@ -13,6 +14,7 @@ import { useLayout } from '../../routing/AppLayout'
 import { BarList } from '../shared/BarList'
 import { Resolved } from '../shared/Resolved'
 import { Section } from '../shared/Section'
+import { CrawlerAccessSection } from './CrawlerAccessSection'
 
 const STATE: Record<IndexState, { label: string; tone: ChipTone }> = {
   indexed: { label: 'În index', tone: 'pos' },
@@ -36,27 +38,44 @@ export function IndexingPage() {
 function Indexing({ brand, canEdit }: { brand: Brand; canEdit: boolean }) {
   const providers = useProviders()
   const status = useAsync(() => providers.search.indexStatus(brand.id), [providers, brand.id])
+  // „Accesul roboților AI” are colectorul lui și nu depinde de Search Console: se încarcă separat și apare și când
+  // inspecția nu are date. Lângă celelalte două blocuri ocupă o treime din rând; singur, toată lățimea.
+  const robots = useAsync(() => providers.search.aiCrawlerAccess(brand.id), [providers, brand.id])
+  const crawlers = (className?: string) => <CrawlerAccessSection state={robots.state} onRetry={robots.reload} className={className} />
+  const inspected = status.state.status === 'done' && status.state.value.kind === 'ready'
   return (
-    <Resolved state={status.state} onRetry={status.reload} loadingLabel="Se încarcă starea indexării" skeletonClass="h-64">
-      {(d) => (
-        <div className="flex flex-col gap-5">
-          {d.summary.total === 0 ? (
-            <NoInspection />
-          ) : (
+    <div className="flex flex-col gap-5">
+      {status.state.status === 'done' && status.state.value.kind === 'not_connected' ? (
+        // Fără Search Console lipsește inspecția, nu toată pagina: mesajul paginii o numește pe ea.
+        <MissingData reason={status.state.value.reason} label="Starea indexării" />
+      ) : (
+        <Resolved state={status.state} onRetry={status.reload} loadingLabel="Se încarcă starea indexării" skeletonClass="h-64">
+          {(d) => (
             <>
-              <Summary status={d} />
-              <div className="az-grid az-pair">
-                <StateSplit status={d} className="az-s6" />
-                <CrawlFreshness status={d} className="az-s6" />
-              </div>
+              {d.summary.total === 0 ? (
+                <>
+                  <NoInspection />
+                  {crawlers()}
+                </>
+              ) : (
+                <>
+                  <Summary status={d} />
+                  <div className="az-grid az-trio">
+                    <StateSplit status={d} className="az-s4" />
+                    <CrawlFreshness status={d} className="az-s4" />
+                    {crawlers('az-s4')}
+                  </div>
+                </>
+              )}
+              <Checks status={d} />
+              <UrlTable status={d} brandName={brand.name} />
+              <PriorityList status={d} canEdit={canEdit} onAdd={async (url) => done(await providers.search.addIndexUrl(brand, url), status.reload)} onRemove={async (id) => done(await providers.search.removeIndexUrl(id), status.reload)} />
             </>
           )}
-          <Checks status={d} />
-          <UrlTable status={d} brandName={brand.name} />
-          <PriorityList status={d} canEdit={canEdit} onAdd={async (url) => done(await providers.search.addIndexUrl(brand, url), status.reload)} onRemove={async (id) => done(await providers.search.removeIndexUrl(id), status.reload)} />
-        </div>
+        </Resolved>
       )}
-    </Resolved>
+      {!inspected && crawlers()}
+    </div>
   )
 }
 
