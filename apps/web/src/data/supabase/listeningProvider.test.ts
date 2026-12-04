@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { QueryContext } from '../../contracts'
 import { fakeDataClient } from '../../test/fakeDataClient'
-import { createSupabaseInsights, createSupabaseMentions } from './listeningProvider'
+import { createSupabaseInsights, createSupabaseMentions, parseReviewSummary } from './listeningProvider'
 
 const ctx: QueryContext = { brandId: 'b1', period: { preset: '28d', from: '2026-09-10', to: '2026-10-07' }, comparison: 'previous', filters: {} }
 const mention = { id: 'h:1', brand_id: 'b1', source_name: 'instagram', author: null, published_at: '2026-10-05T12:00:00Z', text: 'bun', url: 'https://x.test/1', sentiment: null, reviewed_by: null, pv_flag: null }
@@ -112,6 +112,78 @@ describe('createSupabaseMentions', () => {
     const { client, calls } = fakeDataClient({ userId: 'u-12345678' })
     await createSupabaseMentions(client).pvFlag('b1', { kind: 'mention', id: 'h:1' })
     expect(calls.find((c) => c.op === 'insert')).toMatchObject({ table: 'pv_flags', payload: { brand_id: 'b1', entity_type: 'mention', entity_ref: 'h:1' } })
+  })
+})
+
+describe('revizuirea sentimentului (decizia BE)', () => {
+  const summary = { connected: true, can_review: true, reviewed: 5, measured: 4, unmeasured: 1, median_seconds: 8100 }
+
+  it('rezumatul vine din brand_mention_review_summary, cu perioada; `connected` nu ajunge în UI', async () => {
+    const fake = fakeDataClient({ rpc: () => ({ data: summary }) })
+    const r = await createSupabaseMentions(fake.client).reviewSummary(ctx)
+    expect(fake.rpcs).toEqual([{ fn: 'brand_mention_review_summary', args: { p_brand_id: 'b1', p_start: '2026-09-10', p_end: '2026-10-07' } }])
+    expect(r).toEqual({ kind: 'ready', data: { can_review: true, reviewed: 5, measured: 4, unmeasured: 1, median_seconds: 8100 } })
+  })
+
+  it('fără revizuiri: zero revizuite și mediana lipsă (null), nu zero', async () => {
+    const fake = fakeDataClient({ rpc: () => ({ data: { connected: true, can_review: false, reviewed: 0, measured: 0, unmeasured: 0, median_seconds: null } }) })
+    const r = await createSupabaseMentions(fake.client).reviewSummary(ctx)
+    expect(r.kind === 'ready' && r.data.median_seconds).toBeNull()
+    expect(r.kind === 'ready' && r.data.reviewed).toBe(0)
+  })
+
+  it('fără Listening conectat: not_connected; acces refuzat: mesajul de acces', async () => {
+    const off = fakeDataClient({ rpc: () => ({ data: { ...summary, connected: false } }) })
+    expect((await createSupabaseMentions(off.client).reviewSummary(ctx)).kind).toBe('not_connected')
+    const denied = fakeDataClient({ rpc: () => ({ data: null, error: { code: '42501', message: 'x' } }) })
+    expect(await createSupabaseMentions(denied.client).reviewSummary(ctx)).toEqual({ kind: 'error', message: 'Nu ai acces la acest spațiu de brand.' })
+  })
+
+  it('un răspuns care nu respectă forma e eroare de contract, nu un card cu valori parțiale', async () => {
+    const bad: unknown[] = [
+      null,
+      [],
+      'x',
+      { ...summary, connected: undefined },
+      { ...summary, can_review: 'true' },
+      { ...summary, reviewed: '5' },
+      { ...summary, reviewed: 5.5, measured: 4.5 },
+      { ...summary, reviewed: -1, measured: -2 },
+      { ...summary, reviewed: 6 }, // părțile nu se adună la total
+      { ...summary, unmeasured: null },
+      { ...summary, median_seconds: null }, // e ce măsura, dar mediana lipsește
+      { ...summary, median_seconds: '8100' },
+      { ...summary, median_seconds: -5 },
+      { ...summary, median_seconds: Number.NaN },
+      { ...summary, measured: 0, unmeasured: 5 }, // nimic de măsurat, dar a venit o mediană
+      { ...summary, reviewed: 0, measured: 0, unmeasured: 0, median_seconds: 0 }, // zero în loc de lipsă
+    ]
+    for (const d of bad) expect(parseReviewSummary(d), JSON.stringify(d)).toBeNull()
+    expect(parseReviewSummary({ ...summary, measured: 0, unmeasured: 5, median_seconds: null })).not.toBeNull()
+    expect(parseReviewSummary({ ...summary, median_seconds: 0 })).toMatchObject({ median_seconds: 0 })
+    const fake = fakeDataClient({ rpc: () => ({ data: bad[8] }) })
+    expect((await createSupabaseMentions(fake.client).reviewSummary(ctx)).kind).toBe('error')
+  })
+
+  it('eticheta pleacă în jurnal doar cu brandul, mențiunea și sentimentul; restul îl pune serverul', async () => {
+    const { client, calls } = fakeDataClient({ userId: 'me' })
+    const r = await createSupabaseMentions(client).review('b1', 'h:1', 'negative')
+    expect(r).toEqual({ kind: 'ready', data: null })
+    expect(calls.map((c) => [c.table, c.op, c.payload])).toEqual([['mention_reviews', 'insert', { brand_id: 'b1', mention_native_id: 'h:1', sentiment: 'negative' }]])
+  })
+
+  it('refuzul serverului ajunge la utilizator cu mesajul lui; o eroare tehnică primește un text general', async () => {
+    const err = (e: { code?: string; message: string }) => fakeDataClient({ errors: { mention_reviews: e } }).client
+    expect(await createSupabaseMentions(err({ code: '42501', message: 'Doar strategistul sau administratorul agenției poate revizui sentimentul' })).review('b1', 'h:1', 'positive'))
+      .toEqual({ kind: 'error', message: 'Doar strategistul sau administratorul agenției poate revizui sentimentul.' })
+    expect(await createSupabaseMentions(err({ code: '23514', message: 'Mențiunea are deja această etichetă' })).review('b1', 'h:1', 'positive'))
+      .toEqual({ kind: 'error', message: 'Mențiunea are deja această etichetă.' })
+    expect(await createSupabaseMentions(err({ code: 'P0002', message: 'Mențiune inexistentă' })).review('b1', 'h:1', 'positive'))
+      .toEqual({ kind: 'error', message: 'Mențiunea nu mai există. Reîncarcă lista.' })
+    expect(await createSupabaseMentions(err({ code: '23514', message: 'new row for relation "mention_reviews" violates check constraint "mention_reviews_sentiment_check"' })).review('b1', 'h:1', 'positive'))
+      .toEqual({ kind: 'error', message: 'Eticheta nu a putut fi salvată. Reîncearcă.' })
+    expect(await createSupabaseMentions(err({ code: '42501', message: 'permission denied for table mention_reviews' })).review('b1', 'h:1', 'positive'))
+      .toEqual({ kind: 'error', message: 'Nu ai dreptul să faci această modificare.' })
   })
 })
 

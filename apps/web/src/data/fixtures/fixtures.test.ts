@@ -432,6 +432,32 @@ describe('fixtures: surse și mențiuni', () => {
     expect(page.kind === 'ready' && page.data.total).toBe(10)
   })
 
+  it('revizuirea din previzualizare (decizia BE): eticheta rămâne pe mențiune, iar numărătorile o urmează', async () => {
+    const p = make()
+    const q = { sentiment: 'unreviewed' as const, source: null, author: null, page: 1, page_size: 10 }
+    const before = await p.mentions.list(ctx('brand-urinal'), q)
+    if (before.kind !== 'ready') throw new Error('list')
+    const id = before.data.items[0]!.id
+    const s0 = await p.mentions.reviewSummary(ctx('brand-urinal'))
+    expect(s0.kind === 'ready' && s0.data).toMatchObject({ can_review: true, unmeasured: 0 })
+    expect(await p.mentions.review('brand-urinal', id, 'negative')).toEqual({ kind: 'ready', data: null })
+    const after = await p.mentions.list(ctx('brand-urinal'), q)
+    expect(after.kind === 'ready' && after.data.items.map((m) => m.id)).not.toContain(id)
+    const all = await p.mentions.list(ctx('brand-urinal'), { ...q, sentiment: 'negative' })
+    expect(all.kind === 'ready' && all.data.items.find((m) => m.id === id)).toMatchObject({ sentiment: 'negative', reviewed_by: 'Ioana Popescu' })
+    const s1 = await p.mentions.reviewSummary(ctx('brand-urinal'))
+    expect(s1.kind === 'ready' && s0.kind === 'ready' && s1.data.reviewed - s0.data.reviewed).toBe(1)
+    // Aceeași etichetă a doua oară, o mențiune care nu există și rolurile care nu revizuiesc: refuz, ca pe server.
+    expect((await p.mentions.review('brand-urinal', id, 'negative')).kind).toBe('error')
+    expect((await p.mentions.review('brand-urinal', 'nu-exista', 'negative')).kind).toBe('error')
+    for (const role of ['account', 'client_viewer'] as const) {
+      const other = createFixtureProviders({ now: () => NOW, getRole: () => role })
+      const s = await other.mentions.reviewSummary(ctx('brand-urinal'))
+      expect(s.kind === 'ready' && s.data.can_review, role).toBe(false)
+      expect((await other.mentions.review('brand-urinal', id, 'positive')).kind, role).toBe('error')
+    }
+  })
+
   it('sentimentul rămâne null până la revizuirea umană: etichetă și revizor merg împreună', async () => {
     const r = await make().mentions.list(ctx('brand-urinal'), { sentiment: null, source: null, author: null, page: 1, page_size: 50 })
     if (r.kind !== 'ready') throw new Error('list')

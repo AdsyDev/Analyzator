@@ -8,6 +8,7 @@ import {
   type ListeningOverview,
   type Mention,
   type MentionPage,
+  type MentionReviewSummary,
   type MentionsProvider,
   type Page,
   type PvFlag,
@@ -55,6 +56,28 @@ function isOverview(d: unknown): d is ListeningOverview & { connected?: boolean 
   const c = o.competition as Record<string, unknown> | null
   if (c !== null && (typeof c !== 'object' || !Array.isArray(c.entities) || !Array.isArray(c.platforms))) return false
   return true
+}
+
+const isCount = (v: unknown): v is number => isNum(v) && Number.isInteger(v) && v >= 0
+
+/**
+ * Forma răspunsului `brand_mention_review_summary` (decizia BE). Numărătorile sunt întregi, cele două părți se adună la total,
+ * iar mediana există exact atunci când e ceva de măsurat. Orice altceva e eroare de contract, nu un card cu valori parțiale.
+ */
+export function parseReviewSummary(d: unknown): (MentionReviewSummary & { connected: boolean }) | null {
+  if (!d || typeof d !== 'object' || Array.isArray(d)) return null
+  const o = d as Record<string, unknown>
+  if (typeof o.can_review !== 'boolean' || typeof o.connected !== 'boolean') return null
+  if (!isCount(o.reviewed) || !isCount(o.measured) || !isCount(o.unmeasured) || o.measured + o.unmeasured !== o.reviewed) return null
+  const m = o.median_seconds
+  if (o.measured === 0 ? m !== null : !(isNum(m) && m >= 0)) return null
+  return { connected: o.connected, can_review: o.can_review, reviewed: o.reviewed, measured: o.measured, unmeasured: o.unmeasured, median_seconds: m as number | null }
+}
+
+/** Mesajele triggerului de revizuire ajung la utilizator; orice altă eroare primește un text general. */
+function reviewError(e: { code?: string; message?: string } | null): string {
+  if (e?.code === 'P0002') return 'Mențiunea nu mai există. Reîncarcă lista.'
+  return writeError(e, 'Eticheta nu a putut fi salvată. Reîncearcă.')
 }
 
 /** Listening (mențiuni și farmacovigilență) prin sesiunea utilizatorului: RPC INVOKER și tabele cu RLS (D-13). */
@@ -111,6 +134,22 @@ export function createSupabaseMentions(client: DataClient): MentionsProvider {
       const { data, error } = await client.from('mentions').select('source_name').eq('brand_id', brandId).order('source_name').limit(5000)
       if (error) return failed(QUERY_FAILED)
       return ready([...new Set(((data ?? []) as Array<{ source_name: string | null }>).map((r) => r.source_name).filter((s): s is string => !!s))])
+    },
+
+    async reviewSummary(ctx) {
+      const { data, error } = await client.rpc('brand_mention_review_summary', { p_brand_id: ctx.brandId, p_start: ctx.period.from, p_end: ctx.period.to })
+      if (error) return failed(rpcError(error))
+      const d = parseReviewSummary(data)
+      if (!d) return failed(CONTRACT)
+      if (!d.connected) return notConnected(NO_LISTENING)
+      const { connected: _c, ...summary } = d
+      return ready(summary)
+    },
+
+    async review(brandId, mentionId, sentiment) {
+      // Clientul, autorul și momentul le pune serverul (triggerul jurnalului); de aici pleacă doar brandul, mențiunea și eticheta.
+      const { error } = await client.from('mention_reviews').insert({ brand_id: brandId, mention_native_id: mentionId, sentiment })
+      return error ? failed(reviewError(error)) : ready(null)
     },
 
     async pvLog(ctx) {

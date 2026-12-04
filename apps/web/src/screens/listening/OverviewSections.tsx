@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { notConnected, type AutoSentiment, type CompetitionCell, ListeningCompetition, ListeningOverview, type ListeningTopic, type ProviderResult, type SentimentDistribution, type TopVoice } from '../../contracts'
+import { notConnected, type AutoSentiment, type CompetitionCell, ListeningCompetition, ListeningOverview, type ListeningTopic, type MentionReviewSummary, type ProviderResult, type SentimentDistribution, type TopVoice } from '../../contracts'
 import { CoverageBadge } from '../../components/CoverageBadge'
 import { EmptyState } from '../../components/EmptyState'
 import { useMissingOnPage } from '../../components/MissingData'
@@ -10,7 +10,7 @@ import { StatusChip } from '../../components/ui/Chip'
 import { InfoTip } from '../../components/ui/InfoTip'
 import { Tabs } from '../../components/ui/Tabs'
 import type { AsyncState } from '../../data/useAsync'
-import { changeDirection, formatAbsoluteChange, formatDayMonth, formatInteger, formatMetricValue, formatRelativeChange } from '../../lib/format'
+import { changeDirection, formatAbsoluteChange, formatDayMonth, formatDuration, formatInteger, formatMetricValue, formatRelativeChange } from '../../lib/format'
 import { POST_PLATFORM_LABELS, platformOf } from '../../lib/platform'
 import { Resolved } from '../shared/Resolved'
 import { Section } from '../shared/Section'
@@ -92,6 +92,37 @@ export function ReviewCard({ state, reviewPath }: { state: AsyncState<ProviderRe
   )
 }
 
+const reviewedText = (n: number) => `${formatInteger(n)} ${n === 1 ? 'mențiune revizuită' : 'mențiuni revizuite'}`
+
+/**
+ * „Timp până la revizuire” (decizia BE): mediana, calculată de server, de la intrarea unei mențiuni până la prima ei
+ * revizuire. Mențiunile intrate înainte să se țină momentul intrării nu se pot măsura: cardul spune câte sunt, nu le deduce.
+ */
+export function ReviewTimeCard({ state }: { state: AsyncState<ProviderResult<MentionReviewSummary>> }) {
+  const loading = state.status === 'loading'
+  const d = state.status === 'done' && state.value.kind === 'ready' ? state.value.data : null
+  const off = state.status === 'done' && state.value.kind === 'not_connected' ? state.value.reason : null
+  const unmeasured = d && d.unmeasured > 0 ? `${d.unmeasured === 1 ? 'Una a intrat' : `${formatInteger(d.unmeasured)} au intrat`} înainte să ținem momentul intrării și nu ${d.unmeasured === 1 ? 'se poate' : 'se pot'} măsura.` : null
+  const note = !d
+    ? null
+    : d.reviewed === 0
+      ? 'Nicio mențiune nu a fost revizuită în perioada aleasă.'
+      : d.median_seconds === null
+        ? `${reviewedText(d.reviewed)} în perioadă, toate intrate înainte să ținem momentul intrării. Pentru ele durata nu se poate măsura.`
+        : [`Mediana pe ${reviewedText(d.measured)} în perioadă.`, unmeasured].filter(Boolean).join(' ')
+  return (
+    <StatCard
+      label="Timp până la revizuire"
+      definition="Mediana timpului de la intrarea unei mențiuni în Analyzator până la prima ei revizuire, pe mențiunile revizuite în perioada aleasă."
+      valueText={d && d.median_seconds !== null ? formatDuration(d.median_seconds) : null}
+      status={off !== null ? 'not_connected' : !d ? 'unavailable' : d.median_seconds === null ? 'cannot_compute' : d.unmeasured > 0 ? 'partial' : 'ok'}
+      note={off ?? note}
+      loading={loading}
+      emptyTitle={!d ? 'Nu am putut citi datele' : d.reviewed === 0 ? 'Nicio revizuire în perioadă' : 'Nu se poate măsura'}
+    />
+  )
+}
+
 export function EngagementCard({ state }: { state: AsyncState<ProviderResult<ListeningOverview>> }) {
   const loading = state.status === 'loading'
   const o = state.status === 'done' && state.value.kind === 'ready' ? state.value.data : null
@@ -129,8 +160,9 @@ export function AutoSentimentCard({ state }: { state: AsyncState<ProviderResult<
   const s = o?.auto_sentiment
   return (
     <article aria-label="Sentiment automat" data-status={s && s.total > 0 ? 'ok' : 'unavailable'} className="flex h-full flex-col gap-3 rounded-xl border border-border bg-surface px-4 pb-3 pt-4 shadow-1">
-      <div className="flex items-center gap-1.5">
-        <span className="text-[13px] font-semibold leading-snug text-text-2">Sentiment automat</span>
+      {/* Cu cinci carduri pe rând, eticheta „automat” nu mai încape lângă titlu: trece dedesubt, nu iese din card. */}
+      <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
+        <span className="whitespace-nowrap text-[13px] font-semibold leading-snug text-text-2">Sentiment automat</span>
         <InfoTip>{AUTO_DEFINITION}</InfoTip>
         <span className="flex-1" />
         <AutoChip />

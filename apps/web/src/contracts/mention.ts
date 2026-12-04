@@ -105,6 +105,21 @@ export interface SentimentDistribution {
   shares: { positive: number | null; neutral: number | null; negative: number | null }
 }
 
+/**
+ * Revizuirea sentimentului din aplicație (decizia BE), calculată de server. `reviewed` = mențiunile revizuite pentru prima dată
+ * în perioadă (după momentul revizuirii). Timpul până la revizuire se măsoară doar pe cele cu momentul intrării cunoscut
+ * (`measured`); cele intrate înainte să se țină acel moment sunt în `unmeasured`, fără valoare dedusă.
+ */
+export interface MentionReviewSummary {
+  /** Apelantul are rolul care scrie în jurnal (strategist sau agency_admin). Regula e pe server; aici doar arată controalele. */
+  can_review: boolean
+  reviewed: number
+  measured: number
+  unmeasured: number
+  /** Mediana, în secunde, de la intrarea mențiunii până la prima revizuire; `null` când nu e nimic de măsurat. */
+  median_seconds: number | null
+}
+
 /** O intrare din jurnalul de farmacovigilență (doar `agency_admin`): ce s-a marcat, cine, când și cui s-a notificat. */
 export interface PvLogEntry {
   id: string

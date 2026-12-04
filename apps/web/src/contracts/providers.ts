@@ -4,7 +4,7 @@ import type { Brand, CompetitorSet } from './brand'
 import type { CompetitionChannels, CompetitionGap, CompetitionMatrix, CompetitorAdsPage } from './competition'
 import type { BrandId, ProviderResult, TenantId } from './common'
 import type { ActionBoard, ActionTransition, AnnotationList, Insight, InsightDraft, InsightTransition, NewAction, NewAnnotation, NewRecommendation, ClientResponseKind } from './insight'
-import type { ListeningOverview, MentionPage, MentionQuery, Page, PvFlag, PvItemRef, PvLogEntry, PvSnapshot, SentimentDistribution } from './mention'
+import type { ListeningOverview, MentionPage, MentionQuery, MentionReviewSummary, Page, PvFlag, PvItemRef, PvLogEntry, PvSnapshot, Sentiment, SentimentDistribution } from './mention'
 import type { Evidence, EvidenceQuery, MetricDefinition, MetricsBundle, TrendOptions, TrendSeries } from './metric'
 import type { QueryContext } from './period'
 import type { InsightsSummary, PortfolioStatus } from './portfolio'
@@ -78,6 +78,13 @@ export interface MentionsProvider {
   overview(ctx: QueryContext): Promise<ProviderResult<ListeningOverview>>
   /** Sursele distincte ale mențiunilor, pentru filtrul de sursă. */
   sources(brandId: BrandId): Promise<ProviderResult<string[]>>
+  /** Revizuirile din perioadă și „Timp până la revizuire” (`brand_mention_review_summary`, decizia BE). */
+  reviewSummary(ctx: QueryContext): Promise<ProviderResult<MentionReviewSummary>>
+  /**
+   * Pune eticheta de sentiment pe o mențiune: un rând nou în jurnalul `mention_reviews`; eticheta de pe mențiune o pune
+   * serverul. Doar `strategist` și `agency_admin` (RLS și trigger, decizia AU-1); ceilalți primesc eroare de acces.
+   */
+  review(brandId: BrandId, mentionId: string, sentiment: Sentiment): Promise<ProviderResult<null>>
   /** Doar `agency_admin` (brief cap. 6, spec cap. 28); ceilalți primesc eroare de acces. */
   pvLog(ctx: QueryContext): Promise<ProviderResult<PvLogEntry[]>>
   /** Ce se va înregistra, pentru dialogul de confirmare. */

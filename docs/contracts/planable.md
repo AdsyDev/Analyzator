@@ -63,10 +63,35 @@ RPC INVOKER (E8), `(p_brand_id, p_start, p_end)`, perioada de cel mult 401 zile.
 | `days`, `series`, `total` | Zilele perioadei și mențiunile pe zi, cu regula indicatorului „Mențiuni” (`mentions_count` v2: fără cele clar în altă limbă, cu conturile proprii). `null` = zi neconfirmată. |
 | `platforms[]` | Pe `source_name`: mențiunile, `share` = 100 × mențiunile rețelei / `total`, seria pe zile cu aceleași goluri. |
 | `engagement` | `value` = suma `mentions.engagement` pe aceleași mențiuni (NULL dacă nicio mențiune nu are valoare); `mentions_with_value`; `comparison` = aceeași sumă pe perioada anterioară de aceeași lungime (`metrics.comparison_period`); `change` = `metrics.change`. |
-| `auto_sentiment` | Sentimentul **automat** Planable, neverificat, doar autorii externi: numărătorile, `shares` = 100 × categorie / (pozitive + neutre + negative), `net` = 100 × (pozitive − negative) / același total, `owned_excluded`. Nu înlocuiește `brand_mention_sentiment` (revizuit de om). |
+| `auto_sentiment` | Sentimentul **automat** Planable, neverificat, doar autorii externi: numărătorile, `shares` = 100 × categorie / (pozitive + neutre + negative), `net` = 100 × (pozitive − negative) / același total, `owned_excluded`. Nu înlocuiește `brand_mention_sentiment` (revizuit de om). Pentru o mențiune revizuită din aplicație se numără eticheta sursei păstrată în `mentions.source_sentiment`, nu eticheta omului; dacă eticheta sursei nu s-a păstrat (revizuire pe altă cale), mențiunea intră la `unknown` (decizia BE). |
 | `top_voices[]`, `voices_basis` | Primii 10 autori externi (cheie: rețea + username, altfel nume, fără majuscule), după mențiuni, apoi interacțiuni. `voices_basis` spune câte mențiuni externe au autor. |
 | `topics[]`, `topics_tracked` | Topicurile citite cel puțin o zi din perioadă: mențiunile (fără altă limbă), `status` (`partial` când acoperirea < 1 sau ultima citire incompletă), `coverage`, sentimentul automat, interacțiunile, rețelele. |
 | `competition` | `null` fără set în vigoare la `p_end`. Altfel, pe brand și competitori: `mentions` și `share_of_voice` = celulele din `brand_competition` (aceleași valori, stări și motive ca în Competiție), sentimentul automat (competitorii: `competitor_mentions` deduplicate pe competitor, aceeași atribuire a cuvintelor), `tracked`; `platforms[]` cu mențiunile fiecărei entități și `brand_share` doar când share of voice-ul brandului are valoare. |
+
+## În aplicație: revizuirea sentimentului (decizia BE, migrația `20261204140000_mention_reviews.sql`)
+
+**Jurnalul `mention_reviews`.** Un rând la fiecare etichetă pusă de un om pe o mențiune. Aplicația inserează doar `brand_id`, `mention_native_id` (= `mentions.native_id`, `id`-ul din `brand_mentions`) și `sentiment` (`positive`, `neutral`, `negative`); orice altă coloană trimisă e refuzată (drept de inserare pe coloane). Triggerul `private.apply_mention_review` (BEFORE INSERT, SECURITY DEFINER):
+
+1. verifică apelantul: `strategist` sau `agency_admin` pe brand (decizia AU-1); altfel `42501`, înainte de a căuta mențiunea;
+2. caută mențiunea în brand, cu filtru explicit pe `tenant_id` și `brand_id`: lipsă → `P0002`; fără text și fără link → `23514`; aceeași etichetă ca cea revizuită deja → `23514`;
+3. completează `tenant_id`, `actor_id`, `occurred_at` și `from_sentiment` (eticheta umană de dinainte; `NULL` la prima revizuire);
+4. scrie pe mențiune `sentiment`, `sentiment_reviewed_by`, `sentiment_reviewed_at`, iar la prima revizuire mută eticheta sursei în `source_sentiment`.
+
+Jurnalul e doar de adăugare (`private.prevent_update` pe UPDATE și DELETE, inclusiv pentru worker). Citește oricine are acces la brand. Workerul nu poate insera (nu are utilizator). O mențiune revizuită nu se poate șterge de sub jurnal (FK `on delete restrict`). Colectorul continuă să nu rescrie `sentiment` la mențiunile revizuite.
+
+**`mentions.first_seen_at`**: momentul primei intrări a mențiunii, pus de baza de date la inserare și păstrat la colectările următoare (trigger). `NULL` la mențiunile intrate înainte de migrație: momentul lor nu se mai poate afla și nu se deduce din `collected_at`, care se rescrie la fiecare colectare.
+
+**`brand_mention_review_summary(p_brand_id, p_start, p_end)`**: RPC INVOKER (E8), perioada de cel mult 401 zile.
+
+| Câmp | Ce e |
+|---|---|
+| `connected` | Brandul are Listening conectat (aceeași regulă ca `brand_mention_sentiment`). |
+| `can_review` | Apelantul are rolul care scrie în jurnal. Interfața arată controalele după el; regula e în RLS și în trigger. |
+| `reviewed` | Mențiunile revizuite **pentru prima dată** în perioadă: prima intrare din jurnal a mențiunii, cu momentul între `p_start` și `p_end`, zile în Europe/Bucharest. Schimbarea ulterioară a etichetei nu se numără din nou. |
+| `measured`, `unmeasured` | Câte dintre ele au, respectiv nu au, `first_seen_at`. `measured + unmeasured = reviewed`. |
+| `median_seconds` | Mediana (`percentile_cont(0.5)`) a `metrics.review_delay_seconds(first_seen_at, prima revizuire)` pe cele măsurabile, rotunjită la secundă. `null` când `measured = 0`. |
+
+Perioada se aplică momentului revizuirii, nu datei de publicare a mențiunii. Cardul „Timp până la revizuire” nu e un indicator din registru: nu are variație și nici serie în timp.
 
 ## În aplicație: Social media (decizia AQ, migrația `20261203140000_social_followers_timing.sql`)
 
@@ -129,7 +154,7 @@ Aceleași tabele și chei ca importul CSV (`docs/contracts/csv-planable-analytic
 
 Fiecare grup are și o a doua notă, cu **numele câmpurilor** pe care le aveau mențiunile sărite în răspunsul Planable (inclusiv cele nedescrise în schemă; obiectele deschise un nivel, de ex. `author.name`): „câmpurile lor (web): cu valoare: …; goale: url; cu link http(s): …”. Numărul din paranteză apare când câmpul nu e în toate mențiunile grupului. Se scriu doar nume, niciodată valori. Scopul e diagnosticul: dacă `url` vine gol, nota arată dacă linkul stă în alt câmp.
 
-**Sentiment:** `positive` / `negative` / `neutral` din API; lipsă → `unknown`. **Corecțiile umane (`sentiment_reviewed_by`) au prioritate** și nu se suprascriu (ca la CSV).
+**Sentiment:** `positive` / `negative` / `neutral` din API; lipsă → `unknown`. **Corecțiile umane (`sentiment_reviewed_by`) au prioritate** și nu se suprascriu (ca la CSV). Din 4 dec. 2026 corecțiile se fac din aplicație, prin jurnalul `mention_reviews` (vezi „revizuirea sentimentului”); colectorul nu scrie `source_sentiment` și nu trimite `first_seen_at`.
 
 ## Rulare
 

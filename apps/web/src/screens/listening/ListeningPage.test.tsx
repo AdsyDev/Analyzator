@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { pageReady, renderApp, where } from '../../test/renderApp'
@@ -362,9 +362,9 @@ describe('Social listening: cardul „De revizuit” (decizia AT)', () => {
     await pageReady('Social listening')
     const card = await screen.findByRole('article', { name: 'De revizuit' })
     const link = await within(card).findByRole('link', { name: 'Vezi mențiunile' })
-    expect(link.getAttribute('href')).toBe('/brands/brand-urinal/listening?period=7d&sentiment=unreviewed#feed')
+    expect(link.getAttribute('href')).toBe('/brands/brand-urinal/listening?period=7d&sentiment=unreviewed&author=external#feed')
     await userEvent.click(link)
-    await waitFor(() => expect(where()).toBe('/brands/brand-urinal/listening?period=7d&sentiment=unreviewed'))
+    await waitFor(() => expect(where()).toBe('/brands/brand-urinal/listening?period=7d&sentiment=unreviewed&author=external'))
     await waitFor(async () => {
       const items = await screen.findAllByTestId('mention')
       for (const i of items) expect(within(i).getByText('Nerevizuit')).toBeInTheDocument()
@@ -398,5 +398,159 @@ describe('Social listening: cardul „De revizuit” (decizia AT)', () => {
     await screen.findByRole('article', { name: /^Mențiuni/ })
     await waitFor(() => expect(screen.queryByRole('article', { name: 'De revizuit' })).toBeNull())
     expect(screen.queryByText(/Sursă neconectată/)).toBeNull()
+  })
+})
+
+describe('Social listening: revizuirea sentimentului (decizia BE)', () => {
+  const flat = (e: Element) => (e.textContent ?? '').replace(/[\u00a0\u202f]/g, ' ')
+  const QUEUE = `${URINAL}?sentiment=unreviewed&author=external`
+  type Summary = { can_review: boolean; reviewed: number; measured: number; unmeasured: number; median_seconds: number | null }
+  const withSummary = (data: Summary) => (b: Parameters<NonNullable<Parameters<typeof renderApp>[0]['wrap']>>[0]) => ({ ...b, mentions: { ...b.mentions, reviewSummary: async () => ({ kind: 'ready' as const, data }) } })
+
+  it('strategistul etichetează o mențiune din coadă: pleacă brandul, mențiunea și eticheta, iar mențiunea iese din coadă', async () => {
+    const sent: unknown[][] = []
+    renderApp({
+      route: QUEUE,
+      role: 'strategist',
+      wrap: (b) => ({ ...b, mentions: { ...b.mentions, review: async (...a) => { sent.push(a); return b.mentions.review(...a) } } }),
+    })
+    await pageReady('Social listening')
+    const card = await screen.findByRole('article', { name: 'De revizuit' })
+    await waitFor(() => expect(flat(card)).toMatch(/De revizuit.*2.*8 mențiuni revizuite/))
+    const items = await screen.findAllByTestId('mention')
+    expect(items).toHaveLength(2)
+    const group = await within(items[0]!).findByRole('group', { name: 'Etichetează sentimentul' })
+    expect(within(group).getAllByRole('button').map((x) => x.textContent)).toEqual(['Pozitiv', 'Neutru', 'Negativ'])
+    for (const x of within(group).getAllByRole('button')) expect(x).toHaveAttribute('aria-pressed', 'false')
+    await userEvent.click(within(group).getByRole('button', { name: 'Negativ' }))
+    await waitFor(() => expect(screen.getAllByTestId('mention')).toHaveLength(1))
+    expect(sent).toHaveLength(1)
+    expect(sent[0]).toEqual(['brand-urinal', expect.any(String), 'negative'])
+    // Cardul și distribuția se recitesc de la provider: una mai puțin de revizuit, una în plus revizuită.
+    await waitFor(() => expect(flat(card)).toMatch(/De revizuit.*1.*9 mențiuni revizuite/))
+  })
+
+  it('o mențiune deja revizuită: eticheta curentă e apăsată și nu se poate trimite din nou; schimbarea ei se vede pe card', async () => {
+    renderApp({ route: `${URINAL}?sentiment=positive`, role: 'agency_admin' })
+    await pageReady('Social listening')
+    const first = (await screen.findAllByTestId('mention'))[0]!
+    const group = await within(first).findByRole('group', { name: 'Schimbă eticheta de sentiment' })
+    expect(within(group).getByRole('button', { name: 'Pozitiv' })).toHaveAttribute('aria-pressed', 'true')
+    expect(within(group).getByRole('button', { name: 'Pozitiv' })).toBeDisabled()
+    expect(within(group).getByRole('button', { name: 'Neutru' })).toBeEnabled()
+    const n = screen.getAllByTestId('mention').length
+    await userEvent.click(within(group).getByRole('button', { name: 'Neutru' }))
+    // Lista e filtrată pe „Pozitiv”: mențiunea reetichetată iese din ea.
+    await waitFor(() => expect(screen.queryAllByTestId('mention').length).toBe(n - 1))
+  })
+
+  it('rolul account și clientul văd rezultatul, fără butoane', async () => {
+    for (const role of ['account', 'client_viewer'] as const) {
+      renderApp({ route: URINAL, role })
+      await pageReady('Social listening')
+      await screen.findAllByTestId('mention')
+      await screen.findByRole('article', { name: 'Timp până la revizuire' })
+      expect(screen.queryByRole('group', { name: /sentiment/ }), role).toBeNull()
+      expect(screen.queryByRole('button', { name: /^(Pozitiv|Neutru|Negativ)$/ }), role).toBeNull()
+      cleanup()
+    }
+  })
+
+  it('cine revizuiește hotărăște serverul (`can_review`), nu rolul din interfață', async () => {
+    renderApp({ route: URINAL, role: 'strategist', wrap: withSummary({ can_review: false, reviewed: 0, measured: 0, unmeasured: 0, median_seconds: null }) })
+    await pageReady('Social listening')
+    await screen.findAllByTestId('mention')
+    await screen.findByRole('article', { name: 'Timp până la revizuire' })
+    expect(screen.queryByRole('group', { name: /sentiment/ })).toBeNull()
+  })
+
+  it('postările din conturile proprii nu se etichetează (nu intră în sentiment, D-22)', async () => {
+    renderApp({
+      route: URINAL,
+      role: 'strategist',
+      wrap: (b) => ({
+        ...b,
+        mentions: {
+          ...b.mentions,
+          list: async (ctx, q) => {
+            const r = await b.mentions.list(ctx, q)
+            return r.kind === 'ready' ? { kind: 'ready' as const, data: { ...r.data, items: r.data.items.slice(0, 2).map((m, i) => ({ ...m, owned_account: i === 0 })), total: 2 } } : r
+          },
+        },
+      }),
+    })
+    await pageReady('Social listening')
+    const items = await screen.findAllByTestId('mention')
+    expect(items).toHaveLength(2)
+    expect(within(items[0]!).getByText('Cont propriu')).toBeInTheDocument()
+    // Mențiunea externă de alături are butoanele; postarea proprie nu.
+    await within(items[1]!).findByRole('group', { name: /sentiment/ })
+    expect(within(items[0]!).queryByRole('group', { name: /sentiment/ })).toBeNull()
+  })
+
+  it('refuzul serverului se arată lângă butoane și nu schimbă nimic pe card', async () => {
+    renderApp({
+      route: QUEUE,
+      role: 'strategist',
+      wrap: (b) => ({ ...b, mentions: { ...b.mentions, review: async () => ({ kind: 'error' as const, message: 'Mențiunea are deja această etichetă.' }) } }),
+    })
+    await pageReady('Social listening')
+    const first = (await screen.findAllByTestId('mention'))[0]!
+    const group = await within(first).findByRole('group', { name: 'Etichetează sentimentul' })
+    await userEvent.click(within(group).getByRole('button', { name: 'Pozitiv' }))
+    expect(await within(first).findByRole('alert')).toHaveTextContent('Mențiunea are deja această etichetă.')
+    expect(within(first).getByText('Nerevizuit')).toBeInTheDocument()
+    expect(screen.getAllByTestId('mention')).toHaveLength(2)
+    expect(within(group).getByRole('button', { name: 'Pozitiv' })).toBeEnabled()
+  })
+
+  it('„Timp până la revizuire”: mediana de la server, cu mențiunile care nu se pot măsura spuse separat', async () => {
+    renderApp({ route: URINAL, role: 'client_viewer', wrap: withSummary({ can_review: false, reviewed: 5, measured: 4, unmeasured: 1, median_seconds: 8100 }) })
+    await pageReady('Social listening')
+    const card = await screen.findByRole('article', { name: 'Timp până la revizuire' })
+    await waitFor(() => expect(flat(card)).toMatch(/2 h 15 min/))
+    expect(flat(card)).toMatch(/Mediana pe 4 mențiuni revizuite în perioadă\. Una a intrat înainte să ținem momentul intrării și nu se poate măsura\./)
+    expect(card).toHaveAttribute('data-status', 'partial')
+  })
+
+  it('toate măsurabile: stare completă; mai multe nemăsurabile: pluralul', async () => {
+    renderApp({ route: URINAL, wrap: withSummary({ can_review: true, reviewed: 1, measured: 1, unmeasured: 0, median_seconds: 3 * 86400 + 4 * 3600 }) })
+    await pageReady('Social listening')
+    const card = await screen.findByRole('article', { name: 'Timp până la revizuire' })
+    await waitFor(() => expect(flat(card)).toMatch(/3 zile 4 h.*Mediana pe 1 mențiune revizuită în perioadă\./))
+    expect(card).toHaveAttribute('data-status', 'ok')
+    expect(flat(card)).not.toMatch(/momentul intrării/)
+    cleanup()
+    renderApp({ route: URINAL, wrap: withSummary({ can_review: true, reviewed: 9, measured: 6, unmeasured: 3, median_seconds: 40 }) })
+    await pageReady('Social listening')
+    const again = await screen.findByRole('article', { name: 'Timp până la revizuire' })
+    await waitFor(() => expect(flat(again)).toMatch(/sub 1 min.*3 au intrat înainte să ținem momentul intrării și nu se pot măsura\./))
+  })
+
+  it('fără revizuiri în perioadă sau fără nimic de măsurat: cardul spune de ce, fără zero și fără durată', async () => {
+    renderApp({ route: URINAL, wrap: withSummary({ can_review: true, reviewed: 0, measured: 0, unmeasured: 0, median_seconds: null }) })
+    await pageReady('Social listening')
+    const card = await screen.findByRole('article', { name: 'Timp până la revizuire' })
+    await waitFor(() => expect(flat(card)).toMatch(/Nicio revizuire în perioadă.*Nicio mențiune nu a fost revizuită în perioada aleasă\./))
+    expect(flat(card)).not.toMatch(/\d+ (min|h|zi)/)
+    expect(card).toHaveAttribute('data-status', 'cannot_compute')
+    cleanup()
+    renderApp({ route: URINAL, wrap: withSummary({ can_review: true, reviewed: 3, measured: 0, unmeasured: 3, median_seconds: null }) })
+    await pageReady('Social listening')
+    const again = await screen.findByRole('article', { name: 'Timp până la revizuire' })
+    await waitFor(() => expect(flat(again)).toMatch(/Nu se poate măsura.*3 mențiuni revizuite în perioadă, toate intrate înainte să ținem momentul intrării\./))
+  })
+
+  it('fără mențiuni colectate, cardul nu se desenează; la eroare spune că nu a putut citi', async () => {
+    renderApp({ route: URINAL, wrap: (b) => ({ ...b, mentions: { ...b.mentions, reviewSummary: async () => ({ kind: 'not_connected' as const, reason: 'Mențiunile nu sunt încă colectate pentru acest brand.' }) } }) })
+    await pageReady('Social listening')
+    await screen.findByRole('article', { name: 'De revizuit' })
+    await waitFor(() => expect(screen.queryByRole('article', { name: 'Timp până la revizuire' })).toBeNull())
+    cleanup()
+    renderApp({ route: URINAL, wrap: (b) => ({ ...b, mentions: { ...b.mentions, reviewSummary: async () => ({ kind: 'error' as const, message: 'x' }) } }) })
+    await pageReady('Social listening')
+    const card = await screen.findByRole('article', { name: 'Timp până la revizuire' })
+    await waitFor(() => expect(flat(card)).toMatch(/Nu am putut citi datele/))
+    expect(screen.queryByRole('group', { name: /sentiment/ })).toBeNull()
   })
 })

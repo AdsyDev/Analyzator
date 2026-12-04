@@ -476,6 +476,10 @@ export function createFixtureProviders(options: FixtureOptions = {}): DataProvid
   const flagKey = (item: PvItemRef) => `${item.kind}:${item.id}`
   const excerptOf = (text: string) => (text.length > 120 ? `${text.slice(0, 117)}...` : text)
 
+  // Etichetele puse în previzualizare (decizia BE): trăiesc doar în memorie, ca marcajele de farmacovigilență.
+  const labels = new Map<string, { sentiment: Sentiment; by: string }>()
+  const canReview = () => getRole() === 'strategist' || getRole() === 'agency_admin'
+
   const mentionsFor = (brandId: string): Mention[] =>
     mentionsFile.mentions
       .filter((m) => m.brand_id === brandId)
@@ -488,8 +492,8 @@ export function createFixtureProviders(options: FixtureOptions = {}): DataProvid
         text: m.text,
         url: m.url,
         // Sentimentul rămâne null până la revizuirea umană; nu se deduce.
-        sentiment: m.sentiment as Sentiment | null,
-        reviewed_by: m.reviewed_by,
+        sentiment: labels.get(m.id)?.sentiment ?? (m.sentiment as Sentiment | null),
+        reviewed_by: labels.get(m.id)?.by ?? m.reviewed_by,
         pv_flag: flags.get(flagKey({ kind: 'mention', id: m.id })) ?? null,
         owned_account: (m as { owned_account?: boolean | null }).owned_account ?? false,
       }))
@@ -523,6 +527,23 @@ export function createFixtureProviders(options: FixtureOptions = {}): DataProvid
       const denied = guard<never>(brandId)
       if (denied) return denied
       return ready([...new Set(mentionsFor(brandId).map((m) => m.source_name))].sort((a, b) => a.localeCompare(b, 'ro')))
+    },
+    reviewSummary: async (ctx) => {
+      const denied = guard<never>(ctx.brandId)
+      if (denied) return denied
+      const done = inPeriod(ctx, ctx.brandId).filter((m) => m.owned_account !== true && m.sentiment !== null).length
+      // Durata e FICTIVĂ (previzualizarea nu are momente de intrare și de revizuire); pe server e mediana din jurnal.
+      return ready({ can_review: canReview(), reviewed: done, measured: done, unmeasured: 0, median_seconds: done > 0 ? 19_800 : null })
+    },
+    review: async (brandId, mentionId, sentiment) => {
+      const denied = guard<never>(brandId)
+      if (denied) return denied
+      if (!canReview()) return failed('Doar strategistul sau administratorul agenției poate revizui sentimentul.')
+      const m = mentionsFor(brandId).find((x) => x.id === mentionId)
+      if (!m) return failed('Mențiunea nu mai există. Reîncarcă lista.')
+      if (m.sentiment === sentiment) return failed('Mențiunea are deja această etichetă.')
+      labels.set(mentionId, { sentiment, by: getUser().name })
+      return ready(null)
     },
     sentiment: async (ctx) => {
       const denied = guard<never>(ctx.brandId)

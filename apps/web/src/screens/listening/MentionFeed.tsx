@@ -14,6 +14,7 @@ import { safeUrl } from '../../lib/safeUrl'
 import { Resolved } from '../shared/Resolved'
 import { Section } from '../shared/Section'
 import { SENTIMENT_LABELS } from './labels'
+import { ReviewControl } from './ReviewControl'
 
 const PAGE_SIZE = 6
 
@@ -56,9 +57,10 @@ export const ALL_LANGUAGES_NOTE = 'Afișezi mențiunile în toate limbile, pentr
 /**
  * Feed-ul de mențiuni, cu fiecare mențiune ca o postare (E-3): platforma, autorul (cont propriu sau extern, fără nume
  * inventate), data, textul complet, sentimentul cu starea validării și butonul de marcare pentru farmacovigilență.
- * Starea „marcat" vine de la provider, deci rămâne după reîncărcare.
+ * Starea „marcat" vine de la provider, deci rămâne după reîncărcare. Cu `canReview` (strategist și administratorul agenției,
+ * spus de server), fiecare mențiune externă are butoanele de etichetare; conturile proprii nu intră în sentiment (D-22).
  */
-export function MentionFeed({ brand, ctx, filters, admin = false, onChanged }: { brand: Brand; ctx: QueryContext; filters: MentionFilters; admin?: boolean; onChanged: () => void }) {
+export function MentionFeed({ brand, ctx, filters, admin = false, canReview = false, onChanged }: { brand: Brand; ctx: QueryContext; filters: MentionFilters; admin?: boolean; canReview?: boolean; onChanged: () => void }) {
   const providers = useProviders()
   const [page, setPage] = useState(1)
   const state = useAsync(() => providers.mentions.list(ctx, { sentiment: filters.sentiment, source: filters.source, author: filters.author, language: filters.language, page, page_size: PAGE_SIZE }), [providers, ctxKey(ctx), page])
@@ -96,6 +98,16 @@ export function MentionFeed({ brand, ctx, filters, admin = false, onChanged }: {
                         footer={<span className="text-text-2">{m.reviewed_by ? `Revizuit de ${m.reviewed_by}` : 'Fără revizuire umană încă'}</span>}
                         actions={
                           <>
+                            {canReview && !own && (
+                              <ReviewControl
+                                mention={m}
+                                onReview={(s) => providers.mentions.review(brand.id, m.id, s)}
+                                onDone={() => {
+                                  state.reload()
+                                  onChanged()
+                                }}
+                              />
+                            )}
                             <PharmacovigilanceButton
                               item={{ kind: 'mention', id: m.id }}
                               flag={m.pv_flag}
