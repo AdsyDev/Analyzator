@@ -24,6 +24,7 @@ import {
   type InsightsProvider,
   type ProviderResult,
   type Mention,
+  type MentionSourceType,
   type MentionsProvider,
   type MetricsProvider,
   type PvFlag,
@@ -57,6 +58,7 @@ import { createAssistantFixtures } from './assistant'
 import { createSearchFixtures } from './search'
 import { createSocialFixtures } from './social'
 import { createTrafficFixtures } from './traffic'
+import { platformOf } from '../../lib/platform'
 import { fixtureListeningOverview, type FixtureSet } from './listening'
 import { fixtureDataStatus } from './dataStatus'
 import { FIXTURE_DEFINITIONS, fixtureEvidence, fixtureMetrics, fixtureTrends } from './metrics'
@@ -527,6 +529,20 @@ export function createFixtureProviders(options: FixtureOptions = {}): DataProvid
       const denied = guard<never>(brandId)
       if (denied) return denied
       return ready([...new Set(mentionsFor(brandId).map((m) => m.source_name))].sort((a, b) => a.localeCompare(b, 'ro')))
+    },
+    sourceTypes: async (ctx) => {
+      const denied = guard<never>(ctx.brandId)
+      if (denied) return denied
+      // Stand-in pentru `metrics.mention_source_type` (doar previzualizare): tipul din numele sursei, „web” rămâne web.
+      const typeOf = (name: string): MentionSourceType => {
+        const p = platformOf(null, name)
+        return p === 'reddit' || p === 'forum' ? 'forum' : p === 'review' ? 'review' : p === 'news' ? 'news' : p === 'web' ? (/blog/i.test(name) ? 'blog' : name.trim().toLowerCase() === 'web' ? 'web' : 'other') : 'social'
+      }
+      const counts = new Map<MentionSourceType, number>()
+      const all = inPeriod(ctx, ctx.brandId)
+      for (const m of all) counts.set(typeOf(m.source_name), (counts.get(typeOf(m.source_name)) ?? 0) + 1)
+      const types = [...counts].map(([type, mentions]) => ({ type, mentions, share_pct: Math.round((1000 * mentions) / all.length) / 10, without_content: 0 }))
+      return ready({ total: all.length, without_content: 0, types: types.sort((a, b) => b.mentions - a.mentions || a.type.localeCompare(b.type)) })
     },
     reviewSummary: async (ctx) => {
       const denied = guard<never>(ctx.brandId)

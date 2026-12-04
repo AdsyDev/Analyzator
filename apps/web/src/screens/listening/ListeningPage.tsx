@@ -12,6 +12,7 @@ import { KpiGrid } from '../shared/KpiGrid'
 import { LISTENING_KPI_KEYS, LISTENING_KPI_SLOTS } from './slots'
 import { MentionFeed, type MentionFilters } from './MentionFeed'
 import { SentimentSection } from './SentimentSection'
+import { SourceTypesSection } from './SourceTypesSection'
 import { AutoSentimentCard, AutoSentimentPanel, CompetitionListening, EngagementCard, MentionsPerDay, ReviewCard, ReviewTimeCard, TopicsSection, TopVoices } from './OverviewSections'
 
 const SENTIMENTS: readonly Sentiment[] = ['positive', 'neutral', 'negative']
@@ -66,6 +67,7 @@ function ListeningContent({ brand, ctx, admin, agency }: { brand: Brand; ctx: Qu
   const sentiment = useAsync(() => providers.mentions.sentiment(ctx), [providers, key])
   const overview = useAsync(() => providers.mentions.overview(ctx), [providers, key])
   const reviews = useAsync(() => providers.mentions.reviewSummary(ctx), [providers, key])
+  const sourceTypes = useAsync(() => providers.mentions.sourceTypes(ctx), [providers, key])
   const canReview = reviews.state.status === 'done' && reviews.state.value.kind === 'ready' && reviews.state.value.data.can_review
 
   return (
@@ -83,7 +85,11 @@ function ListeningContent({ brand, ctx, admin, agency }: { brand: Brand; ctx: Qu
       </div>
       <SentimentSection state={sentiment.state} onRetry={sentiment.reload} auto={<AutoSentimentPanel state={overview.state} />} />
       <CompetitionListening state={overview.state} onRetry={overview.reload} competitionPath={`${brandPath(brand.id, 'competition')}${sharedSearch(params)}`} />
-      <TopicsSection state={overview.state} onRetry={overview.reload} />
+      {/* Când una dintre cele două nu are sursă, cealaltă ia toată lățimea (regula perechilor din grilă). */}
+      <div className="az-grid az-pair">
+        <SourceTypesSection state={sourceTypes.state} onRetry={sourceTypes.reload} className="az-s6" />
+        <TopicsSection state={overview.state} onRetry={overview.reload} className="az-s6 @container" />
+      </div>
       <MentionFeed
         key={key}
         brand={brand}

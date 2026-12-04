@@ -1,6 +1,7 @@
 import {
   failed,
   INSIGHT_STATUSES,
+  MENTION_SOURCE_TYPES,
   notConnected,
   ready,
   type Insight,
@@ -9,6 +10,8 @@ import {
   type Mention,
   type MentionPage,
   type MentionReviewSummary,
+  type MentionSourceType,
+  type MentionSourceTypes,
   type MentionsProvider,
   type Page,
   type PvFlag,
@@ -74,6 +77,30 @@ export function parseReviewSummary(d: unknown): (MentionReviewSummary & { connec
   return { connected: o.connected, can_review: o.can_review, reviewed: o.reviewed, measured: o.measured, unmeasured: o.unmeasured, median_seconds: m as number | null }
 }
 
+/**
+ * Forma răspunsului `brand_mention_source_types` (decizia BF): tipuri cunoscute, fără dubluri, fiecare cu cel puțin o
+ * mențiune; mențiunile și cele fără conținut se adună la totaluri. Orice altceva e eroare de contract.
+ */
+export function parseSourceTypes(d: unknown): MentionSourceTypes | { connected: false } | null {
+  if (!d || typeof d !== 'object' || Array.isArray(d)) return null
+  const o = d as Record<string, unknown>
+  if (o.connected === false) return { connected: false }
+  if (o.connected !== true || !isCount(o.total) || !isCount(o.without_content) || o.without_content > o.total || !Array.isArray(o.types)) return null
+  const seen = new Set<string>()
+  const types: MentionSourceTypes['types'] = []
+  for (const t of o.types as unknown[]) {
+    if (!t || typeof t !== 'object') return null
+    const r = t as Record<string, unknown>
+    if (typeof r.type !== 'string' || !(MENTION_SOURCE_TYPES as readonly string[]).includes(r.type) || seen.has(r.type)) return null
+    if (!isCount(r.mentions) || r.mentions === 0 || !isCount(r.without_content) || r.without_content > r.mentions) return null
+    if (!isNum(r.share_pct) || r.share_pct < 0 || r.share_pct > 100) return null
+    seen.add(r.type)
+    types.push({ type: r.type as MentionSourceType, mentions: r.mentions, share_pct: r.share_pct, without_content: r.without_content })
+  }
+  if (types.reduce((n, t) => n + t.mentions, 0) !== o.total || types.reduce((n, t) => n + t.without_content, 0) !== o.without_content) return null
+  return { total: o.total, without_content: o.without_content, types }
+}
+
 /** Mesajele triggerului de revizuire ajung la utilizator; orice altă eroare primește un text general. */
 function reviewError(e: { code?: string; message?: string } | null): string {
   if (e?.code === 'P0002') return 'Mențiunea nu mai există. Reîncarcă lista.'
@@ -134,6 +161,14 @@ export function createSupabaseMentions(client: DataClient): MentionsProvider {
       const { data, error } = await client.from('mentions').select('source_name').eq('brand_id', brandId).order('source_name').limit(5000)
       if (error) return failed(QUERY_FAILED)
       return ready([...new Set(((data ?? []) as Array<{ source_name: string | null }>).map((r) => r.source_name).filter((s): s is string => !!s))])
+    },
+
+    async sourceTypes(ctx) {
+      const { data, error } = await client.rpc('brand_mention_source_types', { p_brand_id: ctx.brandId, p_start: ctx.period.from, p_end: ctx.period.to })
+      if (error) return failed(rpcError(error))
+      const d = parseSourceTypes(data)
+      if (!d) return failed(CONTRACT)
+      return 'connected' in d ? notConnected(NO_LISTENING) : ready(d)
     },
 
     async reviewSummary(ctx) {

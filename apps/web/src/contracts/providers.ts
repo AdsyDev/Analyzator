@@ -4,7 +4,7 @@ import type { Brand, CompetitorSet } from './brand'
 import type { CompetitionChannels, CompetitionGap, CompetitionMatrix, CompetitorAdsPage } from './competition'
 import type { BrandId, ProviderResult, TenantId } from './common'
 import type { ActionBoard, ActionTransition, AnnotationList, Insight, InsightDraft, InsightTransition, NewAction, NewAnnotation, NewRecommendation, ClientResponseKind } from './insight'
-import type { ListeningOverview, MentionPage, MentionQuery, MentionReviewSummary, Page, PvFlag, PvItemRef, PvLogEntry, PvSnapshot, Sentiment, SentimentDistribution } from './mention'
+import type { ListeningOverview, MentionPage, MentionQuery, MentionReviewSummary, MentionSourceTypes, Page, PvFlag, PvItemRef, PvLogEntry, PvSnapshot, Sentiment, SentimentDistribution } from './mention'
 import type { Evidence, EvidenceQuery, MetricDefinition, MetricsBundle, TrendOptions, TrendSeries } from './metric'
 import type { QueryContext } from './period'
 import type { InsightsSummary, PortfolioStatus } from './portfolio'
@@ -78,6 +78,8 @@ export interface MentionsProvider {
   overview(ctx: QueryContext): Promise<ProviderResult<ListeningOverview>>
   /** Sursele distincte ale mențiunilor, pentru filtrul de sursă. */
   sources(brandId: BrandId): Promise<ProviderResult<string[]>>
+  /** „De unde vin mențiunile”: mențiunile perioadei pe tipul sursei (`brand_mention_source_types`, decizia BF). */
+  sourceTypes(ctx: QueryContext): Promise<ProviderResult<MentionSourceTypes>>
   /** Revizuirile din perioadă și „Timp până la revizuire” (`brand_mention_review_summary`, decizia BE). */
   reviewSummary(ctx: QueryContext): Promise<ProviderResult<MentionReviewSummary>>
   /**

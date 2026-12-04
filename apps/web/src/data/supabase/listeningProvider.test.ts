@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { QueryContext } from '../../contracts'
 import { fakeDataClient } from '../../test/fakeDataClient'
-import { createSupabaseInsights, createSupabaseMentions, parseReviewSummary } from './listeningProvider'
+import { createSupabaseInsights, createSupabaseMentions, parseReviewSummary, parseSourceTypes } from './listeningProvider'
 
 const ctx: QueryContext = { brandId: 'b1', period: { preset: '28d', from: '2026-09-10', to: '2026-10-07' }, comparison: 'previous', filters: {} }
 const mention = { id: 'h:1', brand_id: 'b1', source_name: 'instagram', author: null, published_at: '2026-10-05T12:00:00Z', text: 'bun', url: 'https://x.test/1', sentiment: null, reviewed_by: null, pv_flag: null }
@@ -184,6 +184,63 @@ describe('revizuirea sentimentului (decizia BE)', () => {
       .toEqual({ kind: 'error', message: 'Eticheta nu a putut fi salvată. Reîncearcă.' })
     expect(await createSupabaseMentions(err({ code: '42501', message: 'permission denied for table mention_reviews' })).review('b1', 'h:1', 'positive'))
       .toEqual({ kind: 'error', message: 'Nu ai dreptul să faci această modificare.' })
+  })
+})
+
+describe('„De unde vin mențiunile” (decizia BF)', () => {
+  const row = {
+    connected: true,
+    total: 10,
+    without_content: 3,
+    types: [
+      { type: 'social', mentions: 6, share_pct: 60, without_content: 0 },
+      { type: 'web', mentions: 3, share_pct: 30, without_content: 3 },
+      { type: 'forum', mentions: 1, share_pct: 10, without_content: 0 },
+    ],
+  }
+
+  it('vine din brand_mention_source_types, cu perioada; ordinea e a serverului; `connected` nu ajunge în UI', async () => {
+    const fake = fakeDataClient({ rpc: () => ({ data: row }) })
+    const r = await createSupabaseMentions(fake.client).sourceTypes(ctx)
+    expect(fake.rpcs).toEqual([{ fn: 'brand_mention_source_types', args: { p_brand_id: 'b1', p_start: '2026-09-10', p_end: '2026-10-07' } }])
+    expect(r).toEqual({ kind: 'ready', data: { total: 10, without_content: 3, types: row.types } })
+  })
+
+  it('fără mențiuni în perioadă: zero și lista goală; fără Listening conectat: not_connected; acces refuzat: mesajul de acces', async () => {
+    const empty = fakeDataClient({ rpc: () => ({ data: { connected: true, total: 0, without_content: 0, types: [] } }) })
+    expect(await createSupabaseMentions(empty.client).sourceTypes(ctx)).toEqual({ kind: 'ready', data: { total: 0, without_content: 0, types: [] } })
+    const off = fakeDataClient({ rpc: () => ({ data: { connected: false } }) })
+    expect((await createSupabaseMentions(off.client).sourceTypes(ctx)).kind).toBe('not_connected')
+    const denied = fakeDataClient({ rpc: () => ({ data: null, error: { code: '42501', message: 'x' } }) })
+    expect(await createSupabaseMentions(denied.client).sourceTypes(ctx)).toEqual({ kind: 'error', message: 'Nu ai acces la acest spațiu de brand.' })
+  })
+
+  it('un răspuns care nu respectă forma e eroare de contract', async () => {
+    const t = row.types
+    const bad: unknown[] = [
+      null,
+      [],
+      {},
+      { ...row, connected: 'true' },
+      { ...row, total: '10' },
+      { ...row, total: 11 }, // tipurile nu se adună la total
+      { ...row, without_content: 2 }, // cele fără conținut nu se adună
+      { ...row, without_content: 11 },
+      { ...row, types: null },
+      { ...row, types: [...t, null] },
+      { ...row, types: [{ ...t[0], type: 'press' }, t[1], t[2]] }, // tip necunoscut
+      { ...row, types: [t[0], t[1], { ...t[2], type: 'social' }] }, // același tip de două ori
+      { ...row, total: 9, types: [t[0], t[1], { ...t[2], mentions: 0 }] }, // tip fără mențiuni
+      { ...row, types: [{ ...t[0], mentions: 6.5 }, t[1], t[2]] },
+      { ...row, types: [{ ...t[0], share_pct: null }, t[1], t[2]] },
+      { ...row, types: [{ ...t[0], share_pct: 160 }, t[1], t[2]] },
+      { ...row, types: [{ ...t[0], share_pct: '60' }, t[1], t[2]] },
+      { ...row, without_content: 7, types: [{ ...t[0], without_content: 7 }, { ...t[1], without_content: 0 }, t[2]] }, // mai multe fără conținut decât mențiuni
+    ]
+    for (const d of bad) expect(parseSourceTypes(d), JSON.stringify(d)).toBeNull()
+    expect(parseSourceTypes(row)).not.toBeNull()
+    const fake = fakeDataClient({ rpc: () => ({ data: bad[5] }) })
+    expect((await createSupabaseMentions(fake.client).sourceTypes(ctx)).kind).toBe('error')
   })
 })
 

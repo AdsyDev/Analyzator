@@ -93,6 +93,25 @@ Jurnalul e doar de adăugare (`private.prevent_update` pe UPDATE și DELETE, inc
 
 Perioada se aplică momentului revizuirii, nu datei de publicare a mențiunii. Cardul „Timp până la revizuire” nu e un indicator din registru: nu are variație și nici serie în timp.
 
+## În aplicație: „De unde vin mențiunile” (decizia BF, migrația `20261204150000_mention_source_types.sql`)
+
+**`metrics.mention_source_type(source_name)`** dă tipul sursei din numele rețelei raportat de sursă (`mentions.source_name`), fără majuscule și cu diacriticele aduse la aceeași formă:
+
+| Tip | Când |
+|---|---|
+| `social` | numele conține facebook, instagram, tiktok, youtube, linkedin, threads, twitter sau pinterest, ori e „x” |
+| `forum` | conține reddit sau forum |
+| `review` | conține review sau recenz |
+| `news` | conține știri, stiri, news, presă sau presa |
+| `blog` | conține blog |
+| `web` | e exact „web”: sursa nu spune ce fel de site e, deci nu primește un tip mai precis |
+| `other` | orice alt nume |
+| `NULL` | fără nume (în răspuns: `unknown`) |
+
+Regulile se aplică în ordinea din tabel; prima care se potrivește hotărăște. Numele care își spun singure tipul vin azi din importurile CSV; conectorul trimite rețeaua.
+
+**`brand_mention_source_types(p_brand_id, p_start, p_end)`**: RPC INVOKER (E8), perioada de cel mult 401 zile → `{connected, total, without_content, types: [{type, mentions, share_pct, without_content}]}`. Baza e cea a indicatorului „Mențiuni” și a `brand_listening_overview.total` (toate mențiunile perioadei, în afară de cele clar în altă limbă, cu conturile proprii), deci tipurile se adună la `total`. `share_pct` = 100 × mențiunile tipului / `total`. `without_content` = mențiunile fără text și fără link. Tipurile fără mențiuni nu apar; ordinea e după mențiuni, apoi după nume. Fără Listening conectat: `{"connected": false}`.
+
 ## În aplicație: Social media (decizia AQ, migrația `20261203140000_social_followers_timing.sql`)
 
 Trei funcții `SECURITY INVOKER`, cu accesul la brand verificat în corp și filtru explicit pe `tenant_id` și `brand_id`. Întorc `{"connected": false}` când brandul nu are colectarea activă.

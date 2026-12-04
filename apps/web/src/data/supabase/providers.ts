@@ -106,6 +106,7 @@ const mentions: MentionsProvider = {
   sentiment: async () => notConnected('Mențiunile nu sunt încă colectate pentru acest brand.'),
   overview: async () => notConnected('Mențiunile nu sunt încă colectate pentru acest brand.'),
   sources: async () => notConnected('Mențiunile nu sunt încă colectate pentru acest brand.'),
+  sourceTypes: async () => notConnected('Mențiunile nu sunt încă colectate pentru acest brand.'),
   reviewSummary: async () => notConnected('Mențiunile nu sunt încă colectate pentru acest brand.'),
   review: async () => notConnected('Revizuirea sentimentului nu este încă disponibilă.'),
   pvLog: async () => notConnected('Jurnalul de farmacovigilență nu este încă disponibil.'),

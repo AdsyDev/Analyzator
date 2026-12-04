@@ -120,6 +120,21 @@ export interface MentionReviewSummary {
   median_seconds: number | null
 }
 
+/** Tipurile de sursă ale unei mențiuni (decizia BF). `web` = web fără tip mai precis de la sursă; `unknown` = fără nume de sursă. */
+export const MENTION_SOURCE_TYPES = ['social', 'news', 'forum', 'blog', 'review', 'web', 'other', 'unknown'] as const
+export type MentionSourceType = (typeof MENTION_SOURCE_TYPES)[number]
+
+/**
+ * „De unde vin mențiunile” (decizia BF), calculat de server pe aceeași bază ca indicatorul „Mențiuni”: tipurile se adună la
+ * `total`. `without_content` = mențiunile venite fără text și fără link (numărate, dar fără nimic de afișat sau de revizuit).
+ */
+export interface MentionSourceTypes {
+  total: number
+  without_content: number
+  /** Doar tipurile cu mențiuni, în ordinea serverului (cele mai multe întâi). `share_pct` = pondere din `total`. */
+  types: Array<{ type: MentionSourceType; mentions: number; share_pct: number; without_content: number }>
+}
+
 /** O intrare din jurnalul de farmacovigilență (doar `agency_admin`): ce s-a marcat, cine, când și cui s-a notificat. */
 export interface PvLogEntry {
   id: string

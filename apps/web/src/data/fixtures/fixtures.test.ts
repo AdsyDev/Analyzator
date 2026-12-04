@@ -432,6 +432,21 @@ describe('fixtures: surse și mențiuni', () => {
     expect(page.kind === 'ready' && page.data.total).toBe(10)
   })
 
+  it('„De unde vin mențiunile” din previzualizare (decizia BF): tipurile se adună la mențiunile perioadei', async () => {
+    const p = make()
+    for (const brand of BRANDS) {
+      const r = await p.mentions.sourceTypes(ctx(brand))
+      const all = await p.mentions.list(ctx(brand), { sentiment: null, source: null, author: null, page: 1, page_size: 100 })
+      if (r.kind !== 'ready' || all.kind !== 'ready') throw new Error(brand)
+      expect(r.data.types.reduce((n, t) => n + t.mentions, 0), brand).toBe(r.data.total)
+      expect(r.data.total, brand).toBe(all.data.total)
+      expect(new Set(r.data.types.map((t) => t.type)).size, brand).toBe(r.data.types.length)
+      expect(r.data.types.every((t) => t.mentions > 0), brand).toBe(true)
+    }
+    const u = await p.mentions.sourceTypes(ctx('brand-urinal'))
+    expect(u.kind === 'ready' && u.data.types.map((t) => t.type)).toEqual(expect.arrayContaining(['social', 'forum']))
+  })
+
   it('revizuirea din previzualizare (decizia BE): eticheta rămâne pe mențiune, iar numărătorile o urmează', async () => {
     const p = make()
     const q = { sentiment: 'unreviewed' as const, source: null, author: null, page: 1, page_size: 10 }

@@ -462,15 +462,16 @@ function TopicRow({ t }: { t: ListeningTopic }) {
 }
 
 /** Topicurile urmărite în Planable Listening (cuvinte de tip „topic”), cu volumul, sentimentul automat și rețelele (deciziile AI). */
-export function TopicsSection({ state, onRetry }: { state: AsyncState<ProviderResult<ListeningOverview>>; onRetry: () => void }) {
+export function TopicsSection({ state, onRetry, className }: { state: AsyncState<ProviderResult<ListeningOverview>>; onRetry: () => void; className?: string }) {
   return (
-    <Section id="topics" title="Teme urmărite" description="Conversațiile despre temele categoriei (de exemplu „dureri articulare”), fără să fie despre brand. Sentimentul este cel automat, despre temă, nu despre brand.">
+    <Section id="topics" title="Teme urmărite" description="Conversațiile despre temele categoriei (de exemplu „dureri articulare”), fără să fie despre brand. Sentimentul este cel automat, despre temă, nu despre brand." className={className}>
       <Resolved state={derive(state, (o) => (o.topics_tracked ? o.topics : null), 'Nicio temă urmărită pentru acest brand.')} onRetry={onRetry} loadingLabel="Se încarcă temele" skeletonClass="h-40">
         {(topics) =>
           topics.length === 0 ? (
             <EmptyState compact title="Nicio temă citită în perioadă" text="Temele urmărite nu au fost colectate în zilele alese." />
           ) : (
-            <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+            // Două coloane doar când secțiunea are loc (singură pe rând); lângă „De unde vin mențiunile”, una.
+            <ul className="grid grid-cols-1 gap-3 @3xl:grid-cols-2">
               {topics.map((t) => (
                 <TopicRow key={t.id} t={t} />
               ))}

@@ -1,6 +1,7 @@
 import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
+import { missingNotice } from '../../test/missing'
 import { pageReady, renderApp, where } from '../../test/renderApp'
 
 const URINAL = '/brands/brand-urinal/listening'
@@ -552,5 +553,75 @@ describe('Social listening: revizuirea sentimentului (decizia BE)', () => {
     const card = await screen.findByRole('article', { name: 'Timp până la revizuire' })
     await waitFor(() => expect(flat(card)).toMatch(/Nu am putut citi datele/))
     expect(screen.queryByRole('group', { name: /sentiment/ })).toBeNull()
+  })
+})
+
+describe('Social listening: „De unde vin mențiunile” (decizia BF)', () => {
+  const flat = (e: Element) => (e.textContent ?? '').replace(/[\u00a0\u202f]/g, ' ')
+  type Types = { total: number; without_content: number; types: Array<{ type: 'social' | 'news' | 'forum' | 'blog' | 'review' | 'web' | 'other' | 'unknown'; mentions: number; share_pct: number; without_content: number }> }
+  const withTypes = (data: Types) => (b: Parameters<NonNullable<Parameters<typeof renderApp>[0]['wrap']>>[0]) => ({ ...b, mentions: { ...b.mentions, sourceTypes: async () => ({ kind: 'ready' as const, data }) } })
+  const section = async () => (await screen.findByRole('heading', { level: 2, name: 'De unde vin mențiunile' })).closest('section')!
+
+  it('barele: tipurile în ordinea serverului, cu numărul și ponderea trimise de el; clientul vede la fel, fără numele instrumentului', async () => {
+    renderApp({
+      route: URINAL,
+      role: 'client_viewer',
+      wrap: withTypes({
+        total: 20,
+        without_content: 5,
+        types: [
+          { type: 'social', mentions: 11, share_pct: 55, without_content: 0 },
+          { type: 'web', mentions: 5, share_pct: 25, without_content: 5 },
+          { type: 'forum', mentions: 2, share_pct: 10, without_content: 0 },
+          { type: 'news', mentions: 1, share_pct: 5, without_content: 0 },
+          { type: 'unknown', mentions: 1, share_pct: 5, without_content: 0 },
+        ],
+      }),
+    })
+    await pageReady('Social listening')
+    const s = await section()
+    const rows = await within(s).findAllByTestId('source-type')
+    expect(rows.map(flat)).toEqual(['Rețele sociale1155 %', 'Web, tip neprecizat525 %', 'Forumuri210 %', 'Presă online15 %', 'Sursă necunoscută15 %'])
+    expect(within(s).getByText('Tipul de sursă, în perioada aleasă.')).toBeInTheDocument()
+    expect(within(s).getByText(/Mențiunile de pe web vin fără un tip mai precis/)).toBeInTheDocument()
+    expect(within(s).getByText('5 mențiuni au venit fără text și fără link: sunt numărate, dar nu pot fi afișate sau revizuite.')).toBeInTheDocument()
+    expect(flat(s)).not.toMatch(/Planable/i)
+  })
+
+  it('fără mențiuni de pe web și fără mențiuni goale, notele nu apar; una singură are singularul', async () => {
+    renderApp({ route: URINAL, wrap: withTypes({ total: 4, without_content: 0, types: [{ type: 'social', mentions: 3, share_pct: 75, without_content: 0 }, { type: 'review', mentions: 1, share_pct: 25, without_content: 0 }] }) })
+    await pageReady('Social listening')
+    const s = await section()
+    expect((await within(s).findAllByTestId('source-type')).map(flat)).toEqual(['Rețele sociale375 %', 'Recenzii125 %'])
+    expect(within(s).queryByText(/tip mai precis/)).toBeNull()
+    expect(within(s).queryByText(/fără text și fără link/)).toBeNull()
+    cleanup()
+    renderApp({ route: URINAL, wrap: withTypes({ total: 1, without_content: 1, types: [{ type: 'web', mentions: 1, share_pct: 100, without_content: 1 }] }) })
+    await pageReady('Social listening')
+    expect(await within(await section()).findByText('O mențiune a venit fără text și fără link: e numărată, dar nu poate fi afișată sau revizuită.')).toBeInTheDocument()
+  })
+
+  it('fără mențiuni în perioadă: o spune, fără bare și fără zerouri', async () => {
+    renderApp({ route: URINAL, wrap: withTypes({ total: 0, without_content: 0, types: [] }) })
+    await pageReady('Social listening')
+    const s = await section()
+    expect(await within(s).findByText('Nicio mențiune în perioadă')).toBeInTheDocument()
+    expect(within(s).queryAllByTestId('source-type')).toHaveLength(0)
+  })
+
+  it('fără mențiuni colectate, blocul nu se desenează și pagina îl numește', async () => {
+    renderApp({ route: URINAL, wrap: (b) => ({ ...b, mentions: { ...b.mentions, sourceTypes: async () => ({ kind: 'not_connected' as const, reason: 'Mențiunile nu sunt încă colectate pentru acest brand.' }) } }) })
+    await pageReady('Social listening')
+    await screen.findByRole('article', { name: 'De revizuit' })
+    await waitFor(() => expect(screen.queryByRole('heading', { level: 2, name: 'De unde vin mențiunile' })).toBeNull())
+    await waitFor(async () => expect(await missingNotice()).toHaveTextContent('De unde vin mențiunile'))
+  })
+
+  it('din previzualizare: tipurile brandului, adunate la totalul paginii', async () => {
+    renderApp({ route: URINAL })
+    await pageReady('Social listening')
+    const rows = await within(await section()).findAllByTestId('source-type')
+    expect(rows.length).toBeGreaterThan(1)
+    expect(flat(rows[0]!)).toMatch(/^(Rețele sociale|Forumuri|Recenzii|Presă online)\d+\d+(,\d)? %$/)
   })
 })
