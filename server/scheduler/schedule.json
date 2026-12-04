@@ -1,0 +1,17 @@
+{
+  "timezone": "Europe/Bucharest",
+  "tick_minutes": 5,
+  "entries": [
+    { "workflow": "clarity-daily.yml", "providers": ["clarity"], "kind": "daily", "hour": 0, "minute": 5 },
+    { "workflow": "planable-daily.yml", "providers": ["planable"], "kind": "daily", "hour": 5, "minute": 15 },
+    { "workflow": "airbyte-daily.yml", "providers": ["airbyte"], "kind": "daily", "hour": 8, "minute": 20 },
+    { "workflow": "google-weekly.yml", "providers": ["ga4", "gsc"], "kind": "weekly", "weekday": 2, "hour": 6, "minute": 0 },
+    { "workflow": "google-ads-weekly.yml", "providers": ["google_ads"], "kind": "weekly", "weekday": 2, "hour": 6, "minute": 0 },
+    { "workflow": "meta-weekly.yml", "providers": ["meta_ads"], "kind": "weekly", "weekday": 2, "hour": 6, "minute": 0 },
+    { "workflow": "tiktok-weekly.yml", "providers": ["tiktok_ads"], "kind": "weekly", "weekday": 2, "hour": 6, "minute": 0 },
+    { "workflow": "ads-transparency-weekly.yml", "providers": [], "kind": "weekly", "weekday": 2, "hour": 7, "minute": 0 },
+    { "workflow": "gsc-index-weekly.yml", "providers": [], "kind": "weekly", "weekday": 2, "hour": 7, "minute": 30 },
+    { "workflow": "robots-weekly.yml", "providers": [], "kind": "weekly", "weekday": 2, "hour": 7, "minute": 45 },
+    { "workflow": "seomonitor-weekly.yml", "providers": ["seomonitor"], "kind": "weekly", "weekday": 3, "hour": 6, "minute": 0 }
+  ]
+}

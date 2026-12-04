@@ -18,13 +18,15 @@
     "verbatimModuleSyntax": true,
     "erasableSyntaxOnly": true,
     "noEmit": true,
-    "skipLibCheck": true
+    "skipLibCheck": true,
+    "resolveJsonModule": true
   },
   "include": [
     "connectors/**/*.ts",
     "supabase/functions/**/*.ts",
     "scripts/**/*.ts",
     "analytics/**/*.ts",
+    "server/**/*.ts",
     "tests/integration/**/*.ts"
   ]
 }

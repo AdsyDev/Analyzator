@@ -57,7 +57,7 @@ Repetă pasul 3 pentru fiecare brand.
 ## 4. Pornește colectarea
 
 - **Manual, ca să vezi date azi:** GitHub → Actions → **planable-daily** → Run workflow.
-- **Automat:** în fiecare zi la 03:17 UTC (dimineața, ora României), după ce `CONNECTOR_PLANABLE_ENABLED = true` (vezi [README](README.md), „Înainte de prima sursă”).
+- **Automat:** în fiecare zi la 05:15, ora României, după ce `CONNECTOR_PLANABLE_ENABLED = true` (vezi [README](README.md), „Înainte de prima sursă”).
 
 ## 5. Verifică
 

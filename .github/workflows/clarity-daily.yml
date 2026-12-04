@@ -9,6 +9,9 @@
 # Secrete necesare în environment-ul GitHub ales (implicit „staging"):
 #   SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY
 # Tokenurile Clarity NU sunt aici: stau în Supabase Vault și se citesc la rulare prin get_source_token.
+#
+# Ora rulării (decizia BJ): cu SCHEDULER_EXTERNAL = "true", rularea e pornită de programatorul extern (server/scheduler),
+# la ora României din server/scheduler/schedule.json, iar cron-ul de mai jos e ignorat. Fără variabilă, cron-ul rămâne rezerva.
 
 name: clarity-daily
 
@@ -22,6 +25,10 @@ on:
         type: choice
         options: [staging]
         default: staging
+      scheduled:
+        description: 'Pornită de programatorul extern (analyzator-scheduler); respectă comutatorul sursei. La o rulare manuală rămâne nebifat.'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -33,7 +40,10 @@ concurrency:
 
 jobs:
   collect:
-    if: github.event_name == 'workflow_dispatch' || vars.CONNECTOR_CLARITY_ENABLED == 'true'
+    # Rulare manuală: oricând. Programatorul extern (scheduled) și cron-ul de rezervă: doar cu sursa activată.
+    if: >-
+      (github.event_name == 'workflow_dispatch' && (format('{0}', inputs.scheduled) != 'true' || vars.CONNECTOR_CLARITY_ENABLED == 'true'))
+      || (github.event_name == 'schedule' && vars.SCHEDULER_EXTERNAL != 'true' && vars.CONNECTOR_CLARITY_ENABLED == 'true')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment: ${{ inputs.environment || 'staging' }}
