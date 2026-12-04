@@ -18,7 +18,7 @@ async function main(): Promise<void> {
       console.log(`indexare ${o.connection_id} brand ${o.brand_id ?? '—'}: nerulat (${o.reason})`)
       continue
     }
-    console.log(`indexare ${o.connection_id} brand ${o.brand_id}: ${o.status}, ${o.rows_written} din ${o.urls} URL-uri inspectate`)
+    console.log(`indexare ${o.connection_id} brand ${o.brand_id}: ${o.status}, ${o.rows_written} din ${o.urls} URL-uri inspectate; ${o.sitemaps == null ? 'lista de sitemapuri necitită' : `${o.sitemaps} sitemapuri raportate`}`)
     // Motivele pe cod, cu numărul lor; URL-urile respinse se văd în sync_runs.errors.
     const byCode = new Map<string, number>()
     for (const e of o.errors) byCode.set(e.code, (byCode.get(e.code) ?? 0) + 1)

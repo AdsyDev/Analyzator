@@ -10,6 +10,8 @@ import { expectNoSourceDisconnected, missingNotice, missingWith } from '../../te
 
 const URINAL = '/brands/brand-urinal/insights'
 const cards = async () => within((await screen.findByRole('heading', { level: 2, name: 'Analize' })).closest('section')!).findAllByRole('article')
+const board = () => screen.getByRole('heading', { level: 2, name: 'Tabla de acțiuni' }).closest('section')!
+const boardCards = () => within(board()).findAllByTestId('board-card')
 
 describe('Analize și acțiuni — vederea agenției', () => {
   it('arată toate cele patru statusuri, cu badge', async () => {
@@ -20,27 +22,17 @@ describe('Analize și acțiuni — vederea agenției', () => {
     expect(within(list.find((c) => c.getAttribute('data-status') === 'in_review')!).getByText('În review')).toBeInTheDocument()
   })
 
-  it('filtrul pe status restrânge analizele și acțiunile', async () => {
+  it('filtrul pe status restrânge analizele; tabla de acțiuni nu depinde de el', async () => {
     renderApp({ route: URINAL })
     await pageReady('Analize și acțiuni')
     await cards()
+    expect(await boardCards()).toHaveLength(3)
     await userEvent.click(screen.getByRole('tab', { name: /^Publicat \(1\)/ }))
     const list = await cards()
     expect(list).toHaveLength(1)
     expect(list[0]).toHaveAttribute('data-status', 'published')
-    const actions = (await screen.findByRole('heading', { level: 2, name: 'Acțiuni' })).closest('section')!
-    expect(within(actions).getAllByRole('row')).toHaveLength(3) // antet + 2 acțiuni
-  })
-
-  it('acțiunile au responsabil, termen și status', async () => {
-    renderApp({ route: URINAL })
-    await pageReady('Analize și acțiuni')
-    const actions = (await screen.findByRole('heading', { level: 2, name: 'Acțiuni' })).closest('section')!
-    const table = await within(actions).findByRole('table')
-    expect(within(table).getByText('În lucru')).toBeInTheDocument()
-    expect(within(table).getByText('Deschisă')).toBeInTheDocument()
-    expect(within(table).getByText('Finalizată')).toBeInTheDocument()
-    expect(within(table).getAllByText('Andrei Vasile').length).toBeGreaterThan(0)
+    expect(await boardCards()).toHaveLength(3)
+    expect(screen.queryByRole('heading', { level: 2, name: 'Acțiuni' })).toBeNull() // vechiul tabel pe perioadă a fost înlocuit de tablă
   })
 })
 
@@ -52,8 +44,9 @@ describe('Analize și acțiuni — vederea clientului', () => {
     expect(list.map((c) => c.getAttribute('data-status'))).toEqual(['published'])
     expect(within(list[0]!).queryByText('Publicat')).toBeNull()
     expect(screen.queryByRole('tablist', { name: 'Status analiză' })).toBeNull()
-    const actions = (await screen.findByRole('heading', { level: 2, name: 'Acțiuni' })).closest('section')!
-    expect(within(actions).queryByText('Finalizată')).toBeNull() // acțiunea din analiza înlocuită nu se vede
+    // Acțiunea analizei înlocuite nu se vede, iar clientul nu vede pasul intern al unei acțiuni.
+    expect((await boardCards()).map((c) => within(c).getByRole('heading', { level: 4 }).textContent)).not.toContain('Actualizează titlurile paginilor de categorie')
+    expect(within(board()).queryByText('Finalizată')).toBeNull()
   })
 
   it('chiar dacă providerul ar greși, o analiză nepublicată nu se randează', async () => {

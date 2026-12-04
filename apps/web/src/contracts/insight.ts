@@ -134,6 +134,8 @@ export interface NewAction {
   due: IsoDate | null
   effort: string | null
   tracked_metric_key: string | null
+  /** 1 = mare, 2 = medie, 3 = mică; `null` sau absent = nestabilită. */
+  priority?: ActionPriority | null
 }
 
 export interface ActionTransition {
@@ -152,4 +154,74 @@ export const ACTION_NEXT: Record<ActionStage, ReadonlyArray<ActionTransition['to
   done: ['measured'],
   measured: [],
   cancelled: [],
+}
+
+/** Prioritatea unei acțiuni, pe scara recomandărilor: 1 = mare, 3 = mică. */
+export type ActionPriority = 1 | 2 | 3
+
+/** Coloanele tablei de acțiuni (`metrics.action_state`), plus acțiunile anulate, care nu au coloană. */
+export const BOARD_STATES = ['open', 'in_progress', 'closed', 'cancelled'] as const
+export type BoardState = (typeof BOARD_STATES)[number]
+
+/** O acțiune pe tabla de acțiuni (`brand_action_board`, decizia BB). */
+export interface BoardAction {
+  id: string
+  title: string
+  state: BoardState
+  /** Stadiul exact; echipa îl schimbă prin tranziții. */
+  stage: ActionStage
+  owner: Person
+  due: IsoDate | null
+  /** Termen depășit, hotărât de server după ziua de azi din România. Doar pentru acțiunile deschise sau în lucru. */
+  overdue: boolean
+  priority: ActionPriority | null
+  effort: string | null
+  tracked_metric: { metric_key: string; label: string } | null
+  /** Rezultatul observat, completat la măsurare. */
+  result_note: string | null
+  implemented_at: IsoDate | null
+  insight: { id: string; title: string; status: InsightStatus }
+}
+
+export interface ActionBoard {
+  as_of: IsoDate
+  /** Fereastra pentru acțiunile încheiate și anulate; cele deschise și cele în lucru sunt cele de acum. */
+  window: { days: number; from: IsoDate; to: IsoDate }
+  can_edit: boolean
+  /** Câte acțiuni întoarce serverul, cel mult, pe fiecare stare. */
+  limit: number
+  /** Numărătorile întregi, egale cu cele de pe carduri, chiar când lista unei stări e tăiată. */
+  counts: Record<BoardState, number>
+  actions: BoardAction[]
+}
+
+/** Modulele ale căror grafice de evoluție pot purta adnotări (segmentele din meniu). */
+export const ANNOTATION_MODULES = ['overview', 'ai', 'seo', 'traffic', 'ux', 'social', 'listening', 'paid', 'competition'] as const
+export type AnnotationModule = (typeof ANNOTATION_MODULES)[number]
+
+/** Un eveniment de pe grafice (`brand_annotations`, decizia BB). */
+export interface ChartAnnotation {
+  /** `note`: id-ul rândului. `competitor_set`: o cheie stabilă, nu un rând care se poate șterge. */
+  id: string
+  /** `note` = scrisă de echipă; `competitor_set` = o versiune nouă a setului de competitori, recunoscută automat. */
+  kind: 'note' | 'competitor_set'
+  date: IsoDate
+  label: string
+  /** Lista goală = toate graficele de evoluție. */
+  modules: AnnotationModule[]
+  author: Person | null
+}
+
+export interface AnnotationList {
+  can_edit: boolean
+  limit: number
+  /** Câte adnotări scrise are brandul, în total. */
+  total: number
+  annotations: ChartAnnotation[]
+}
+
+export interface NewAnnotation {
+  date: IsoDate
+  label: string
+  modules: AnnotationModule[]
 }

@@ -19,6 +19,7 @@ export function SessionsChart({ ctx, trends, onRetry, deviceLabel, className }: 
       <TrendChart
         title="Sesiuni pe zi"
         labels={chart.labels}
+        dates={chart.dates}
         series={chart.series}
         height={240}
         format="int"

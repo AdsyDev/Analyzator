@@ -15,6 +15,8 @@ import { AiReferralsSection } from './AiReferralsSection'
 import { AiWeeksChart } from './AiWeeksChart'
 import { ChannelBars } from './ChannelBars'
 import { ChannelsSection } from './ChannelsSection'
+import { DevicesSection } from './DevicesSection'
+import { FunnelSection } from './FunnelSection'
 import { SessionsChart } from './SessionsChart'
 import { TRAFFIC_KPI_KEYS, TRAFFIC_KPI_SLOTS } from './slots'
 import { TrackingSection } from './TrackingSection'
@@ -25,8 +27,8 @@ export function deviceFrom(ctx: QueryContext): Device | null {
 }
 
 /**
- * Trafic și conversii (spec cap. 16, macheta din decembrie 2026, decizia AN): KPI din registru, sesiuni pe zi cu
- * comparație, canale (bare și tabel, filtrabile pe dispozitiv), vizitele din asistenții AI pe săptămâni și pe sursă,
+ * Trafic și conversii (spec cap. 16, macheta din decembrie 2026, deciziile AN și BD): KPI din registru, sesiuni pe zi cu
+ * comparație, dispozitive, canale (bare și tabel, filtrabile pe dispozitiv), treptele de la vizită la acțiune, vizitele din asistenții AI pe săptămâni și pe sursă,
  * calitatea măsurării. Comportamentul pe site are meniul lui (E-1). Fiecare secțiune are stările ei.
  */
 export function TrafficPage() {
@@ -48,6 +50,7 @@ function TrafficContent({ brand, ctx, canManageSources }: { brand: Brand; ctx: Q
   const channels = useAsync(() => providers.traffic.channels(ctx, device), [providers, key])
   const referrals = useAsync(() => providers.traffic.aiReferrals(ctx), [providers, key])
   const referralWeeks = useAsync(() => providers.traffic.aiReferralWeeks(ctx), [providers, key])
+  const devices = useAsync(() => providers.traffic.devices(ctx, device), [providers, key])
   const tracking = useAsync(() => providers.traffic.trackingQuality(ctx), [providers, key])
   const deviceLabel = device ? (DEVICE_FILTER.options.find((o) => o.value === device)?.label ?? device) : null
 
@@ -56,7 +59,11 @@ function TrafficContent({ brand, ctx, canManageSources }: { brand: Brand; ctx: Q
       <KpiGrid slots={TRAFFIC_KPI_SLOTS} page="Trafic și conversii" metrics={metrics.state} definitions={byKey} registryLoaded={registryLoaded} trends={sparks.state} onRetry={metrics.reload} onOpen={setTarget} />
       <div className="az-grid az-pair">
         <SessionsChart ctx={ctx} trends={sparks.state} onRetry={sparks.reload} deviceLabel={deviceLabel} className="az-s8" />
-        <ChannelBars state={channels.state} onRetry={channels.reload} deviceLabel={deviceLabel} className="az-s4" />
+        <DevicesSection state={devices.state} onRetry={devices.reload} deviceLabel={deviceLabel} className="az-s4" />
+      </div>
+      <div className="az-grid az-pair">
+        <ChannelBars state={channels.state} onRetry={channels.reload} deviceLabel={deviceLabel} className="az-s6" />
+        <FunnelSection state={devices.state} onRetry={devices.reload} deviceLabel={deviceLabel} className="az-s6" />
       </div>
       <ChannelsSection state={channels.state} onRetry={channels.reload} deviceLabel={deviceLabel} />
       <div className="az-grid az-pair">

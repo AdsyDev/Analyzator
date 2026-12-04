@@ -2,6 +2,8 @@
   "_marker": "analyzator-design-preview-fixture",
   "_note": "Date FICTIVE pentru ecranul AI Visibility. Răspunsurile, citările și ratele se generează determinist din întrebările de mai jos; domeniile folosesc TLD-ul rezervat .example. Textele nu sunt sfaturi medicale.",
   "third_party_domains": ["sfatulmedicului.example", "sanatateazi.example", "farmacia-online.example", "forumul-mamicilor.example", "enciclomed.example", "ghidul-pacientului.example"],
+  "_domain_types_note": "Clasificarea de previzualizare a domeniilor fictive. Două domenii rămân neclasificate, ca ecranul de clasificare să aibă ce arăta.",
+  "domain_types": { "sfatulmedicului.example": "publication", "sanatateazi.example": "publication", "farmacia-online.example": "retailer", "forumul-mamicilor.example": "forum" },
   "brands": {
     "brand-urinal": {
       "questions": [

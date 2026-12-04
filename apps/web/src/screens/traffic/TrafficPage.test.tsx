@@ -1,7 +1,7 @@
 import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
-import { failed, ready, type AiReferralWeeks, type DataProviders, type TrafficChannel } from '../../contracts'
+import { failed, notConnected, ready, type AiReferralWeeks, type DataProviders, type TrafficChannel, type TrafficDevices } from '../../contracts'
 import { createSupabaseProviders } from '../../data/supabase/providers'
 import { pageReady, renderApp, where } from '../../test/renderApp'
 import { missingNotice, missingWith } from '../../test/missing'
@@ -18,7 +18,7 @@ describe('Trafic și conversii: structura din spec cap. 16', () => {
     // „Utilizatori activi” nu are sursă: nu apare, pagina îl numește (decizia AG).
     expect(within(screen.getByTestId('kpi-grid')).getAllByRole('article')).toHaveLength(4)
     expect(await missingNotice()).toHaveTextContent('Utilizatori activi')
-    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Sesiuni pe zi', 'Sesiuni pe canale', 'Canale', 'Vizite din asistenții AI', 'Surse AI', 'Calitatea măsurării'])
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Sesiuni pe zi', 'Dispozitive', 'Sesiuni pe canale', 'De la vizită la acțiune', 'Canale', 'Vizite din asistenții AI', 'Surse AI', 'Calitatea măsurării'])
     expect(screen.queryByRole('heading', { level: 2, name: 'Comportament' })).toBeNull()
     expect(screen.getByText(/Ce se întâmplă după click/)).toBeInTheDocument()
     await userEvent.click(within(screen.getByRole('main')).getByRole('link', { name: 'Experiența pe site' }))
@@ -40,6 +40,141 @@ describe('Trafic și conversii: structura din spec cap. 16', () => {
     expect(screen.queryByText('Indicator nedefinit')).toBeNull()
     await userEvent.click(within(rate).getByRole('button', { name: 'Ce înseamnă indicatorul' }))
     expect(within(rate).getByRole('tooltip')).toHaveTextContent('Cât din vizite sunt cu implicare.')
+  })
+})
+
+describe('Trafic: dispozitive și trepte (decizia BD)', () => {
+  const DATA: TrafficDevices = {
+    device: null,
+    sessions: 1000,
+    devices: [
+      { device: 'mobile', sessions: 610, share_pct: 61 },
+      { device: 'desktop', sessions: 340, share_pct: 34 },
+      { device: 'tablet', sessions: 45, share_pct: 4.5 },
+      { device: 'other', sessions: 5, share_pct: 0.5 },
+    ],
+    funnel: { sessions: 1000, engaged_sessions: 640, key_event_sessions: 52, engaged_pct: 64, key_event_pct: 5.2 },
+    data_as_of: '2026-11-30',
+  }
+  const withDevices = (devices: DataProviders['traffic']['devices']) => (b: DataProviders) => ({ ...b, traffic: { ...b.traffic, devices } })
+  const step = (name: string) => within(section('De la vizită la acțiune')).getAllByTestId('funnel-step').find((li) => li.getAttribute('data-step') === name)!
+
+  it('„Dispozitive”: inelul și lista arată sesiunile și ponderile trimise de server', async () => {
+    renderApp({ route: ROUTE, wrap: withDevices(async () => ready(DATA)) })
+    await open()
+    const s = section('Dispozitive')
+    const rows = await within(s).findAllByTestId('device-row')
+    expect(rows.map((r) => r.textContent)).toEqual(['Mobil610 sesiuni61 %', 'Desktop340 de sesiuni34 %', 'Tabletă45 de sesiuni4,5 %', 'Alte dispozitive5 sesiuni0,5 %'].map((t) => t.replace(' %', '\u00a0%')))
+    expect(within(s).getByRole('img', { name: /^61\s% din sesiuni vin de pe mobil$/ })).toBeInTheDocument()
+    expect(within(s).getAllByTestId('device-arc').map((a) => a.getAttribute('data-part'))).toEqual(['mobile', 'desktop', 'tablet', 'other'])
+    expect(within(s).getByText(/„Alte dispozitive” adună ce nu e telefon, calculator sau tabletă/)).toBeInTheDocument()
+    // Culoarea ține de dispozitiv, nu de loc: desktopul are aceeași culoare și când e primul.
+    const color = (part: string) => within(section('Dispozitive')).getAllByTestId('device-arc').find((a) => a.getAttribute('data-part') === part)!.getAttribute('stroke')
+    const before = color('desktop')
+    cleanup()
+    renderApp({ route: ROUTE, wrap: withDevices(async () => ready({ ...DATA, devices: [{ device: 'desktop', sessions: 700, share_pct: 70 }, { device: 'mobile', sessions: 300, share_pct: 30 }] })) })
+    await open()
+    await within(section('Dispozitive')).findAllByTestId('device-row')
+    expect(color('desktop')).toBe(before)
+    expect(within(section('Dispozitive')).queryByText(/Alte dispozitive/)).toBeNull()
+  })
+
+  it('„De la vizită la acțiune”: trei trepte, cu numărul și procentul din sesiuni; bara e procentul serverului', async () => {
+    renderApp({ route: ROUTE, wrap: withDevices(async () => ready(DATA)) })
+    await open()
+    await within(section('De la vizită la acțiune')).findAllByTestId('funnel-step')
+    const bar = (name: string) => step(name).querySelector<HTMLElement>('[aria-hidden="true"].h-2\\.5 > span')?.style.width
+    expect(step('sessions')).toHaveTextContent('Sesiuni1.000')
+    expect(step('sessions')).not.toHaveTextContent('din sesiuni')
+    expect(step('engaged')).toHaveTextContent('Sesiuni cu implicare640')
+    expect(step('engaged')).toHaveTextContent(/64\s% din sesiuni/)
+    expect(step('key_event')).toHaveTextContent('Sesiuni cu eveniment cheie52')
+    expect(step('key_event')).toHaveTextContent(/5,2\s% din sesiuni/)
+    expect([bar('sessions'), bar('engaged'), bar('key_event')]).toEqual(['100%', '64%', '5.2%'])
+    // Fiecare treaptă e explicată în cuvinte (regula 7).
+    expect(step('engaged')).toHaveTextContent('Vizite de peste 10 secunde')
+    expect(step('key_event')).toHaveTextContent('cel puțin o acțiune importantă')
+    expect(within(section('De la vizită la acțiune')).getByText(/O sesiune cu mai multe evenimente cheie se numără o singură dată/)).toBeInTheDocument()
+  })
+
+  it('zero e zero, lipsa e „Fără date”: treapta a treia fără valoare nu devine 0', async () => {
+    renderApp({ route: ROUTE, wrap: withDevices(async () => ready({ ...DATA, funnel: { ...DATA.funnel, key_event_sessions: null, key_event_pct: null } })) })
+    await open()
+    await within(section('De la vizită la acțiune')).findAllByTestId('funnel-step')
+    expect(step('key_event')).toHaveTextContent('Fără date')
+    expect(step('key_event').querySelector('.bg-accent')).toBeNull()
+    expect(within(section('De la vizită la acțiune')).getByText(/nu a venit complet pentru toată perioada, așa că nu îl afișăm parțial/)).toBeInTheDocument()
+    cleanup()
+    renderApp({ route: ROUTE, wrap: withDevices(async () => ready({ ...DATA, funnel: { ...DATA.funnel, key_event_sessions: 0, key_event_pct: 0 } })) })
+    await open()
+    await within(section('De la vizită la acțiune')).findAllByTestId('funnel-step')
+    expect(step('key_event')).toHaveTextContent('Sesiuni cu eveniment cheie0')
+    expect(step('key_event')).toHaveTextContent(/0\s% din sesiuni/)
+    expect(step('key_event').querySelector('.bg-accent')).toBeNull()
+  })
+
+  it('perioadă neacoperită complet: blocurile nu se desenează, pagina le numește, cu motivul doar pentru agenție', async () => {
+    const reason = 'Împărțirea traficului pe dispozitive e colectată din 29 oct. 2026.'
+    renderApp({ route: ROUTE, wrap: withDevices(async () => notConnected(reason)) })
+    await open()
+    const notice = await missingNotice()
+    await waitFor(() => expect(notice).toHaveTextContent('Dispozitive și De la vizită la acțiune'))
+    expect(within(notice).getByText('Dispozitive')).toHaveAttribute('title', reason)
+    expect((await missingWith(reason)).textContent).toBe('Dispozitive')
+    expect(screen.getByRole('heading', { level: 2, name: 'Dispozitive', hidden: true }).closest('section')).toHaveAttribute('hidden')
+    expect(screen.getByRole('heading', { level: 2, name: 'De la vizită la acțiune', hidden: true }).closest('section')).toHaveAttribute('hidden')
+    expect(section('Sesiuni pe canale')).not.toHaveAttribute('hidden')
+    cleanup()
+    renderApp({ route: ROUTE, role: 'client_viewer', wrap: withDevices(async () => notConnected(reason)) })
+    await open()
+    const forClient = await missingNotice()
+    await waitFor(() => expect(forClient).toHaveTextContent('Dispozitive'))
+    expect(within(forClient).getByText('Dispozitive')).not.toHaveAttribute('title')
+  })
+
+  it('eroarea de citire rămâne vizibilă, cu „Reîncearcă”, în ambele blocuri', async () => {
+    let fail = true
+    renderApp({ route: ROUTE, wrap: withDevices(async () => (fail ? failed('Nu am putut citi dispozitivele.') : ready(DATA))) })
+    await open()
+    expect(await within(section('Dispozitive')).findByText('Nu am putut citi dispozitivele.')).toBeInTheDocument()
+    expect(within(section('De la vizită la acțiune')).getByText('Nu am putut citi dispozitivele.')).toBeInTheDocument()
+    fail = false
+    await userEvent.click(within(section('Dispozitive')).getByRole('button', { name: 'Reîncearcă' }))
+    expect(await within(section('Dispozitive')).findAllByTestId('device-row')).toHaveLength(4)
+    expect(within(section('De la vizită la acțiune')).getAllByTestId('funnel-step')).toHaveLength(3)
+  })
+
+  it('filtrul de dispozitiv: treptele se cer pe dispozitivul ales; împărțirea rămâne întreagă și o spune', async () => {
+    const asked: Array<string | null> = []
+    renderApp({
+      route: `${ROUTE}?device=mobile`,
+      wrap: withDevices(async (_c, d) => (asked.push(d), ready({ ...DATA, device: d, funnel: { sessions: 610, engaged_sessions: 366, key_event_sessions: 20, engaged_pct: 60, key_event_pct: 3.3 } }))),
+    })
+    await open()
+    await within(section('De la vizită la acțiune')).findAllByTestId('funnel-step')
+    expect(asked).toEqual(['mobile'])
+    expect(step('sessions')).toHaveTextContent('Sesiuni610')
+    expect(within(section('De la vizită la acțiune')).getByText(/Treptele sunt doar pentru dispozitivul ales: Mobil\./)).toBeInTheDocument()
+    expect(within(section('Dispozitive')).getAllByTestId('device-row')).toHaveLength(4)
+    expect(within(section('Dispozitive')).getByText(/Împărțirea rămâne pe toate dispozitivele, chiar dacă pagina e filtrată pe Mobil\./)).toBeInTheDocument()
+  })
+
+  it('dispozitivul ales nu are sesiuni: treptele dispar, dispozitivele rămân', async () => {
+    renderApp({ route: `${ROUTE}?device=tablet`, wrap: withDevices(async (_c, d) => ready({ ...DATA, device: d, funnel: { sessions: null, engaged_sessions: null, key_event_sessions: null, engaged_pct: null, key_event_pct: null } })) })
+    await open()
+    expect((await missingWith(/Nicio sesiune raportată pe dispozitivul ales \(Tabletă\)/)).textContent).toBe('De la vizită la acțiune')
+    expect(screen.getByRole('heading', { level: 2, name: 'De la vizită la acțiune', hidden: true }).closest('section')).toHaveAttribute('hidden')
+    expect(within(section('Dispozitive')).getAllByTestId('device-row')).toHaveLength(4)
+  })
+
+  it('previzualizarea: dispozitivele se adună la sesiunile din prima treaptă', async () => {
+    const { providers } = renderApp({ route: ROUTE })
+    await open()
+    await within(section('Dispozitive')).findAllByTestId('device-row')
+    const r = await providers.traffic.devices({ brandId: 'brand-urinal', period: { from: '2026-11-01', to: '2026-11-28', preset: '28d' }, comparison: 'previous', filters: {} } as never, null)
+    if (r.kind !== 'ready') throw new Error('așteptam date')
+    expect(r.data.devices.reduce((n, d) => n + (d.sessions ?? 0), 0)).toBe(r.data.funnel.sessions)
+    expect(r.data.funnel.engaged_sessions ?? 0).toBeLessThanOrEqual(r.data.funnel.sessions ?? 0)
   })
 })
 
@@ -147,13 +282,13 @@ describe('Trafic: izolarea secțiunilor și providerul real', () => {
   })
 
   it('o singură cerere pe secțiune', async () => {
-    const calls = { ch: 0, ai: 0, aw: 0, cl: 0, tq: 0, ut: 0, up: 0 }
-    renderApp({ route: ROUTE, wrap: (b) => ({ ...b, traffic: { uxTrend: async (c) => (calls.ut++, b.traffic.uxTrend(c)), uxPages: async (c) => (calls.up++, b.traffic.uxPages(c)), channels: async (c, d) => (calls.ch++, b.traffic.channels(c, d)), aiReferrals: async (c) => (calls.ai++, b.traffic.aiReferrals(c)), aiReferralWeeks: async (c) => (calls.aw++, b.traffic.aiReferralWeeks(c)), clarityDevices: async (c) => (calls.cl++, b.traffic.clarityDevices(c)), trackingQuality: async (c) => (calls.tq++, b.traffic.trackingQuality(c)) } }) })
+    const calls = { ch: 0, ai: 0, aw: 0, dv: 0, cl: 0, tq: 0, ut: 0, up: 0 }
+    renderApp({ route: ROUTE, wrap: (b) => ({ ...b, traffic: { uxTrend: async (c) => (calls.ut++, b.traffic.uxTrend(c)), uxPages: async (c) => (calls.up++, b.traffic.uxPages(c)), channels: async (c, d) => (calls.ch++, b.traffic.channels(c, d)), devices: async (c, d) => (calls.dv++, b.traffic.devices(c, d)), aiReferrals: async (c) => (calls.ai++, b.traffic.aiReferrals(c)), aiReferralWeeks: async (c) => (calls.aw++, b.traffic.aiReferralWeeks(c)), clarityDevices: async (c) => (calls.cl++, b.traffic.clarityDevices(c)), trackingQuality: async (c) => (calls.tq++, b.traffic.trackingQuality(c)) } }) })
     await open()
     await new Promise((r) => setTimeout(r, 300))
     // Comportamentul pe site nu se cere aici: are pagina lui (Experiența pe site).
-    // Barele și tabelul de canale împart o singură cerere.
-    expect(calls).toEqual({ ch: 1, ai: 1, aw: 1, cl: 0, tq: 1, ut: 0, up: 0 })
+    // Barele și tabelul de canale împart o singură cerere; la fel dispozitivele și treptele.
+    expect(calls).toEqual({ ch: 1, ai: 1, aw: 1, dv: 1, cl: 0, tq: 1, ut: 0, up: 0 })
   })
 
   it('un brand nepermis nu declanșează nicio cerere de trafic', async () => {

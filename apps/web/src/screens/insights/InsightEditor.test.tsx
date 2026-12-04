@@ -184,8 +184,8 @@ describe('registrul acțiunilor (agenție)', () => {
     await userEvent.selectOptions(owner, 'Andrei Vasile')
     await userEvent.click(within(dlg).getByRole('button', { name: 'Adaugă acțiunea' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-    const row = (await within(section('Acțiuni')).findByText('Audit de conținut')).closest('tr')!
-    expect(row).toHaveTextContent('Andrei Vasile')
+    const card = (await within(section('Tabla de acțiuni')).findByText('Audit de conținut')).closest('li')!
+    expect(card).toHaveTextContent('Andrei Vasile')
   })
 
   it('strategistul nu are selector de responsabil', async () => {
@@ -198,7 +198,7 @@ describe('registrul acțiunilor (agenție)', () => {
     expect(dlg).toHaveTextContent('Responsabilul ești tu')
   })
 
-  it('o acțiune nouă are efort și KPI urmărit; apoi parcurge agreat → în lucru → finalizat → rezultat', async () => {
+  it('o acțiune nouă are prioritate, efort și KPI urmărit; apoi trece prin coloanele tablei: agreat → în lucru → finalizat → rezultat', async () => {
     renderApp({ route: URINAL })
     await pageReady('Analize și acțiuni')
     const published = await article('Vizibilitatea în răspunsurile AI scade pe criteriile de alegere')
@@ -206,28 +206,38 @@ describe('registrul acțiunilor (agenție)', () => {
     const dlg = await screen.findByRole('dialog', { name: 'Acțiune nouă' })
     await userEvent.type(within(dlg).getByLabelText('Ce facem'), 'Rescrie pagina de prevenție')
     await userEvent.type(within(dlg).getByLabelText('Efort estimat'), '2 zile')
+    expect(within(dlg).getByLabelText('Prioritate')).toHaveValue('') // nestabilită până o alege cineva
+    await userEvent.selectOptions(within(dlg).getByLabelText('Prioritate'), 'Mare')
     await userEvent.selectOptions(within(dlg).getByLabelText('KPI urmărit'), 'Rata de mențiune în AI')
     await userEvent.click(within(dlg).getByRole('button', { name: 'Adaugă acțiunea' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
 
-    const row = async () => (await within(section('Acțiuni')).findByText('Rescrie pagina de prevenție')).closest('tr')!
-    expect(await row()).toHaveTextContent('Efort: 2 zile · KPI: Rata de mențiune în AI')
-    for (const stepName of ['Marchează agreată', 'Începe lucrul', 'Marchează finalizată']) {
-      await userEvent.click(within(await row()).getByRole('button', { name: `${stepName}: Rescrie pagina de prevenție` }))
-      await waitFor(async () => expect(within(await row()).queryByRole('button', { name: `${stepName}: Rescrie pagina de prevenție` })).toBeNull())
+    const card = async () => (await within(section('Tabla de acțiuni')).findByText('Rescrie pagina de prevenție')).closest('li')!
+    const column = async () => (await card()).closest('[data-testid="board-column"]')!.getAttribute('data-state')
+    expect(await card()).toHaveTextContent(/Prioritate\s*Mare/)
+    expect(await card()).toHaveTextContent(/Indicator urmărit\s*Rata de mențiune în AI/)
+    expect(await card()).toHaveTextContent(/Efort\s*2 zile/)
+    expect(await column()).toBe('open')
+    const moves: Array<[string, string]> = [['Marchează agreată', 'open'], ['Începe lucrul', 'in_progress'], ['Marchează finalizată', 'closed']]
+    for (const [stepName, lands] of moves) {
+      await userEvent.click(within(await card()).getByRole('button', { name: `${stepName}: Rescrie pagina de prevenție` }))
+      await waitFor(async () => expect(within(await card()).queryByRole('button', { name: `${stepName}: Rescrie pagina de prevenție` })).toBeNull())
+      expect(await column()).toBe(lands)
     }
-    await userEvent.click(within(await row()).getByRole('button', { name: 'Notează rezultatul: Rescrie pagina de prevenție' }))
+    expect(await card()).toHaveTextContent('Efectul observat nu a fost încă notat.')
+    await userEvent.click(within(await card()).getByRole('button', { name: 'Notează rezultatul: Rescrie pagina de prevenție' }))
     const note = await screen.findByRole('dialog', { name: 'Rezultatul observat' })
     await userEvent.type(within(note).getByLabelText('Rezultat'), 'Rata a urcat cu 3 p.p.')
     await userEvent.click(within(note).getByRole('button', { name: 'Salvează rezultatul' }))
-    await waitFor(async () => expect(await row()).toHaveTextContent('Rezultat: Rata a urcat cu 3 p.p.'))
-    expect(within(await row()).queryByRole('button')).toBeNull()
+    await waitFor(async () => expect(await card()).toHaveTextContent(/Efect observat\s*Rata a urcat cu 3 p\.p\./))
+    expect(within(await card()).queryByRole('button')).toBeNull()
+    expect(await column()).toBe('closed')
   })
 
   it('anularea cere un motiv', async () => {
     renderApp({ route: URINAL })
     await pageReady('Analize și acțiuni')
-    const cancel = (await within(section('Acțiuni')).findAllByRole('button', { name: /^Anulează: / }))[0]!
+    const cancel = (await within(section('Tabla de acțiuni')).findAllByRole('button', { name: /^Anulează: / }))[0]!
     await userEvent.click(cancel)
     const dlg = await screen.findByRole('dialog', { name: 'Anulează acțiunea' })
     await userEvent.click(within(dlg).getByRole('button', { name: 'Anulează acțiunea' }))
@@ -242,8 +252,13 @@ describe('clientul nu are editor', () => {
     await article('Vizibilitatea în răspunsurile AI scade pe criteriile de alegere')
     expect(screen.queryByRole('button', { name: 'Analiză nouă' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Adaugă acțiune' })).toBeNull()
+    const board = section('Tabla de acțiuni')
+    await within(board).findAllByTestId('board-card')
+    expect(within(board).queryByRole('button', { name: /^(Marchează|Începe|Anulează|Notează)/ })).toBeNull()
+    await userEvent.click(within(board).getByRole('button', { name: 'Vezi ca tabel' }))
+    await within(board).findByRole('table', { name: 'Acțiuni' })
     expect(screen.queryByRole('columnheader', { name: 'Pas următor' })).toBeNull()
-    expect(screen.queryByRole('columnheader', { name: 'Plan' })).toBeNull()
+    expect(within(board).queryByRole('button', { name: /^(Marchează|Începe|Anulează|Notează)/ })).toBeNull()
   })
 
   it('chiar apelat direct, providerul refuză scrierea pentru client', async () => {

@@ -1,5 +1,5 @@
 import type { BrandId, IsoDate, IsoDateTime, ProviderResult, TenantId } from './common'
-import type { Role } from './brand'
+import type { Brand, Role } from './brand'
 
 /** Acces la un brand al unei persoane (`brand_access`); `active` = nerevocat. */
 export interface PersonBrandAccess {
@@ -177,7 +177,39 @@ export interface CompetitorSuggestions {
   seomonitor: { outcome: 'ok' | 'not_connected'; message: string | null; since: IsoDate; domains: SeomonitorDomainSuggestion[] }
 }
 
+/** Un termen de brand, cu volumul lui lunar de căutare. `tracked: false` = nu e printre cuvintele urmărite, deci nu are volum. */
+export interface BrandTerm {
+  id: string
+  term: string
+  tracked: boolean
+  volume: number | null
+}
+
+/** Termenii unei entități: brandul (`key: null`) sau un competitor (`key` = numele lui, cu litere mici). */
+export interface BrandTermEntity {
+  key: string | null
+  name: string
+  kind: 'brand' | 'competitor'
+  /** `false` = competitorul nu mai e în setul în vigoare; termenii lui rămân doar ca să poată fi șterși. */
+  in_set: boolean
+  terms: BrandTerm[]
+}
+
+/** Lista de întreținut din Administrare → Configurare (decizia BA). Vine întreagă de la `brand_terms_status`. */
+export interface BrandTermsStatus {
+  can_edit: boolean
+  /** Pozițiile în căutări sunt colectate pentru brand; fără ele, niciun termen nu are volum. */
+  tracking_connected: boolean
+  has_set: boolean
+  entities: BrandTermEntity[]
+}
+
 export interface ConfigProvider {
+  /** Termenii de brand ai brandului și ai competitorilor din set. Doar echipa agenției (funcția SQL refuză clientul). */
+  brandTerms(brandId: BrandId): Promise<ProviderResult<BrandTermsStatus>>
+  /** Scriere prin RLS: administratorul agenției și strategistul. `competitor: null` = termen al brandului. */
+  addBrandTerm(brand: Pick<Brand, 'id' | 'tenant_id'>, competitor: string | null, term: string): Promise<ProviderResult<null>>
+  removeBrandTerm(brand: Pick<Brand, 'id' | 'tenant_id'>, termId: string): Promise<ProviderResult<null>>
   competitorVersions(brandId: BrandId): Promise<ProviderResult<CompetitorSetVersion[]>>
   /** Doar agency_admin / strategist cu acces la brand (funcția SQL `create_competitor_set_version`, E4). */
   createCompetitorSetVersion(brandId: BrandId, input: NewCompetitorSetVersion): Promise<ProviderResult<CreatedCompetitorSetVersion>>

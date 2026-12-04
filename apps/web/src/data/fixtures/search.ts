@@ -1,8 +1,9 @@
 import brandsFile from '../../../../../tests/fixtures/ui/brands.json'
 import searchFile from '../../../../../tests/fixtures/ui/search.json'
-import { failed, notConnected, ready, type ContentGap, type CrawlBucket, type IndexState, type IndexedUrl, type LandingPage, type PriorityUrl, type RankCounts, type RankWeek, type SearchKeyword, type SearchProvider, type SearchQueryRow } from '../../contracts'
+import { failed, notConnected, ready, type ContentGap, type CrawlBucket, type IndexState, type IndexedUrl, type LandingPage, type PriorityUrl, type RankCounts, type RankWeek, type SearchKeyword, type SearchProvider, type SearchQueryRow, type SitemapInfo, type SitemapState, type StructuredData } from '../../contracts'
 import { addDays, daysBetween, lastCompleteDay, weekStart } from '../../lib/period'
 import { unit } from './rng'
+import { createBrandTermsStore, queryHasTerm, type BrandTermsStore } from './brandTerms'
 
 interface KwDef {
   keyword: string
@@ -31,7 +32,7 @@ interface GapDef {
 }
 const data = searchFile.brands as unknown as Record<string, { keywords: KwDef[]; pages: PageDef[]; gaps: GapDef[] }>
 
-export function createSearchFixtures(allowed: Set<string>): SearchProvider {
+export function createSearchFixtures(allowed: Set<string>, terms: BrandTermsStore = createBrandTermsStore()): SearchProvider {
   const denied = failed<never>('Acces refuzat la acest spațiu de brand.')
   /** Lista prioritară din sesiunea de previzualizare (doar în memorie); pornește cu prima pagină a brandului. */
   const priority = new Map<string, PriorityUrl[]>()
@@ -44,7 +45,7 @@ export function createSearchFixtures(allowed: Set<string>): SearchProvider {
   }
   const competitorName = (brandId: string, label: string) => (brandsFile.competitor_sets as Record<string, { competitors: Array<{ name: string; label: string }> }>)[brandId]?.competitors.find((c) => c.label === label)?.name ?? label
 
-  return {
+  const self: SearchProvider = {
     keywords: async (ctx, f) => {
       if (!allowed.has(ctx.brandId)) return denied
       return ready(
@@ -99,17 +100,55 @@ export function createSearchFixtures(allowed: Set<string>): SearchProvider {
       const kws = data[ctx.brandId]?.keywords
       if (!kws) return notConnected('Căutările Google nu sunt încă colectate pentru acest brand.')
       const days = daysBetween(ctx.period.from, ctx.period.to) + 1
+      const own = terms.ownTerms(ctx.brandId)
       const rows = kws
         .map<SearchQueryRow>((k) => {
           const rank = k.rank_mobile ?? k.rank_desktop
           const r = unit(`${ctx.brandId}:query:${k.keyword}:${ctx.period.to}`)
           const impressions = Math.round((((k.volume ?? 300) * days) / 30) * (0.35 + 0.3 * r))
           const clicks = rank === null ? 0 : Math.round((impressions * (0.3 + 0.2 * r)) / (rank + 1))
-          return { query: k.keyword, clicks, impressions, ctr: impressions > 0 ? Math.round((1000 * clicks) / impressions) / 10 : null, position: rank === null ? null : Math.round((rank + 2 * r) * 10) / 10 }
+          return { query: k.keyword, is_brand: queryHasTerm(k.keyword, own), clicks, impressions, ctr: impressions > 0 ? Math.round((1000 * clicks) / impressions) / 10 : null, position: rank === null ? null : Math.round((rank + 2 * r) * 10) / 10 }
         })
         .sort((a, b) => (b.clicks ?? 0) - (a.clicks ?? 0) || (b.impressions ?? 0) - (a.impressions ?? 0) || a.query.localeCompare(b.query, 'ro'))
       // În previzualizare, lista urmărită e mai scurtă decât ce raportează Google: totalul e mai mare decât tabelul.
-      return ready({ total_queries: rows.length + 40 + Math.round(60 * unit(`${ctx.brandId}:queries-total`)), rows })
+      return ready({ total_queries: rows.length + 40 + Math.round(60 * unit(`${ctx.brandId}:queries-total`)), terms_configured: own.length > 0, rows })
+    },
+
+    // Cota de căutare din termenii de previzualizare; aceeași formă ca pe server (canalul „Căutări” din Competiție).
+    shareOfSearch: async (ctx) => {
+      if (!allowed.has(ctx.brandId)) return denied
+      if (!data[ctx.brandId]) return notConnected('Pozițiile în căutări nu sunt încă colectate pentru acest brand.')
+      const brand = (brandsFile.brands as Array<{ id: string; name: string }>).find((b) => b.id === ctx.brandId)
+      const set = (brandsFile.competitor_sets as Record<string, { competitors: Array<{ id: string; name: string }> }>)[ctx.brandId]
+      if (!brand || !set) return notConnected('Brandul nu are încă un set de competitori cu care să fie comparat.')
+      const entities = [{ id: brand.id, name: brand.name, kind: 'brand' as const }, ...set.competitors.map((c) => ({ id: c.id, name: c.name, kind: 'competitor' as const }))]
+      const ch = terms.channel(ctx.brandId, entities, ctx.period.to)
+      if (ch.status === 'unavailable' || ch.total === null || ch.rank === null) return notConnected(ch.reason ?? 'Cota de căutare nu se poate calcula.')
+      return ready({
+        status: ch.status,
+        reason: ch.reason,
+        data_as_of: ch.data_as_of,
+        total: ch.total,
+        entities: entities.map((e) => ({ ...e, volume: ch.cells[e.id]!.value, share_pct: ch.cells[e.id]!.share_pct, included: ch.cells[e.id]!.included, reason: ch.cells[e.id]!.reason })),
+        rank: ch.rank,
+      })
+    },
+
+    // Împărțirea din interogările de previzualizare; o parte fixă rămâne „nespecificată”, ca starea să se vadă.
+    brandSplit: async (ctx) => {
+      if (!allowed.has(ctx.brandId)) return denied
+      const q = await self.queries(ctx)
+      if (q.kind !== 'ready') return q
+      const own = terms.ownTerms(ctx.brandId)
+      if (own.length === 0) return notConnected('Brandul nu are încă termeni de brand configurați.')
+      const of = (brand: boolean) => q.data.rows.filter((r) => r.is_brand === brand)
+      const clicks = (rows: SearchQueryRow[]) => rows.reduce((a, r) => a + (r.clicks ?? 0), 0)
+      const b = clicks(of(true))
+      const g = clicks(of(false))
+      const rest = Math.round((b + g) * (0.12 + 0.1 * unit(`${ctx.brandId}:split-rest`)))
+      const total = b + g + rest
+      const share = (v: number) => (total > 0 ? Math.round((10000 * v) / total) / 100 : null)
+      return ready({ terms: own.length, total_clicks: total, brand: { clicks: b, queries: of(true).length, share: share(b) }, generic: { clicks: g, queries: of(false).length, share: share(g) }, unspecified: { clicks: rest, share: share(rest) } })
     },
 
     // Distribuție fictivă: pozițiile din fixture, cu o abatere stabilă pe săptămână. Ultima săptămână e cea din tabel.
@@ -168,7 +207,9 @@ export function createSearchFixtures(allowed: Set<string>): SearchProvider {
           indexing_state: state === 'unknown' ? null : 'INDEXING_ALLOWED', robots_txt_state: state === 'unknown' ? null : 'ALLOWED', page_fetch_state: state === 'unknown' ? null : 'SUCCESSFUL',
           crawled_as: state === 'unknown' ? null : 'MOBILE', last_crawl_time: age === null ? null : `${addDays(day, -age)}T04:12:00+00:00`, crawl_age_days: age, crawl_bucket: bucket,
           google_canonical: state === 'unknown' ? null : mismatch ? `${url}?ref=canonic` : url, user_canonical: state === 'unknown' ? null : url,
-          canonical_matches: state === 'unknown' ? null : !mismatch, inspected_on: day,
+          canonical_matches: state === 'unknown' ? null : !mismatch,
+          ...richOf(brandId, p.url, state),
+          inspected_on: day,
         }
       })
       const known = new Set(urls.map((u) => u.url))
@@ -178,6 +219,8 @@ export function createSearchFixtures(allowed: Set<string>): SearchProvider {
         inspected_on: urls.length ? day : null,
         summary: { total: urls.length, indexed: count('indexed'), not_indexed: count('not_indexed'), unknown: count('unknown'), canonical_mismatch: urls.filter((u) => u.canonical_matches === false).length },
         crawl: { within_7: crawled('within_7'), within_14: crawled('within_14'), within_30: crawled('within_30'), older: crawled('older'), unknown: crawled('unknown'), recent: crawled('within_7') + crawled('within_14') },
+        structured_data: structuredOf(urls),
+        sitemaps: urls.length ? { checked_on: day, items: sitemapsOf(absolute(brandId, '/').replace(/\/$/, ''), brandId, day, urls.length) } : { checked_on: null, items: [] },
         urls,
         priority_urls: list.map((u) => ({ ...u, inspected: known.has(u.url) })),
       })
@@ -197,4 +240,51 @@ export function createSearchFixtures(allowed: Set<string>): SearchProvider {
       return ready(null)
     },
   }
+  return self
 }
+
+// Datele structurate și sitemapurile previzualizării (decizia BC): fictive și deterministe. O pagină cu stare necunoscută
+// e tratată ca o inspecție veche, fără rezultatele îmbogățite citite, ca starea „necunoscut” să se vadă.
+function richOf(brandId: string, path: string, state: IndexState): Pick<IndexedUrl, 'rich_checked' | 'rich_verdict' | 'rich_valid' | 'rich_types'> {
+  if (state === 'unknown') return { rich_checked: false, rich_verdict: null, rich_valid: null, rich_types: [] }
+  const r = unit(`${brandId}:rich:${path}`)
+  const types = path === '/' ? ['Organization'] : r < 0.3 ? ['Breadcrumbs'] : r < 0.5 ? ['Breadcrumbs', 'FAQ'] : r < 0.62 ? ['Product snippets'] : []
+  if (types.length === 0) return { rich_checked: true, rich_verdict: null, rich_valid: null, rich_types: [] }
+  const valid = unit(`${brandId}:rich-verdict:${path}`) >= 0.2
+  return { rich_checked: true, rich_verdict: valid ? 'PASS' : 'FAIL', rich_valid: valid, rich_types: types }
+}
+
+function structuredOf(urls: readonly IndexedUrl[]): StructuredData {
+  const checked = urls.filter((u) => u.rich_checked)
+  const byType = new Map<string, number>()
+  for (const u of checked) for (const t of u.rich_types) byType.set(t, (byType.get(t) ?? 0) + 1)
+  return {
+    checked: checked.length,
+    detected: checked.filter((u) => u.rich_types.length > 0).length,
+    valid: checked.filter((u) => u.rich_valid === true).length,
+    types: [...byType.entries()].map(([type, n]) => ({ type, urls: n })).sort((a, b) => b.urls - a.urls || a.type.localeCompare(b.type)),
+  }
+}
+
+/** Aceeași clasificare ca `metrics.sitemap_state`, doar pentru previzualizare. */
+function sitemapState(pending: boolean | null, downloaded: string | null, errors: number | null, warnings: number | null): SitemapState {
+  if (pending) return 'pending'
+  if (downloaded === null) return 'not_read'
+  if (errors !== null && errors > 0) return 'errors'
+  if (warnings !== null && warnings > 0) return 'warnings'
+  return errors === null || warnings === null ? 'read' : 'ok'
+}
+
+function sitemapsOf(origin: string, brandId: string, day: string, pages: number): SitemapInfo[] {
+  const item = (file: string, o: { is_index: boolean | null; pending: boolean; downloadedDaysAgo: number | null; errors: number | null; warnings: number | null; urls: number | null }): SitemapInfo => {
+    const downloaded = o.downloadedDaysAgo === null ? null : `${addDays(day, -o.downloadedDaysAgo)}T04:10:00+00:00`
+    return { path: `${origin}/${file}`, is_index: o.is_index, type: 'sitemap', state: sitemapState(o.pending, downloaded, o.errors, o.warnings), last_submitted: `${addDays(day, -60)}T08:00:00+00:00`, last_downloaded: downloaded, errors: o.errors, warnings: o.warnings, urls_submitted: o.urls }
+  }
+  const troubled = unit(`${brandId}:sitemap-errors`) < 0.5
+  return [
+    item('sitemap.xml', { is_index: true, pending: false, downloadedDaysAgo: 1, errors: 0, warnings: 0, urls: pages * 6 }),
+    item('sitemap-articole.xml', { is_index: false, pending: false, downloadedDaysAgo: 4, errors: troubled ? 2 : 0, warnings: 3, urls: pages * 4 }),
+    item('sitemap-produse.xml', { is_index: false, pending: true, downloadedDaysAgo: null, errors: null, warnings: null, urls: null }),
+  ]
+}
+

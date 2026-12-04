@@ -1,4 +1,5 @@
 import brandsFile from '../../../../../tests/fixtures/ui/brands.json'
+import type { BrandTermsStore } from './brandTerms'
 import {
   failed,
   notConnected,
@@ -29,6 +30,7 @@ interface Deps {
   search: SearchProvider
   social: SocialProvider
   mentions: MentionsProvider
+  terms: BrandTermsStore
 }
 
 const cell = (value: number | null, unit: MetricUnit, over: Partial<CompetitionCell> = {}): CompetitionCell => ({
@@ -45,7 +47,7 @@ const cell = (value: number | null, unit: MetricUnit, over: Partial<CompetitionC
  * se potrivească cu paginile respective. Calculele de aici sunt stand-in pentru serverul real (doar fixtures);
  * ce sursa nu oferă pentru competitori rămâne N/A cu motiv.
  */
-export function createCompetitionFixtures({ allowed, ai, search, social, mentions }: Deps): CompetitionProvider {
+export function createCompetitionFixtures({ allowed, ai, search, social, mentions, terms }: Deps): CompetitionProvider {
   const denied = failed<never>('Acces refuzat la acest spațiu de brand.')
   const setFor = (brandId: string) => (brandsFile.competitor_sets as Record<string, { version: number; effective_from: string; competitors: Array<{ id: string; name: string; label: string }> }>)[brandId]
 
@@ -232,7 +234,8 @@ export function createCompetitionFixtures({ allowed, ai, search, social, mention
         set_changed_in_period: set.effective_from > ctx.period.from,
         channels: [
           aiChannel,
-          off('search', 'Cota de căutare se calculează din căutările după numele fiecărui brand, iar lista acestor cuvinte nu este încă configurată.'),
+          // Căutări: cota de căutare din termenii de brand ai previzualizării (decizia BA), ca în „Căutări și SEO”.
+          terms.channel(ctx.brandId, entities, ctx.period.to),
           off('conversations', 'Mențiunile competitorilor nu fac parte din datele de previzualizare.'),
           socialChannel,
         ],

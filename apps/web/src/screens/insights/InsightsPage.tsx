@@ -1,61 +1,26 @@
 import { SparkleIcon } from '@phosphor-icons/react'
 import { useMemo, useState } from 'react'
-import { ACTION_NEXT, type ActionTransition, type AiDraftStatus, type ClientResponseKind, type InsightRecommendation, type Brand, type EvidenceQuery, type Insight, type InsightAction, type InsightStatus, type InsightsSummary, type InsightTransition, type MetricDefinition, type ProviderResult, type QueryContext, type Role } from '../../contracts'
+import { type ActionTransition, type AiDraftStatus, type ClientResponseKind, type InsightRecommendation, type Brand, type EvidenceQuery, type Insight, type InsightAction, type InsightStatus, type InsightsSummary, type InsightTransition, type MetricDefinition, type ProviderResult, type QueryContext, type Role } from '../../contracts'
 import { EmptyState } from '../../components/EmptyState'
 import { INSIGHT_STATUS_LABELS, InsightCard } from '../../components/InsightCard'
 import { StatCard } from '../../components/StatCard'
-import { Avatar } from '../../components/ui/Avatar'
 import { Button } from '../../components/ui/Button'
-import { StatusChip } from '../../components/ui/Chip'
-import { SortableTable, type Column } from '../../components/ui/SortableTable'
 import { Tabs, type TabItem } from '../../components/ui/Tabs'
 import { useToast } from '../../components/ui/Toast'
 import { useProviders } from '../../data/DataProvidersContext'
 import { ctxKey, useDefinitions } from '../../data/hooks'
 import { useAsync, type AsyncState } from '../../data/useAsync'
-import { formatDate, formatInteger } from '../../lib/format'
+import { formatInteger } from '../../lib/format'
 import { useLayout } from '../../routing/AppLayout'
 import { EvidenceHost, type EvidenceTarget } from '../shared/EvidenceHost'
 import { Resolved } from '../shared/Resolved'
 import { Section } from '../shared/Section'
-import { ACTION_LABEL } from '../overview/InsightSections'
+import { ActionBoardSection } from './ActionBoard'
+import { AnnotationsSection } from './Annotations'
 import { Discussion } from './Discussion'
 import { ACTION_STEP, ActionForm, EVIDENCE_KEYS, InsightEditor, NoteDialog, RecommendationsDialog } from './InsightEditor'
-import { useExportName } from '../shared/useExportName'
 
 type StatusTab = 'all' | InsightStatus
-
-interface ActionRow extends InsightAction {
-  insight: Insight
-}
-
-/** Acțiunile analizelor primite, cu analiza lor. Nu se calculează nimic: ce vine de la provider, în ordinea termenului. */
-export function actionRows(insights: readonly Insight[]): ActionRow[] {
-  return insights
-    .flatMap((i) => i.actions.map<ActionRow>((a) => ({ ...a, insight: i })))
-    .sort((a, b) => (a.due ?? '9999-12-31').localeCompare(b.due ?? '9999-12-31'))
-}
-
-const actionColumns: Column<ActionRow>[] = [
-  { key: 'title', header: 'Acțiune', sortValue: (a) => a.title, render: (a) => <span className="font-medium">{a.title}</span> },
-  { key: 'insight', header: 'Din analiza', sortValue: (a) => a.insight.title, render: (a) => <span className="text-text-2">{a.insight.title}</span> },
-  {
-    key: 'owner',
-    header: 'Responsabil',
-    sortValue: (a) => a.owner.name,
-    render: (a) => (
-      <span className="inline-flex items-center gap-2">
-        <Avatar name={a.owner.name} size="sm" tone="accent" />
-        <span className="leading-tight">
-          <span className="block text-[12.5px] font-medium">{a.owner.name}</span>
-          <span className="block text-[11.5px] text-text-2">{a.owner.role}</span>
-        </span>
-      </span>
-    ),
-  },
-  { key: 'due', header: 'Termen', sortValue: (a) => a.due, render: (a) => (a.due ? <span className="font-mono text-[12px]">{formatDate(a.due)}</span> : <span className="text-text-3">Fără termen</span>) },
-  { key: 'status', header: 'Status', sortValue: (a) => a.status, render: (a) => <StatusChip tone={ACTION_LABEL[a.status].tone}>{ACTION_LABEL[a.status].label}</StatusChip> },
-]
 
 /** Ce se poate face cu o analiză, în funcție de status și de rol. Serverul rămâne autoritatea; aici doar nu oferim pași imposibili. */
 interface Workflow {
@@ -66,7 +31,7 @@ interface Workflow {
   onAddAction: (i: Insight) => void
   onRecommendations: (i: Insight) => void
   onSupersede: (i: Insight) => void
-  onActionStep: (a: ActionRow, to: ActionTransition['to']) => void
+  onActionStep: (a: Pick<InsightAction, 'id' | 'title'>, to: ActionTransition['to']) => void
   /** Răspunsul clientului la o recomandare; cererea de ajustare deschide întâi dialogul pentru motiv. */
   onRespond: (r: InsightRecommendation, response: ClientResponseKind) => void
   /** Comentariu pe o analiză publicată; întoarce mesajul de eroare sau `null`. */
@@ -151,6 +116,8 @@ function InsightsContent({ brand, ctx, role }: { brand: Brand; ctx: QueryContext
   const list = useAsync(() => providers.insights.list(ctx), [providers, ctxKey(ctx)])
   // Cardurile numără starea de acum, nu perioada aleasă: se reîncarcă doar după o scriere.
   const summary = useAsync(() => providers.insights.summary(brand.id), [providers, brand.id])
+  // Tabla de acțiuni (decizia BB): aceeași regulă ca pe carduri, deci tot fără perioadă.
+  const board = useAsync(() => providers.insights.actionBoard(brand.id), [providers, brand.id])
   const defs = useDefinitions(agencyView ? EVIDENCE_KEYS : [])
   const definitions = useMemo<MetricDefinition[]>(() => EVIDENCE_KEYS.map((k) => defs.byKey.get(k)).filter((d): d is MetricDefinition => !!d), [defs.byKey])
   const [tab, setTab] = useState<StatusTab>('all')
@@ -186,6 +153,7 @@ function InsightsContent({ brand, ctx, role }: { brand: Brand; ctx: QueryContext
       toast(done)
       list.reload()
       summary.reload()
+      board.reload()
       return null
     }
     return r.kind === 'error' ? r.message : r.reason
@@ -275,6 +243,8 @@ function InsightsContent({ brand, ctx, role }: { brand: Brand; ctx: QueryContext
       <Resolved state={list.state} onRetry={list.reload} loadingLabel="Se încarcă analizele" skeletonClass="h-64">
         {(all) => <Body all={all} agencyView={agencyView} tab={tab} setTab={setTab} onOpenEvidence={open} workflow={workflow} onNew={() => setEditing({ insight: null })} />}
       </Resolved>
+      <ActionBoardSection state={board.state} onRetry={board.reload} onStep={workflow.onActionStep} busy={busy !== null} />
+      <AnnotationsSection key={brand.id} brand={brand} agencyView={agencyView} />
       <EvidenceHost brand={brand} target={target} onClose={() => setTarget(null)} canManageSources={agencyView} />
       {editing && (
         <InsightEditor
@@ -362,7 +332,6 @@ function InsightSteps({ insight, w }: { insight: Insight; w: Workflow }) {
 }
 
 function Body({ all, agencyView, tab, setTab, onOpenEvidence, workflow, onNew }: { all: Insight[]; agencyView: boolean; tab: StatusTab; setTab: (t: StatusTab) => void; onOpenEvidence: (q: EvidenceQuery, label: string) => void; workflow: Workflow; onNew: () => void }) {
-  const exportName = useExportName('actiuni')
   // A doua barieră: chiar dacă providerul ar greși, clientul nu primește o analiză nepublicată.
   const visible = useMemo(() => (agencyView ? all : all.filter((i) => i.status === 'published')), [all, agencyView])
   const counts = useMemo(() => {
@@ -375,42 +344,6 @@ function Body({ all, agencyView, tab, setTab, onOpenEvidence, workflow, onNew }:
     ...(['draft', 'in_review', 'published', 'superseded'] as const).map((s) => ({ id: s, label: `${INSIGHT_STATUS_LABELS[s].label} (${counts[s]})` })),
   ]
   const shown = tab === 'all' || !agencyView ? visible : visible.filter((i) => i.status === tab)
-  const columns = useMemo<Column<ActionRow>[]>(
-    () =>
-      agencyView
-        ? [
-            ...actionColumns,
-            {
-              key: 'plan',
-              header: 'Plan',
-              render: (a) => (
-                <span className="text-[12.5px] text-text-2">
-                  {[a.effort ? `Efort: ${a.effort}` : null, a.tracked_metric ? `KPI: ${a.tracked_metric.label}` : null, a.result_note ? `Rezultat: ${a.result_note}` : null].filter(Boolean).join(' · ') || <span className="text-text-3">Necompletat</span>}
-                </span>
-              ),
-            },
-            {
-              key: 'step',
-              header: 'Pas următor',
-              render: (a) => {
-                const next = a.stage ? ACTION_NEXT[a.stage] : []
-                return next.length === 0 ? (
-                  <span className="text-text-3">—</span>
-                ) : (
-                  <span className="flex flex-wrap gap-1.5">
-                    {next.map((to) => (
-                      <Button key={to} variant={to === 'cancelled' ? 'ghost' : 'secondary'} onClick={() => workflow.onActionStep(a, to)} disabled={workflow.busy !== null} aria-label={`${ACTION_STEP[to].label}: ${a.title}`}>
-                        {ACTION_STEP[to].label}
-                      </Button>
-                    ))}
-                  </span>
-                )
-              },
-            },
-          ]
-        : actionColumns,
-    [agencyView, workflow],
-  )
   const newButton = agencyView ? (
     <Button variant="primary" onClick={onNew}>
       Analiză nouă
@@ -472,9 +405,6 @@ function Body({ all, agencyView, tab, setTab, onOpenEvidence, workflow, onNew }:
             ))}
           </ul>
         )}
-      </Section>
-      <Section id="actions" title="Acțiuni" description={agencyView ? 'Registrul acțiunilor: responsabil, termen, plan și pasul următor. Clientul vede acțiunile agreate ale analizelor publicate.' : 'Ce urmează din analize, cu responsabil, termen și status.'}>
-        <SortableTable caption="Acțiuni" exportFileName={exportName} columns={columns} rows={actionRows(shown)} rowKey={(a) => `${a.insight.id}:${a.id}`} pageSize={8} emptyText="Analizele afișate nu au acțiuni." />
       </Section>
     </>
   )

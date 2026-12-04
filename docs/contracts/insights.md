@@ -87,6 +87,8 @@ Migrația `20261110090000_stage2_evidence_action_plan.sql`, deciziile G-5 și G-
 
 Ambele se scriu la inserare și la actualizare de aceleași roluri ca restul acțiunii (RLS neschimbat).
 
+Din 4 dec. 2026 (decizia BB), `actions` are și `priority` (`null` sau 1–3), iar acțiunile se văd pe „Tabla de acțiuni”, hrănită de `brand_action_board`. Contract: `docs/contracts/action-board-annotations.md`.
+
 `brand_insights` întoarce în plus, fără să schimbe poarta sau rândurile:
 
 - pe analiză: `interpretation`, `version`, `supersedes_id`, `recommendations` (`id`, `problem`, `action`, `expected_benefit`, `priority`);

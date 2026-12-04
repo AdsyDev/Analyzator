@@ -95,10 +95,11 @@ function PaidContent({ brand, ctx, canImport, canEditBudget, onPeriod }: { brand
         <Resolved state={series.state} onRetry={series.reload} loadingLabel="Se încarcă evoluția" skeletonClass="h-60">
           {(d) => {
             const labels = d.spend.map((p) => formatDayMonth(p.date))
+            const dates = d.spend.map((p) => p.date)
             return (
               <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
-                <TrendChart title={`Cost (${d.currency})`} labels={labels} series={[{ key: 'spend', name: `Cost (${d.currency})`, color: 'var(--accent)', values: d.spend.map((p) => p.value) }]} format="int" height={200} />
-                <TrendChart title={d.results_label} labels={labels} series={[{ key: 'results', name: d.results_label, color: 'var(--lav)', values: d.results.map((p) => p.value) }]} format="int" height={200} />
+                <TrendChart title={`Cost (${d.currency})`} labels={labels} dates={dates} series={[{ key: 'spend', name: `Cost (${d.currency})`, color: 'var(--accent)', values: d.spend.map((p) => p.value) }]} format="int" height={200} />
+                <TrendChart title={d.results_label} labels={labels} dates={dates} series={[{ key: 'results', name: d.results_label, color: 'var(--lav)', values: d.results.map((p) => p.value) }]} format="int" height={200} />
               </div>
             )
           }}

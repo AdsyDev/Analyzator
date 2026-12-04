@@ -105,10 +105,13 @@ describe('AppShell', () => {
   it('agency_admin vede Administrare', () => {
     setup()
     const admin = screen.getByRole('navigation', { name: 'Administrare' })
-    expect(within(admin).getAllByRole('link').map((a) => a.textContent)).toEqual(['Clienți și site-uri', 'Utilizatori', 'Configurare'])
+    // „Starea datelor” (decizia AY) și „Domenii citate” (decizia AZ) sunt ecranele de brand ale grupului; restul sunt paginile de administrare.
+    expect(within(admin).getAllByRole('link').map((a) => a.textContent)).toEqual(['Starea datelor', 'Domenii citate', 'Clienți și site-uri', 'Utilizatori', 'Configurare'])
+    // Ca orice legătură de brand din meniu, păstrează perioada aleasă (la întoarcerea pe un ecran cu perioadă, ea rămâne).
+    expect(within(admin).getByRole('link', { name: 'Starea datelor' })).toHaveAttribute('href', '/brands/b1/sources?period=7d')
   })
 
-  it('strategist și account nu văd Administrare (spec cap. 28: e a lui Agency admin)', () => {
+  it('strategist și account văd în Administrare doar ecranele de brand ale agenției, nu paginile de administrare (spec cap. 28: sunt ale lui Agency admin)', () => {
     for (const role of ['strategist', 'account'] as const) {
       const { unmount } = render(
         <ThemeProvider>
@@ -117,7 +120,8 @@ describe('AppShell', () => {
           </MemoryRouter>
         </ThemeProvider>,
       )
-      expect(screen.queryByRole('navigation', { name: 'Administrare' }), role).toBeNull()
+      const admin = screen.getByRole('navigation', { name: 'Administrare' })
+      expect(within(admin).getAllByRole('link').map((a) => a.textContent), role).toEqual(['Starea datelor', 'Domenii citate'])
       unmount()
     }
   })

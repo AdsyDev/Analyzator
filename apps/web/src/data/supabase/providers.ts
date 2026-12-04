@@ -66,6 +66,7 @@ export function notConnectedMetric(ctx: QueryContext, metricKey: string): Metric
 
 const metrics: MetricsProvider = {
   definitions: async () => notConnected('Registrul de metrici nu este încă conectat.'),
+  registry: async () => notConnected('Registrul de metrici nu este încă conectat.'),
   // Fără răspuns de server nu există `meta`: UI-ul nu fabrică `tenant_id` sau data generării.
   metrics: async (ctx, keys) => ({ items: keys.map((key) => notConnectedMetric(ctx, key)), meta: null }),
   trends: async (_ctx, keys) =>
@@ -94,6 +95,10 @@ const insights: InsightsProvider = {
   transitionAction: async () => notConnected(INSIGHTS_OFF),
   respondToRecommendation: async () => notConnected(INSIGHTS_OFF),
   addComment: async () => notConnected(INSIGHTS_OFF),
+  actionBoard: async () => notConnected(INSIGHTS_OFF),
+  annotations: async () => notConnected(INSIGHTS_OFF),
+  addAnnotation: async () => notConnected(INSIGHTS_OFF),
+  removeAnnotation: async () => notConnected(INSIGHTS_OFF),
 }
 
 const mentions: MentionsProvider = {
@@ -101,6 +106,9 @@ const mentions: MentionsProvider = {
   sentiment: async () => notConnected('Mențiunile nu sunt încă colectate pentru acest brand.'),
   overview: async () => notConnected('Mențiunile nu sunt încă colectate pentru acest brand.'),
   sources: async () => notConnected('Mențiunile nu sunt încă colectate pentru acest brand.'),
+  sourceTypes: async () => notConnected('Mențiunile nu sunt încă colectate pentru acest brand.'),
+  reviewSummary: async () => notConnected('Mențiunile nu sunt încă colectate pentru acest brand.'),
+  review: async () => notConnected('Revizuirea sentimentului nu este încă disponibilă.'),
   pvLog: async () => notConnected('Jurnalul de farmacovigilență nu este încă disponibil.'),
   pvPreview: async () => notConnected('Marcarea pentru farmacovigilență nu este încă disponibilă.'),
   pvFlag: async () => notConnected('Marcarea pentru farmacovigilență nu este încă disponibilă.'),
@@ -109,6 +117,7 @@ const mentions: MentionsProvider = {
 const sources: SourcesProvider = {
   statuses: async () => notConnected('Starea surselor nu este încă disponibilă pentru acest brand.'),
   freshness: async () => notConnected('Actualitatea surselor nu este încă disponibilă pentru acest brand.'),
+  dataStatus: async () => notConnected('Starea datelor nu este încă disponibilă pentru acest brand.'),
   connections: async () => notConnected('Conexiunile surselor nu sunt încă disponibile pentru acest brand.'),
   syncRuns: async () => notConnected('Istoricul sincronizărilor nu este încă disponibil pentru acest brand.'),
   createConnection: async () => notConnected('Conexiunile surselor nu sunt încă disponibile.'),
@@ -136,6 +145,8 @@ const ai: AiVisibilityProvider = {
   trends: async () => notConnected(AI_UNAVAILABLE),
   topicMatrix: async () => notConnected(AI_UNAVAILABLE),
   citedSources: async () => notConnected(AI_UNAVAILABLE),
+  domainTypes: async () => notConnected(AI_UNAVAILABLE),
+  setDomainType: async () => notConnected(AI_UNAVAILABLE),
   answers: async () => notConnected(AI_UNAVAILABLE),
   answer: async () => notConnected(AI_UNAVAILABLE),
 }
@@ -146,6 +157,8 @@ const search: SearchProvider = {
   contentGaps: async () => notConnected(SEARCH_UNAVAILABLE),
   queries: async () => notConnected(SEARCH_UNAVAILABLE),
   rankDistribution: async () => notConnected(SEARCH_UNAVAILABLE),
+  shareOfSearch: async () => notConnected(SEARCH_UNAVAILABLE),
+  brandSplit: async () => notConnected(SEARCH_UNAVAILABLE),
   indexStatus: async () => notConnected(SEARCH_UNAVAILABLE),
   addIndexUrl: async () => notConnected(SEARCH_UNAVAILABLE),
   removeIndexUrl: async () => notConnected(SEARCH_UNAVAILABLE),
@@ -159,6 +172,7 @@ const traffic: TrafficProvider = {
   channels: async () => notConnected(TRAFFIC_UNAVAILABLE),
   aiReferrals: async () => notConnected(TRAFFIC_UNAVAILABLE),
   aiReferralWeeks: async () => notConnected(TRAFFIC_UNAVAILABLE),
+  devices: async () => notConnected(TRAFFIC_UNAVAILABLE),
   clarityDevices: async () => notConnected('Comportamentul pe dispozitiv nu este încă disponibil pentru acest brand.'),
   uxTrend: async () => notConnected('Comportamentul pe site nu este încă disponibil pentru acest brand.'),
   uxPages: async () => notConnected('Comportamentul pe site nu este încă disponibil pentru acest brand.'),
@@ -199,6 +213,9 @@ const config: ConfigProvider = {
   createCompetitorSetVersion: async () => notConnected('Setul de competitori nu este încă disponibil.'),
   competitorSuggestions: async () => notConnected('Propunerile de competitori nu sunt încă disponibile.'),
   aliases: async () => notConnected('Aliasurile brandului nu sunt încă disponibile.'),
+  brandTerms: async () => notConnected('Termenii de brand nu sunt încă disponibili.'),
+  addBrandTerm: async () => notConnected('Termenii de brand nu sunt încă disponibili.'),
+  removeBrandTerm: async () => notConnected('Termenii de brand nu sunt încă disponibili.'),
   seomonitorMappings: async () => notConnected('Maparea grupurilor nu este încă disponibilă.'),
   saveSeomonitorMappings: async () => notConnected('Maparea grupurilor nu este încă disponibilă.'),
 }

@@ -1,8 +1,9 @@
-import { render, screen } from '@testing-library/react'
+import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import type { ChartSeries } from '../lib/chartData'
 import { TrendChart } from './TrendChart'
+import { ChartEventsProvider } from './ChartEvents'
 import { MissingDataProvider } from './MissingData'
 
 const labels = ['1 oct.', '2 oct.', '3 oct.', '4 oct.', '5 oct.']
@@ -138,5 +139,67 @@ describe('TrendChart', () => {
     expect(table).toBeInTheDocument()
     expect(screen.getAllByText('Fără date')).toHaveLength(4) // 2 zile x 2 serii
     expect(screen.getByRole('button', { name: 'Vezi graficul' })).toBeInTheDocument()
+  })
+
+  describe('evenimente notate (decizia BB)', () => {
+    const dates = ['2026-10-01', '2026-10-02', '2026-10-03', '2026-10-04', '2026-10-05']
+    const events = [
+      { id: 'e1', date: '2026-10-02', label: 'Start campanie' },
+      { id: 'e2', date: '2026-10-05', label: 'Pagină nouă' },
+      { id: 'e3', date: '2026-09-20', label: 'Înainte de grafic' },
+    ]
+    const withEvents = (ui: React.ReactNode) => render(<ChartEventsProvider events={events}>{ui}</ChartEventsProvider>)
+
+    it('linie verticală la ziua evenimentului, cu eticheta lui; ce e în afara graficului nu se desenează', () => {
+      withEvents(<TrendChart title="Trafic" series={series} labels={labels} dates={dates} />)
+      const lines = screen.getAllByTestId('chart-event')
+      expect(lines.map((l) => [l.getAttribute('data-date'), l.textContent, l.style.left])).toEqual([
+        ['2026-10-02', 'Start campanie', '25%'],
+        ['2026-10-05', 'Pagină nouă', '100%'],
+      ])
+      // Linia e decor pentru cititorul de ecran; evenimentele îi sunt spuse într-o listă.
+      expect(lines.every((l) => l.getAttribute('aria-hidden') === 'true')).toBe(true)
+      expect(within(screen.getByRole('list', { name: 'Evenimente notate' })).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['2 oct. 2026: Start campanie', '5 oct. 2026: Pagină nouă'])
+    })
+
+    it('tooltipul zilei spune evenimentul; celelalte zile nu', async () => {
+      withEvents(<TrendChart title="Trafic" series={series} labels={labels} dates={dates} />)
+      screen.getByRole('group', { name: /Trafic\. Folosește săgețile/ }).focus()
+      await userEvent.keyboard('{ArrowRight}')
+      expect(screen.getByRole('tooltip')).not.toHaveTextContent('Eveniment')
+      await userEvent.keyboard('{ArrowRight}') // 2 oct.
+      expect(screen.getByRole('tooltip')).toHaveTextContent('EvenimentStart campanie')
+    })
+
+    it('tabelul alternativ păstrează lista evenimentelor, vizibilă', async () => {
+      withEvents(<TrendChart title="Trafic" series={series} labels={labels} dates={dates} />)
+      expect(screen.getByRole('list', { name: 'Evenimente notate' })).toHaveClass('sr-only')
+      await userEvent.click(screen.getByRole('button', { name: 'Vezi ca tabel' }))
+      expect(screen.getByRole('list', { name: 'Evenimente notate' })).not.toHaveClass('sr-only')
+      expect(screen.queryByTestId('chart-event')).toBeNull()
+    })
+
+    it('grafic săptămânal: un eveniment de la mijlocul săptămânii cade între puncte, iar ultimul punct ține toată săptămâna lui', () => {
+      const weeks = ['2026-10-05', '2026-10-12', '2026-10-19']
+      const weekly: ChartSeries[] = [{ key: 'a', name: 'Sesiuni', color: 'var(--accent)', values: [1, 2, 3] }]
+      render(
+        <ChartEventsProvider events={[{ id: 'w1', date: '2026-10-08', label: 'Joi' }, { id: 'w2', date: '2026-10-25', label: 'În ultima săptămână' }, { id: 'w3', date: '2026-10-26', label: 'După' }]}>
+          <TrendChart title="Săptămâni" series={weekly} labels={['s1', 's2', 's3']} dates={weeks} dateSpanDays={7} />
+        </ChartEventsProvider>,
+      )
+      const lines = screen.getAllByTestId('chart-event')
+      expect(lines.map((l) => l.textContent)).toEqual(['Joi', 'În ultima săptămână'])
+      expect(parseFloat(lines[0]!.style.left)).toBeCloseTo((3 / 7 / 2) * 100, 3)
+      expect(lines[1]!.style.left).toBe('100%')
+    })
+
+    it('fără zilele punctelor (`dates`) sau fără evenimente, graficul rămâne neschimbat', () => {
+      withEvents(<TrendChart title="Trafic" series={series} labels={labels} />)
+      expect(screen.queryByTestId('chart-event')).toBeNull()
+      expect(screen.queryByRole('list', { name: 'Evenimente notate' })).toBeNull()
+      cleanup()
+      render(<TrendChart title="Trafic" series={series} labels={labels} dates={dates} />)
+      expect(screen.queryByTestId('chart-event')).toBeNull()
+    })
   })
 })

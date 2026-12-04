@@ -3,7 +3,7 @@ import type { QueryContext } from '../../contracts'
 import { fakeDataClient } from '../../test/fakeDataClient'
 import { createSupabaseBrands } from './brandsProvider'
 import { createSupabaseInsights } from './listeningProvider'
-import { parseInsightsSummary, parsePortfolioStatus } from './parsePortfolio'
+import { parseActionBoard, parseAnnotations, parseInsightsSummary, parsePortfolioStatus } from './parsePortfolio'
 
 const ctx: QueryContext = { brandId: 'b1', period: { preset: '28d', from: '2026-11-05', to: '2026-12-02' }, comparison: 'previous', filters: {} }
 const KEYS = ['ai_sov', 'ai_mention_rate']
@@ -107,3 +107,103 @@ describe('brand_insights_summary (decizia AT)', () => {
     expect((await createSupabaseInsights(fake.client).summary('b1')).kind).toBe('error')
   })
 })
+
+const owner = { id: '30000000-0000-0000-0000-000000000002', name: 'Utilizator 30000000', role: 'Echipa agenției' }
+const boardAction = {
+  id: 'a1', title: 'Audit pagini', state: 'open', stage: 'agreed', owner, due: '2026-12-10', overdue: false, priority: 2, effort: '2 zile',
+  tracked_metric: { metric_key: 'ai_mention_rate', label: 'Rata de mențiune în AI' }, result_note: null, implemented_at: null, insight: { id: 'i1', title: 'Analiză', status: 'published' },
+}
+const closedAction = { ...boardAction, id: 'a3', state: 'closed', stage: 'measured', due: '2026-11-01', result_note: 'Rata a urcat.', implemented_at: '2026-11-20' }
+const board = {
+  as_of: '2026-12-03',
+  window: { days: 90, from: '2026-09-05', to: '2026-12-03' },
+  can_edit: true,
+  limit: 100,
+  counts: { open: 1, in_progress: 1, closed: 1, cancelled: 0 },
+  actions: [boardAction, { ...boardAction, id: 'a2', state: 'in_progress', stage: 'in_progress', due: '2026-11-30', overdue: true, priority: null, effort: null, tracked_metric: null }, closedAction],
+}
+
+describe('brand_action_board (decizia BB)', () => {
+  it('trimite doar brandul; fereastra, gruparea și ordinea le hotărăște serverul', async () => {
+    const fake = fakeDataClient({ rpc: () => ({ data: board }) })
+    const r = await createSupabaseInsights(fake.client).actionBoard('b1')
+    expect(fake.rpcs[0]).toEqual({ fn: 'brand_action_board', args: { p_brand_id: 'b1' } })
+    expect(r).toEqual({ kind: 'ready', data: board })
+    expect(fake.calls).toEqual([]) // nicio citire directă din tabele
+  })
+
+  it('tabla goală e o stare validă; prioritatea nestabilită rămâne null; refuzul de acces e eroare', async () => {
+    expect(parseActionBoard({ ...board, counts: { open: 0, in_progress: 0, closed: 0, cancelled: 0 }, actions: [] })?.actions).toEqual([])
+    expect(parseActionBoard(board)?.actions[1]?.priority).toBeNull()
+    const denied = fakeDataClient({ rpc: () => ({ data: null, error: { code: '42501', message: 'x' } }) })
+    expect(await createSupabaseInsights(denied.client).actionBoard('b1')).toEqual({ kind: 'error', message: 'Nu ai acces la acest spațiu de brand.' })
+  })
+
+  it('peste limită: lista are cel mult `limit` pe stare, numărătoarea rămâne cea reală', () => {
+    expect(parseActionBoard({ ...board, limit: 1, counts: { ...board.counts, open: 140 } })?.counts.open).toBe(140)
+  })
+
+  const one = (a: Record<string, unknown>) => ({ ...board, counts: { open: 0, in_progress: 0, closed: 0, cancelled: 0, [a.state as string]: 1 }, actions: [a] })
+  it.each([
+    ['răspuns gol', null],
+    ['numărătoare lipsă', { ...board, counts: { open: 1, in_progress: 1, closed: 1 } }],
+    ['mai puține acțiuni decât numără', { ...board, counts: { ...board.counts, open: 2 } }],
+    ['mai multe acțiuni decât numără', { ...board, counts: { ...board.counts, open: 0 } }],
+    ['aceeași acțiune de două ori', { ...board, counts: { ...board.counts, open: 2 }, actions: [boardAction, ...board.actions] }],
+    ['stare care nu e a stadiului', one({ ...boardAction, state: 'in_progress' })],
+    ['stadiu necunoscut', one({ ...boardAction, stage: 'paused' })],
+    ['întârziată fără termen', one({ ...boardAction, due: null, overdue: true })],
+    ['întârziată cu termen în viitor', one({ ...boardAction, overdue: true })],
+    ['încheiată marcată întârziată', one({ ...closedAction, overdue: true })],
+    ['încheiată fără data încheierii', one({ ...closedAction, implemented_at: null })],
+    ['măsurată fără rezultat', one({ ...closedAction, result_note: null })],
+    ['prioritate în afara scării', one({ ...boardAction, priority: 4 })],
+    ['prioritate zero în loc de null', one({ ...boardAction, priority: 0 })],
+    ['responsabil fără nume', one({ ...boardAction, owner: { id: 'x' } })],
+    ['indicator fără etichetă', one({ ...boardAction, tracked_metric: { metric_key: 'ai_sov' } })],
+    ['analiză cu status necunoscut', one({ ...boardAction, insight: { id: 'i', title: 't', status: 'archived' } })],
+    ['fereastră întoarsă', { ...board, window: { days: 90, from: '2026-12-03', to: '2026-09-05' } }],
+    ['fără dreptul de editare spus', { ...board, can_edit: undefined }],
+  ])('abatere de la contract: %s', async (_name, data) => {
+    expect(parseActionBoard(data)).toBeNull()
+    const fake = fakeDataClient({ rpc: () => ({ data }) })
+    expect((await createSupabaseInsights(fake.client).actionBoard('b1')).kind).toBe('error')
+  })
+})
+
+const note = { id: 'n1', kind: 'note', date: '2026-11-14', label: 'Start campanie', modules: [], author: owner }
+const setChange = { id: 'set-2', kind: 'competitor_set', date: '2026-10-27', label: 'Set de competitori v2', modules: ['competition', 'overview'], author: null }
+const annotations = { can_edit: true, limit: 300, total: 2, annotations: [{ ...note, id: 'n2', date: '2026-11-25', modules: ['seo', 'traffic'] }, note, setChange] }
+
+describe('brand_annotations (decizia BB)', () => {
+  it('trimite doar brandul și întoarce lista așa cum vine', async () => {
+    const fake = fakeDataClient({ rpc: () => ({ data: annotations }) })
+    const r = await createSupabaseInsights(fake.client).annotations('b1')
+    expect(fake.rpcs[0]).toEqual({ fn: 'brand_annotations', args: { p_brand_id: 'b1' } })
+    expect(r).toEqual({ kind: 'ready', data: annotations })
+  })
+
+  it('lista goală e validă; lista de module goală înseamnă toate graficele și rămâne goală', () => {
+    expect(parseAnnotations({ can_edit: false, limit: 300, total: 0, annotations: [] })).toEqual({ can_edit: false, limit: 300, total: 0, annotations: [] })
+    expect(parseAnnotations(annotations)?.annotations[1]?.modules).toEqual([])
+    expect(parseAnnotations({ ...annotations, total: 0, annotations: [setChange] })?.annotations).toHaveLength(1) // doar o schimbare de set
+  })
+
+  it.each([
+    ['răspuns gol', null],
+    ['fel necunoscut', { ...annotations, annotations: [{ ...note, kind: 'holiday' }, annotations.annotations[0], setChange] }],
+    ['modul necunoscut', { ...annotations, total: 1, annotations: [{ ...note, modules: ['reports'] }] }],
+    ['adnotare scrisă fără autor', { ...annotations, total: 1, annotations: [{ ...note, author: null }] }],
+    ['schimbare de set cu autor', { ...annotations, total: 0, annotations: [{ ...setChange, author: owner }] }],
+    ['dată care nu e zi calendaristică', { ...annotations, total: 1, annotations: [{ ...note, date: '2026-11-14T10:00:00Z' }] }],
+    ['etichetă goală', { ...annotations, total: 1, annotations: [{ ...note, label: '' }] }],
+    ['aceeași adnotare de două ori', { ...annotations, annotations: [note, note] }],
+    ['mai puține adnotări decât numără', { ...annotations, total: 5 }],
+    ['fără dreptul de editare spus', { ...annotations, can_edit: 'da' }],
+  ])('abatere de la contract: %s', async (_name, data) => {
+    expect(parseAnnotations(data)).toBeNull()
+    const fake = fakeDataClient({ rpc: () => ({ data }) })
+    expect((await createSupabaseInsights(fake.client).annotations('b1')).kind).toBe('error')
+  })
+})
+

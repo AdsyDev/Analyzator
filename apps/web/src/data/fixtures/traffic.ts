@@ -1,7 +1,7 @@
 import brandsFile from '../../../../../tests/fixtures/ui/brands.json'
 import searchFile from '../../../../../tests/fixtures/ui/search.json'
 import trafficFile from '../../../../../tests/fixtures/ui/traffic.json'
-import { DEVICES, failed, notConnected, ready, type AiReferralWeek, type ClarityDeviceRow, type Device, type QueryContext, type TrafficProvider, type TrafficChannel, type UxPageRow, type UxTrendWeek } from '../../contracts'
+import { DEVICES, failed, notConnected, ready, type AiReferralWeek, type ClarityDeviceRow, type Device, type DeviceGroup, type QueryContext, type TrafficProvider, type TrafficChannel, type UxPageRow, type UxTrendWeek } from '../../contracts'
 import { addDays, daysBetween, weekStart } from '../../lib/period'
 import { fixtureMetrics } from './metrics'
 import { unit } from './rng'
@@ -63,6 +63,36 @@ export function createTrafficFixtures({ allowed, now }: { allowed: Set<string>; 
         }),
         rules_version: trafficFile.ai_referrals.rules_version,
         rules_effective_from: trafficFile.ai_referrals.rules_effective_from,
+        data_as_of: s.data_as_of,
+      })
+    },
+
+    // Dispozitive și trepte fictive (doar pentru previzualizare): aceleași sesiuni ca la carduri, împărțite cu ponderi fixe.
+    devices: async (ctx, device) => {
+      if (!allowed.has(ctx.brandId)) return denied
+      const [s, e] = fixtureMetrics(ctx, ['ga4_sessions', 'ga4_engaged_sessions'], now()).items
+      if (!s || s.value === null) return notConnected(NO_SESSIONS)
+      const total = s.value
+      const mobile = Math.round(total * deviceShare.mobile)
+      const tablet = Math.round(total * deviceShare.tablet)
+      const split: Array<[DeviceGroup, number]> = [['mobile', mobile], ['desktop', total - mobile - tablet], ['tablet', tablet]]
+      const devices = split.filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]).map(([d, n]) => ({ device: d, sessions: n, share_pct: total > 0 ? round1((100 * n) / total) : null }))
+      // Treptele: pe toate dispozitivele sau doar pe cel ales (aceeași proporție de implicare, stand-in pentru server).
+      const base = device ? (split.find(([d]) => d === device)?.[1] ?? 0) : total
+      const engagedAll = e?.value ?? null
+      const engaged = engagedAll === null || total === 0 ? null : Math.min(base, Math.round((engagedAll * base) / total))
+      const withKey = engaged === null ? null : Math.round(engaged * (0.06 + 0.04 * unit(`${ctx.brandId}:funnel`)))
+      return ready({
+        device,
+        sessions: total,
+        devices,
+        funnel: {
+          sessions: base,
+          engaged_sessions: engaged,
+          key_event_sessions: withKey,
+          engaged_pct: engaged === null || base === 0 ? null : round1((100 * engaged) / base),
+          key_event_pct: withKey === null || base === 0 ? null : round1((100 * withKey) / base),
+        },
         data_as_of: s.data_as_of,
       })
     },

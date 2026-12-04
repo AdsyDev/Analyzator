@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { fakeDataClient } from '../../test/fakeDataClient'
-import { createSupabaseConfig, createSupabaseUsers } from './adminProviders'
+import { termsSample } from '../../test/searchShare'
+import { createSupabaseConfig, createSupabaseUsers, parseBrandTerms } from './adminProviders'
 
 const T = 't-1'
 const membership = (user_id: string, role = 'strategist', revoked_at: string | null = null) => ({ tenant_id: T, user_id, role, revoked_at, created_at: '2026-09-01T09:00:00Z', tenants: { name: 'AdSymphony' } })
@@ -236,5 +237,71 @@ describe('config (supabase)', () => {
     expect((await createSupabaseConfig(fakeDataClient({ userId: null }).client, NOW).saveSeomonitorMappings('t1', 's1', row)).kind).toBe('error')
     const denied = await createSupabaseConfig(fakeDataClient({ errors: { 'seomonitor_group_mappings:insert': { code: '42501', message: 'rls' } } }).client, NOW).saveSeomonitorMappings('t1', 's1', row)
     expect(denied).toEqual({ kind: 'error', message: 'Doar administratorii agenției pot mapa grupurile SEOmonitor.' })
+  })
+})
+
+describe('termenii de brand (decizia BA)', () => {
+  const brand = { id: 'b1', tenant_id: 't1' }
+  const wire = () => JSON.parse(JSON.stringify(termsSample())) as Record<string, any>
+
+  it('lista vine întreagă din `brand_terms_status`, validată', async () => {
+    const { client, rpcs, calls } = fakeDataClient({ rpc: () => ({ data: wire() }) })
+    expect(await createSupabaseConfig(client).brandTerms('b1')).toEqual({ kind: 'ready', data: termsSample() })
+    expect(rpcs).toEqual([{ fn: 'brand_terms_status', args: { p_brand_id: 'b1' } }])
+    expect(calls).toEqual([])
+  })
+
+  it('refuzul serverului e spus pe înțeles; un răspuns în afara contractului e eroare', async () => {
+    const denied = fakeDataClient({ rpc: () => ({ error: { code: '42501', message: 'Termenii de brand sunt disponibili doar echipei agenției' } }) })
+    expect(await createSupabaseConfig(denied.client).brandTerms('b1')).toEqual({ kind: 'error', message: 'Termenii de brand sunt disponibili doar echipei agenției cu acces la acest brand.' })
+    const bad = fakeDataClient({ rpc: () => ({ data: { entities: [] } }) })
+    expect((await createSupabaseConfig(bad.client).brandTerms('b1')).kind).toBe('error')
+  })
+
+  it.each<[string, (d: Record<string, any>) => void]>([
+    ['fără dreptul de editare', (d) => { delete d.can_edit }],
+    ['brandul nu e primul', (d) => { d.entities.reverse() }],
+    ['brandul cu cheie', (d) => { d.entities[0].key = 'brand 1a' }],
+    ['competitor fără cheie', (d) => { d.entities[1].key = null }],
+    ['termen neurmărit, dar cu volum', (d) => { d.entities[0].terms[0].volume = 10 }],
+    ['volum negativ', (d) => { d.entities[0].terms[1].volume = -1 }],
+    ['termen gol', (d) => { d.entities[0].terms[1].term = '' }],
+    ['fără `in_set`', (d) => { delete d.entities[3].in_set }],
+  ])('lista: %s → respinsă', (_name, change) => {
+    const d = wire()
+    change(d)
+    expect(parseBrandTerms(d)).toBeNull()
+  })
+
+  it('un termen nou se inserează cu tenantul, brandul, entitatea și autorul; textul pleacă așa cum a fost scris', async () => {
+    const { client, calls } = fakeDataClient({ userId: 'u1' })
+    expect(await createSupabaseConfig(client).addBrandTerm(brand, 'competitor 1', 'Competitor Unu')).toEqual({ kind: 'ready', data: null })
+    expect(await createSupabaseConfig(client).addBrandTerm(brand, null, 'Urinal')).toEqual({ kind: 'ready', data: null })
+    expect(calls).toEqual([
+      { table: 'brand_terms', filters: [], op: 'insert', payload: { tenant_id: 't1', brand_id: 'b1', competitor: 'competitor 1', term: 'Competitor Unu', created_by: 'u1' } },
+      { table: 'brand_terms', filters: [], op: 'insert', payload: { tenant_id: 't1', brand_id: 'b1', competitor: null, term: 'Urinal', created_by: 'u1' } },
+    ])
+  })
+
+  it('erorile de scriere au mesaje pe înțeles, fără detalii de schemă; fără sesiune nu se scrie', async () => {
+    const of = async (code: string) => createSupabaseConfig(fakeDataClient({ userId: 'u1', errors: { 'brand_terms:insert': { code, message: 'violates "brand_terms_term_check"' } } }).client).addBrandTerm(brand, null, 'x')
+    expect(await of('23505')).toEqual({ kind: 'error', message: 'Termenul există deja în această listă.' })
+    expect(await of('23514')).toEqual({ kind: 'error', message: 'Termenul trebuie să aibă între 2 și 80 de caractere și cel puțin o literă sau o cifră.' })
+    expect(await of('23502')).toEqual({ kind: 'error', message: 'Termenul trebuie să aibă între 2 și 80 de caractere și cel puțin o literă sau o cifră.' })
+    expect(await of('42501')).toEqual({ kind: 'error', message: 'Doar administratorul agenției și strategistul pot schimba termenii de brand.' })
+    expect(await of('XX000')).toEqual({ kind: 'error', message: 'Termenul nu a putut fi salvat. Reîncearcă.' })
+    const anon = fakeDataClient({ userId: null })
+    expect((await createSupabaseConfig(anon.client).addBrandTerm(brand, null, 'urinal')).kind).toBe('error')
+    expect(anon.calls).toEqual([])
+  })
+
+  it('ștergerea e filtrată pe tenant, brand și termen', async () => {
+    const tables = { brand_terms: [{ id: 't1', tenant_id: 't1', brand_id: 'b1', term: 'a' }, { id: 't2', tenant_id: 't1', brand_id: 'b1', term: 'b' }, { id: 't1', tenant_id: 't1', brand_id: 'b2', term: 'a' }] }
+    const { client, calls } = fakeDataClient({ tables })
+    expect((await createSupabaseConfig(client).removeBrandTerm(brand, 't1')).kind).toBe('ready')
+    expect(calls).toHaveLength(1)
+    expect(calls[0]).toMatchObject({ table: 'brand_terms', op: 'delete', filters: [['tenant_id', 'eq', 't1'], ['brand_id', 'eq', 'b1'], ['id', 'eq', 't1']] })
+    const denied = fakeDataClient({ errors: { 'brand_terms:delete': { code: '42501', message: 'x' } } })
+    expect(await createSupabaseConfig(denied.client).removeBrandTerm(brand, 't1')).toEqual({ kind: 'error', message: 'Doar administratorul agenției și strategistul pot schimba termenii de brand.' })
   })
 })

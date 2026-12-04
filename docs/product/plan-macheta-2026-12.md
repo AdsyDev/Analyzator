@@ -21,8 +21,8 @@ Pachetul a fost scris din interfață, fără acces la cod. Unde pachetul și co
 | 1 | Tokenurile și fonturile noi; bara laterală grupată pe șase straturi; bara de sus; grila de 12 coloane; tema deschisă implicită și tema închisă refăcută | Făcută, 3 dec. 2026 (decizia AK) |
 | 2 | Textele din `dashboard/spec/03-texte.csv`; termenii din `05-mapare-ecrane.md`; ascunderea numelor de surse pentru client, în interfață, registru, exporturi și API | Făcută, 3 dec. 2026 (decizia AL), mai puțin identificatorii din API (AL-7), care așteaptă decizia proprietarului |
 | 3 | Elementele din date deja colectate, pe ecrane | Făcută, 3 dec. 2026 (deciziile AM până la AT, câte una pe felie). Ce nu s-a putut face din datele existente e trecut în etapa 5 sau în „Ce așteaptă un răspuns” |
-| 4 | Ecranul Starea datelor (`/brands/{id}/sources`) și definiția ratei de implicare | Definiția ratei de implicare e făcută în etapa 3, felia 2 (decizia AN-1): cardul din Trafic și conversii depindea de ea |
-| 5 | Elementele care cer tabele noi sau extinderi de conector | |
+| 4 | Ecranul Starea datelor (`/brands/{id}/sources`) și definiția ratei de implicare | Făcută, 3 dec. 2026 (decizia AY). Ecranul e doar al echipei agenției (AY-1, de confirmat), iar butonul „Reîncearcă importul” nu s-a construit (AY-4, de hotărât). Definiția ratei de implicare e făcută în etapa 3, felia 2 (decizia AN-1) |
+| 5 | Elementele care cer tabele noi sau extinderi de conector | În lucru. Punctele 1 și 2 făcute, 3 dec. 2026 (deciziile AZ și BA) |
 | 6 | Colectorii și sursele noi | |
 | S | Site-ul analyzator.ro, în `apps/site`, în paralel cu etapele 1 până la 6 | |
 
@@ -40,16 +40,16 @@ Câte un PR pe felie, în ordinea aceasta:
 
 ### Etapa 5, în ordine
 
-1. `domain_type` și ecranul de clasificare a domeniilor citate.
-2. `brand_terms`, cota de căutare și împărțirea brand și generic.
-3. Tabla de acțiuni (grupare pe trei coloane peste stările existente) și `annotations`.
+1. `domain_type` și ecranul de clasificare a domeniilor citate. **Făcut (decizia AZ):** tabela `domain_types`, „Cine este citat în răspunsuri”, „Surse citate” cu tip, pondere și variație, ecranul „Domenii citate”. Clasificarea e a brandului, nu a clientului (AZ-1, de confirmat).
+2. `brand_terms`, cota de căutare și împărțirea brand și generic. **Făcut (decizia BA):** tabela `brand_terms`, blocurile „Cota de căutare” și „Căutări de brand și căutări generice” în Căutări și SEO, coloana „Tip” în „Ce caută oamenii”, rândul „Căutări” din Competiție și secțiunea „Termeni de brand” din Administrare → Configurare. Cota de căutare nu are rând în registru (BA-5, de confirmat). Un termen primește volum doar dacă e și cuvânt urmărit (BA-3).
+3. Tabla de acțiuni (grupare pe trei coloane peste stările existente) și `annotations`. **Făcut (decizia BB):** „Tabla de acțiuni” în Analize și acțiuni (Deschise, În lucru, Încheiate, cu aceleași numere ca pe carduri; echipa mută un card prin pașii existenți, nu prin tragere), prioritatea opțională a unei acțiuni, tabela `annotations`, secțiunea „Adnotări pe grafice” și liniile evenimentelor pe graficele de evoluție. Schimbările setului de competitori apar automat pe graficele de comparație. De confirmat: BB-2, BB-4, BB-6.
 4. `report_schedules` și `generated_reports`.
 5. `alert_rules` și trimiterea pe e-mail.
-6. Sitemap și date structurate: extinderea conectorului Google.
-7. Trafic pe dispozitive și sesiunile cu eveniment cheie: extinderea conectorului de trafic (sesiuni pe `deviceCategory`; sesiuni cu cel puțin un eveniment cheie), pentru blocurile „Dispozitive” și „De la vizită la acțiune” din Trafic și conversii (mutate aici din etapa 3, decizia AN-9).
+6. Sitemap și date structurate: extinderea conectorului Google. **Făcut (decizia BC)**, cu o excepție: „Pagini din sitemap în afara indexului” nu a intrat, pentru că sursa nu mai raportează numărul și ar cere un colector nou, care descarcă fișierele sitemap (BC-4, de confirmat). Forma răspunsurilor e neconfirmată pe un cont real (BC-9).
+7. Trafic pe dispozitive și sesiunile cu eveniment cheie: extinderea conectorului de trafic (sesiuni pe `deviceCategory`; sesiuni cu cel puțin un eveniment cheie), pentru blocurile „Dispozitive” și „De la vizită la acțiune” din Trafic și conversii (mutate aici din etapa 3, decizia AN-9). **Făcut (decizia BD).** Blocurile apar doar pe perioadele acoperite complet de raportul nou: după prima rulare a colectorului, ultimele 35 de zile; istoricul mai vechi cere reimportul traficului pe fiecare brand (BD-3, de confirmat). Forma răspunsului e neconfirmată pe un cont real (BD-11).
 8. Timpul activ mediu din Experiența pe site: probă pe date reale pentru câmpurile de timp ale sursei, maparea în conector și definiția în registru (mutat aici din etapa 3, decizia AP-1).
-9. Revizuirea sentimentului din aplicație: jurnalul `mention_reviews` (inserare prin RLS, trigger care pune eticheta pe mențiune, ca la tranzițiile analizelor), coada de revizuire din Social listening și „Timp până la revizuire” (mutate aici din etapa 3, deciziile AT-11 și AT-12). Revizuiesc strategistul și administratorul agenției (AU-1).
-10. Tipul sursei unei mențiuni (presă, forum, rețea socială), pentru blocul „De unde vin mențiunile” (decizia AT-13).
+9. Revizuirea sentimentului din aplicație: jurnalul `mention_reviews` (inserare prin RLS, trigger care pune eticheta pe mențiune, ca la tranzițiile analizelor), coada de revizuire din Social listening și „Timp până la revizuire” (mutate aici din etapa 3, deciziile AT-11 și AT-12). Revizuiesc strategistul și administratorul agenției (AU-1). **Făcut (decizia BE).** „Timp până la revizuire” se măsoară doar pe mențiunile intrate după publicarea migrației; pentru cele mai vechi momentul intrării nu există și nu se deduce (BE-5).
+10. Tipul sursei unei mențiuni (presă, forum, rețea socială), pentru blocul „De unde vin mențiunile” (decizia AT-13). **Făcut (decizia BF)**, cu o limită a sursei: mențiunile de pe web vin fără un tip mai precis, deci apar ca „Web, tip neprecizat”, nu împărțite pe presă, bloguri și forumuri (BF-2, de confirmat).
 
 ### Etapa 6
 

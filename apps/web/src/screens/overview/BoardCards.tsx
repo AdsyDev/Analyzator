@@ -83,10 +83,10 @@ function QuickPeriod({ ctx }: { ctx: QueryContext }) {
 
 export function AiTrendCard({ ctx, trends, label, onRetry, href }: { ctx: QueryContext; trends: AsyncState<TrendSeries[]>; label: string; onRetry: () => void; href: string }) {
   const series = trends.status === 'done' ? trends.value.find((t) => t.metric_key === AI_TREND_KEY) : undefined
-  let chart: { labels: string[]; series: ChartSeries[] } = { labels: [], series: [] }
+  let chart: { labels: string[]; dates: string[]; series: ChartSeries[] } = { labels: [], dates: [], series: [] }
   if (series) {
     const main = toChartSeries([series])
-    chart = { labels: main.labels, series: main.series.map((s) => ({ ...s, name: label })) }
+    chart = { labels: main.labels, dates: main.dates, series: main.series.map((s) => ({ ...s, name: label })) }
     if (series.comparison_points) chart.series.push({ key: `${series.metric_key}:cmp`, name: 'Perioada de comparație', color: 'var(--text-3)', dashed: true, values: series.comparison_points.map((p) => p.value) })
   }
   const hasData = !!series?.points.some((p) => p.value !== null)
@@ -96,6 +96,7 @@ export function AiTrendCard({ ctx, trends, label, onRetry, href }: { ctx: QueryC
       <TrendChart
         title={`Evoluție: ${label}`}
         labels={chart.labels}
+        dates={chart.dates}
         series={chart.series}
         height={220}
         format="pct"

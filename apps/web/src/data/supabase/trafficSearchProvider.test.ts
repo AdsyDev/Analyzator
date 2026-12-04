@@ -1,9 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import type { QueryContext } from '../../contracts'
 import { fakeDataClient } from '../../test/fakeDataClient'
-import { createSupabaseSearch, createSupabaseTraffic } from './trafficSearchProvider'
+import { shareSample, shareWire, splitSample } from '../../test/searchShare'
+import { createSupabaseSearch, createSupabaseTraffic, parseSearchSplit, parseShareOfSearch } from './trafficSearchProvider'
 
 const ctx: QueryContext = { brandId: 'b1', period: { preset: '28d', from: '2026-09-10', to: '2026-10-07' }, comparison: 'previous', filters: {} }
+
+/** Un răspuns fără nicio verificare de sitemap sau de date structurate (decizia BC). */
+const NO_CHECKS = { structured_data: { checked: 0, detected: 0, valid: 0, types: [] }, sitemaps: { checked_on: null, items: [] } }
+const NO_RICH = { rich_checked: false, rich_verdict: null, rich_valid: null, rich_types: [] }
 
 describe('createSupabaseTraffic', () => {
   it('canalele vin din brand_traffic_channels; key events lipsă rămân null', async () => {
@@ -67,6 +72,70 @@ describe('createSupabaseTraffic', () => {
     expect((await run({ rpc: () => ({ data: { connected: true, rules_version: 'v1', weeks, series: [{ domain: 'chatgpt.com', sessions: 2, values: ['multe'] }], other: null } }) })).kind).toBe('error')
     expect((await run({ rpc: () => ({ data: { connected: true, weeks, series: [], other: null } }) })).kind).toBe('error')
     expect((await run({ rpc: () => ({ data: { connected: true, rules_version: 'v1', weeks, series: [], other: { domains: 1, sessions: 2, values: [] } } }) })).kind).toBe('error')
+  })
+
+  it('dispozitivele și treptele (decizia BD): numerele și procentele vin de la server; lipsa rămâne null', async () => {
+    const data = {
+      connected: true, complete: true, coverage: { traffic_days: 28, missing_days: 0, covered_from: '2026-08-01' }, device: null, sessions: 200, data_as_of: '2026-10-07',
+      devices: [{ device: 'mobile', sessions: 100, share_pct: 50 }, { device: 'desktop', sessions: 90, share_pct: 45 }, { device: 'tablet', sessions: 8, share_pct: 4 }, { device: 'other', sessions: 2, share_pct: 1 }],
+      funnel: { sessions: 200, engaged_sessions: 110, key_event_sessions: 34, engaged_pct: 55, key_event_pct: 17 },
+    }
+    const run = (d: unknown, device: 'mobile' | 'desktop' | 'tablet' | null = null) => {
+      const f = fakeDataClient({ rpc: () => ({ data: d }) })
+      return createSupabaseTraffic(f.client).devices(ctx, device).then((r) => ({ r, rpcs: f.rpcs }))
+    }
+    const { r, rpcs } = await run(data)
+    if (r.kind !== 'ready') throw new Error('așteptam date')
+    expect(rpcs).toEqual([{ fn: 'brand_traffic_devices', args: { p_brand_id: 'b1', p_start: '2026-09-10', p_end: '2026-10-07', p_device: null } }])
+    expect(r.data).toEqual({ device: null, sessions: 200, devices: data.devices, funnel: data.funnel, data_as_of: '2026-10-07' })
+
+    // Treapta a treia fără valoare rămâne null; numerele venite ca text se citesc ca numere.
+    const partial = await run({ ...data, sessions: '200', funnel: { ...data.funnel, key_event_sessions: null, key_event_pct: null } })
+    expect(partial.r.kind === 'ready' && [partial.r.data.sessions, partial.r.data.funnel.key_event_sessions, partial.r.data.funnel.key_event_pct]).toEqual([200, null, null])
+
+    // Cu filtru: treptele pe dispozitivul cerut, împărțirea întreagă.
+    const mobile = await run({ ...data, device: 'mobile', funnel: { sessions: 100, engaged_sessions: 40, key_event_sessions: 8, engaged_pct: 40, key_event_pct: 8 } }, 'mobile')
+    expect(mobile.rpcs[0]?.args).toMatchObject({ p_device: 'mobile' })
+    expect(mobile.r.kind === 'ready' && [mobile.r.data.device, mobile.r.data.funnel.sessions, mobile.r.data.devices.length]).toEqual(['mobile', 100, 4])
+    const noRows = await run({ ...data, device: 'tablet', funnel: { sessions: null, engaged_sessions: null, key_event_sessions: null, engaged_pct: null, key_event_pct: null } }, 'tablet')
+    expect(noRows.r.kind === 'ready' && noRows.r.data.funnel.sessions).toBeNull()
+
+    // Neconectat, acoperire incompletă și perioadă fără nicio zi: blocurile nu au ce arăta (nu e eroare).
+    expect((await run({ connected: false })).r.kind).toBe('not_connected')
+    const before = { connected: true, complete: false, coverage: { traffic_days: 90, missing_days: 55, covered_from: '2026-10-29' }, device: null, sessions: null, devices: [], funnel: null, data_as_of: null }
+    const gap = (await run(before)).r
+    expect(gap.kind === 'not_connected' && gap.reason).toBe('Împărțirea traficului pe dispozitive e colectată din 29 oct. 2026. 55 de zile cu trafic din perioada aleasă nu o au, așa că nu afișăm numere pe o parte din perioadă.')
+    const one = (await run({ ...before, coverage: { traffic_days: 28, missing_days: 1, covered_from: '2026-09-11' } })).r
+    expect(one.kind === 'not_connected' && one.reason).toMatch(/O zi cu trafic din perioada aleasă nu o are/)
+    const never = (await run({ ...before, coverage: { traffic_days: 28, missing_days: 28, covered_from: null } })).r
+    expect(never.kind === 'not_connected' && never.reason).toMatch(/nu a fost colectată încă/)
+    const noDays = (await run({ ...data, coverage: { traffic_days: 0, missing_days: 0, covered_from: '2026-08-01' }, sessions: null, devices: [], data_as_of: null, funnel: { sessions: null, engaged_sessions: null, key_event_sessions: null, engaged_pct: null, key_event_pct: null } })).r
+    expect(noDays.kind === 'not_connected' && noDays.reason).toBe('Nicio zi cu trafic colectat în perioada aleasă.')
+
+    for (const [name, bad, device] of [
+      ['fără `complete`', { ...data, complete: undefined }, null],
+      ['fără acoperire', { ...data, coverage: undefined }, null],
+      ['incomplet, dar fără zile lipsă', { ...before, coverage: { traffic_days: 90, missing_days: 0, covered_from: '2026-10-29' } }, null],
+      ['complet, dar cu zile lipsă', { ...data, coverage: { traffic_days: 28, missing_days: 2, covered_from: '2026-08-01' } }, null],
+      ['mai multe zile lipsă decât zile cu trafic', { ...before, coverage: { traffic_days: 5, missing_days: 6, covered_from: null } }, null],
+      ['dispozitiv necunoscut', { ...data, devices: [{ device: 'watch', sessions: 200, share_pct: 100 }] }, null],
+      ['același dispozitiv de două ori', { ...data, devices: [{ device: 'mobile', sessions: 100, share_pct: 50 }, { device: 'mobile', sessions: 100, share_pct: 50 }] }, null],
+      ['dispozitivele nu se adună la total', { ...data, sessions: 250, funnel: { ...data.funnel, sessions: 250 } }, null],
+      ['sesiuni fracționare', { ...data, devices: [{ device: 'mobile', sessions: 99.5, share_pct: 50 }, ...data.devices.slice(1)] }, null],
+      ['pondere peste 100', { ...data, devices: [{ device: 'mobile', sessions: 100, share_pct: 150 }, ...data.devices.slice(1)] }, null],
+      ['listă goală cu total', { ...data, devices: [] }, null],
+      ['treaptă mai mare decât sesiunile', { ...data, funnel: { ...data.funnel, engaged_sessions: 201 } }, null],
+      ['prima treaptă diferă de total, fără filtru', { ...data, funnel: { ...data.funnel, sessions: 150, engaged_sessions: 110 } }, null],
+      ['procent fără sesiuni', { ...data, device: 'tablet', funnel: { sessions: null, engaged_sessions: null, key_event_sessions: null, engaged_pct: 10, key_event_pct: null } }, 'tablet'],
+      ['fără trepte', { ...data, funnel: null }, null],
+      ['treptele pe alt dispozitiv decât cel cerut', { ...data, device: 'desktop', funnel: { ...data.funnel, sessions: 90, engaged_sessions: 50, key_event_sessions: 4 } }, 'mobile'],
+      ['filtru necunoscut în răspuns', { ...data, device: 'other' }, null],
+    ] as const) {
+      const out = (await run(bad, device)).r
+      expect(out.kind === 'error' && out.message, name).toMatch(/nu respectă contractul/)
+    }
+    const denied = await createSupabaseTraffic(fakeDataClient({ rpc: () => ({ error: { code: '42501' } }) }).client).devices(ctx, null)
+    expect(denied.kind === 'error' && denied.message).toBe('Nu ai acces la acest spațiu de brand.')
   })
 
   it('semnele de frustrare pe săptămâni: valorile vin de la server; null rămâne null, zero rămâne zero', async () => {
@@ -182,10 +251,10 @@ describe('createSupabaseSearch', () => {
   })
 
   it('interogările: brandul, perioada și limita trec la server; valorile vin neschimbate, lipsa rămâne null', async () => {
-    const { client, rpcs } = fakeDataClient({ rpc: () => ({ data: { connected: true, total_queries: 310, queries: [{ query: 'urinal', clicks: 20, impressions: 500, ctr: 4, position: 4.8 }, { query: 'fara clickuri', clicks: 0, impressions: 40, ctr: 0, position: null }] } }) })
+    const { client, rpcs } = fakeDataClient({ rpc: () => ({ data: { connected: true, terms_configured: false, total_queries: 310, queries: [{ query: 'urinal', is_brand: null, clicks: 20, impressions: 500, ctr: 4, position: 4.8 }, { query: 'fara clickuri', is_brand: null, clicks: 0, impressions: 40, ctr: 0, position: null }] } }) })
     const r = await createSupabaseSearch(client).queries(ctx)
     expect(rpcs[0]).toEqual({ fn: 'brand_search_queries', args: { p_brand_id: 'b1', p_start: '2026-09-10', p_end: '2026-10-07', p_limit: 50 } })
-    expect(r).toEqual({ kind: 'ready', data: { total_queries: 310, rows: [{ query: 'urinal', clicks: 20, impressions: 500, ctr: 4, position: 4.8 }, { query: 'fara clickuri', clicks: 0, impressions: 40, ctr: 0, position: null }] } })
+    expect(r).toEqual({ kind: 'ready', data: { total_queries: 310, terms_configured: false, rows: [{ query: 'urinal', is_brand: null, clicks: 20, impressions: 500, ctr: 4, position: 4.8 }, { query: 'fara clickuri', is_brand: null, clicks: 0, impressions: 40, ctr: 0, position: null }] } })
   })
 
   it('interogările: neconectat, acces refuzat și răspuns în afara contractului sunt stări diferite', async () => {
@@ -193,7 +262,17 @@ describe('createSupabaseSearch', () => {
     expect(off).toEqual({ kind: 'not_connected', reason: 'Căutările Google nu sunt încă colectate pentru acest brand.' })
     const denied = await createSupabaseSearch(fakeDataClient({ rpc: () => ({ error: { code: '42501', message: 'x' } }) }).client).queries(ctx)
     expect(denied).toEqual({ kind: 'error', message: 'Nu ai acces la acest spațiu de brand.' })
-    for (const data of [{ connected: true, queries: [] }, { connected: true, total_queries: 1 }, { connected: true, total_queries: 1, queries: [{ clicks: 3 }] }]) {
+    const bads = [
+      { connected: true, terms_configured: false, queries: [] },
+      { connected: true, terms_configured: false, total_queries: 1 },
+      { connected: true, terms_configured: false, total_queries: 1, queries: [{ clicks: 3, is_brand: null }] },
+      // Decizia BA: fără `terms_configured`, cu tipul lipsă sau cu un tip venit deși brandul nu are termeni.
+      { connected: true, total_queries: 1, queries: [{ query: 'x', is_brand: null, clicks: 3 }] },
+      { connected: true, terms_configured: true, total_queries: 1, queries: [{ query: 'x', clicks: 3 }] },
+      { connected: true, terms_configured: true, total_queries: 1, queries: [{ query: 'x', is_brand: 'da', clicks: 3 }] },
+      { connected: true, terms_configured: false, total_queries: 1, queries: [{ query: 'x', is_brand: true, clicks: 3 }] },
+    ]
+    for (const data of bads) {
       const bad = await createSupabaseSearch(fakeDataClient({ rpc: () => ({ data }) }).client).queries(ctx)
       expect(bad.kind === 'error' && bad.message).toMatch(/nu respectă contractul/)
     }
@@ -230,9 +309,9 @@ describe('createSupabaseSearch', () => {
   })
 
   it('indexarea: starea și numerele vin clasificate de server; lipsa rămâne null', async () => {
-    const url = { url: 'https://site.test/a', priority: true, state: 'not_indexed', verdict: 'NEUTRAL', coverage_state: 'Crawled - currently not indexed', indexing_state: '', robots_txt_state: null, page_fetch_state: null, crawled_as: null, last_crawl_time: null, crawl_age_days: null, crawl_bucket: 'unknown', google_canonical: null, user_canonical: null, canonical_matches: null, inspected_on: '2026-11-10' }
+    const url = { url: 'https://site.test/a', priority: true, state: 'not_indexed', verdict: 'NEUTRAL', coverage_state: 'Crawled - currently not indexed', indexing_state: '', robots_txt_state: null, page_fetch_state: null, crawled_as: null, last_crawl_time: null, crawl_age_days: null, crawl_bucket: 'unknown', google_canonical: null, user_canonical: null, canonical_matches: null, ...NO_RICH, inspected_on: '2026-11-10' }
     const fresh = { ...url, url: 'https://site.test/b', last_crawl_time: '2026-11-07T08:00:00+00:00', crawl_age_days: '3', crawl_bucket: 'within_7' }
-    const data = { connected: true, inspected_on: '2026-11-10', summary: { total: 2, indexed: 0, not_indexed: 2, unknown: 0, canonical_mismatch: 0 }, crawl: { within_7: 1, within_14: 0, within_30: 0, older: 0, unknown: '1', recent: 1 }, urls: [url, fresh], priority_urls: [{ id: 'p1', url: 'https://site.test/a', inspected: true }] }
+    const data = { connected: true, inspected_on: '2026-11-10', summary: { total: 2, indexed: 0, not_indexed: 2, unknown: 0, canonical_mismatch: 0 }, crawl: { within_7: 1, within_14: 0, within_30: 0, older: 0, unknown: '1', recent: 1 }, ...NO_CHECKS, urls: [url, fresh], priority_urls: [{ id: 'p1', url: 'https://site.test/a', inspected: true }] }
     const { client, rpcs } = fakeDataClient({ rpc: () => ({ data }) })
     const r = await createSupabaseSearch(client).indexStatus('b1')
     expect(rpcs[0]).toEqual({ fn: 'brand_index_status', args: { p_brand_id: 'b1' } })
@@ -249,20 +328,72 @@ describe('createSupabaseSearch', () => {
     const off = fakeDataClient({ rpc: () => ({ data: { connected: false } }) })
     expect((await createSupabaseSearch(off.client).indexStatus('b1')).kind).toBe('not_connected')
     const crawl = { within_7: 0, within_14: 0, within_30: 0, older: 0, unknown: 1, recent: 0 }
-    const base = { connected: true, inspected_on: null, priority_urls: [], crawl }
+    const base = { connected: true, inspected_on: null, priority_urls: [], crawl, ...NO_CHECKS }
     const badState = fakeDataClient({ rpc: () => ({ data: { ...base, summary: { total: 1, indexed: 0, not_indexed: 0, unknown: 1, canonical_mismatch: 0 }, urls: [{ url: 'https://site.test/a', state: 'inventat', inspected_on: '2026-11-10' }] } }) })
     expect((await createSupabaseSearch(badState.client).indexStatus('b1')).kind).toBe('error')
     const noSummary = fakeDataClient({ rpc: () => ({ data: { ...base, summary: { total: 0 }, urls: [] } }) })
     expect((await createSupabaseSearch(noSummary.client).indexStatus('b1')).kind).toBe('error')
     // Prospețimea: fără `crawl`, cu un interval lipsă sau cu un interval necunoscut pe URL, răspunsul e respins, nu completat cu zero.
     const summary = { total: 1, indexed: 0, not_indexed: 0, unknown: 1, canonical_mismatch: 0 }
-    const url = { url: 'https://site.test/a', state: 'unknown', inspected_on: '2026-11-10', crawl_age_days: null, crawl_bucket: 'unknown' }
+    const url = { url: 'https://site.test/a', state: 'unknown', inspected_on: '2026-11-10', crawl_age_days: null, crawl_bucket: 'unknown', ...NO_RICH }
     const run = (data: unknown) => createSupabaseSearch(fakeDataClient({ rpc: () => ({ data }) }).client).indexStatus('b1')
     expect((await run({ ...base, summary, urls: [url] })).kind).toBe('ready')
     expect((await run({ ...base, crawl: undefined, summary, urls: [url] })).kind).toBe('error')
     expect((await run({ ...base, crawl: { ...crawl, older: null }, summary, urls: [url] })).kind).toBe('error')
     expect((await run({ ...base, summary, urls: [{ ...url, crawl_bucket: 'demult' }] })).kind).toBe('error')
     expect((await run({ ...base, summary, urls: [{ ...url, crawl_bucket: undefined }] })).kind).toBe('error')
+  })
+
+  it('indexarea, sitemapuri și date structurate (decizia BC): stările și numărătorile vin de la server; lipsa rămâne null', async () => {
+    const url = { url: 'https://site.test/a', priority: false, state: 'indexed', inspected_on: '2026-11-10', crawl_age_days: 1, crawl_bucket: 'within_7' }
+    const urls = [
+      { ...url, rich_checked: true, rich_verdict: 'PASS', rich_valid: true, rich_types: ['Breadcrumbs', 'FAQ'] },
+      { ...url, url: 'https://site.test/b', rich_checked: true, rich_verdict: 'FAIL', rich_valid: false, rich_types: ['FAQ'] },
+      { ...url, url: 'https://site.test/c', rich_checked: true, rich_verdict: null, rich_valid: null, rich_types: [] },
+      { ...url, url: 'https://site.test/d', ...NO_RICH },
+    ]
+    const map = { path: 'https://site.test/sitemap.xml', is_index: true, type: 'sitemap', state: 'ok', last_submitted: '2026-10-01T08:00:00+00:00', last_downloaded: '2026-11-09T04:10:00+00:00', errors: 0, warnings: 0, urls_submitted: 120 }
+    const pending = { path: 'https://site.test/nou.xml', is_index: null, type: null, state: 'pending', last_submitted: null, last_downloaded: null, errors: null, warnings: null, urls_submitted: null }
+    const data = {
+      connected: true, inspected_on: '2026-11-10', summary: { total: 4, indexed: 4, not_indexed: 0, unknown: 0, canonical_mismatch: 0 }, crawl: { within_7: 4, within_14: 0, within_30: 0, older: 0, unknown: 0, recent: 4 },
+      structured_data: { checked: 3, detected: 2, valid: 1, types: [{ type: 'FAQ', urls: 2 }, { type: 'Breadcrumbs', urls: 1 }] },
+      sitemaps: { checked_on: '2026-11-10', items: [map, pending] },
+      urls, priority_urls: [],
+    }
+    const run = (d: unknown) => createSupabaseSearch(fakeDataClient({ rpc: () => ({ data: d }) }).client).indexStatus('b1')
+    const r = await run(data)
+    if (r.kind !== 'ready') throw new Error('așteptam date')
+    expect(r.data.structured_data).toEqual(data.structured_data)
+    expect(r.data.sitemaps).toEqual({ checked_on: '2026-11-10', items: [map, pending] })
+    expect(r.data.urls.map((u) => [u.rich_checked, u.rich_verdict, u.rich_valid, u.rich_types])).toEqual([[true, 'PASS', true, ['Breadcrumbs', 'FAQ']], [true, 'FAIL', false, ['FAQ']], [true, null, null, []], [false, null, null, []]])
+    // Nicio citire a sitemapurilor și lista goală sunt răspunsuri valide și diferite.
+    const none = await run({ ...data, sitemaps: { checked_on: null, items: [] } })
+    expect(none.kind === 'ready' && none.data.sitemaps).toEqual({ checked_on: null, items: [] })
+    const empty = await run({ ...data, sitemaps: { checked_on: '2026-11-10', items: [] } })
+    expect(empty.kind === 'ready' && empty.data.sitemaps.checked_on).toBe('2026-11-10')
+
+    for (const [name, bad] of [
+      ['fără date structurate', { ...data, structured_data: undefined }],
+      ['fără sitemapuri', { ...data, sitemaps: undefined }],
+      ['numărătoare lipsă', { ...data, structured_data: { ...data.structured_data, valid: null } }],
+      ['mai multe detectate decât verificate', { ...data, structured_data: { ...data.structured_data, detected: 4 } }],
+      ['mai multe valide decât verificate', { ...data, structured_data: { ...data.structured_data, valid: 4 } }],
+      ['tip fără nume', { ...data, structured_data: { ...data.structured_data, types: [{ type: '', urls: 1 }] } }],
+      ['tip pe zero pagini', { ...data, structured_data: { ...data.structured_data, types: [{ type: 'FAQ', urls: 0 }] } }],
+      ['stare de sitemap necunoscută', { ...data, sitemaps: { checked_on: '2026-11-10', items: [{ ...map, state: 'perfect' }] } }],
+      ['erori negative', { ...data, sitemaps: { checked_on: '2026-11-10', items: [{ ...map, errors: -1 }] } }],
+      ['erori lipsă din răspuns (nu null)', { ...data, sitemaps: { checked_on: '2026-11-10', items: [{ ...map, errors: undefined }] } }],
+      ['adrese ca text', { ...data, sitemaps: { checked_on: '2026-11-10', items: [{ ...map, urls_submitted: '120' }] } }],
+      ['sitemap fără cale', { ...data, sitemaps: { checked_on: '2026-11-10', items: [{ ...map, path: '' }] } }],
+      ['sitemapuri fără ziua citirii', { ...data, sitemaps: { checked_on: null, items: [map] } }],
+      ['URL fără câmpul „citit”', { ...data, urls: [{ ...url }] }],
+      ['URL necitit, dar cu tipuri', { ...data, urls: [{ ...url, rich_checked: false, rich_verdict: null, rich_valid: null, rich_types: ['FAQ'] }] }],
+      ['URL necitit, dar cu verdict', { ...data, urls: [{ ...url, rich_checked: false, rich_verdict: 'PASS', rich_valid: true, rich_types: [] }] }],
+      ['tipuri care nu sunt texte', { ...data, urls: [{ ...url, rich_checked: true, rich_verdict: null, rich_valid: null, rich_types: [1] }] }],
+    ] as const) {
+      const out = await run(bad)
+      expect(out.kind === 'error' && out.message, name).toMatch(/nu respectă contractul/)
+    }
   })
 
   it('lista prioritară: scrierea trimite brandul, clientul și autorul; md5-ul îl calculează baza', async () => {
@@ -288,5 +419,97 @@ describe('createSupabaseSearch', () => {
     const anon = fakeDataClient({ userId: null })
     expect((await createSupabaseSearch(anon.client).addIndexUrl(brand, 'https://site.test/a')).kind).toBe('error')
     expect(anon.calls).toHaveLength(0)
+  })
+})
+
+type Wire = Record<string, any>
+const copy = <T,>(v: T): Wire => JSON.parse(JSON.stringify(v)) as Wire
+
+describe('cota de căutare (decizia BA)', () => {
+  it('cere `brand_share_of_search` cu sfârșitul perioadei și întoarce volumele, cotele și locul serverului, neschimbate', async () => {
+    const { client, rpcs, calls } = fakeDataClient({ rpc: () => ({ data: shareWire() }) })
+    const r = await createSupabaseSearch(client).shareOfSearch(ctx)
+    expect(rpcs).toEqual([{ fn: 'brand_share_of_search', args: { p_brand_id: 'b1', p_on: '2026-10-07' } }])
+    // Providerul nu citește termenii sau cuvintele urmărite și nu calculează nimic.
+    expect(calls).toEqual([])
+    expect(r).toEqual({ kind: 'ready', data: shareSample() })
+  })
+
+  it('când serverul spune că nu se poate calcula, e lipsă de date cu motivul lui, nu o cotă de 100 % sau de zero', async () => {
+    const d = shareWire() as Wire
+    d.channel = { key: 'search', status: 'unavailable', reason: 'Brandul nu are încă termeni de brand configurați.', data_as_of: null, total: null, min_sample: null, rank: null, cells: Object.fromEntries(['b1', 'c1', 'c2', 'c3'].map((id) => [id, { value: null, share_pct: null, included: false, reason: null }])) }
+    const r = await createSupabaseSearch(fakeDataClient({ rpc: () => ({ data: d }) }).client).shareOfSearch(ctx)
+    expect(r).toEqual({ kind: 'not_connected', reason: 'Brandul nu are încă termeni de brand configurați.' })
+  })
+
+  it('sursa neconectată, lipsa setului de competitori și accesul refuzat sunt stări diferite', async () => {
+    const of = async (rpc: () => unknown) => createSupabaseSearch(fakeDataClient({ rpc: rpc as never }).client).shareOfSearch(ctx)
+    expect(await of(() => ({ data: { connected: false } }))).toEqual({ kind: 'not_connected', reason: 'Pozițiile în căutări nu sunt încă colectate pentru acest brand.' })
+    expect(await of(() => ({ data: { connected: true, has_set: false } }))).toEqual({ kind: 'not_connected', reason: 'Brandul nu are încă un set de competitori cu care să fie comparat.' })
+    expect(await of(() => ({ error: { code: '42501', message: 'x' } }))).toEqual({ kind: 'error', message: 'Nu ai acces la acest spațiu de brand.' })
+    expect((await of(() => ({ data: { connected: true } }))).kind).toBe('error')
+  })
+
+  it.each<[string, (d: Wire) => void]>([
+    ['alt canal', (d) => { d.channel.key = 'ai' }],
+    ['stare necunoscută', (d) => { d.channel.status = 'estimat' }],
+    ['parțial fără motiv', (d) => { d.channel.reason = null }],
+    ['fără motiv când lipsește', (d) => { d.channel.status = 'unavailable'; d.channel.reason = null }],
+    ['total lipsă', (d) => { d.channel.total = null }],
+    ['fără loc', (d) => { d.channel.rank = null }],
+    ['loc mai mare decât numărul de branduri', (d) => { d.channel.rank = { position: 3, of: 2 } }],
+    ['numărul de branduri comparate nu se potrivește', (d) => { d.channel.rank = { position: 1, of: 4 } }],
+    ['o entitate fără celulă', (d) => { delete d.channel.cells.c3 }],
+    ['o celulă pentru cineva din afara setului', (d) => { d.channel.cells.x = { value: 1, share_pct: 1, included: true, reason: null } }],
+    ['inclus fără volum', (d) => { d.channel.cells.c1.value = null }],
+    ['lăsat pe dinafară, dar cu cotă (zero în loc de lipsă)', (d) => { d.channel.cells.c2.share_pct = 0 }],
+    ['cotă peste 100 %', (d) => { d.channel.cells.b1.share_pct = 142 }],
+    ['brandul nu e primul', (d) => { d.entities.reverse() }],
+    ['brandul fără cotă', (d) => { d.channel.cells.b1 = { value: null, share_pct: null, included: false, reason: null }; d.channel.rank = { position: 1, of: 1 } }],
+    ['dată invalidă', (d) => { d.channel.data_as_of = '21 nov' }],
+    ['entitate fără nume', (d) => { d.entities[1].name = '' }],
+  ])('%s → răspuns respins, nu completat', (_name, change) => {
+    const d = copy(shareWire())
+    change(d)
+    expect(parseShareOfSearch(d)).toBeNull()
+  })
+})
+
+describe('căutări de brand și căutări generice (decizia BA)', () => {
+  const wire = (over: Wire = {}) => ({ connected: true, configured: true, ...copy(splitSample()), ...over })
+
+  it('cere `brand_search_split` pe perioada aleasă; clickurile și ponderile vin neschimbate', async () => {
+    const { client, rpcs, calls } = fakeDataClient({ rpc: () => ({ data: wire() }) })
+    const r = await createSupabaseSearch(client).brandSplit(ctx)
+    expect(rpcs).toEqual([{ fn: 'brand_search_split', args: { p_brand_id: 'b1', p_start: '2026-09-10', p_end: '2026-10-07' } }])
+    expect(calls).toEqual([])
+    expect(r).toEqual({ kind: 'ready', data: splitSample() })
+  })
+
+  it('fără termeni, fără sursă sau fără interogări în perioadă: lipsă de date, fiecare cu motivul ei', async () => {
+    const of = async (data: unknown) => createSupabaseSearch(fakeDataClient({ rpc: () => ({ data }) as never }).client).brandSplit(ctx)
+    expect(await of({ connected: false })).toEqual({ kind: 'not_connected', reason: 'Căutările Google nu sunt încă colectate pentru acest brand.' })
+    expect(await of({ connected: true, configured: false })).toEqual({ kind: 'not_connected', reason: 'Brandul nu are încă termeni de brand configurați.' })
+    const empty = wire({ total_clicks: null, brand: { clicks: null, queries: 0, share: null }, generic: { clicks: null, queries: 0, share: null }, unspecified: { clicks: null, share: null } })
+    expect(await of(empty)).toEqual({ kind: 'not_connected', reason: 'Nicio interogare cu date în perioada aleasă.' })
+  })
+
+  it('totalul necunoscut rămâne null: nespecificatul nu devine zero', () => {
+    const d = wire({ total_clicks: null, unspecified: { clicks: null, share: null }, brand: { clicks: 3, queries: 1, share: 75 }, generic: { clicks: 1, queries: 1, share: 25 } })
+    expect(parseSearchSplit(d)).toMatchObject({ total_clicks: null, unspecified: { clicks: null, share: null }, brand: { clicks: 3, share: 75 } })
+  })
+
+  it.each<[string, (d: Wire) => void]>([
+    ['fără numărul de termeni', (d) => { delete d.terms }],
+    ['zero termeni, deși e configurat', (d) => { d.terms = 0 }],
+    ['pondere peste 100 %', (d) => { d.brand.share = 165 }],
+    ['clickuri care nu sunt număr', (d) => { d.generic.clicks = 'șapte' }],
+    ['fără numărul de interogări', (d) => { delete d.brand.queries }],
+    ['fără partea nespecificată', (d) => { delete d.unspecified }],
+    ['o grupă cu date și cealaltă fără', (d) => { d.generic.clicks = null }],
+  ])('%s → răspuns respins', (_name, change) => {
+    const d = wire()
+    change(d)
+    expect(parseSearchSplit(d)).toBeNull()
   })
 })

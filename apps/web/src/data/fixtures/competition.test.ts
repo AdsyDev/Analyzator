@@ -38,12 +38,26 @@ describe('fixtures Competiție: locurile și cota de voce pe canale', () => {
     if (r.data.ai_trend.collections.length) expect(r.data.ai_trend.collections.at(-1)).toBe(period.to)
   })
 
-  it('căutările și conversațiile nu au date de previzualizare: fără loc și fără cotă, cu motiv', async () => {
+  it('conversațiile nu au date de previzualizare: fără loc și fără cotă, cu motiv', async () => {
     const r = await make().competition.channels(ctx('brand-urinal'))
     if (r.kind !== 'ready') throw new Error('nu e gata')
-    for (const key of ['search', 'conversations'] as const) {
-      expect(r.data.channels.find((c) => c.key === key)).toMatchObject({ status: 'unavailable', rank: null, total: null })
-    }
+    expect(r.data.channels.find((c) => c.key === 'conversations')).toMatchObject({ status: 'unavailable', rank: null, total: null })
+  })
+
+  it('căutările: cota vine din termenii de brand; un competitor fără volum rămâne pe dinafară, iar fără termeni canalul lipsește (decizia BA)', async () => {
+    const r = await make().competition.channels(ctx('brand-urinal'))
+    if (r.kind !== 'ready') throw new Error('nu e gata')
+    const search = r.data.channels.find((c) => c.key === 'search')!
+    expect(search).toMatchObject({ status: 'partial', rank: { position: 1, of: 3 }, total: 13800 })
+    expect(search.reason).toBe('Fără volum de căutare pentru Vitamerin. Cota e calculată între brandurile cu volum.')
+    const cells = Object.values(search.cells)
+    expect(cells.filter((c) => c.included)).toHaveLength(3)
+    expect(cells.filter((c) => !c.included)).toEqual([{ value: null, share_pct: null, included: false, reason: 'Competitorul nu are termeni de brand configurați.' }])
+    expect(Math.abs(cells.reduce((a, c) => a + (c.share_pct ?? 0), 0) - 100)).toBeLessThan(0.05)
+
+    const none = await make().competition.channels(ctx('brand-proenzi'))
+    if (none.kind !== 'ready') throw new Error('nu e gata')
+    expect(none.data.channels.find((c) => c.key === 'search')).toMatchObject({ status: 'unavailable', rank: null, total: null, reason: 'Brandul nu are încă termeni de brand configurați.' })
   })
 
   it('cererea pentru Competiție nu mută pagina de AI pe o altă colectare', async () => {

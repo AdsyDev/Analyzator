@@ -5,6 +5,7 @@ import { failed, notConnected, ready, type DataProviders, type RankCounts, type 
 import { createSupabaseProviders } from '../../data/supabase/providers'
 import { pageReady, renderApp, where } from '../../test/renderApp'
 import { expectNoSourceDisconnected, missingNotice, missingWith } from '../../test/missing'
+import { shareSample, splitSample } from '../../test/searchShare'
 
 const section = (name: string) => screen.getByRole('heading', { level: 2, name }).closest('section')!
 const ROUTE = '/brands/brand-urinal/seo'
@@ -333,20 +334,20 @@ describe('Căutări și SEO: blocurile din macheta din decembrie 2026 (decizia A
     expect(await within(s).findByRole('list', { name: 'Legendă' })).toBeInTheDocument()
   })
 
-  it('„Ce caută oamenii”: interogările după clickuri, fără coloana „Tip”, cu nota despre interogările neraportate', async () => {
-    renderApp({ route: ROUTE })
+  it('„Ce caută oamenii”: interogările după clickuri, cu nota despre interogările neraportate; fără termeni de brand, fără coloana „Tip”', async () => {
+    renderApp({ route: '/brands/brand-proenzi/seo' })
     await open()
     const s = section('Ce caută oamenii')
     const table = await within(s).findByRole('table')
     expect(within(table).getAllByRole('columnheader').map((h) => h.textContent?.replace(/[^\p{L} ]/gu, '').trim())).toEqual(['Interogare', 'Clickuri', 'Afișări', 'Rata de click', 'Poziție'])
     const clicks = within(table).getAllByRole('row').slice(1).map((r) => Number(within(r).getAllByRole('cell')[1]!.textContent!.replace(/\./g, '')))
-    expect(clicks).toHaveLength(10)
+    expect(clicks).toHaveLength(3)
     expect(clicks).toEqual([...clicks].sort((a, b) => b - a))
-    expect(s).toHaveTextContent(/Primele 12 interogări după clickuri, din \d+\. Google nu raportează interogările rare/)
+    expect(s).toHaveTextContent(/Primele 3 interogări după clickuri, din \d+\. Google nu raportează interogările rare/)
   })
 
   it('„Ce caută oamenii”: poziția lipsă e „Fără date”, zero clickuri rămâne 0; fără total mai mare, nota nu spune „primele”', async () => {
-    renderApp({ route: ROUTE, wrap: (b) => ({ ...b, search: { ...b.search, queries: async () => ready({ total_queries: 2, rows: [{ query: 'urinal', clicks: 20, impressions: 500, ctr: 4, position: 4.8 }, { query: 'fara clickuri', clicks: 0, impressions: 40, ctr: 0, position: null }] }) } }) })
+    renderApp({ route: ROUTE, wrap: (b) => ({ ...b, search: { ...b.search, queries: async () => ready({ total_queries: 2, terms_configured: false, rows: [{ query: 'urinal', is_brand: null, clicks: 20, impressions: 500, ctr: 4, position: 4.8 }, { query: 'fara clickuri', is_brand: null, clicks: 0, impressions: 40, ctr: 0, position: null }] }) } }) })
     await open()
     const s = section('Ce caută oamenii')
     const rows = within(await within(s).findByRole('table')).getAllByRole('row').slice(1)
@@ -363,9 +364,157 @@ describe('Căutări și SEO: blocurile din macheta din decembrie 2026 (decizia A
     await waitFor(async () => expect(await missingNotice()).toHaveTextContent('Ce caută oamenii'))
     cleanup()
 
-    renderApp({ route: ROUTE, wrap: (b) => ({ ...b, search: { ...b.search, queries: async () => ready({ total_queries: 0, rows: [] }) } }) })
+    renderApp({ route: ROUTE, wrap: (b) => ({ ...b, search: { ...b.search, queries: async () => ready({ total_queries: 0, terms_configured: false, rows: [] }) } }) })
     await open()
     expect(await within(section('Ce caută oamenii')).findByText('Nicio interogare cu date în perioada aleasă.')).toBeInTheDocument()
+  })
+})
+
+describe('Căutări și SEO: cota de căutare și căutările de brand (decizia BA)', () => {
+  const text = (el: Element) => (el.textContent ?? '').replace(/ /g, ' ')
+  const withShare = (share: DataProviders['search']['shareOfSearch']) => (b: DataProviders): DataProviders => ({ ...b, search: { ...b.search, shareOfSearch: share } })
+  const withSplit = (split: DataProviders['search']['brandSplit']) => (b: DataProviders): DataProviders => ({ ...b, search: { ...b.search, brandSplit: split } })
+
+  it('cota de căutare: cota brandului, locul și barele vin de la server, în ordinea cotei; brandul e marcat', async () => {
+    renderApp({ route: ROUTE, wrap: withShare(async () => ready(shareSample())) })
+    await open()
+    const s = section('Cota de căutare')
+    expect(text(await within(s).findByTestId('sos-own'))).toBe('42,9 %')
+    expect(s).toHaveTextContent('din căutările după brandurile din set. Locul 2 din 2.')
+    const bars = within(within(s).getByRole('list', { name: 'Cota de căutare pe branduri' })).getAllByRole('listitem')
+    expect(bars.map((b) => text(b))).toEqual(['Competitor 157,1 %2.000 de căutări pe lună', 'Brand 1A42,9 %1.500 de căutări pe lună'])
+    // Lățimea barei e doar desen, raportată la cea mai mare cotă; culoarea de accent e a brandului, nu a locului întâi.
+    const fills = within(s).getAllByTestId('sos-bar')
+    expect(fills.map((f) => f.getAttribute('data-own'))).toEqual([null, 'true'])
+    expect(fills[0]!.style.width).toBe('100%')
+    expect(parseFloat(fills[1]!.style.width)).toBeCloseTo(75, 0)
+    expect(s).toHaveTextContent('Indicator de direcție: arată interesul pentru brand, nu vânzările.')
+    expect(s).toHaveTextContent('Suma căutărilor lunare după termenii de brand ai fiecăruia, la 21 nov. 2026.')
+    expect(s).toHaveTextContent('Cota e calculată doar între brandurile cu volum de căutare.')
+  })
+
+  it('cota de căutare: competitorii fără volum sunt numiți separat, fără bară și fără zero; motivul îl vede doar agenția', async () => {
+    renderApp({ route: ROUTE, wrap: withShare(async () => ready(shareSample())) })
+    await open()
+    const left = () => within(within(section('Cota de căutare')).getByRole('list', { name: 'Branduri fără volum de căutare' })).getAllByRole('listitem').map((li) => text(li))
+    await waitFor(() => expect(left()).toEqual(['Competitor 2Termenii de brand ai competitorului nu au volum de căutare.', 'Competitor 3Competitorul nu are termeni de brand configurați.']))
+    expect(within(section('Cota de căutare')).getAllByTestId('sos-bar')).toHaveLength(2)
+    expect(within(section('Cota de căutare')).getByRole('link', { name: 'Editează termenii de brand' })).toHaveAttribute('href', '/admin/config#brand-terms')
+    cleanup()
+
+    renderApp({ route: ROUTE, role: 'client_viewer', wrap: withShare(async () => ready(shareSample())) })
+    await open()
+    await waitFor(() => expect(left()).toEqual(['Competitor 2Fără date', 'Competitor 3Fără date']))
+    expect(section('Cota de căutare')).not.toHaveTextContent(/termeni de brand configurați|Editează/)
+    expect(within(section('Cota de căutare')).queryByRole('link')).toBeNull()
+    cleanup()
+
+    // Strategistul vede motivul, dar nu are ecranul de configurare, deci nici linkul spre el.
+    renderApp({ route: ROUTE, role: 'strategist', wrap: withShare(async () => ready(shareSample())) })
+    await open()
+    await waitFor(() => expect(left()[1]).toBe('Competitor 3Competitorul nu are termeni de brand configurați.'))
+    expect(within(section('Cota de căutare')).queryByRole('link')).toBeNull()
+  })
+
+  it('cota de căutare: toți din set au volum → fără lista de lipsuri și fără nota despre ea', async () => {
+    const full = { ...shareSample(), status: 'ok' as const, reason: null, entities: shareSample().entities.slice(0, 2) }
+    renderApp({ route: ROUTE, wrap: withShare(async () => ready(full)) })
+    await open()
+    const s = section('Cota de căutare')
+    await within(s).findByTestId('sos-own')
+    expect(within(s).queryByRole('list', { name: 'Branduri fără volum de căutare' })).toBeNull()
+    expect(s).not.toHaveTextContent('Cota e calculată doar între')
+  })
+
+  it('cota de căutare: când nu se poate calcula, blocul nu se desenează și pagina îl numește cu motivul (decizia AG); eroarea are „Reîncearcă”', async () => {
+    renderApp({ route: ROUTE, wrap: withShare(async () => notConnected('Brandul nu are încă termeni de brand configurați.')) })
+    await open()
+    expect(await missingWith(/nu are încă termeni de brand configurați/)).toHaveTextContent('Cota de căutare')
+    expect(screen.queryByTestId('sos-own')).toBeNull()
+    expect(screen.queryByTestId('sos-bar')).toBeNull()
+    // Blocul vecin rămâne pe pagină.
+    expect(await within(section('Căutări de brand și căutări generice')).findByRole('list', { name: 'Clickuri pe tipuri de căutări' })).toBeInTheDocument()
+    cleanup()
+
+    let n = 0
+    renderApp({ route: ROUTE, wrap: (b) => withShare(async (c) => (++n === 1 ? failed('Cota nu a putut fi citită.') : b.search.shareOfSearch(c)))(b) })
+    await open()
+    expect(await within(section('Cota de căutare')).findByText('Cota nu a putut fi citită.')).toBeInTheDocument()
+    await userEvent.click(within(section('Cota de căutare')).getByRole('button', { name: 'Reîncearcă' }))
+    expect(await within(section('Cota de căutare')).findByTestId('sos-own')).toBeInTheDocument()
+  })
+
+  it('brand și generic: trei părți cu clickuri și ponderi de la server; „Nespecificat” e parte separată', async () => {
+    renderApp({ route: ROUTE, wrap: withSplit(async () => ready(splitSample())) })
+    await open()
+    const s = section('Căutări de brand și căutări generice')
+    const rows = within(await within(s).findByRole('list', { name: 'Clickuri pe tipuri de căutări' })).getAllByRole('listitem').map((li) => text(li))
+    expect(rows).toEqual(['Căutări de brand26 de clickuri65 %', 'Căutări generice7 clickuri17,5 %', 'Nespecificat7 clickuri17,5 %'])
+    expect(within(s).getAllByTestId('split-arc').map((a) => a.getAttribute('data-part'))).toEqual(['brand', 'generic', 'unspecified'])
+    expect(within(s).getByRole('img', { name: /65\s%\sdin clickuri vin din căutări de brand/ })).toBeInTheDocument()
+    expect(s).toHaveTextContent('O interogare e de brand dacă conține unul dintre cei 3 termeni de brand.')
+    expect(s).toHaveTextContent('Clickurile lor apar ca „Nespecificat” și nu se redistribuie.')
+  })
+
+  it('brand și generic: totalul necunoscut lasă „Nespecificat” pe „Fără date”, nu pe zero; o parte de 0 % nu primește arc', async () => {
+    const noTotal = splitSample({ total_clicks: null, brand: { clicks: 4, queries: 2, share: 100 }, generic: { clicks: 0, queries: 1, share: 0 }, unspecified: { clicks: null, share: null } })
+    renderApp({ route: ROUTE, wrap: withSplit(async () => ready({ ...noTotal, terms: 1 })) })
+    await open()
+    const s = section('Căutări de brand și căutări generice')
+    const rows = within(await within(s).findByRole('list', { name: 'Clickuri pe tipuri de căutări' })).getAllByRole('listitem').map((li) => text(li))
+    expect(rows).toEqual(['Căutări de brand4 clickuri100 %', 'Căutări generice0 clickuri0 %', 'NespecificatFără date'])
+    expect(within(s).getAllByTestId('split-arc').map((a) => a.getAttribute('data-part'))).toEqual(['brand'])
+    expect(s).toHaveTextContent('O interogare e de brand dacă conține termenul de brand.')
+    expect(s).toHaveTextContent('Totalul de clickuri al perioadei nu este disponibil')
+  })
+
+  it('brand și generic: interogări fără niciun click sunt o stare goală; fără termeni, blocul dispare și pagina îl numește', async () => {
+    const zero = splitSample({ total_clicks: 0, brand: { clicks: 0, queries: 2, share: null }, generic: { clicks: 0, queries: 1, share: null }, unspecified: { clicks: 0, share: null } })
+    renderApp({ route: ROUTE, wrap: withSplit(async () => ready(zero)) })
+    await open()
+    expect(await within(section('Căutări de brand și căutări generice')).findByText('Niciun click pe interogările raportate')).toBeInTheDocument()
+    expect(screen.queryByTestId('split-arc')).toBeNull()
+    cleanup()
+
+    renderApp({ route: ROUTE, wrap: withSplit(async () => notConnected('Brandul nu are încă termeni de brand configurați.')) })
+    await open()
+    await waitFor(async () => expect(await missingNotice()).toHaveTextContent('Căutări de brand și căutări generice'))
+    expect(screen.queryByRole('list', { name: 'Clickuri pe tipuri de căutări' })).toBeNull()
+  })
+
+  it('previzualizare: Urinal are ambele blocuri și coloana „Tip”; Proenzi, fără termeni, nu are niciunul', async () => {
+    renderApp({ route: ROUTE })
+    await open()
+    const share = section('Cota de căutare')
+    expect(text(await within(share).findByTestId('sos-own'))).toMatch(/^\d+(,\d)? %$/)
+    expect(share).toHaveTextContent('Locul 1 din 3.')
+    expect(within(within(share).getByRole('list', { name: 'Branduri fără volum de căutare' })).getAllByRole('listitem').map((li) => text(li))).toEqual(['VitamerinCompetitorul nu are termeni de brand configurați.'])
+    // Ponderile celor trei părți vin din aceeași împărțire: împreună fac 100 %.
+    const parts = within(await within(section('Căutări de brand și căutări generice')).findByRole('list', { name: 'Clickuri pe tipuri de căutări' })).getAllByRole('listitem')
+    const shares = parts.map((li) => Number(/(\d+(?:,\d+)?) %$/.exec(text(li))![1]!.replace(',', '.')))
+    expect(shares.reduce((a, b) => a + b, 0)).toBeCloseTo(100, 0)
+    const table = await within(section('Ce caută oamenii')).findByRole('table')
+    expect(within(table).getByRole('columnheader', { name: /Tip/ })).toBeInTheDocument()
+    const kinds = within(table).getAllByRole('row').slice(1).map((r) => [text(within(r).getAllByRole('cell')[0]!), text(within(r).getAllByRole('cell')[1]!)])
+    expect(kinds.every(([q, k]) => (k === 'Brand') === /(^| )urinal/.test(q!.toLowerCase()) && (k === 'Brand' || k === 'Generic'))).toBe(true)
+    expect(kinds.some(([, k]) => k === 'Brand') && kinds.some(([, k]) => k === 'Generic')).toBe(true)
+    cleanup()
+
+    renderApp({ route: '/brands/brand-proenzi/seo' })
+    await open()
+    expect(await missingWith(/nu are încă termeni de brand configurați/)).toHaveTextContent('Cota de căutare')
+    const notice = await missingNotice()
+    await waitFor(() => expect(notice).toHaveTextContent('Căutări de brand și căutări generice'))
+    expect(screen.queryByTestId('sos-own')).toBeNull()
+  })
+
+  it('o singură cerere pentru fiecare bloc, pe perioada paginii', async () => {
+    const seen: string[] = []
+    renderApp({ route: `${ROUTE}?period=custom&from=2026-11-01&to=2026-11-21`, wrap: (b) => ({ ...b, search: { ...b.search, shareOfSearch: async (c) => (seen.push(`share ${c.brandId} ${c.period.to}`), b.search.shareOfSearch(c)), brandSplit: async (c) => (seen.push(`split ${c.brandId} ${c.period.from} ${c.period.to}`), b.search.brandSplit(c)) } }) })
+    await open()
+    await within(section('Cota de căutare')).findByTestId('sos-own')
+    await new Promise((r) => setTimeout(r, 200))
+    expect(seen.sort()).toEqual(['share brand-urinal 2026-11-21', 'split brand-urinal 2026-11-01 2026-11-21'])
   })
 })
 

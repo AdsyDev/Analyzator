@@ -35,6 +35,8 @@ export function FrustrationTrend({ state, onRetry, className }: { state: AsyncSt
               <TrendChart
                 title="Evoluția semnelor de frustrare, pe săptămâni"
                 labels={d.weeks.map((w) => formatDayMonth(w.week_start))}
+                dates={d.weeks.map((w) => w.week_start)}
+                dateSpanDays={7}
                 step={{ column: 'Săptămână', plural: 'săptămânile', longLabels: d.weeks.map((w) => formatRange(w.week_start, w.week_end)) }}
                 series={series}
                 height={220}

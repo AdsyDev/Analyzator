@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { fakeDataClient } from '../../test/fakeDataClient'
+import { dataStatusSample } from '../../test/dataStatus'
 import { createSupabaseSources } from './sourcesProvider'
 
 const NOW = () => new Date('2026-10-08T10:00:00Z')
@@ -313,5 +314,29 @@ describe('sources.inspectAirbyte (funcția server airbyte)', () => {
     expect(await list('host_not_allowed')).toEqual(['invalid', 'motiv host_not_allowed'])
     expect(await list('unreachable')).toEqual(['provider_error', 'motiv unreachable'])
     expect(await list('budget_exhausted')).toEqual(['budget_exhausted', 'motiv budget_exhausted'])
+  })
+})
+
+describe('sources.dataStatus (supabase, decizia AY)', () => {
+  it('cheamă `brand_data_status` doar cu brandul și întoarce răspunsul validat', async () => {
+    const { client, rpcs, calls } = fakeDataClient({ rpc: () => ({ data: JSON.parse(JSON.stringify(dataStatusSample())) }) })
+    const r = await createSupabaseSources(client, NOW).dataStatus(BRAND)
+    expect(rpcs).toEqual([{ fn: 'brand_data_status', args: { p_brand_id: BRAND } }])
+    // Nimic nu se citește și nu se calculează pe lângă funcție.
+    expect(calls).toEqual([])
+    expect(r).toEqual({ kind: 'ready', data: dataStatusSample() })
+  })
+
+  it('refuzul serverului (42501: client sau fără acces la brand) e spus ca atare', async () => {
+    const { client } = fakeDataClient({ rpc: () => ({ error: { code: '42501', message: 'Starea datelor este disponibilă doar echipei agenției' } }) })
+    const r = await createSupabaseSources(client, NOW).dataStatus(BRAND)
+    expect(r).toEqual({ kind: 'error', message: 'Starea datelor este disponibilă doar echipei agenției cu acces la acest brand.' })
+  })
+
+  it('un răspuns în afara contractului e eroare, nu date ghicite', async () => {
+    const { client } = fakeDataClient({ rpc: () => ({ data: { ...JSON.parse(JSON.stringify(dataStatusSample())), summary: null } }) })
+    const r = await createSupabaseSources(client, NOW).dataStatus(BRAND)
+    expect(r.kind).toBe('error')
+    if (r.kind === 'error') expect(r.message).toMatch(/nu respectă contractul/)
   })
 })

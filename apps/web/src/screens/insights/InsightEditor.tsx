@@ -1,5 +1,5 @@
 import { useId, useState, type FormEvent } from 'react'
-import type { ActionTransition, Insight, InsightDraft, MetricDefinition, NewAction, NewRecommendation } from '../../contracts'
+import type { ActionPriority, ActionTransition, Insight, InsightDraft, MetricDefinition, NewAction, NewRecommendation } from '../../contracts'
 import { Button } from '../../components/ui/Button'
 import { Dialog } from '../../components/ui/Dialog'
 import { lastCompleteDay } from '../../lib/period'
@@ -141,6 +141,7 @@ export function ActionForm({ insightTitle, definitions, owners = [], onSave, onC
   const [effort, setEffort] = useState('')
   const [metric, setMetric] = useState('')
   const [owner, setOwner] = useState('')
+  const [priority, setPriority] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -149,7 +150,7 @@ export function ActionForm({ insightTitle, definitions, owners = [], onSave, onC
     if (!title.trim()) return setError('Acțiunea are nevoie de un titlu.')
     setBusy(true)
     setError(null)
-    const failed = await onSave({ title, owner_id: owner || null, due: due || null, effort: effort.trim() || null, tracked_metric_key: metric || null })
+    const failed = await onSave({ title, owner_id: owner || null, due: due || null, effort: effort.trim() || null, tracked_metric_key: metric || null, priority: priority ? (Number(priority) as ActionPriority) : null })
     setBusy(false)
     if (failed) setError(failed)
   }
@@ -193,6 +194,15 @@ export function ActionForm({ insightTitle, definitions, owners = [], onSave, onC
             </select>
           </div>
         )}
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor={`${id}-priority`} className={labelCls}>Prioritate</label>
+          <select id={`${id}-priority`} value={priority} onChange={(e) => setPriority(e.target.value)} className={field}>
+            <option value="">Nestabilită</option>
+            <option value="1">Mare</option>
+            <option value="2">Medie</option>
+            <option value="3">Mică</option>
+          </select>
+        </div>
         <div className="flex flex-col gap-1.5">
           <label htmlFor={`${id}-metric`} className={labelCls}>KPI urmărit</label>
           <select id={`${id}-metric`} value={metric} onChange={(e) => setMetric(e.target.value)} className={field}>

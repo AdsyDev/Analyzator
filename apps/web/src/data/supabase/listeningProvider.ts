@@ -1,6 +1,7 @@
 import {
   failed,
   INSIGHT_STATUSES,
+  MENTION_SOURCE_TYPES,
   notConnected,
   ready,
   type Insight,
@@ -8,6 +9,9 @@ import {
   type ListeningOverview,
   type Mention,
   type MentionPage,
+  type MentionReviewSummary,
+  type MentionSourceType,
+  type MentionSourceTypes,
   type MentionsProvider,
   type Page,
   type PvFlag,
@@ -17,7 +21,7 @@ import {
 } from '../../contracts'
 import type { DataClient } from './dataClient'
 import { QUERY_FAILED } from './dataClient'
-import { parseInsightsSummary } from './parsePortfolio'
+import { parseActionBoard, parseAnnotations, parseInsightsSummary } from './parsePortfolio'
 import { todayBucharest } from '../../lib/period'
 
 const CONTRACT = 'Răspunsul serverului nu respectă contractul așteptat. Reîncearcă sau anunță echipa tehnică.'
@@ -55,6 +59,52 @@ function isOverview(d: unknown): d is ListeningOverview & { connected?: boolean 
   const c = o.competition as Record<string, unknown> | null
   if (c !== null && (typeof c !== 'object' || !Array.isArray(c.entities) || !Array.isArray(c.platforms))) return false
   return true
+}
+
+const isCount = (v: unknown): v is number => isNum(v) && Number.isInteger(v) && v >= 0
+
+/**
+ * Forma răspunsului `brand_mention_review_summary` (decizia BE). Numărătorile sunt întregi, cele două părți se adună la total,
+ * iar mediana există exact atunci când e ceva de măsurat. Orice altceva e eroare de contract, nu un card cu valori parțiale.
+ */
+export function parseReviewSummary(d: unknown): (MentionReviewSummary & { connected: boolean }) | null {
+  if (!d || typeof d !== 'object' || Array.isArray(d)) return null
+  const o = d as Record<string, unknown>
+  if (typeof o.can_review !== 'boolean' || typeof o.connected !== 'boolean') return null
+  if (!isCount(o.reviewed) || !isCount(o.measured) || !isCount(o.unmeasured) || o.measured + o.unmeasured !== o.reviewed) return null
+  const m = o.median_seconds
+  if (o.measured === 0 ? m !== null : !(isNum(m) && m >= 0)) return null
+  return { connected: o.connected, can_review: o.can_review, reviewed: o.reviewed, measured: o.measured, unmeasured: o.unmeasured, median_seconds: m as number | null }
+}
+
+/**
+ * Forma răspunsului `brand_mention_source_types` (decizia BF): tipuri cunoscute, fără dubluri, fiecare cu cel puțin o
+ * mențiune; mențiunile și cele fără conținut se adună la totaluri. Orice altceva e eroare de contract.
+ */
+export function parseSourceTypes(d: unknown): MentionSourceTypes | { connected: false } | null {
+  if (!d || typeof d !== 'object' || Array.isArray(d)) return null
+  const o = d as Record<string, unknown>
+  if (o.connected === false) return { connected: false }
+  if (o.connected !== true || !isCount(o.total) || !isCount(o.without_content) || o.without_content > o.total || !Array.isArray(o.types)) return null
+  const seen = new Set<string>()
+  const types: MentionSourceTypes['types'] = []
+  for (const t of o.types as unknown[]) {
+    if (!t || typeof t !== 'object') return null
+    const r = t as Record<string, unknown>
+    if (typeof r.type !== 'string' || !(MENTION_SOURCE_TYPES as readonly string[]).includes(r.type) || seen.has(r.type)) return null
+    if (!isCount(r.mentions) || r.mentions === 0 || !isCount(r.without_content) || r.without_content > r.mentions) return null
+    if (!isNum(r.share_pct) || r.share_pct < 0 || r.share_pct > 100) return null
+    seen.add(r.type)
+    types.push({ type: r.type as MentionSourceType, mentions: r.mentions, share_pct: r.share_pct, without_content: r.without_content })
+  }
+  if (types.reduce((n, t) => n + t.mentions, 0) !== o.total || types.reduce((n, t) => n + t.without_content, 0) !== o.without_content) return null
+  return { total: o.total, without_content: o.without_content, types }
+}
+
+/** Mesajele triggerului de revizuire ajung la utilizator; orice altă eroare primește un text general. */
+function reviewError(e: { code?: string; message?: string } | null): string {
+  if (e?.code === 'P0002') return 'Mențiunea nu mai există. Reîncarcă lista.'
+  return writeError(e, 'Eticheta nu a putut fi salvată. Reîncearcă.')
 }
 
 /** Listening (mențiuni și farmacovigilență) prin sesiunea utilizatorului: RPC INVOKER și tabele cu RLS (D-13). */
@@ -111,6 +161,30 @@ export function createSupabaseMentions(client: DataClient): MentionsProvider {
       const { data, error } = await client.from('mentions').select('source_name').eq('brand_id', brandId).order('source_name').limit(5000)
       if (error) return failed(QUERY_FAILED)
       return ready([...new Set(((data ?? []) as Array<{ source_name: string | null }>).map((r) => r.source_name).filter((s): s is string => !!s))])
+    },
+
+    async sourceTypes(ctx) {
+      const { data, error } = await client.rpc('brand_mention_source_types', { p_brand_id: ctx.brandId, p_start: ctx.period.from, p_end: ctx.period.to })
+      if (error) return failed(rpcError(error))
+      const d = parseSourceTypes(data)
+      if (!d) return failed(CONTRACT)
+      return 'connected' in d ? notConnected(NO_LISTENING) : ready(d)
+    },
+
+    async reviewSummary(ctx) {
+      const { data, error } = await client.rpc('brand_mention_review_summary', { p_brand_id: ctx.brandId, p_start: ctx.period.from, p_end: ctx.period.to })
+      if (error) return failed(rpcError(error))
+      const d = parseReviewSummary(data)
+      if (!d) return failed(CONTRACT)
+      if (!d.connected) return notConnected(NO_LISTENING)
+      const { connected: _c, ...summary } = d
+      return ready(summary)
+    },
+
+    async review(brandId, mentionId, sentiment) {
+      // Clientul, autorul și momentul le pune serverul (triggerul jurnalului); de aici pleacă doar brandul, mențiunea și eticheta.
+      const { error } = await client.from('mention_reviews').insert({ brand_id: brandId, mention_native_id: mentionId, sentiment })
+      return error ? failed(reviewError(error)) : ready(null)
     },
 
     async pvLog(ctx) {
@@ -308,6 +382,8 @@ export function createSupabaseInsights(client: DataClient): InsightsProvider {
         due_date: action.due,
         effort: action.effort?.trim() || null,
         tracked_metric_key: action.tracked_metric_key,
+        // Prioritatea pleacă doar când a fost aleasă: fără ea, coloana rămâne NULL (nestabilită).
+        ...(action.priority ? { priority: action.priority } : {}),
       })
       return error ? failed(writeError(error, 'Acțiunea nu a putut fi adăugată. Reîncearcă.')) : ready(null)
     },
@@ -326,6 +402,38 @@ export function createSupabaseInsights(client: DataClient): InsightsProvider {
     async addComment(insightId, body) {
       const { error } = await client.from('insight_comments').insert({ insight_id: insightId, body: body.trim() })
       return error ? failed(writeError(error, 'Comentariul nu a putut fi salvat. Reîncearcă.')) : ready(null)
+    },
+
+    async actionBoard(brandId) {
+      const { data, error } = await client.rpc('brand_action_board', { p_brand_id: brandId })
+      if (error) return failed(rpcError(error))
+      const parsed = parseActionBoard(data)
+      return parsed ? ready(parsed) : failed(CONTRACT)
+    },
+
+    async annotations(brandId) {
+      const { data, error } = await client.rpc('brand_annotations', { p_brand_id: brandId })
+      if (error) return failed(rpcError(error))
+      const parsed = parseAnnotations(data)
+      return parsed ? ready(parsed) : failed(CONTRACT)
+    },
+
+    // Eticheta pleacă așa cum a fost scrisă; spațiile duble și dublurile din module le curăță baza de date.
+    async addAnnotation(brand, a) {
+      const me = await currentUser(client)
+      if (!me) return failed('Sesiunea a expirat. Autentifică-te din nou.')
+      const { error } = await client.from('annotations').insert({ tenant_id: brand.tenant_id, brand_id: brand.id, occurred_on: a.date, label: a.label, modules: a.modules, created_by: me })
+      if (!error) return ready(null)
+      if (error.code === '23505') return failed('Există deja o adnotare cu această etichetă în aceeași zi.')
+      if (error.code === '23514' || error.code === '23502') return failed('Adnotarea are nevoie de o dată și de o etichetă de cel mult 30 de caractere.')
+      if (error.code === '42501') return failed('Doar echipa agenției poate nota evenimente pe grafice.')
+      return failed('Adnotarea nu a putut fi salvată. Reîncearcă.')
+    },
+
+    async removeAnnotation(brand, id) {
+      const { error } = await client.from('annotations').delete().eq('tenant_id', brand.tenant_id).eq('brand_id', brand.id).eq('id', id)
+      if (!error) return ready(null)
+      return failed(error.code === '42501' ? 'Doar echipa agenției poate șterge adnotări.' : 'Adnotarea nu a putut fi ștearsă. Reîncearcă.')
     },
   }
 }

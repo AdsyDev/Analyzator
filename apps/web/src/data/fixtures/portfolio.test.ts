@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { QueryContext } from '../../contracts'
 import { resolvePeriod } from '../../lib/period'
-import { parseInsightsSummary, parsePortfolioStatus } from '../supabase/parsePortfolio'
+import { parseActionBoard, parseAnnotations, parseInsightsSummary, parsePortfolioStatus } from '../supabase/parsePortfolio'
 import { createFixtureProviders } from './createFixtureProviders'
 
 const KEYS = ['ai_sov', 'ai_mention_rate', 'seomonitor_visibility_latest', 'gsc_clicks']
@@ -43,3 +43,37 @@ describe('previzualizare: starea din Portofoliu și numărătorile din Analize �
     expect((await agency.brands.portfolioStatus(ctx('brand-inexistent'), KEYS)).kind).toBe('error')
   })
 })
+
+describe('previzualizare: tabla de acțiuni și adnotările (decizia BB)', () => {
+  it.each(['brand-urinal', 'brand-minimartieni', 'brand-proenzi'].flatMap((id) => (['strategist', 'client_viewer'] as const).map((role) => [id, role] as const)))('%s, %s: trec de validarea strictă, iar tabla numără ca pe carduri', async (id, role) => {
+    const p = createFixtureProviders({ getRole: () => role })
+    const [board, summary, list] = await Promise.all([p.insights.actionBoard(id), p.insights.summary(id), p.insights.annotations(id)])
+    if (board.kind !== 'ready' || summary.kind !== 'ready' || list.kind !== 'ready') throw new Error('fixtures')
+    expect(parseActionBoard(board.data)).toEqual(board.data)
+    expect(parseAnnotations(list.data)).toEqual(list.data)
+    expect({ open: board.data.counts.open, in_progress: board.data.counts.in_progress, closed: board.data.counts.closed }).toEqual({ open: summary.data.actions.open, in_progress: summary.data.actions.in_progress, closed: summary.data.actions.closed })
+    expect(board.data.actions.filter((a) => a.overdue)).toHaveLength(summary.data.actions.overdue)
+    expect(board.data.can_edit).toBe(role !== 'client_viewer')
+    expect(list.data.can_edit).toBe(role !== 'client_viewer')
+  })
+
+  it('adnotările: eticheta se curăță ca în baza de date, dublura din aceeași zi e refuzată, ștergerea atinge doar brandul ei', async () => {
+    const p = createFixtureProviders({ getRole: () => 'account' })
+    const brand = { id: 'brand-urinal', tenant_id: 't' }
+    expect((await p.insights.addAnnotation(brand, { date: '2026-11-02', label: '  Spot   TV ', modules: ['traffic', 'seo', 'seo'] })).kind).toBe('ready')
+    const after = await p.insights.annotations('brand-urinal')
+    if (after.kind !== 'ready') throw new Error('fixtures')
+    const added = after.data.annotations.find((a) => a.date === '2026-11-02')
+    expect(added).toMatchObject({ kind: 'note', label: 'Spot TV', modules: ['seo', 'traffic'] })
+    expect(await p.insights.addAnnotation(brand, { date: '2026-11-02', label: 'spot tv', modules: [] })).toEqual({ kind: 'error', message: 'Există deja o adnotare cu această etichetă în aceeași zi.' })
+    expect((await p.insights.addAnnotation(brand, { date: '2026-11-02', label: 'x'.repeat(31), modules: [] })).kind).toBe('error')
+    // Cu id-ul unei adnotări a altui brand nu se șterge nimic.
+    await p.insights.removeAnnotation({ id: 'brand-minimartieni', tenant_id: 't' }, added!.id)
+    const still = await p.insights.annotations('brand-urinal')
+    expect(still.kind === 'ready' && still.data.annotations.some((a) => a.id === added!.id)).toBe(true)
+    await p.insights.removeAnnotation(brand, added!.id)
+    const gone = await p.insights.annotations('brand-urinal')
+    expect(gone.kind === 'ready' && gone.data.annotations.some((a) => a.id === added!.id)).toBe(false)
+  })
+})
+

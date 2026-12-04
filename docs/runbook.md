@@ -111,6 +111,7 @@ _De completat._
 - **Istoric GA4 pentru perioade lungi și comparația pe an (H-3):** Actions → `google-weekly` → Run workflow cu `only = ga4`, `brand` = ID-ul site-ului și `from` = prima zi (cel mult 16 luni în urmă). Rulează ferestre de 35 de zile, de la cea mai veche. Înainte, verifică spațiul din bază: un rând pe zi, canal, sursă și landing page. Se face pe fiecare site, o dată.
 - `ga4_incompatible_*` = combinație de dimensiuni și metrici respinsă de `checkCompatibility`; metrica rămâne NULL, nu 0.
 - Un singur site: `--brand <uuid>` (sau `brand` în `google-weekly` → Run workflow). Reimportul istoricului Search Console: `--only gsc --brand <uuid> --from YYYY-MM-DD` (mai jos).
+- Traficul pe dispozitive (decizia BD) se colectează de la prima rulare de după migrația `20261204130000`, pe ultimele 35 de zile. Blocurile „Dispozitive” și „De la vizită la acțiune” apar doar pe perioadele acoperite complet. Pentru perioade mai vechi: `npm run collect:google -- --only ga4 --brand <uuid> --from YYYY-MM-DD`, pe fiecare brand (cel mult 16 luni; reimportă și restul traficului pe aceleași zile, idempotent).
 
 ### Search Console: trecerea pe Domain property și reimportul istoricului (D-27)
 
@@ -243,6 +244,7 @@ Marți dimineața (cron 04:00 UTC = 06:00 vara / 05:00 iarna, ora României), wo
 - Planable nu e încă în orchestratorul `weekly-refresh` (rulează pe workflow propriu, la aceeași oră).
 - Competitorii (Y): cuvintele de tip „competitor” din Planable Listening → `competitor_mentions` și `competitor_trackers` (`source = planable_listening`); atribuirea pe competitor se face în SQL, după `competitor_set_members.listening_keywords` (lista goală = numele competitorului). Un competitor N/A la „Mențiuni” = niciun cuvânt urmărit nu corespunde.
 - Topicurile (AI): cuvintele de tip „topic” → `topic_mentions` și `listening_trackers` (`kind = topic`), rularea `planable_listening_topics`. Cuvintele „brand” își scriu zilele citite tot în `listening_trackers` (`kind = brand`): fără ele, graficul „Mențiuni pe zi” arată goluri, nu zerouri. „Voci principale” și interacțiunile apar pe mențiunile colectate după 25 nov. 2026 (o rulare rescrie ultimele 35 de zile).
+- Revizuirea sentimentului (BE): etichetele se pun din Social listening (strategist și administratorul agenției) și intră în jurnalul `mention_reviews`, care nu se modifică și nu se șterge; o etichetă greșită se corectează punând alta. Colectorul nu rescrie sentimentul mențiunilor revizuite. `mentions.first_seen_at` există doar pentru mențiunile intrate după migrația din 4 dec. 2026; pentru cele mai vechi „Timp până la revizuire” nu se poate măsura și nu se completează de mână.
 - Planable Competitors (Y-13): profilurile urmărite pe paginile brandului → `competitor_social_daily` și `competitor_trackers` (`source = planable_competitors`), rularea `planable_competitors`; atribuirea după `competitor_set_members.social_handles` (lista goală = numele competitorului). `access_denied` = add-on-ul Analytics inactiv.
 
 ## Seturile de competitori din date (Y-17)

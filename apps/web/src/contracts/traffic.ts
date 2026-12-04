@@ -29,6 +29,39 @@ export interface TrafficChannels {
   data_as_of: IsoDate | null
 }
 
+/** Grupele de dispozitive ale raportului de trafic: cele trei din filtru, plus orice altă categorie raportată de sursă. */
+export const DEVICE_GROUPS = ['mobile', 'desktop', 'tablet', 'other'] as const
+export type DeviceGroup = (typeof DEVICE_GROUPS)[number]
+
+export interface DeviceSessions {
+  device: DeviceGroup
+  sessions: number | null
+  /** Ponderea din totalul sesiunilor, în procente, calculată de server. */
+  share_pct: number | null
+}
+
+/** Treptele „De la vizită la acțiune”. O treaptă fără valoare completă pe toată perioada e `null`, nu zero. */
+export interface TrafficFunnel {
+  sessions: number | null
+  engaged_sessions: number | null
+  /** Sesiuni cu cel puțin un eveniment cheie. */
+  key_event_sessions: number | null
+  /** Procente din sesiuni, calculate de server. */
+  engaged_pct: number | null
+  key_event_pct: number | null
+}
+
+/** Sesiunile pe dispozitive și treptele (decizia BD). Vin doar când perioada e acoperită complet de raportul pe dispozitive. */
+export interface TrafficDevices {
+  /** Dispozitivul pe care sunt treptele; `null` = toate. Împărțirea pe dispozitive rămâne mereu întreagă. */
+  device: Device | null
+  sessions: number | null
+  /** În ordinea sesiunilor; cel puțin un rând. */
+  devices: DeviceSessions[]
+  funnel: TrafficFunnel
+  data_as_of: IsoDate | null
+}
+
 export interface AiReferralSource {
   domain: string
   sessions: number | null

@@ -236,6 +236,7 @@ function AiShareTrend({ data, className }: { data: CompetitionChannels; classNam
       <TrendChart
         title="Cota de voce în AI, la fiecare colectare"
         labels={data.ai_trend.collections.map(formatDayMonth)}
+        dates={data.ai_trend.collections}
         series={series}
         format="pct"
         step={{ column: 'Colectare', plural: 'colectările', longLabels: data.ai_trend.collections.map(formatDate) }}

@@ -43,6 +43,32 @@ Aceleași sesiuni, pe săptămâni și pe sursă, pentru graficul „Vizite din 
 - Fiecare șir `values` are câte o valoare pe săptămână: `null` pentru o săptămână fără nicio zi colectată, `0` pentru o săptămână colectată fără vizite din sursă (regula 8).
 - Clasificarea și versiunea regulilor sunt cele din `brand_ai_referrals`; suma unei surse pe săptămâni este `sessions` al ei de acolo (verificat în `41_traffic_engagement_ai_weeks.test.sql`).
 
+## `brand_traffic_devices(p_brand_id, p_start, p_end, p_device default null)`
+
+Sesiunile perioadei pe dispozitive și treptele „De la vizită la acțiune” (decizia BD, migrația `20261204130000_traffic_devices_funnel.sql`). Același regim E8. Toate numerele vin din `web_device_daily` (raportul pe zi × categorie de dispozitiv, `docs/contracts/google.md`).
+
+```json
+{
+  "connected": true,
+  "complete": true,
+  "coverage": { "traffic_days": 28, "missing_days": 0, "covered_from": "2026-10-29" },
+  "device": null,
+  "sessions": 200,
+  "devices": [{ "device": "mobile", "sessions": 100, "share_pct": 50 }, { "device": "desktop", "sessions": 90, "share_pct": 45 }, { "device": "tablet", "sessions": 8, "share_pct": 4 }, { "device": "other", "sessions": 2, "share_pct": 1 }],
+  "funnel": { "sessions": 200, "engaged_sessions": 110, "key_event_sessions": 34, "engaged_pct": 55, "key_event_pct": 17 },
+  "data_as_of": "2026-11-30"
+}
+```
+
+- **Acoperire.** Raportul pe dispozitive e mai nou decât restul traficului. `coverage.traffic_days` = zilele perioadei cu trafic colectat (`web_daily`); `missing_days` = câte dintre ele nu au rânduri pe dispozitive; `covered_from` = prima zi cu raport pe dispozitive a brandului (`null` dacă nu a fost colectat niciodată). Cu `missing_days` peste zero, `complete` e `false` și **nu se întoarce niciun număr** (`sessions: null`, `devices: []`, `funnel: null`): suma unei părți din perioadă nu s-ar potrivi cu cardurile paginii. Interfața nu desenează blocurile și spune motivul.
+- `devices`: grupele `mobile`, `desktop`, `tablet`, `other` (orice altă categorie raportată de sursă), doar cele cu rânduri în perioadă, în ordinea sesiunilor. `share_pct` = 100 × sesiunile grupei / `sessions`. Grupele se adună la `sessions`.
+- `funnel`: `sessions`, `engaged_sessions`, `key_event_sessions` (sesiuni cu cel puțin un eveniment cheie, `metrics.key_event_sessions`), `engaged_pct` și `key_event_pct` (ambele din `sessions`, nu una din cealaltă). Fără filtru, `funnel.sessions` = `sessions`.
+- **O treaptă la care lipsește valoarea unui singur rând din perioadă e `null`**, nu suma rândurilor rămase (regula 8). De exemplu, o zi în care rata a venit rotunjită lasă `key_event_sessions` fără valoare pe toată perioada.
+- `p_device` (`mobile`, `desktop`, `tablet`; altceva: `22023`) filtrează **doar treptele**; `devices` și `sessions` rămân pe toate dispozitivele. Răspunsul repetă filtrul în `device`. Fără rânduri pe dispozitivul ales, treptele sunt toate `null`.
+- Perioadă fără nicio zi de trafic: `complete: true`, `sessions: null`, `devices: []`, trepte `null`.
+- Nicio metrică nouă în registru: sesiunile și sesiunile cu implicare sunt cele din registru, pe altă împărțire; „sesiuni cu eveniment cheie” are formula în `metrics.key_event_sessions` (BD-6, de confirmat).
+- Teste: `54_traffic_devices_funnel.test.sql`.
+
 ## `brand_tracking_quality(p_brand_id, p_start, p_end)`
 
 Verificări ale măsurării GA4, calculate la cerere din datele deja colectate.

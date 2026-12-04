@@ -337,6 +337,29 @@ describe('fixtures: interogări și distribuția pozițiilor (previzualizare)', 
     for (const u of urls) expect(u.crawl_bucket === 'unknown').toBe(u.last_crawl_time === null && u.crawl_age_days === null)
   })
 
+  it('indexarea: datele structurate și sitemapurile previzualizării respectă aceleași reguli ca serverul (decizia BC)', async () => {
+    for (const id of ['brand-urinal', 'brand-minimartieni']) {
+      const r = await make().search.indexStatus(id)
+      if (r.kind !== 'ready') continue
+      const { structured_data: s, sitemaps, urls } = r.data
+      const checked = urls.filter((u) => u.rich_checked)
+      expect(s.checked).toBe(checked.length)
+      expect(s.detected).toBe(checked.filter((u) => u.rich_types.length > 0).length)
+      expect(s.valid).toBe(checked.filter((u) => u.rich_valid === true).length)
+      expect(s.types.reduce((n, t) => n + t.urls, 0)).toBe(checked.reduce((n, u) => n + u.rich_types.length, 0))
+      for (const u of urls) {
+        if (!u.rich_checked) expect([u.rich_verdict, u.rich_valid, u.rich_types]).toEqual([null, null, []])
+        expect(u.rich_valid === null).toBe(u.rich_verdict === null)
+      }
+      expect(sitemaps.checked_on === null).toBe(urls.length === 0)
+      for (const m of sitemaps.items) {
+        if (m.state === 'pending' || m.state === 'not_read') expect(m.last_downloaded === null || m.state === 'pending').toBe(true)
+        if (m.state === 'ok') expect([m.errors, m.warnings]).toEqual([0, 0])
+        if (m.state === 'errors') expect(m.errors).toBeGreaterThan(0)
+      }
+    }
+  })
+
   it('un brand străin e refuzat și la blocurile noi', async () => {
     expect((await make().search.queries(ctx('brand-strain'))).kind).toBe('error')
     expect((await make().search.rankDistribution(ctx('brand-strain'))).kind).toBe('error')
@@ -407,6 +430,47 @@ describe('fixtures: surse și mențiuni', () => {
     const page = await p.mentions.list(ctx('brand-urinal'), { sentiment: null, source: null, author: null, page: 3, page_size: 4 })
     expect(page.kind === 'ready' && page.data.items.length).toBe(2)
     expect(page.kind === 'ready' && page.data.total).toBe(10)
+  })
+
+  it('„De unde vin mențiunile” din previzualizare (decizia BF): tipurile se adună la mențiunile perioadei', async () => {
+    const p = make()
+    for (const brand of BRANDS) {
+      const r = await p.mentions.sourceTypes(ctx(brand))
+      const all = await p.mentions.list(ctx(brand), { sentiment: null, source: null, author: null, page: 1, page_size: 100 })
+      if (r.kind !== 'ready' || all.kind !== 'ready') throw new Error(brand)
+      expect(r.data.types.reduce((n, t) => n + t.mentions, 0), brand).toBe(r.data.total)
+      expect(r.data.total, brand).toBe(all.data.total)
+      expect(new Set(r.data.types.map((t) => t.type)).size, brand).toBe(r.data.types.length)
+      expect(r.data.types.every((t) => t.mentions > 0), brand).toBe(true)
+    }
+    const u = await p.mentions.sourceTypes(ctx('brand-urinal'))
+    expect(u.kind === 'ready' && u.data.types.map((t) => t.type)).toEqual(expect.arrayContaining(['social', 'forum']))
+  })
+
+  it('revizuirea din previzualizare (decizia BE): eticheta rămâne pe mențiune, iar numărătorile o urmează', async () => {
+    const p = make()
+    const q = { sentiment: 'unreviewed' as const, source: null, author: null, page: 1, page_size: 10 }
+    const before = await p.mentions.list(ctx('brand-urinal'), q)
+    if (before.kind !== 'ready') throw new Error('list')
+    const id = before.data.items[0]!.id
+    const s0 = await p.mentions.reviewSummary(ctx('brand-urinal'))
+    expect(s0.kind === 'ready' && s0.data).toMatchObject({ can_review: true, unmeasured: 0 })
+    expect(await p.mentions.review('brand-urinal', id, 'negative')).toEqual({ kind: 'ready', data: null })
+    const after = await p.mentions.list(ctx('brand-urinal'), q)
+    expect(after.kind === 'ready' && after.data.items.map((m) => m.id)).not.toContain(id)
+    const all = await p.mentions.list(ctx('brand-urinal'), { ...q, sentiment: 'negative' })
+    expect(all.kind === 'ready' && all.data.items.find((m) => m.id === id)).toMatchObject({ sentiment: 'negative', reviewed_by: 'Ioana Popescu' })
+    const s1 = await p.mentions.reviewSummary(ctx('brand-urinal'))
+    expect(s1.kind === 'ready' && s0.kind === 'ready' && s1.data.reviewed - s0.data.reviewed).toBe(1)
+    // Aceeași etichetă a doua oară, o mențiune care nu există și rolurile care nu revizuiesc: refuz, ca pe server.
+    expect((await p.mentions.review('brand-urinal', id, 'negative')).kind).toBe('error')
+    expect((await p.mentions.review('brand-urinal', 'nu-exista', 'negative')).kind).toBe('error')
+    for (const role of ['account', 'client_viewer'] as const) {
+      const other = createFixtureProviders({ now: () => NOW, getRole: () => role })
+      const s = await other.mentions.reviewSummary(ctx('brand-urinal'))
+      expect(s.kind === 'ready' && s.data.can_review, role).toBe(false)
+      expect((await other.mentions.review('brand-urinal', id, 'positive')).kind, role).toBe('error')
+    }
   })
 
   it('sentimentul rămâne null până la revizuirea umană: etichetă și revizor merg împreună', async () => {

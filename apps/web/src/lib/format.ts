@@ -128,3 +128,21 @@ export function formatCurrency(value: number | null, currency: string, decimals:
   // Intl pune un spațiu fix între sumă și cod; îl păstrăm, ca „1.234 RON" să nu se rupă pe rânduri.
   return f.format(value).replace(/\s/g, NBSP)
 }
+
+/** „de” după numerele de la 20 în sus (20 de zile, 101 zile, 120 de zile), ca în română. */
+const withDe = (n: number): string => (n % 100 === 0 || n % 100 >= 20 ? `${INT.format(n)} de` : INT.format(n))
+
+/**
+ * O durată deja calculată (în secunde), în cele mai mari două unități: „45 min”, „4 h”, „2 h 15 min”, „3 zile 4 h”.
+ * Se rotunjește în jos la minut; sub un minut e „sub 1 min”, nu zero. Nu aplică nicio formulă.
+ */
+export function formatDuration(seconds: number): string {
+  const minutes = Math.floor(seconds / 60)
+  if (minutes < 1) return `sub 1${NBSP}min`
+  if (minutes < 60) return `${minutes}${NBSP}min`
+  const hours = Math.floor(minutes / 60)
+  if (hours < 24) return minutes % 60 === 0 ? `${hours}${NBSP}h` : `${hours}${NBSP}h ${minutes % 60}${NBSP}min`
+  const days = Math.floor(hours / 24)
+  const d = days === 1 ? `1${NBSP}zi` : `${withDe(days)}${NBSP}zile`
+  return hours % 24 === 0 ? d : `${d} ${hours % 24}${NBSP}h`
+}

@@ -1,19 +1,19 @@
-import type { AiAnswerDetail, AiAnswerSummary, AiCitedSource, AiEngineStat, AiEngineTrend, AiFilters, AiTopicMatrix } from './ai'
+import type { AiAnswerDetail, AiAnswerSummary, AiCited, AiDomainTypes, AiEngineStat, AiEngineTrend, AiFilters, AiTopicMatrix, DomainType } from './ai'
 import type { AiPolicyInput, AiPreferenceInput, AiDraftResult, AiReply, BrandDocument, NewBrandDocument, AiServerStatus, AiSettings } from './assistant'
 import type { Brand, CompetitorSet } from './brand'
 import type { CompetitionChannels, CompetitionGap, CompetitionMatrix, CompetitorAdsPage } from './competition'
 import type { BrandId, ProviderResult, TenantId } from './common'
-import type { ActionTransition, Insight, InsightDraft, InsightTransition, NewAction, NewRecommendation, ClientResponseKind } from './insight'
-import type { ListeningOverview, MentionPage, MentionQuery, Page, PvFlag, PvItemRef, PvLogEntry, PvSnapshot, SentimentDistribution } from './mention'
+import type { ActionBoard, ActionTransition, AnnotationList, Insight, InsightDraft, InsightTransition, NewAction, NewAnnotation, NewRecommendation, ClientResponseKind } from './insight'
+import type { ListeningOverview, MentionPage, MentionQuery, MentionReviewSummary, MentionSourceTypes, Page, PvFlag, PvItemRef, PvLogEntry, PvSnapshot, Sentiment, SentimentDistribution } from './mention'
 import type { Evidence, EvidenceQuery, MetricDefinition, MetricsBundle, TrendOptions, TrendSeries } from './metric'
 import type { QueryContext } from './period'
 import type { InsightsSummary, PortfolioStatus } from './portfolio'
 import type { NewPaidBudget, PaidBreakdown, PaidBudget, PaidFilters, PaidRow, PaidSeries, PaidSummary } from './paid'
-import type { ContentGap, IndexStatus, LandingPage, RankDistribution, SearchFilters, SearchKeyword, SearchQueries } from './search'
+import type { ContentGap, IndexStatus, LandingPage, RankDistribution, SearchFilters, SearchKeyword, SearchQueries, SearchSplit, ShareOfSearch } from './search'
 import type { SocialCalendarItem, SocialCompetitor, SocialFilters, SocialFollowers, SocialGroups, SocialPost, SocialSummary, SocialTiming } from './social'
 import type { ClientsProvider, ConfigProvider, UsersProvider } from './admin'
-import type { NewConnection, NewTenantConnection, OAuthProvider, SourceConnection, SourceFreshness, SourceStatusInfo, SyncRun, TenantConnection, TokenSaved, ValidationOutcome, AccountList, AirbyteInspection, DiscoverKind } from './source'
-import type { AiReferralWeeks, AiReferrals, ClarityDevices, Device, TrackingQuality, TrafficChannels, UxPages, UxTrend } from './traffic'
+import type { DataStatus, NewConnection, NewTenantConnection, OAuthProvider, SourceConnection, SourceFreshness, SourceStatusInfo, SyncRun, TenantConnection, TokenSaved, ValidationOutcome, AccountList, AirbyteInspection, DiscoverKind } from './source'
+import type { AiReferralWeeks, AiReferrals, ClarityDevices, Device, TrackingQuality, TrafficChannels, TrafficDevices, UxPages, UxTrend } from './traffic'
 
 /**
  * Stratul de date. Ecranele și componentele cer date doar prin aceste interfețe (spec cap. 26);
@@ -23,6 +23,8 @@ import type { AiReferralWeeks, AiReferrals, ClarityDevices, Device, TrackingQual
 export interface MetricsProvider {
   /** Definițiile din registrul de metrici (tooltip, formulă). */
   definitions(keys: readonly string[]): Promise<ProviderResult<MetricDefinition[]>>
+  /** Tot registrul (versiunile curente), pentru „Registrul de indicatori”: aceleași texte ca în tooltipurile cardurilor. */
+  registry(): Promise<ProviderResult<MetricDefinition[]>>
   /** Un `MetricItem` per cheie cerută, în aceeași ordine; o metrică fără sursă primește `not_connected`. */
   metrics(ctx: QueryContext, keys: readonly string[]): Promise<MetricsBundle>
   /** Cu `comparison: true`, fiecare serie vine și cu punctele perioadei de comparație (`comparison_points`). */
@@ -60,6 +62,13 @@ export interface InsightsProvider {
   respondToRecommendation(recommendationId: string, response: ClientResponseKind, comment?: string): Promise<ProviderResult<null>>
   /** Un comentariu pe o analiză publicată, de la client sau de la echipă. */
   addComment(insightId: string, body: string): Promise<ProviderResult<null>>
+  /** Tabla de acțiuni: acțiunile brandului pe stări, cu aceleași numărători ca `summary` (decizia BB). Fără perioadă. */
+  actionBoard(brandId: BrandId): Promise<ProviderResult<ActionBoard>>
+  /** Evenimentele de pe grafice: cele notate de echipă și schimbările setului de competitori (decizia BB). */
+  annotations(brandId: BrandId): Promise<ProviderResult<AnnotationList>>
+  /** Scriu doar rolurile de agenție (RLS). O adnotare nu se modifică: se șterge și se adaugă alta. */
+  addAnnotation(brand: Pick<Brand, 'id' | 'tenant_id'>, annotation: NewAnnotation): Promise<ProviderResult<null>>
+  removeAnnotation(brand: Pick<Brand, 'id' | 'tenant_id'>, id: string): Promise<ProviderResult<null>>
 }
 
 export interface MentionsProvider {
@@ -69,6 +78,15 @@ export interface MentionsProvider {
   overview(ctx: QueryContext): Promise<ProviderResult<ListeningOverview>>
   /** Sursele distincte ale mențiunilor, pentru filtrul de sursă. */
   sources(brandId: BrandId): Promise<ProviderResult<string[]>>
+  /** „De unde vin mențiunile”: mențiunile perioadei pe tipul sursei (`brand_mention_source_types`, decizia BF). */
+  sourceTypes(ctx: QueryContext): Promise<ProviderResult<MentionSourceTypes>>
+  /** Revizuirile din perioadă și „Timp până la revizuire” (`brand_mention_review_summary`, decizia BE). */
+  reviewSummary(ctx: QueryContext): Promise<ProviderResult<MentionReviewSummary>>
+  /**
+   * Pune eticheta de sentiment pe o mențiune: un rând nou în jurnalul `mention_reviews`; eticheta de pe mențiune o pune
+   * serverul. Doar `strategist` și `agency_admin` (RLS și trigger, decizia AU-1); ceilalți primesc eroare de acces.
+   */
+  review(brandId: BrandId, mentionId: string, sentiment: Sentiment): Promise<ProviderResult<null>>
   /** Doar `agency_admin` (brief cap. 6, spec cap. 28); ceilalți primesc eroare de acces. */
   pvLog(ctx: QueryContext): Promise<ProviderResult<PvLogEntry[]>>
   /** Ce se va înregistra, pentru dialogul de confirmare. */
@@ -78,8 +96,10 @@ export interface MentionsProvider {
 
 export interface SourcesProvider {
   statuses(brandId: BrandId): Promise<ProviderResult<SourceStatusInfo[]>>
-  /** Actualitatea datelor pe sursă, vizibilă oricui are acces la brand (inclusiv clientul). */
+  /** Actualitatea datelor pe sursă: doar rolurile de agenție; clientul primește o listă goală (decizia AH). */
   freshness(brandId: BrandId): Promise<ProviderResult<SourceFreshness[]>>
+  /** Ecranul „Starea datelor” (`brand_data_status`, decizia AY): doar echipa agenției; clientul primește eroare de acces. */
+  dataStatus(brandId: BrandId): Promise<ProviderResult<DataStatus>>
   /** Doar agenția (agency_admin pentru credențiale). */
   connections(brandId: BrandId): Promise<ProviderResult<SourceConnection[]>>
   syncRuns(brandId: BrandId): Promise<ProviderResult<SyncRun[]>>
@@ -125,7 +145,12 @@ export interface AiVisibilityProvider {
   engines(ctx: QueryContext, f: AiFilters): Promise<ProviderResult<AiEngineStat[]>>
   trends(ctx: QueryContext, f: AiFilters): Promise<ProviderResult<AiEngineTrend[]>>
   topicMatrix(ctx: QueryContext, f: AiFilters): Promise<ProviderResult<AiTopicMatrix>>
-  citedSources(ctx: QueryContext, f: AiFilters): Promise<ProviderResult<AiCitedSource[]>>
+  /** Domeniile citate, cu tip, pondere și variație, plus citările pe tipuri de surse (decizia AZ). */
+  citedSources(ctx: QueryContext, f: AiFilters): Promise<ProviderResult<AiCited>>
+  /** Lista de clasificat a domeniilor citate. Doar echipa agenției; serverul refuză clientul. */
+  domainTypes(brandId: BrandId): Promise<ProviderResult<AiDomainTypes>>
+  /** Dă unui domeniu un tip sau, cu `null`, îi șterge clasificarea agenției. Scrie prin RLS: doar administratorul agenției și strategistul. */
+  setDomainType(brand: Pick<Brand, 'id' | 'tenant_id'>, domain: string, type: DomainType | null): Promise<ProviderResult<null>>
   answers(ctx: QueryContext, f: AiFilters, page: { page: number; page_size: number }): Promise<ProviderResult<Page<AiAnswerSummary>>>
   answer(brandId: BrandId, id: string): Promise<ProviderResult<AiAnswerDetail>>
 }
@@ -139,6 +164,10 @@ export interface SearchProvider {
   queries(ctx: QueryContext): Promise<ProviderResult<SearchQueries>>
   /** Cuvintele urmărite pe intervale de poziții, pe săptămâni; dispozitivul e cel al cardurilor (filtrul paginii, implicit desktop). */
   rankDistribution(ctx: QueryContext): Promise<ProviderResult<RankDistribution>>
+  /** „Cota de căutare”: setul de competitori în vigoare la sfârșitul perioadei; volumele sunt cele de la ultima colectare. */
+  shareOfSearch(ctx: QueryContext): Promise<ProviderResult<ShareOfSearch>>
+  /** „Căutări de brand și căutări generice”, pe perioada aleasă. */
+  brandSplit(ctx: QueryContext): Promise<ProviderResult<SearchSplit>>
   /** Ultima inspecție a fiecărui URL și lista prioritară; nu depinde de perioada aleasă. */
   indexStatus(brandId: BrandId): Promise<ProviderResult<IndexStatus>>
   /** Lista prioritară o scrie echipa agenției cu acces la brand (RLS verifică rolul, nu interfața). */
@@ -152,6 +181,8 @@ export interface TrafficProvider {
   aiReferrals(ctx: QueryContext): Promise<ProviderResult<AiReferrals>>
   /** Aceleași vizite, pe săptămâni și pe sursă. */
   aiReferralWeeks(ctx: QueryContext): Promise<ProviderResult<AiReferralWeeks>>
+  /** Sesiunile pe dispozitive și treptele „De la vizită la acțiune”; filtrul de dispozitiv se aplică doar treptelor. */
+  devices(ctx: QueryContext, device: Device | null): Promise<ProviderResult<TrafficDevices>>
   /** Clarity pe device, pentru metricile din registru (`clarity_*`); coloana „Toate" vine din registru. */
   clarityDevices(ctx: QueryContext): Promise<ProviderResult<ClarityDevices>>
   /** Ponderea sesiunilor cu semne de frustrare, pe săptămâni (decizia AP). */
