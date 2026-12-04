@@ -361,6 +361,27 @@ describe('conectorul SEOmonitor pe fixtures docs-derived', () => {
     assert.deepEqual([...llms], ['openai'])
   })
 
+  test('o platformă AI activată la furnizor, dar necunoscută schemei, e sărită și numită; restul se colectează (și AI Overviews)', async () => {
+    const db = makeDb()
+    const stats = seoFixture('ais-stats').payload as { engines: Array<Record<string, unknown>> }
+    const api = fakeApi((url) => {
+      if (url.pathname !== '/v3/rank-tracker/v3.0/ais/stats') return undefined
+      return { status: 200, body: JSON.stringify({ ...stats, engines: [...stats.engines, { engine: 'perplexity', enabled: true }, { engine: 'platforma_noua', enabled: true }] }) }
+    })
+    const { outcome } = await run(db, api)
+    const llms = new Set(api.calls.map((u) => u.searchParams.get('ai_search_llm') ?? u.searchParams.get('gpt_provider')).filter(Boolean))
+    assert.deepEqual([...llms].sort(), ['openai', 'perplexity'])
+    const errors = runOf(db).flatMap((r) => r.errors as Array<{ code: string; dimension?: string }>)
+    assert.deepEqual([...new Set(errors.filter((e) => e.code === 'ai_engine_unsupported').map((e) => e.dimension))], ['ais/stats:platforma_noua'])
+    assert.equal(errors.some((e) => e.code === 'exception'), false)
+    assert.equal(outcome.runs.some((r) => r.status === 'failed'), false)
+    assert.equal(outcome.runs.every((r) => r.status === 'partial'), true)
+    const engines = new Set(rows(db, 'ai_answers').map((r) => r.engine))
+    assert.equal(engines.has('platforma_noua'), false)
+    assert.equal(engines.has('openai'), true)
+    assert.equal(engines.has('google_ai_overview'), true)
+  })
+
   test('conținut AI sanitizat; originalul (cu HTML) separat, doar pentru audit', async () => {
     const db = makeDb()
     await run(db)

@@ -79,8 +79,12 @@ jobs:
             exit 1
           fi
           if [ -n "$ONLY" ]; then
+            # Fără pipefail, codul de ieșire ar fi al lui `tee`: o colectare eșuată ar apărea verde în Actions.
+            set -o pipefail
             node --experimental-strip-types connectors/orchestrator/run.ts --only "$ONLY" | tee refresh.log
           else
+            # Fără pipefail, codul de ieșire ar fi al lui `tee`: o colectare eșuată ar apărea verde în Actions.
+            set -o pipefail
             node --experimental-strip-types connectors/orchestrator/run.ts | tee refresh.log
           fi
 

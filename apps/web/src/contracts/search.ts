@@ -225,6 +225,45 @@ export interface StructuredData {
   types: Array<{ type: string; urls: number }>
 }
 
+/** Accesul roboților AI (decizia BG): ce spune robots.txt al site-ului despre un robot. Starea o hotărăște serverul. */
+export const CRAWLER_STATUSES = ['allowed', 'partial', 'blocked', 'unspecified'] as const
+export type CrawlerStatus = (typeof CRAWLER_STATUSES)[number]
+/** Efectul unui grup de reguli asupra întregului site. */
+export const CRAWLER_EFFECTS = ['allowed', 'partial', 'blocked'] as const
+export type CrawlerEffect = (typeof CRAWLER_EFFECTS)[number]
+
+export interface CrawlerRule {
+  type: 'allow' | 'disallow'
+  /** Calea, cum e scrisă în fișier; goală = regulă fără cale (nu restrânge nimic). */
+  path: string
+}
+
+export interface AiCrawler {
+  /** Numele robotului, cum îl caută în robots.txt (de ex. GPTBot). */
+  robot: string
+  operator: string
+  /** La ce folosește operatorul robotul; `null` = fără detaliu. */
+  purpose: string | null
+  /** `unspecified` = fișierul nu numește robotul: i se aplică regula generală. */
+  status: CrawlerStatus
+  /** Doar pentru `unspecified`: ce permite regula generală. `null` când robotul e numit. */
+  general_effect: CrawlerEffect | null
+  /** Regulile care i se aplică, cum sunt în fișier (cel mult 100; `rules_total` spune câte are grupul). */
+  rules: CrawlerRule[]
+  rules_total: number
+  /** Starea de dinaintea ultimei schimbări și ziua citirii în care s-a văzut schimbarea; `null` = neschimbat de la prima citire. */
+  previous: { status: CrawlerStatus; general_effect: CrawlerEffect | null; changed_on: IsoDate } | null
+}
+
+export interface AiCrawlerAccess {
+  /** Ziua ultimei citiri reușite a fișierului. */
+  checked_on: IsoDate
+  /** `false` = site-ul nu are robots.txt (nu „nu l-am putut citi”: atunci nu există nicio citire). */
+  file_found: boolean
+  robots_url: string
+  robots: AiCrawler[]
+}
+
 export interface PriorityUrl {
   id: string
   url: string

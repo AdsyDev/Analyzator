@@ -15,7 +15,8 @@ export const COLLECTION_SCHEDULE: Partial<Record<SourceProviderId, Schedule>> = 
   seomonitor: WEEKLY_WEDNESDAY,
   ga4: WEEKLY,
   gsc: WEEKLY,
-  planable: WEEKLY,
+  // Zilnic din 4 dec. 2026 (decizia BI); fereastra reimportată rămâne de 35 de zile.
+  planable: { kind: 'daily', hour: 3, minute: 17 },
   google_ads: WEEKLY,
   meta_ads: WEEKLY,
   tiktok_ads: WEEKLY,

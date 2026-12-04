@@ -1,4 +1,4 @@
-// Conectorul săptămânal Planable (social și Listening). Rulare: npm run collect:planable
+// Conectorul zilnic Planable (social și Listening; decizia BI). Rulare: npm run collect:planable
 // Conexiunile: `planable_account` per client (tokenul din Vault) și `planable` per brand (workspace-ul).
 // Contract: docs/contracts/planable.md.
 

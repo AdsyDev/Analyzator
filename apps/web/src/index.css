@@ -139,6 +139,8 @@ button, input, select, textarea { font-family: inherit; }
   .az-grid > .az-s8 { grid-column: span 8; }
   /* Un rând de două blocuri: dacă unul nu are sursă și dispare (decizia AG), celălalt ia toată lățimea. */
   .az-grid.az-pair:has(> [hidden]) > * { grid-column: span 12; }
+  /* Un rând de trei blocuri: dacă unul dispare, celelalte două împart rândul. */
+  .az-grid.az-trio:has(> [hidden]) > * { grid-column: span 6; }
 }
 
 /* Intrarea blocurilor și a cardurilor: de jos în sus, 16 px, în 0,5 secunde. Starea de repaus e cea vizibilă:
