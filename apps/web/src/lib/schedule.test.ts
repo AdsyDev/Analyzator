@@ -9,7 +9,7 @@ const WORKFLOW = {
   seomonitor: 'seomonitor-weekly.yml',
   ga4: 'google-weekly.yml',
   gsc: 'google-weekly.yml',
-  planable: 'planable-weekly.yml',
+  planable: 'planable-daily.yml',
   google_ads: 'google-ads-weekly.yml',
   meta_ads: 'meta-weekly.yml',
   tiktok_ads: 'tiktok-weekly.yml',
@@ -47,6 +47,14 @@ describe('programarea colectării', () => {
   it('zilnic (Clarity): azi la 22:05 UTC sau mâine', () => {
     expect(nextScheduledRun('clarity', new Date('2026-11-10T12:00:00Z'))?.toISOString()).toBe('2026-11-10T22:05:00.000Z')
     expect(nextScheduledRun('clarity', new Date('2026-11-10T23:00:00Z'))?.toISOString()).toBe('2026-11-11T22:05:00.000Z')
+  })
+
+  it('Planable rulează zilnic la 03:17 UTC (decizia BI): azi sau mâine, la un minut diferit de :00', () => {
+    expect(COLLECTION_SCHEDULE.planable).toEqual({ kind: 'daily', hour: 3, minute: 17 })
+    expect(nextScheduledRun('planable', new Date('2026-12-04T03:16:00Z'))?.toISOString()).toBe('2026-12-04T03:17:00.000Z')
+    expect(nextScheduledRun('planable', new Date('2026-12-04T03:17:00Z'))?.toISOString()).toBe('2026-12-05T03:17:00.000Z')
+    // Un modul care citește și Search Console (marțea), și Planable: cea mai apropiată rulare e cea zilnică.
+    expect(nextScheduledRunFor(['gsc', 'planable'], new Date('2026-12-04T12:00:00Z'))?.toISOString()).toBe('2026-12-05T03:17:00.000Z')
   })
 
   it('o sursă fără programare nu are estimare; dintre mai multe surse se alege cea mai apropiată', () => {
