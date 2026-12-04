@@ -63,7 +63,7 @@ select is((select array_agg(k order by k) from jsonb_object_keys(pg_temp.board()
   array['due', 'effort', 'id', 'implemented_at', 'insight', 'overdue', 'owner', 'priority', 'result_note', 'stage', 'state', 'title', 'tracked_metric'], 'B1: câmpurile unei acțiuni');
 select results_eq(
   $$ select x ->> 'title', x ->> 'stage', (x ->> 'overdue')::boolean, (x ->> 'priority')::int, x ->> 'effort', x -> 'tracked_metric' ->> 'metric_key'
-     from jsonb_array_elements(pg_temp.board() -> 'actions') x where x ->> 'state' in ('open', 'in_progress') order by x ->> 'title' $$,
+     from jsonb_array_elements(pg_temp.board() -> 'actions') x where x ->> 'state' in ('open', 'in_progress') order by (x ->> 'title') collate "C" $$,
   $$ values ('BB agreată întârziată', 'agreed', true, 3, null::text, null::text), ('BB fără termen', 'agreed', false, null::int, null, null),
             ('BB pe ciornă', 'proposed', false, null::int, null, null), ('BB propusă', 'proposed', false, 1, '2 zile', 'gsc_clicks'),
             ('BB în lucru', 'in_progress', false, 2, null, null) $$,
