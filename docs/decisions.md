@@ -1068,3 +1068,24 @@ Cererea proprietarului produsului: datele din social și din mențiuni să intre
 | BI-5 | Textele din aplicație | „Zilnic” | „Starea datelor” și „Următoarea actualizare estimată” citesc programul din `lib/schedule`, pe care un test îl compară cu cron-ul din workflow. Nicio altă schimbare în interfață. |
 | BI-6 | Ce nu rezolvă | Tokenul și lista de competitori | Brandurile care dau `workspace_not_found` vor da aceeași eroare în fiecare zi până când tokenul clientului vede toate workspace-urile lui. Lista de competitori vine în continuare din setul aplicației, nu din Planable. |
 | BI-7 | Neverificat | O rulare programată reală | Schimbarea e verificată prin testul care leagă programul de cron și prin testele colectorului, care nu s-au schimbat. Prima rulare zilnică și ora la care o pornește GitHub se văd abia după publicare. |
+
+## BJ — Programatorul extern al colectărilor (2026-12-04)
+
+Cererea proprietarului produsului, după ce rulările programate de GitHub au pornit cu 8 până la 23 de ore întârziere. Pași și depanare: `docs/runbook.md`, „Programatorul colectărilor”.
+
+| # | Subiect | Hotărâre | Detalii |
+|---|---|---|---|
+| BJ-1 | Cine dă ora | Un Worker Cloudflare, `analyzator-scheduler` | Colectările rămân în GitHub Actions, cu aceleași jurnale și aceeași rulare manuală. Worker-ul le pornește prin `workflow_dispatch`. Pornirile făcute prin API pe 4 dec. 2026 au început în circa 10 secunde. Cloudflare găzduiește deja aplicația. |
+| BJ-2 | Varianta lăsată deoparte | Programarea din baza de date (`pg_cron` cu cereri HTTP) | Mai greu de testat, iar un apel eșuat trece neobservat. |
+| BJ-3 | Fusul orar | Ora României, din `server/scheduler/schedule.json` | Worker-ul e trezit la 5 minute (UTC) și calculează ora locală, deci colectarea nu se mai mută la schimbarea orei. Minutele sunt multipli de 5; ora 3 e interzisă (noaptea schimbării orei). |
+| BJ-4 | Orele | Cele de până acum, în ora României de iarnă | Clarity 00:05 (era 22:05 UTC), Planable 05:15 (03:17 UTC), Google și reclamele marți 06:00, reclamele competitorilor marți 07:00, inspecția de indexare 07:30, robots.txt 07:45, răspunsurile AI miercuri 06:00. Airbyte trece de la 07:20 la 08:20, ca vara să nu ruleze mai devreme în UTC decât acum, înaintea sincronizării de noapte a Airbyte. |
+| BJ-5 | Clarity | 00:05 tot anul | Rularea stochează ziua anterioară, dar fereastra reală e de 24 de ore până la apel. O rulare pornită cu 13 ore întârziere (4 dec. 2026, 10:58 UTC) a scris ca „ieri” un interval decalat cu o jumătate de zi. |
+| BJ-6 | Comutatoarele surselor | Rămân valabile | Până acum, orice `workflow_dispatch` ocolea `CONNECTOR_*_ENABLED`. Workflow-urile primesc intrarea `scheduled`: o pornire a programatorului respectă comutatorul, o rulare manuală merge oricând. |
+| BJ-7 | Trecerea | Variabila `SCHEDULER_EXTERNAL` | Fără ea, cron-urile GitHub lucrează ca înainte, deci merge-ul nu schimbă nimic. Cu `true`, cron-urile sunt ignorate. Se pune după ce Worker-ul are tokenul și a trecut verificarea de la oră fixă. Cron-urile rămân în fișiere ca rezervă: la un token expirat, ștergerea variabilei le repune în lucru. |
+| BJ-8 | Verificarea pornirii | La tura următoare, o singură repornire | Worker-ul nu ține stare. La 5 minute după o pornire caută rularea în GitHub; dacă lipsește, o mai pornește o dată. Dacă rulările nu pot fi citite, nu repornește nimic, ca o colectare să nu ruleze de două ori. |
+| BJ-9 | Tokenul | Secret al Worker-ului, verificat din oră în oră | Token „fine-grained”, doar pe acest repo, cu Actions: Read and write. Nu apare în repo, în jurnale sau în mesajele de eroare. Un token refuzat face tura să apară eșuată în Cloudflare. Nu există încă o alertă pe e-mail pentru asta: „Starea datelor” arată canalele întârziate, iar jurnalul Worker-ului arată cauza. |
+| BJ-10 | Fără adresă publică | Doar handlerul `scheduled` | Worker-ul nu răspunde la nicio cerere din afară. |
+| BJ-11 | Ce rămâne pe cron-ul GitHub | `weekly-refresh` și `notifications-dispatch` | Primul e dezactivat și are propria condiție (AX); al doilea rulează la 15 minute și nu e o colectare. |
+| BJ-12 | Aplicația | Programul afișat e cel al programatorului | „Următoarea actualizare estimată” se calculează în ora României. Până la pasul BJ-7, cron-urile de rezervă rulează la orele vechi: Airbyte cu o oră mai devreme decât estimarea, restul la cel mult două minute de ea. |
+| BJ-13 | Neverificat | Worker-ul publicat și prima pornire reală | Verificat: testele (program, ora României iarna și vara, săptămânile cu schimbarea orei, reîncercări, repornire, token), împachetarea cu `wrangler deploy --dry-run` și o rulare locală a pachetului cu rețea simulată. Neverificat: publicarea în Cloudflare, limitele planului gratuit pentru o tură la 5 minute, pornirea reală cu `scheduled = "true"` și condiția nouă din workflow-uri, care se pot proba abia după merge. |
+

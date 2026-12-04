@@ -45,6 +45,45 @@ Rutele aplicației sunt în browser (`/brands/:brandId/<modul>`, `/admin/<pagin�
 
 Build-ul de staging și cel de producție se fac fără `VITE_DESIGN_PREVIEW`: variabila oprește build-ul în orice mod în afară de `development` și `design-preview` (vezi README, „Previzualizare design"). Nu o seta în mediul CI.
 
+## Programatorul colectărilor (decizia BJ)
+
+Rulările programate de GitHub pornesc cu ore întregi întârziere (8 până la 23 de ore, măsurat în noiembrie și decembrie 2026). Colectările rămân în GitHub Actions, dar ora o dă un Worker Cloudflare, `analyzator-scheduler`, care le pornește prin `workflow_dispatch`.
+
+- **Codul:** `server/scheduler` (`worker.ts`, `run.ts`, `schedule.ts`, `github.ts`), cu teste în `npm run test`. Configurarea Worker-ului: `server/scheduler/wrangler.jsonc`.
+- **Programul:** `server/scheduler/schedule.json`, în **ora României** (nu se mută la schimbarea orei). Oglinda lui din aplicație e `apps/web/src/lib/schedule.ts`; un test le compară. O oră se schimbă în amândouă, în același pull request.
+
+  | Colectare | Când (ora României) |
+  |---|---|
+  | `clarity-daily` | zilnic, 00:05 |
+  | `planable-daily` | zilnic, 05:15 |
+  | `airbyte-daily` | zilnic, 08:20 |
+  | `google-weekly`, `google-ads-weekly`, `meta-weekly`, `tiktok-weekly` | marți, 06:00 |
+  | `ads-transparency-weekly` | marți, 07:00 |
+  | `gsc-index-weekly` | marți, 07:30 |
+  | `robots-weekly` | marți, 07:45 |
+  | `seomonitor-weekly` | miercuri, 06:00 |
+
+- **Reguli ale programului** (verificate la pornirea Worker-ului și în teste): minutul e multiplu de 5, fiindcă Worker-ul e trezit la 5 minute; ora 3 e interzisă, fiindcă în noaptea schimbării orei 03:00–03:59 lipsește sau apare de două ori.
+- **Cum lucrează:** la fiecare tură pornește colectările programate exact atunci, cu `scheduled = true`. La tura următoare verifică în GitHub că rularea a apărut; dacă lipsește, o mai pornește o dată. La fiecare oră fixă verifică tokenul. O problemă face tura să apară ca eșuată în Cloudflare, cu motivul în mesaj. Tokenul nu apare în niciun mesaj.
+- **Comutatoarele:** o pornire făcută de programator respectă `CONNECTOR_*_ENABLED`, ca și cron-ul; o sursă dezactivată apare ca rulare sărită. O rulare manuală (Actions → Run workflow, cu „scheduled” nebifat) merge oricând, ca până acum.
+- **`SCHEDULER_EXTERNAL`** (GitHub → Settings → Secrets and variables → Actions → Variables): cu `true`, cron-urile din workflow-uri sunt ignorate și pornește doar programatorul. Fără variabilă, cron-urile lucrează ca înainte. Cron-urile rămân în fișiere ca rezervă.
+- **Ce nu trece prin programator:** `weekly-refresh` și `notifications-dispatch` rămân pe cron-ul GitHub.
+
+**Punerea în funcțiune (o singură dată).** Numele meniurilor Cloudflare și GitHub pot diferi ușor.
+
+1. Token GitHub „fine-grained”: Resource owner `AdsyDev`, doar repo-ul `Analyzator`, permisiunea Actions: Read and write, expirare la un an. Nu se scrie în repo, în chat sau în documente.
+2. Cloudflare → Workers & Pages → Create → Import a repository → `AdsyDev/Analyzator`. Numele proiectului: exact `analyzator-scheduler`. Ramura: `main`. Build command: gol. Deploy command: `npx wrangler deploy --config server/scheduler/wrangler.jsonc`.
+3. În Worker: Settings → Variables and Secrets → Add → tipul **Secret**, numele `GITHUB_TOKEN`, valoarea tokenului. Până la acest pas, turele apar ca eșuate cu „Lipsește secretul GITHUB_TOKEN”; e de așteptat.
+4. Verificare: în Worker, la Logs (sau Observability), după următoarea oră fixă nu mai apare nicio tură eșuată. O tură eșuată cu „tokenul GitHub e refuzat” sau „nu are permisiunea” înseamnă că tokenul trebuie refăcut.
+5. Abia apoi, în GitHub: variabila `SCHEDULER_EXTERNAL` = `true`. Între pașii 3 și 5, o colectare a cărei oră trece rulează de două ori (o dată de la fiecare); scrierea e idempotentă, dar Clarity are doar 10 apeluri pe zi, deci pasul 5 se face înainte de miezul nopții.
+6. Prima confirmare reală: în Actions, rularea `clarity-daily` de la 00:05 apare cu evenimentul `workflow_dispatch`, nu `schedule`.
+
+**Când ceva nu merge.**
+
+- Tokenul a expirat sau a fost șters: turele apar eșuate în Cloudflare și nicio colectare nu mai pornește. Pe loc: șterge `SCHEDULER_EXTERNAL` (sau pune `false`) și cron-urile GitHub preiau. Apoi token nou, pus în secretul Worker-ului, și variabila înapoi pe `true`.
+- O colectare n-a pornit la oră: caută tura în jurnalul Worker-ului (apare doar dacă a pornit ceva sau a eșuat ceva) și rularea în Actions. O rulare sărită înseamnă `CONNECTOR_*_ENABLED` diferit de `true`.
+- GitHub fără mașini libere: rularea stă în coadă câteva minute; ora devine „în câteva minute”, nu „la secundă”.
+
 ## Utilizatori și invitații
 
 Administrare → Utilizatori (doar `agency_admin`): numele și emailul fiecărei persoane, „Trimite invitație” și „Retrimite invitația” pentru cine nu a intrat încă. Ambele trec prin funcția server `users` (contract: `docs/contracts/users.md`), publicată automat de `supabase-deploy` împreună cu celelalte funcții.
@@ -74,7 +113,7 @@ Administrare → Utilizatori (doar `agency_admin`): numele și emailul fiecărei
   - `weekly-refresh.yml` (dezactivat) rulează tot marțea și include SEOmonitor: mută-l pe miercuri sau scoate SEOmonitor din el înainte de a-l activa.
   - Dacă SEOmonitor își schimbă ziua de măsurare a răspunsurilor AI, rularea se mută în ziua de după ea, în workflow și în `apps/web/src/lib/schedule.ts`.
   - Prezențele concurenților din răspunsurile AI se salvează în ziua măsurării brandului, nu în ziua cererii (decizia AW). Eroarea `ai_competition_undated` înseamnă că brandul nu a avut nicio măsurare pe acel motor în intervalul colectat și că prezențele concurenților nu au fost salvate; verifică motorul în SEOmonitor și rulează din nou.
-  - **Nota DST:** cron-ul GitHub e în UTC și nu urmează ora de vară. Rularea pică la **06:00** ora României vara (EEST, UTC+3) și la **05:00** iarna (EET, UTC+2), de la ultima duminică din octombrie (25 oct 2026) până la ultima duminică din martie. Pentru 06:00 tot anul, cron-ul trebuie schimbat de două ori pe an în `0 3 * * 2` (iarna) și înapoi. Pentru pilot păstrăm 04:00 UTC: datele sunt până ieri, deci ora exactă nu schimbă rezultatul.
+  - **Nota DST:** cu programatorul extern pornit (`SCHEDULER_EXTERNAL = true`, vezi „Programatorul colectărilor”), rularea e la **06:00 ora României** tot anul. Cron-ul GitHub de rezervă e în UTC și nu urmează ora de vară: `0 4 * * 3` înseamnă 06:00 iarna (EET) și 07:00 vara (EEST).
   - Activare: `CONNECTOR_SEOMONITOR_ENABLED = true` în GitHub Variables. Secrete în environment-ul `staging`: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`. Rulare manuală: Actions → seomonitor-weekly → Run workflow.
 - Rulare locală: `npm run collect:seomonitor`. Reimportă ultimele 35 de zile; nu pornește sub 50 de apeluri rămase azi (UTC; cota documentată e de 10.000 pe zi).
 - **Prima rulare reală:** verifică punctele din „De confirmat" din contract (unitatea visibility, rankul pentru „nu se clasează" etc.) pe `*_original`, `rank_status = 'at_tracking_limit'` și notele `parser_unknown_field` din `sync_runs.errors`.
@@ -241,7 +280,7 @@ Marți dimineața (cron 04:00 UTC = 06:00 vara / 05:00 iarna, ora României), wo
 
 - Configurare și reguli: `docs/contracts/planable.md`; pași pentru agenție: `docs/connectors/planable.md`.
 - Conexiuni: `planable_account` per client (tokenul, din pagina oricărui site al clientului → cardul Planable → pasul 1, cu test) și `planable` per brand (workspace-ul).
-- Rulare: `.github/workflows/planable-daily.yml`, în fiecare zi la 03:17 UTC (06:17 ora României vara, 05:17 iarna; decizia BI, din 4 dec. 2026), activ când `CONNECTOR_PLANABLE_ENABLED = true`; manual: Actions → planable-daily → Run workflow, sau local `npm run collect:planable`.
+- Rulare: `.github/workflows/planable-daily.yml`, în fiecare zi la 05:15 ora României prin programatorul extern (decizia BJ); cron-ul de rezervă e 03:17 UTC (decizia BI). Activ când `CONNECTOR_PLANABLE_ENABLED = true`; manual: Actions → planable-daily → Run workflow, sau local `npm run collect:planable`.
 - Verificare: `sync_runs` (`source` = `planable_analytics` / `planable_listening` / `planable_listening_competitors` / `planable_listening_topics` / `planable_competitors`: `status`, `errors`, `coverage`), `provider_api_calls` (apelul `/workspaces` e pe conexiunea clientului, restul pe conexiunea brandului).
 - Mesaje: `access_denied` la `/workspaces` = token refuzat (marcat `invalid`; token nou din Planable). `workspace_not_found` = ID greșit sau token fără acces la workspace. `parser_note` = câmp invalid sau postare fără metrici; nu schimbă statusul. La Listening, „N mențiuni sărite din <rețea>: <motiv>” (`dimension = mentions_skipped`) spune câte mențiuni nu au putut fi scrise și de ce, iar „câmpurile lor (<rețea>): …” arată ce câmpuri aveau (doar numele); apar în jurnalul rulării, sub rândul brandului.
 - Planable nu e în orchestratorul `weekly-refresh`: rulează zilnic, pe workflow propriu. Fiecare rulare reimportă ultimele 35 de zile, deci o zi ratată se recuperează singură la rularea următoare.

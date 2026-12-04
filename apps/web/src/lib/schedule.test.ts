@@ -5,38 +5,32 @@ import { describe, expect, it } from 'vitest'
 import { COLLECTION_SCHEDULE, nextScheduledRun, nextScheduledRunFor, type Schedule } from './schedule'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../../..')
-const WORKFLOW = {
-  seomonitor: 'seomonitor-weekly.yml',
-  ga4: 'google-weekly.yml',
-  gsc: 'google-weekly.yml',
-  planable: 'planable-daily.yml',
-  google_ads: 'google-ads-weekly.yml',
-  meta_ads: 'meta-weekly.yml',
-  tiktok_ads: 'tiktok-weekly.yml',
-  clarity: 'clarity-daily.yml',
-  airbyte: 'airbyte-daily.yml',
-} as const
 
-const cron = (s: Schedule) => (s.kind === 'weekly' ? `${s.minute} ${s.hour} * * ${s.weekday}` : `${s.minute} ${s.hour} * * *`)
+type Entry = { workflow: string; providers: string[]; kind: 'daily' | 'weekly'; weekday?: number; hour: number; minute: number }
+const SCHEDULER = JSON.parse(readFileSync(resolve(ROOT, 'server/scheduler/schedule.json'), 'utf8')) as { timezone: string; entries: Entry[] }
 
 describe('programarea colectării', () => {
-  it('coincide cu cron-ul din workflow-ul fiecărei surse', () => {
-    expect(Object.keys(COLLECTION_SCHEDULE).sort()).toEqual(Object.keys(WORKFLOW).sort())
-    for (const [provider, file] of Object.entries(WORKFLOW)) {
-      const yml = readFileSync(resolve(ROOT, '.github/workflows', file), 'utf8')
-      const found = /cron:\s*'([^']+)'/.exec(yml)?.[1]
-      expect(found, file).toBe(cron(COLLECTION_SCHEDULE[provider as keyof typeof WORKFLOW]!))
+  it('coincide cu programul din care programatorul extern pornește colectările (server/scheduler/schedule.json)', () => {
+    expect(SCHEDULER.timezone).toBe('Europe/Bucharest')
+    const fromScheduler: Record<string, Schedule> = {}
+    for (const e of SCHEDULER.entries) {
+      const s: Schedule = e.kind === 'weekly' ? { kind: 'weekly', weekday: e.weekday ?? -1, hour: e.hour, minute: e.minute } : { kind: 'daily', hour: e.hour, minute: e.minute }
+      for (const provider of e.providers) {
+        expect(fromScheduler[provider], `${provider} apare la două colectări`).toBeUndefined()
+        fromScheduler[provider] = s
+      }
     }
+    expect(fromScheduler).toEqual(COLLECTION_SCHEDULE)
   })
 
-  it('săptămânal: următoarea marți la 04:00 UTC; în ziua rulării, după oră, trece la săptămâna următoare', () => {
+  it('săptămânal: următoarea marți la 06:00, ora României (04:00 UTC iarna); în ziua rulării, după oră, trece la săptămâna următoare', () => {
     expect(nextScheduledRun('ga4', new Date('2026-11-10T03:59:00Z'))?.toISOString()).toBe('2026-11-10T04:00:00.000Z')
     expect(nextScheduledRun('ga4', new Date('2026-11-10T04:00:00Z'))?.toISOString()).toBe('2026-11-17T04:00:00.000Z')
     expect(nextScheduledRun('gsc', new Date('2026-11-13T12:00:00Z'))?.toISOString()).toBe('2026-11-17T04:00:00.000Z')
   })
 
   it('SEOmonitor rulează miercurea (decizia AX): măsurarea AI de marți intră a doua zi', () => {
-    expect(COLLECTION_SCHEDULE.seomonitor).toEqual({ kind: 'weekly', weekday: 3, hour: 4, minute: 0 })
+    expect(COLLECTION_SCHEDULE.seomonitor).toEqual({ kind: 'weekly', weekday: 3, hour: 6, minute: 0 })
     expect(nextScheduledRun('seomonitor', new Date('2026-11-13T12:00:00Z'))?.toISOString()).toBe('2026-11-18T04:00:00.000Z')
     expect(nextScheduledRun('seomonitor', new Date('2026-11-17T12:00:00Z'))?.toISOString()).toBe('2026-11-18T04:00:00.000Z')
     expect(nextScheduledRun('seomonitor', new Date('2026-11-18T04:00:00Z'))?.toISOString()).toBe('2026-11-25T04:00:00.000Z')
@@ -44,17 +38,36 @@ describe('programarea colectării', () => {
     expect(nextScheduledRunFor(['gsc', 'seomonitor'], new Date('2026-11-13T12:00:00Z'))?.toISOString()).toBe('2026-11-17T04:00:00.000Z')
   })
 
-  it('zilnic (Clarity): azi la 22:05 UTC sau mâine', () => {
+  it('zilnic (Clarity): la 00:05, ora României (22:05 UTC iarna), azi sau mâine', () => {
     expect(nextScheduledRun('clarity', new Date('2026-11-10T12:00:00Z'))?.toISOString()).toBe('2026-11-10T22:05:00.000Z')
     expect(nextScheduledRun('clarity', new Date('2026-11-10T23:00:00Z'))?.toISOString()).toBe('2026-11-11T22:05:00.000Z')
   })
 
-  it('Planable rulează zilnic la 03:17 UTC (decizia BI): azi sau mâine, la un minut diferit de :00', () => {
-    expect(COLLECTION_SCHEDULE.planable).toEqual({ kind: 'daily', hour: 3, minute: 17 })
-    expect(nextScheduledRun('planable', new Date('2026-12-04T03:16:00Z'))?.toISOString()).toBe('2026-12-04T03:17:00.000Z')
-    expect(nextScheduledRun('planable', new Date('2026-12-04T03:17:00Z'))?.toISOString()).toBe('2026-12-05T03:17:00.000Z')
+  it('Planable rulează zilnic la 05:15, ora României (deciziile BI și BJ): azi sau mâine', () => {
+    expect(COLLECTION_SCHEDULE.planable).toEqual({ kind: 'daily', hour: 5, minute: 15 })
+    expect(nextScheduledRun('planable', new Date('2026-12-04T03:14:00Z'))?.toISOString()).toBe('2026-12-04T03:15:00.000Z')
+    expect(nextScheduledRun('planable', new Date('2026-12-04T03:15:00Z'))?.toISOString()).toBe('2026-12-05T03:15:00.000Z')
     // Un modul care citește și Search Console (marțea), și Planable: cea mai apropiată rulare e cea zilnică.
-    expect(nextScheduledRunFor(['gsc', 'planable'], new Date('2026-12-04T12:00:00Z'))?.toISOString()).toBe('2026-12-05T03:17:00.000Z')
+    expect(nextScheduledRunFor(['gsc', 'planable'], new Date('2026-12-04T12:00:00Z'))?.toISOString()).toBe('2026-12-05T03:15:00.000Z')
+  })
+
+  it('ora e cea a României tot anul: vara rularea cade cu o oră mai devreme în UTC, la aceeași oră locală', () => {
+    // Iarna (UTC+2): marți 06:00 = 04:00 UTC. Vara (UTC+3): marți 06:00 = 03:00 UTC.
+    expect(nextScheduledRun('ga4', new Date('2026-12-07T12:00:00Z'))?.toISOString()).toBe('2026-12-08T04:00:00.000Z')
+    expect(nextScheduledRun('ga4', new Date('2026-07-06T12:00:00Z'))?.toISOString()).toBe('2026-07-07T03:00:00.000Z')
+    expect(nextScheduledRun('clarity', new Date('2026-07-06T12:00:00Z'))?.toISOString()).toBe('2026-07-06T21:05:00.000Z')
+    expect(nextScheduledRun('airbyte', new Date('2026-07-06T12:00:00Z'))?.toISOString()).toBe('2026-07-07T05:20:00.000Z')
+  })
+
+  it('în săptămânile cu schimbarea orei, rularea rămâne la ora locală din program', () => {
+    // 29 martie 2026, 03:00 → 04:00 (ora de vară): sâmbătă seara, următorul Planable e duminică la 05:15 EEST = 02:15 UTC.
+    expect(nextScheduledRun('planable', new Date('2026-03-28T20:00:00Z'))?.toISOString()).toBe('2026-03-29T02:15:00.000Z')
+    expect(nextScheduledRun('clarity', new Date('2026-03-28T20:00:00Z'))?.toISOString()).toBe('2026-03-28T22:05:00.000Z')
+    // 25 octombrie 2026, 04:00 → 03:00 (ora de iarnă): duminică la 05:15 EET = 03:15 UTC; Clarity de după: luni 00:05 EET.
+    expect(nextScheduledRun('planable', new Date('2026-10-24T20:00:00Z'))?.toISOString()).toBe('2026-10-25T03:15:00.000Z')
+    expect(nextScheduledRun('clarity', new Date('2026-10-25T12:00:00Z'))?.toISOString()).toBe('2026-10-25T22:05:00.000Z')
+    // Marțea de după trecerea la ora de vară: 06:00 EEST = 03:00 UTC.
+    expect(nextScheduledRun('gsc', new Date('2026-03-29T12:00:00Z'))?.toISOString()).toBe('2026-03-31T03:00:00.000Z')
   })
 
   it('o sursă fără programare nu are estimare; dintre mai multe surse se alege cea mai apropiată', () => {

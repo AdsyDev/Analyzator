@@ -177,7 +177,7 @@ Fiecare grup are și o a doua notă, cu **numele câmpurilor** pe care le aveau 
 
 ## Rulare
 
-- `.github/workflows/planable-daily.yml`, **în fiecare zi la 03:17 UTC** (decizia BI, 4 dec. 2026; până atunci săptămânal, marțea), **dezactivat** până la `CONNECTOR_PLANABLE_ENABLED = true`; `workflow_dispatch` activ oricând. Local: `npm run collect:planable`.
+- `.github/workflows/planable-daily.yml`, **în fiecare zi** (decizia BI, 4 dec. 2026; până atunci săptămânal, marțea): la 05:15 ora României prin programatorul extern (decizia BJ), cu cron-ul de rezervă la 03:17 UTC, **dezactivat** până la `CONNECTOR_PLANABLE_ENABLED = true`; `workflow_dispatch` activ oricând. Local: `npm run collect:planable`.
 - Fereastra: ultimele **35 de zile până ieri** (Europe/Bucharest), ca la ceilalți conectori. Rămâne aceeași și la rularea zilnică: scrierea e idempotentă, o zi ratată se recuperează la rularea următoare, iar valorile corectate de Planable pentru zilele recente se rescriu.
 - Toleranța de prospețime rămâne 14 zile (decizia BI-4): un canal apare „întârziat” abia după 14 zile fără date noi, dar două rulări eșuate la rând îl arată „eșuează” în „Starea datelor”, adică după două zile, nu după două săptămâni.
 - Ritm: cel mult 4 cereri pe secundă; retry la 429/5xx după 5 s, 30 s și 2 min (Retry-After are prioritate); fără retry pe 401/403. Plafon de siguranță: 5.000 de cereri pe rulare.

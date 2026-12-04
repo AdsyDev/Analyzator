@@ -14,7 +14,9 @@ export function fakeFetch(responses: FakeResponse[] | ((url: string, callIndex: 
     const next = queue ? queue.shift() : (responses as (url: string, i: number) => FakeResponse)(url, calls.length - 1)
     if (!next) throw new Error(`fakeFetch: niciun răspuns pregătit pentru apelul ${calls.length} (${url})`)
     if (next instanceof Error) throw next
-    return new Response(next.body ?? '', { status: next.status, headers: next.headers })
+    // Un răspuns 204, 205 sau 304 nu are voie să aibă corp: `Response` aruncă dacă primește unul, chiar și gol.
+    const bodiless = next.status === 204 || next.status === 205 || next.status === 304
+    return new Response(bodiless ? null : (next.body ?? ''), { status: next.status, headers: next.headers })
   }
   return { fetch: fn, calls }
 }

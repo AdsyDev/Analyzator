@@ -1,37 +1,61 @@
 import type { SourceProviderId } from '../contracts'
 
 /**
- * Programarea colectării, în UTC: oglinda cron-urilor din `.github/workflows` (un test compară cele două).
+ * Programarea colectării, în ora României (decizia BJ): oglinda fișierului `server/scheduler/schedule.json`, din care
+ * programatorul extern pornește colectările (un test compară cele două). Ora e locală, deci nu se mută la schimbarea orei.
  * Folosită doar pentru „Următoarea actualizare estimată": nu spune că rularea a avut loc și nu ține loc de
  * „Date până la". O sursă fără programare (import CSV) nu are estimare.
  */
 export type Schedule = { kind: 'weekly'; weekday: number; hour: number; minute: number } | { kind: 'daily'; hour: number; minute: number }
 
-const WEEKLY: Schedule = { kind: 'weekly', weekday: 2, hour: 4, minute: 0 }
+const TZ = 'Europe/Bucharest'
+const WEEKLY: Schedule = { kind: 'weekly', weekday: 2, hour: 6, minute: 0 }
 /** Miercuri: răspunsurile AI sunt măsurate marțea, iar rularea cere datele până ieri (decizia AX). */
-const WEEKLY_WEDNESDAY: Schedule = { kind: 'weekly', weekday: 3, hour: 4, minute: 0 }
+const WEEKLY_WEDNESDAY: Schedule = { kind: 'weekly', weekday: 3, hour: 6, minute: 0 }
 
 export const COLLECTION_SCHEDULE: Partial<Record<SourceProviderId, Schedule>> = {
   seomonitor: WEEKLY_WEDNESDAY,
   ga4: WEEKLY,
   gsc: WEEKLY,
   // Zilnic din 4 dec. 2026 (decizia BI); fereastra reimportată rămâne de 35 de zile.
-  planable: { kind: 'daily', hour: 3, minute: 17 },
+  planable: { kind: 'daily', hour: 5, minute: 15 },
   google_ads: WEEKLY,
   meta_ads: WEEKLY,
   tiktok_ads: WEEKLY,
-  clarity: { kind: 'daily', hour: 22, minute: 5 },
-  airbyte: { kind: 'daily', hour: 5, minute: 20 },
+  // Imediat după miezul nopții: rularea stochează ziua anterioară, iar fereastra reală e de 24 h până la apel.
+  clarity: { kind: 'daily', hour: 0, minute: 5 },
+  airbyte: { kind: 'daily', hour: 8, minute: 20 },
+}
+
+const PARTS = new Intl.DateTimeFormat('en-GB', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+
+/** Data și ora din România ale unui moment, ca un „UTC fals” (câmpurile UTC ale rezultatului sunt cele locale). */
+function localAsUtc(at: Date): number {
+  const p: Record<string, number> = {}
+  for (const part of PARTS.formatToParts(at)) if (part.type !== 'literal') p[part.type] = Number(part.value)
+  return Date.UTC(p.year ?? 0, (p.month ?? 1) - 1, p.day ?? 1, p.hour ?? 0, p.minute ?? 0)
+}
+
+/** Momentul la care ceasul din România arată ziua și ora date. Programul nu are ore în intervalul schimbării orei (03:00–03:59). */
+function instantOf(year: number, month: number, day: number, hour: number, minute: number): Date {
+  const wanted = Date.UTC(year, month, day, hour, minute)
+  let t = wanted
+  for (let i = 0; i < 2; i++) t += wanted - localAsUtc(new Date(t))
+  return new Date(t)
 }
 
 /** Următoarea rulare programată după `now`; `null` pentru o sursă fără programare. */
 export function nextScheduledRun(provider: SourceProviderId, now: Date = new Date()): Date | null {
   const s = COLLECTION_SCHEDULE[provider]
   if (!s) return null
-  const next = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), s.hour, s.minute))
-  if (s.kind === 'weekly') next.setUTCDate(next.getUTCDate() + ((s.weekday - next.getUTCDay() + 7) % 7))
-  if (next.getTime() <= now.getTime()) next.setUTCDate(next.getUTCDate() + (s.kind === 'weekly' ? 7 : 1))
-  return next
+  const today = new Date(localAsUtc(now))
+  for (let i = 0; i <= 8; i++) {
+    const day = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate() + i))
+    if (s.kind === 'weekly' && day.getUTCDay() !== s.weekday) continue
+    const at = instantOf(day.getUTCFullYear(), day.getUTCMonth(), day.getUTCDate(), s.hour, s.minute)
+    if (at.getTime() > now.getTime()) return at
+  }
+  return null
 }
 
 /** Cea mai apropiată rulare programată dintre mai multe surse. */
