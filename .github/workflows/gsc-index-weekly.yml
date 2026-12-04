@@ -67,6 +67,8 @@ jobs:
           fi
           ARGS=()
           if [ -n "$BRAND" ]; then ARGS+=(--brand "$BRAND"); fi
+          # Fără pipefail, codul de ieșire ar fi al lui `tee`: o colectare eșuată ar apărea verde în Actions.
+          set -o pipefail
           node --experimental-strip-types connectors/google/index-collect.ts "${ARGS[@]}" | tee collect.log
 
       - name: Rezumat

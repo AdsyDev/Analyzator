@@ -68,8 +68,12 @@ jobs:
             exit 1
           fi
           if [ "$MODE" = "create" ] && [ "$APPLY" = "true" ]; then
+            # Fără pipefail, codul de ieșire ar fi al lui `tee`: o colectare eșuată ar apărea verde în Actions.
+            set -o pipefail
             node --experimental-strip-types connectors/competitor-sets/run.ts create --apply | tee out.log
           else
+            # Fără pipefail, codul de ieșire ar fi al lui `tee`: o colectare eșuată ar apărea verde în Actions.
+            set -o pipefail
             node --experimental-strip-types connectors/competitor-sets/run.ts "$MODE" | tee out.log
           fi
 

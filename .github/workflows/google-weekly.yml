@@ -83,6 +83,8 @@ jobs:
           if [ -n "$ONLY" ]; then ARGS+=(--only "$ONLY"); fi
           if [ -n "$BRAND" ]; then ARGS+=(--brand "$BRAND"); fi
           if [ -n "$FROM" ]; then ARGS+=(--from "$FROM"); fi
+          # Fără pipefail, codul de ieșire ar fi al lui `tee`: o colectare eșuată ar apărea verde în Actions.
+          set -o pipefail
           node --experimental-strip-types connectors/google/collect.ts "${ARGS[@]}" | tee collect.log
 
       - name: Rezumat

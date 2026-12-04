@@ -58,6 +58,8 @@ jobs:
             echo "::error::Lipsesc secretele SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY în environment-ul ${{ inputs.environment || 'staging' }}."
             exit 1
           fi
+          # Fără pipefail, codul de ieșire ar fi al lui `tee`: o colectare eșuată ar apărea verde în Actions.
+          set -o pipefail
           node --experimental-strip-types connectors/meta/collect.ts | tee collect.log
 
       - name: Rezumat
