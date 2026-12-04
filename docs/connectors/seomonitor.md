@@ -41,7 +41,7 @@ Toate mapările clientului sunt în Administrare → **Configurare** → „Grup
 
 ## 4. Testează: rulare manuală
 
-GitHub → Actions → **seomonitor-weekly** → Run workflow. Durează câteva minute.
+GitHub → Actions → **seomonitor-daily** → Run workflow. Durează de la câteva minute la peste o oră, după numărul de keywords.
 
 Verifică în pagina fiecărui site mapat → „Istoricul sincronizărilor”: câte o rulare SEOmonitor per brand.
 

@@ -89,7 +89,7 @@ describe('Starea datelor (decizia AY)', () => {
       ['Imagine de ansamblu', '/brands/brand-urinal/overview'],
     ])
     const cells = (name: string) => within(rowOf(name)).getAllByRole('cell').map((c) => c.textContent)
-    expect(cells('Răspunsuri AI').slice(3)).toEqual(['1 dec. 2026', '50 %', 'Săptămânal, miercurea', '2 dec. 2026, 08:10'])
+    expect(cells('Răspunsuri AI').slice(3)).toEqual(['1 dec. 2026', '50 %', 'Zilnic (măsurare săptămânală)', '2 dec. 2026, 08:10'])
     expect(cells('Meta Ads').slice(3)).toEqual(['29 nov. 2026', '25 %', 'La încărcare', '2 dec. 2026, 12:00'])
     expect(cells('Google Ads').slice(3)).toEqual(['Fără date', 'Fără date', 'Săptămânal, marțea', 'Niciun import'])
   })

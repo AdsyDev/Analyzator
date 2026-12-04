@@ -33,8 +33,8 @@ select pg_temp.w('20000000-0000-0000-0000-000000000011', '50000000-0000-0000-000
 select results_eq(
   $$ select version, name_ro, tech_label, unit::text, primary_source::text, aggregation::text, multiplier::numeric, direction::text, lifecycle::text
      from public.metric_definitions_current where metric_key = 'ga4_engagement_rate' $$,
-  $$ values (1, 'Rata de implicare', 'Engagement rate', 'percent', 'ga4', 'ratio', 100::numeric, 'higher_is_better', 'active') $$,
-  'R1: rata de implicare e în registru, ca raport din totaluri');
+  $$ values (2, 'Rata de implicare', 'Engagement rate', 'percent', 'ga4', 'ratio', 100::numeric, 'higher_is_better', 'active') $$,
+  'R1: rata de implicare e în registru, ca raport din totaluri (versiunea 2 schimbă doar toleranța, decizia BK)');
 select is((select count(*)::int from public.metric_definitions where metric_key like 'ga4\_%' and version = 1 and valid_from = '2026-12-03'), 1,
   'R1: singura metrică nouă a migrației');
 select is_empty(

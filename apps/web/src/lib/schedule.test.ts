@@ -23,19 +23,19 @@ describe('programarea colectării', () => {
     expect(fromScheduler).toEqual(COLLECTION_SCHEDULE)
   })
 
-  it('săptămânal: următoarea marți la 06:00, ora României (04:00 UTC iarna); în ziua rulării, după oră, trece la săptămâna următoare', () => {
-    expect(nextScheduledRun('ga4', new Date('2026-11-10T03:59:00Z'))?.toISOString()).toBe('2026-11-10T04:00:00.000Z')
-    expect(nextScheduledRun('ga4', new Date('2026-11-10T04:00:00Z'))?.toISOString()).toBe('2026-11-17T04:00:00.000Z')
-    expect(nextScheduledRun('gsc', new Date('2026-11-13T12:00:00Z'))?.toISOString()).toBe('2026-11-17T04:00:00.000Z')
+  it('săptămânal (reclamele): următoarea marți la 06:00, ora României (04:00 UTC iarna); în ziua rulării, după oră, trece la săptămâna următoare', () => {
+    expect(nextScheduledRun('google_ads', new Date('2026-11-10T03:59:00Z'))?.toISOString()).toBe('2026-11-10T04:00:00.000Z')
+    expect(nextScheduledRun('google_ads', new Date('2026-11-10T04:00:00Z'))?.toISOString()).toBe('2026-11-17T04:00:00.000Z')
+    expect(nextScheduledRun('meta_ads', new Date('2026-11-13T12:00:00Z'))?.toISOString()).toBe('2026-11-17T04:00:00.000Z')
   })
 
-  it('SEOmonitor rulează miercurea (decizia AX): măsurarea AI de marți intră a doua zi', () => {
-    expect(COLLECTION_SCHEDULE.seomonitor).toEqual({ kind: 'weekly', weekday: 3, hour: 6, minute: 0 })
-    expect(nextScheduledRun('seomonitor', new Date('2026-11-13T12:00:00Z'))?.toISOString()).toBe('2026-11-18T04:00:00.000Z')
-    expect(nextScheduledRun('seomonitor', new Date('2026-11-17T12:00:00Z'))?.toISOString()).toBe('2026-11-18T04:00:00.000Z')
-    expect(nextScheduledRun('seomonitor', new Date('2026-11-18T04:00:00Z'))?.toISOString()).toBe('2026-11-25T04:00:00.000Z')
-    // Un modul care citește și căutările Google, și SEOmonitor: cea mai apropiată rulare e cea de marți.
-    expect(nextScheduledRunFor(['gsc', 'seomonitor'], new Date('2026-11-13T12:00:00Z'))?.toISOString()).toBe('2026-11-17T04:00:00.000Z')
+  it('Google Analytics, Search Console și pozițiile se colectează zilnic la 06:00, ora României (decizia BK): azi sau mâine', () => {
+    for (const provider of ['ga4', 'gsc', 'seomonitor'] as const) {
+      expect(COLLECTION_SCHEDULE[provider]).toEqual({ kind: 'daily', hour: 6, minute: 0 })
+      expect(nextScheduledRun(provider, new Date('2026-11-13T03:59:00Z'))?.toISOString()).toBe('2026-11-13T04:00:00.000Z')
+      expect(nextScheduledRun(provider, new Date('2026-11-13T04:00:00Z'))?.toISOString()).toBe('2026-11-14T04:00:00.000Z')
+    }
+    expect(nextScheduledRunFor(['gsc', 'seomonitor'], new Date('2026-11-13T12:00:00Z'))?.toISOString()).toBe('2026-11-14T04:00:00.000Z')
   })
 
   it('zilnic (Clarity): la 00:05, ora României (22:05 UTC iarna), azi sau mâine', () => {
@@ -47,13 +47,14 @@ describe('programarea colectării', () => {
     expect(COLLECTION_SCHEDULE.planable).toEqual({ kind: 'daily', hour: 5, minute: 15 })
     expect(nextScheduledRun('planable', new Date('2026-12-04T03:14:00Z'))?.toISOString()).toBe('2026-12-04T03:15:00.000Z')
     expect(nextScheduledRun('planable', new Date('2026-12-04T03:15:00Z'))?.toISOString()).toBe('2026-12-05T03:15:00.000Z')
-    // Un modul care citește și Search Console (marțea), și Planable: cea mai apropiată rulare e cea zilnică.
-    expect(nextScheduledRunFor(['gsc', 'planable'], new Date('2026-12-04T12:00:00Z'))?.toISOString()).toBe('2026-12-05T03:15:00.000Z')
+    // Un modul care citește și reclamele (marțea), și Planable: cea mai apropiată rulare e cea zilnică.
+    expect(nextScheduledRunFor(['google_ads', 'planable'], new Date('2026-12-04T12:00:00Z'))?.toISOString()).toBe('2026-12-05T03:15:00.000Z')
   })
 
   it('ora e cea a României tot anul: vara rularea cade cu o oră mai devreme în UTC, la aceeași oră locală', () => {
     // Iarna (UTC+2): marți 06:00 = 04:00 UTC. Vara (UTC+3): marți 06:00 = 03:00 UTC.
-    expect(nextScheduledRun('ga4', new Date('2026-12-07T12:00:00Z'))?.toISOString()).toBe('2026-12-08T04:00:00.000Z')
+    expect(nextScheduledRun('google_ads', new Date('2026-12-07T12:00:00Z'))?.toISOString()).toBe('2026-12-08T04:00:00.000Z')
+    expect(nextScheduledRun('google_ads', new Date('2026-07-06T12:00:00Z'))?.toISOString()).toBe('2026-07-07T03:00:00.000Z')
     expect(nextScheduledRun('ga4', new Date('2026-07-06T12:00:00Z'))?.toISOString()).toBe('2026-07-07T03:00:00.000Z')
     expect(nextScheduledRun('clarity', new Date('2026-07-06T12:00:00Z'))?.toISOString()).toBe('2026-07-06T21:05:00.000Z')
     expect(nextScheduledRun('airbyte', new Date('2026-07-06T12:00:00Z'))?.toISOString()).toBe('2026-07-07T05:20:00.000Z')
@@ -66,13 +67,14 @@ describe('programarea colectării', () => {
     // 25 octombrie 2026, 04:00 → 03:00 (ora de iarnă): duminică la 05:15 EET = 03:15 UTC; Clarity de după: luni 00:05 EET.
     expect(nextScheduledRun('planable', new Date('2026-10-24T20:00:00Z'))?.toISOString()).toBe('2026-10-25T03:15:00.000Z')
     expect(nextScheduledRun('clarity', new Date('2026-10-25T12:00:00Z'))?.toISOString()).toBe('2026-10-25T22:05:00.000Z')
-    // Marțea de după trecerea la ora de vară: 06:00 EEST = 03:00 UTC.
-    expect(nextScheduledRun('gsc', new Date('2026-03-29T12:00:00Z'))?.toISOString()).toBe('2026-03-31T03:00:00.000Z')
+    // Marțea de după trecerea la ora de vară: 06:00 EEST = 03:00 UTC; zilnic, a doua zi la aceeași oră locală.
+    expect(nextScheduledRun('google_ads', new Date('2026-03-29T12:00:00Z'))?.toISOString()).toBe('2026-03-31T03:00:00.000Z')
+    expect(nextScheduledRun('gsc', new Date('2026-03-29T12:00:00Z'))?.toISOString()).toBe('2026-03-30T03:00:00.000Z')
   })
 
   it('o sursă fără programare nu are estimare; dintre mai multe surse se alege cea mai apropiată', () => {
     expect(nextScheduledRun('csv_import', new Date('2026-11-10T12:00:00Z'))).toBeNull()
     expect(nextScheduledRunFor(['csv_import'], new Date('2026-11-10T12:00:00Z'))).toBeNull()
-    expect(nextScheduledRunFor(['ga4', 'clarity'], new Date('2026-11-10T12:00:00Z'))?.toISOString()).toBe('2026-11-10T22:05:00.000Z')
+    expect(nextScheduledRunFor(['google_ads', 'clarity'], new Date('2026-11-10T12:00:00Z'))?.toISOString()).toBe('2026-11-10T22:05:00.000Z')
   })
 })

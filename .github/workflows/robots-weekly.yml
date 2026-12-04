@@ -1,8 +1,8 @@
 # Accesul roboților AI: citește /robots.txt de pe domeniul fiecărui brand activ și scrie ce reguli se aplică roboților
 # din connectors/robots/crawlers.json (decizia BG). Nu folosește nicio sursă plătită și niciun token de furnizor.
 #
-# Programare: marți la 05:45 UTC, odată cu inspecția de indexare (gsc-index-weekly, 05:30 UTC). Cron-ul GitHub e în UTC
-# și nu urmează ora de vară: vezi nota DST din docs/runbook.md.
+# Programare: marți la 05:45 UTC, după inspecția de indexare din aceeași zi (gsc-index-daily, zilnică de la decizia BK).
+# Cron-ul GitHub e în UTC și nu urmează ora de vară: vezi nota DST din docs/runbook.md.
 #
 # Rularea programată e DEZACTIVATĂ până când variabila CONNECTOR_ROBOTS_ENABLED = "true" (Settings → Secrets and
 # variables → Actions → Variables). workflow_dispatch funcționează oricând.

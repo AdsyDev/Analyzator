@@ -2,6 +2,7 @@
 // - Fiecare încercare (inclusiv retry) consumă o unitate din buget; la buget epuizat nu se mai apelează nimic.
 // - 429 și 5xx (și erorile de rețea) se reîncearcă cu backoff exponențial, respectând Retry-After.
 // - 400, 401, 403 și alte coduri nu se reîncearcă.
+// - Un răspuns 2xx prea mare ca să fie citit nu se reîncearcă: aceeași cerere ar da același răspuns. Apelantul cere pagini mai mici.
 
 export type FetchLike = (input: string, init?: RequestInit) => Promise<Response>
 export type Sleep = (ms: number) => Promise<void>
@@ -38,6 +39,7 @@ export type HttpFailureKind =
   | 'network_error'
   | 'budget_exhausted'
   | 'unexpected_status'
+  | 'response_too_large' // corpul răspunsului depășește ce poate ține procesul într-un singur șir
 
 export type HttpSuccess = { ok: true; status: number; body: string; attempts: number }
 export type HttpFailure = {
@@ -99,6 +101,12 @@ export function providerDetail(body: string): string {
   return clean ? `Furnizorul: „${clean.slice(0, 200)}”.` : ''
 }
 
+/** Limita de lungime a unui șir în Node (circa 512 MB de text): `res.text()` aruncă, nu trunchiază. */
+function isTooLarge(err: unknown): boolean {
+  const e = err as { code?: unknown; message?: unknown } | null
+  return e?.code === 'ERR_STRING_TOO_LONG' || (typeof e?.message === 'string' && /Cannot create a string longer than|Invalid string length/.test(e.message))
+}
+
 function failureFor(status: number): { kind: HttpFailureKind; message: string } {
   if (status === 401 || status === 403) {
     return { kind: 'access_denied', message: `Acces refuzat (${status}): token invalid, expirat sau fără drept pe proiect.` }
@@ -143,7 +151,20 @@ export async function fetchWithRetry(url: string, init: RequestInit, options: Re
     try {
       const res = await doFetch(url, init)
       lastStatus = res.status
-      if (res.ok) return { ok: true, status: res.status, body: await res.text(), attempts }
+      if (res.ok) {
+        let body: string
+        try {
+          body = await res.text()
+        } catch (err) {
+          // Un corp întrerupt pe drum rămâne eroare de rețea (se reîncearcă); unul prea mare nu se schimbă la a doua cerere.
+          if (!isTooLarge(err)) throw err
+          return {
+            ok: false, kind: 'response_too_large', status: res.status, attempts,
+            message: 'Răspunsul e prea mare pentru a fi citit într-o singură cerere; trebuie cerute pagini mai mici.',
+          }
+        }
+        return { ok: true, status: res.status, body, attempts }
+      }
       lastFailure = failureFor(res.status)
       if (res.status === 429 && !retryRateLimited) {
         await res.body?.cancel()

@@ -22,7 +22,7 @@ Sursa: [SEOmonitor API 3.0](https://api-docs.seomonitor.com), paginile markdown 
 | `GET /rank-tracker/v3.0/keywords` | limit 1.000, până la pagină scurtă | keywords pe grup; `group_id=-1` → `is_branded` |
 | `GET /rank-tracker/v3.0/keywords/daily-ranks` | idem | rankuri zilnice desktop și mobile; `get_archive=true` → keywords arhivate |
 | `GET /rank-tracker/v3.0/groups/daily-visibility` | — | visibility zilnică pe grup |
-| `GET /rank-tracker/v3.0/keywords/ais` | limit 1.000, **până la pagină goală** | răspunsuri AI Search (`content_format=markdown`, `include_raw_content=true`), citări |
+| `GET /rank-tracker/v3.0/keywords/ais` | limit **20** (5, apoi 1, dacă pagina e prea mare), **până la pagină goală**, scris pagină cu pagină | răspunsuri AI Search (`content_format=markdown`, `include_raw_content=true`), citări |
 | `GET /rank-tracker/v3.0/keywords/daily-ranks/ais` | până la pagină scurtă | rankuri AI Search **săptămânale** (`window_days = 7`) |
 | `GET /rank-tracker/v3.0/keywords/competition/ais` | până la pagină scurtă | prezența concurenților în AI Search |
 | `GET /rank-tracker/v3.0/groups/daily-visibility/ais-mentions` | — | visibility pe mențiuni de brand |
@@ -31,6 +31,13 @@ Sursa: [SEOmonitor API 3.0](https://api-docs.seomonitor.com), paginile markdown 
 | `GET /rank-tracker/v3.0/keywords/aio` | limit **20**, **până la pagină goală**, fără `include_raw_content`, pe **ferestre de 7 zile** | răspunsuri Google AI Overview desktop și mobile; pe date reale (12 oct 2026) 1.000 sau HTML-ul snapshot-ului dau 422 „Request too large”, deci originalul păstrat e markdown |
 
 Pentru `keywords/ais` documentația nu spune ce numără `limit`: folosim conservator „până la pagină goală" (un apel în plus).
+
+**Răspunsuri mari la `keywords/ais` (decizia BK, 4 dec. 2026).** Cu textul complet al răspunsurilor, 1.000 de keywords pe pagină au dat, pentru motorul `openai`, un răspuns mai lung decât cel mai lung șir pe care îl poate ține Node (rulările din 1 și 4 dec. 2026). De aceea:
+
+- se cer **20 de keywords pe pagină** și fiecare pagină se normalizează și se scrie pe loc, fără a ține tot grupul în memorie;
+- dacă o pagină e totuși prea mare (nu poate fi citită, sau furnizorul răspunde 413 ori 422), **doar fereastra ei** se cere din nou cu 5, apoi cu 1 keyword, fără așteptare; după fereastră se revine la 20;
+- un răspuns prea mare are codul propriu `response_too_large` și **nu se reîncearcă** (aceeași cerere ar da același răspuns; înainte era socotit eroare de rețea și aștepta 1, 5 și 15 minute);
+- dacă și un singur keyword e prea mare, motorul e numit în `sync_runs.errors` (`response_too_large`, `keywords/ais:<motor>`), rularea e `partial`, iar **paginile dinainte rămân scrise** (upsert idempotent: rularea următoare le rescrie la fel). Restul rutelor și al motoarelor se colectează.
 
 **Diferență față de documentație:** pentru `daily-ranks`, `groups/daily-visibility`, `competition/ais`, `ais-mentions` și `ais-citations`, schema descrie rădăcina ca un singur obiect. Parserul acceptă și obiect, și listă.
 
@@ -109,7 +116,7 @@ Documentația e contradictorie: `groups/daily-visibility` arată `0.53` (fracți
 
 ## Rulare
 
-- `.github/workflows/seomonitor-weekly.yml`: miercuri la 04:00 UTC (decizia AX: răspunsurile AI sunt măsurate marțea, iar rularea cere datele până ieri), **dezactivat** până la `CONNECTOR_SEOMONITOR_ENABLED = true`; `workflow_dispatch` activ. Vezi `docs/runbook.md` (inclusiv nota DST).
+- `.github/workflows/seomonitor-daily.yml`: zilnic la 06:00, ora României (decizia BK; până atunci `seomonitor-weekly`, miercurea, decizia AX). Pozițiile și vizibilitatea în Google se schimbă zilnic; răspunsurile AI rămân măsurate de furnizor o dată pe săptămână și intră a doua zi după măsurare. **Dezactivat** până la `CONNECTOR_SEOMONITOR_ENABLED = true`; `workflow_dispatch` activ. Vezi `docs/runbook.md` (inclusiv nota DST).
 - Reimport: ultimele **35 de zile**, până ieri (Europe/Bucharest).
 - Retry: 1, 5 și 15 minute, cu jitter ±20%; `Retry-After` are prioritate. **Fără retry pe 401/403**: un 401/403 marchează tokenul `invalid` și oprește rularea.
 - Un `sync_run` per brand mapat, cu `coverage` (zile acoperite / 35 pentru rankuri, visibility și răspunsuri AI). **O rulare cu orice eroare nu e niciodată `succeeded`.** Notele de parser despre câmpuri necunoscute nu schimbă statusul.

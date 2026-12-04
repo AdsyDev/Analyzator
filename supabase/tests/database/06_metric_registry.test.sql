@@ -379,6 +379,10 @@ select is(
 create function pg_temp.cur(p_key text) returns jsonb language sql as $$
   select to_jsonb(d) from public.metric_definitions_current d where d.metric_key = p_key
 $$;
+-- O versiune anume din registru: cazurile AA se judecă pe versiunea 2 (toleranța săptămânală), cele BK pe cea curentă.
+create function pg_temp.ver(p_key text, p_version integer) returns jsonb language sql as $$
+  select to_jsonb(d) from public.metric_definitions d where d.metric_key = p_key and d.version = p_version
+$$;
 -- Perioada implicită din UI (ultimele 28 de zile până ieri), cu zilele confirmate până la data_as_of.
 create function pg_temp.weekly(p_def jsonb, p_as_of date, p_data_as_of date) returns jsonb language sql as $$
   select pg_temp.run(p_def, (select jsonb_agg(jsonb_build_object('date', d::date, 'value', 5))
@@ -396,9 +400,24 @@ $$;
 select results_eq(
   $$ select metric_key::text collate "C", version, freshness_grace_days from public.metric_definitions_current
      where primary_source in ('ga4', 'gsc') order by 1 $$,
+  $$ values ('ga4_active_users'::text collate "C", 4, 2), ('ga4_engaged_sessions', 4, 2), ('ga4_engagement_rate', 2, 2), ('ga4_key_events', 4, 2), ('ga4_sessions', 4, 2),
+            ('gsc_average_position', 4, 4), ('gsc_clicks', 4, 4), ('gsc_ctr', 4, 4), ('gsc_impressions', 4, 4) $$,
+  'BK1: versiunea curentă GA4 și GSC e 4 (rata de implicare: 2), cu toleranța colectării zilnice: 2, respectiv 4 zile'
+);
+select results_eq(
+  $$ select metric_key::text collate "C", version, freshness_grace_days from public.metric_definitions
+     where primary_source in ('ga4', 'gsc') and version = (select max(o.version) - 1 from public.metric_definitions o where o.metric_key = metric_definitions.metric_key) order by 1 $$,
   $$ values ('ga4_active_users'::text collate "C", 3, 8), ('ga4_engaged_sessions', 3, 8), ('ga4_engagement_rate', 1, 8), ('ga4_key_events', 3, 8), ('ga4_sessions', 3, 8),
             ('gsc_average_position', 3, 10), ('gsc_clicks', 3, 10), ('gsc_ctr', 3, 10), ('gsc_impressions', 3, 10) $$,
-  'AA1: versiunea curentă GA4 și GSC e 3 (textele din decizia AL), cu toleranța din versiunea 2: 8, respectiv 10 zile; rata de implicare (decizia AN) intră la versiunea 1, cu aceeași toleranță de 8 zile'
+  'AA1: versiunile dinainte rămân în registru cu toleranța săptămânală (8, respectiv 10 zile)'
+);
+select is_empty(
+  $$ select n.metric_key from public.metric_definitions_current n
+     join public.metric_definitions o on o.metric_key = n.metric_key and o.version = n.version - 1
+     where n.primary_source in ('ga4', 'gsc')
+       and ((to_jsonb(n) - '{version,freshness_grace_days,valid_from,created_at}'::text[])
+            <> (to_jsonb(o) - '{version,freshness_grace_days,valid_from,created_at}'::text[])) $$,
+  'BK1: versiunea nouă schimbă doar toleranța (formula, unitatea, agregarea, direcția și textele rămân)'
 );
 select is_empty(
   $$ select v2.metric_key from public.metric_definitions v1
@@ -410,22 +429,38 @@ select is_empty(
 );
 select is(pg_temp.status(pg_temp.weekly(pg_temp.def('gsc_clicks'), '2026-11-23', '2026-11-14')), 'stale',
   'AA2: cazul din 23 nov: cu versiunea 1, GSC adus marți apare stale luni');
-select is(pg_temp.has_warning(pg_temp.weekly(pg_temp.cur('gsc_clicks'), '2026-11-23', '2026-11-14'), 'stale'), false,
+select is(pg_temp.has_warning(pg_temp.weekly(pg_temp.ver('gsc_clicks', 2), '2026-11-23', '2026-11-14'), 'stale'), false,
   'AA2: cu versiunea 2, același caz nu mai e stale');
-select is(pg_temp.status(pg_temp.weekly(pg_temp.cur('gsc_clicks'), '2026-11-23', '2026-11-14')), 'partial',
+select is(pg_temp.status(pg_temp.weekly(pg_temp.ver('gsc_clicks', 2), '2026-11-23', '2026-11-14')), 'partial',
   'AA2: zilele încă neaduse rămân vizibile: partial (20 din 28 de zile), nu ok');
-select is(pg_temp.has_warning(pg_temp.weekly(pg_temp.cur('gsc_clicks'), '2026-11-24', '2026-11-14'), 'stale'), false,
+select is(pg_temp.has_warning(pg_temp.weekly(pg_temp.ver('gsc_clicks', 2), '2026-11-24', '2026-11-14'), 'stale'), false,
   'AA3: GSC marți, înainte de rulare → nu e stale');
-select is(pg_temp.has_warning(pg_temp.weekly(pg_temp.cur('gsc_clicks'), '2026-11-25', '2026-11-14'), 'stale'), false,
+select is(pg_temp.has_warning(pg_temp.weekly(pg_temp.ver('gsc_clicks', 2), '2026-11-25', '2026-11-14'), 'stale'), false,
   'AA3: GSC miercuri, rularea de marți întârziată o zi → nu e stale');
-select is(pg_temp.status(pg_temp.weekly(pg_temp.cur('gsc_clicks'), '2026-11-26', '2026-11-14')), 'stale',
+select is(pg_temp.status(pg_temp.weekly(pg_temp.ver('gsc_clicks', 2), '2026-11-26', '2026-11-14')), 'stale',
   'AA3: GSC joi, fără rularea de marți → stale');
-select is(pg_temp.has_warning(pg_temp.weekly(pg_temp.cur('ga4_sessions'), '2026-11-25', '2026-11-16'), 'stale'), false,
+select is(pg_temp.has_warning(pg_temp.weekly(pg_temp.ver('ga4_sessions', 2), '2026-11-25', '2026-11-16'), 'stale'), false,
   'AA4: GA4 miercuri, rularea de marți întârziată o zi → nu e stale');
-select is(pg_temp.status(pg_temp.weekly(pg_temp.cur('ga4_sessions'), '2026-11-26', '2026-11-16')), 'stale',
+select is(pg_temp.status(pg_temp.weekly(pg_temp.ver('ga4_sessions', 2), '2026-11-26', '2026-11-16')), 'stale',
   'AA4: GA4 joi, fără rularea de marți → stale');
-select is(pg_temp.status(pg_temp.weekly(pg_temp.cur('ga4_sessions'), '2026-11-18', '2026-11-16')), 'partial',
+select is(pg_temp.status(pg_temp.weekly(pg_temp.ver('ga4_sessions', 2), '2026-11-18', '2026-11-16')), 'partial',
   'AA4: GA4 a doua zi după rulare: doar ieri lipsește → partial, nu stale');
+
+-- BK (4 dec 2026): colectare zilnică la 06:00. Rularea din ziua Z aduce GA4 până la Z−1 și Search Console până la Z−3.
+select is(pg_temp.has_warning(pg_temp.weekly(pg_temp.cur('ga4_sessions'), '2026-12-08', '2026-12-06'), 'stale'), false,
+  'BK2: GA4 dimineața, înainte de rularea zilei (date până alaltăieri) → nu e stale');
+select is(pg_temp.has_warning(pg_temp.weekly(pg_temp.cur('ga4_sessions'), '2026-12-09', '2026-12-06'), 'stale'), false,
+  'BK2: GA4 după o rulare ratată → încă nu e stale');
+select is(pg_temp.status(pg_temp.weekly(pg_temp.cur('ga4_sessions'), '2026-12-10', '2026-12-06')), 'stale',
+  'BK2: GA4 după două rulări ratate → stale');
+select is(pg_temp.has_warning(pg_temp.weekly(pg_temp.cur('gsc_clicks'), '2026-12-08', '2026-12-04'), 'stale'), false,
+  'BK3: Search Console dimineața, înainte de rularea zilei (date finale cu 2 zile în urmă) → nu e stale');
+select is(pg_temp.has_warning(pg_temp.weekly(pg_temp.cur('gsc_clicks'), '2026-12-09', '2026-12-04'), 'stale'), false,
+  'BK3: Search Console după o rulare ratată → încă nu e stale');
+select is(pg_temp.status(pg_temp.weekly(pg_temp.cur('gsc_clicks'), '2026-12-10', '2026-12-04')), 'stale',
+  'BK3: Search Console după două rulări ratate → stale');
+select is(pg_temp.status(pg_temp.weekly(pg_temp.cur('gsc_clicks'), '2026-11-23', '2026-11-14')), 'stale',
+  'BK3: cazul din 23 nov (9 zile fără date noi), acceptat la colectarea săptămânală, e acum o întârziere reală');
 
 -- AB (24 nov 2026): zile lipsă la sfârșitul perioadei → comparația pe aceeași porțiune din perioada de referință -----------
 -- Cazul din 23 nov: perioada 26 oct – 22 nov, GSC cu date până pe 14 nov (20 din 28 de zile).
@@ -451,9 +486,11 @@ select is(metrics.matched_comparison_period('2026-10-26', '2026-11-22', 'custom'
   '{"start": "2026-09-28", "end": "2026-09-28", "matched": true}'::jsonb, 'AB1: o singură zi cu date → o singură zi comparată');
 
 -- metrics.compute: 20 de zile × 77 clicks față de 28 de zile × 65 (cazul real, rotunjit).
+-- Cazul e din vremea colectării săptămânale, deci se judecă pe versiunea 2 (toleranță 10 zile); cu toleranța zilnică
+-- (decizia BK) aceleași date ar fi „stale”, iar aici se verifică potrivirea comparației, nu prospețimea.
 create function pg_temp.ab(p_cmp_period jsonb) returns jsonb language sql as $$
   select metrics.compute(jsonb_build_object(
-    'definition', pg_temp.cur('gsc_clicks'),
+    'definition', pg_temp.ver('gsc_clicks', 2),
     'brand_id', '20000000-0000-0000-0000-000000000011',
     'as_of_date', '2026-11-23',
     'period', '{"start": "2026-10-26", "end": "2026-11-22", "kind": "custom"}'::jsonb,
@@ -609,7 +646,7 @@ select is(
 -- Registrul ----------------------------------------------------------------------------------------
 
 select is((select count(*)::int from public.metric_definitions where primary_source in ('ga4', 'gsc', 'seomonitor', 'clarity') and metric_key not like 'ai\_%' and version = 1), 17, 'D1: 16 definiții de nivel A din prima migrație, plus rata de implicare din decizia AN (nivelul B, import CSV, are propriile teste în 08)');
-select is((select count(*)::int from public.metric_definitions where primary_source in ('ga4', 'gsc', 'seomonitor', 'clarity') and metric_key not like 'ai\_%' and version = 2), 16, 'D1: 16 au versiunea 2 (GA4 și GSC din decizia AA; SEOmonitor și Clarity din decizia AL)');
+select is((select count(*)::int from public.metric_definitions where primary_source in ('ga4', 'gsc', 'seomonitor', 'clarity') and metric_key not like 'ai\_%' and version = 2), 17, 'D1: 17 au versiunea 2, cu rata de implicare din decizia BK (GA4 și GSC din decizia AA; SEOmonitor și Clarity din decizia AL)');
 select is((select count(*)::int from public.metric_definitions_current where primary_source in ('ga4', 'gsc', 'seomonitor', 'clarity') and metric_key not like 'ai\_%'), 17, 'D1: câte o versiune curentă per metrică (nivel A, cu rata de implicare)');
 select is_empty(
   $$ select metric_key from public.metric_definitions where primary_source = 'clarity' and lifecycle <> 'draft' $$,
@@ -618,8 +655,8 @@ select is_empty(
 select results_eq(
   $$ select primary_source::text collate "C", min(freshness_grace_days), max(freshness_grace_days)
      from public.metric_definitions_current where primary_source in ('ga4', 'gsc', 'seomonitor', 'clarity') group by 1 order by 1 $$,
-  $$ values ('clarity'::text collate "C", 1, 1), ('ga4', 8, 8), ('gsc', 10, 10), ('seomonitor', 7, 7) $$,
-  'D1: toleranța stale per sursă (versiunile curente): GA4 8, GSC 10, SEOmonitor 7, Clarity 1'
+  $$ values ('clarity'::text collate "C", 1, 1), ('ga4', 2, 2), ('gsc', 4, 4), ('seomonitor', 7, 7) $$,
+  'D1: toleranța stale per sursă (versiunile curente): GA4 2, GSC 4 (colectare zilnică, decizia BK), SEOmonitor 7, Clarity 1'
 );
 select is_empty($$ select metric_key from public.metric_definitions where min_sample is not null and primary_source in ('ga4', 'gsc', 'seomonitor', 'clarity') and metric_key not like 'ai\_%' $$,
   'D1: nivelul A (fără AI) nu are prag de eșantion');

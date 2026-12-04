@@ -66,7 +66,7 @@ Fusul orar al conexiunii GA4 e implicit `Europe/Bucharest`. Dacă proprietatea G
 
 ## 5. Testează: rulare manuală
 
-GitHub → Actions → **google-weekly** → Run workflow (opțional `only` = `ga4` sau `gsc`). Durează câteva minute.
+GitHub → Actions → **google-daily** → Run workflow (opțional `only` = `ga4` sau `gsc`). Durează câteva minute.
 
 Verifică în pagina site-ului → „Istoricul sincronizărilor”: rulări „Google Analytics 4” și „Search Console”.
 

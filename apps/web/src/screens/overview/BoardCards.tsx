@@ -108,7 +108,7 @@ export function AiTrendCard({ ctx, trends, label, onRetry, href }: { ctx: QueryC
         error={trends.status === 'failed' ? trends.message : null}
         onRetry={onRetry}
         unavailableReason={series ? trendReason(series.status) : trends.status === 'done' ? 'Seria nu a venit de la server pentru acest interval.' : null}
-        note={hasData ? 'Colectare săptămânală: fiecare punct e o colectare. O săptămână fără colectare apare hașurată, nu ca zero.' : undefined}
+        note={hasData ? 'Măsurare săptămânală: fiecare punct e o măsurare. O săptămână fără măsurare apare hașurată, nu ca zero.' : undefined}
       />
     </Card>
   )

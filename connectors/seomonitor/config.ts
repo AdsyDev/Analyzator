@@ -16,6 +16,12 @@ export const SEOMONITOR_PAGE_SIZE = 1000
 export const SEOMONITOR_AIO_PAGE_SIZE = 20
 /** keywords/aio: și fără HTML, 35 de zile într-o cerere dau 422 pe date reale; se cere pe ferestre de 7 zile. */
 export const SEOMONITOR_AIO_WINDOW_DAYS = 7
+/**
+ * keywords/ais cu textul complet al răspunsurilor: la 1.000 de keywords pe pagină răspunsul motorului `openai` a depășit
+ * lungimea maximă a unui șir în Node (date reale, 1 și 4 dec. 2026: „Cannot create a string longer than 0x1fffffe8
+ * characters”). Se cer 20 pe pagină; dacă și așa e prea mare, doar fereastra respectivă se cere cu 5, apoi cu 1.
+ */
+export const SEOMONITOR_AIS_PAGE_SIZES = [20, 5, 1] as const
 export const SEOMONITOR_CAMPAIGN_PAGE_SIZE = 100
 /** Sub atâtea apeluri rămase azi (UTC) rularea nu pornește. */
 export const SEOMONITOR_MIN_BUDGET_TO_START = 50

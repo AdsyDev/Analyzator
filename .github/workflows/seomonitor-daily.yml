@@ -1,10 +1,12 @@
-# Colectarea săptămânală SEOmonitor (API 3.0) pentru toate conexiunile active din source_connections.
+# Colectarea zilnică SEOmonitor (API 3.0) pentru toate conexiunile active din source_connections.
+# Până la decizia BK (4 dec. 2026) rula săptămânal, miercurea (decizia AX), sub numele seomonitor-weekly.
 #
-# Programare: miercuri la 04:00 UTC = 07:00 ora României vara (EEST), 06:00 iarna (EET). Cron-ul GitHub e în UTC și nu
-# urmează ora de vară: vezi nota DST din docs/runbook.md. Reimportă ultimele 35 de zile (până ieri, Europe/Bucharest).
+# Programare: zilnic la 06:00 ora României, prin programatorul extern (server/scheduler/schedule.json). Cron-ul de rezervă
+# de mai jos e în UTC și nu urmează ora de vară: 04:00 UTC = 06:00 iarna (EET), 07:00 vara (EEST). Reimportă ultimele
+# 35 de zile (până ieri, Europe/Bucharest).
 #
-# De ce miercuri (decizia AX, 3 dec. 2026): răspunsurile AI ale brandului sunt măsurate marțea, iar rularea cere datele
-# până ieri. Cu rularea de marți, măsurarea din aceeași zi intra abia peste o săptămână. Celelalte surse rămân marțea.
+# Ce se schimbă zilnic: pozițiile și vizibilitatea în Google. Răspunsurile AI ale brandului rămân măsurate de furnizor o
+# dată pe săptămână (marțea); rularea zilnică le aduce a doua zi, fără să le înmulțească.
 # Programarea e oglindită în apps/web/src/lib/schedule.ts (un test le compară).
 #
 # Rularea programată e DEZACTIVATĂ până când variabila CONNECTOR_SEOMONITOR_ENABLED = "true"
@@ -16,11 +18,11 @@
 # Ora rulării (decizia BJ): cu SCHEDULER_EXTERNAL = "true", rularea e pornită de programatorul extern (server/scheduler),
 # la ora României din server/scheduler/schedule.json, iar cron-ul de mai jos e ignorat. Fără variabilă, cron-ul rămâne rezerva.
 
-name: seomonitor-weekly
+name: seomonitor-daily
 
 on:
   schedule:
-    - cron: '0 4 * * 3'
+    - cron: '0 4 * * *'
   workflow_dispatch:
     inputs:
       environment:
@@ -38,7 +40,7 @@ permissions:
 
 concurrency:
   # O singură colectare odată: bugetul SEOmonitor (10.000 cereri/zi, 10/secundă) e comun per cont.
-  group: seomonitor-weekly
+  group: seomonitor-daily
   cancel-in-progress: false
 
 jobs:
