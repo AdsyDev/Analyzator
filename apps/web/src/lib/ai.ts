@@ -1,7 +1,10 @@
 import type { AiEngine, AnswerOutcome } from '../contracts'
 import type { ChipTone } from '../components/ui/Chip'
 
-/** Ritmul colectării AI (SEOmonitor, săptămânal; decizia D-15). Seriile zilnice au valoare doar în ziua colectării. */
+/**
+ * Ritmul măsurării AI (săptămânal la furnizor; decizia D-15). Colectarea rulează zilnic de la decizia BK, dar seriile
+ * au valoare doar în ziua măsurării.
+ */
 export const AI_CADENCE_DAYS = 7
 
 export const AI_ENGINE_LABELS: Record<AiEngine, string> = {

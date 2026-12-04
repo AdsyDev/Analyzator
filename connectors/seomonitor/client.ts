@@ -23,7 +23,14 @@ export type PaginationMode = 'none' | 'until_short_page' | 'until_empty_page'
 
 export type PaginatedResult =
   | { ok: true; pages: Array<{ payload: unknown; payloadHash: string }>; rows: number }
-  | ({ ok: false; pagesFetched: number; pages: Array<{ payload: unknown; payloadHash: string }> } & (HttpFailure | { kind: 'pagination_stalled'; status: null; attempts: number; message: string }))
+  | ({ ok: false; pagesFetched: number; pages: Array<{ payload: unknown; payloadHash: string }> } & (HttpFailure | StallFailure))
+
+type StallFailure = { kind: 'pagination_stalled'; status: null; attempts: number; message: string }
+
+/** Rezultatul lui `eachPage`: paginile au fost deja predate apelantului; aici rămân doar numărătorile. */
+export type PageStreamResult =
+  | { ok: true; pages: number; rows: number }
+  | ({ ok: false; pagesFetched: number } & (HttpFailure | StallFailure))
 
 export type SeomonitorClientOptions = {
   token: string
@@ -125,6 +132,58 @@ export class SeomonitorClient {
       ok: false, kind: 'pagination_stalled', status: null, attempts: 1, pagesFetched: pages.length, pages,
       message: `Paginarea nu s-a terminat după ${SEOMONITOR_MAX_PAGES} pagini.`,
     }
+  }
+
+  /**
+   * Paginare „până la o pagină goală” pentru rute cu răspunsuri mari: fiecare pagină e predată pe loc lui `onPage` și
+   * nu se păstrează în memorie. `pageSizes` e lista descrescătoare de mărimi (prima e cea normală). La un răspuns prea
+   * mare (de citit sau refuzat de furnizor cu 413/422) aceeași poziție se cere cu mărimea următoare, fără așteptare;
+   * după ce fereastra paginii normale e acoperită, se revine la mărimea normală. La eșec, paginile deja predate rămân.
+   */
+  async eachPage(
+    route: RouteKey,
+    params: Params,
+    pageSizes: readonly number[],
+    onPage: (page: { payload: unknown; payloadHash: string }) => Promise<void>,
+  ): Promise<PageStreamResult> {
+    const normal = pageSizes[0]
+    if (!normal || pageSizes.some((n, i) => !Number.isInteger(n) || n < 1 || normal % n !== 0 || (i > 0 && n >= pageSizes[i - 1]!))) {
+      throw new Error(`Mărimi de pagină invalide: ${pageSizes.join(', ')}`)
+    }
+    let level = 0
+    let restoreAt: number | null = null
+    let offset = 0
+    let pages = 0
+    let rows = 0
+    let previousHash: string | null = null
+    for (let call = 0; call < SEOMONITOR_MAX_PAGES; call++) {
+      if (restoreAt !== null && offset >= restoreAt) {
+        level = 0
+        restoreAt = null
+      }
+      const limit = pageSizes[level]!
+      const r = await this.get(route, { ...params, limit, offset })
+      if (!r.ok) {
+        const tooLarge = r.kind === 'response_too_large' || r.status === 413 || r.status === 422
+        if (tooLarge && level < pageSizes.length - 1) {
+          restoreAt ??= offset + normal
+          level++
+          continue
+        }
+        return { ...r, pagesFetched: pages }
+      }
+      const count = countRows(r.payload)
+      if (count === 0) return { ok: true, pages, rows }
+      if (r.payloadHash === previousHash) {
+        return { ok: false, kind: 'pagination_stalled', status: null, attempts: 1, pagesFetched: pages, message: `Pagina de la poziția ${offset} e identică cu precedenta: offset ignorat?` }
+      }
+      previousHash = r.payloadHash
+      await onPage({ payload: r.payload, payloadHash: r.payloadHash })
+      pages++
+      rows += count
+      offset += limit
+    }
+    return { ok: false, kind: 'pagination_stalled', status: null, attempts: 1, pagesFetched: pages, message: `Paginarea nu s-a terminat după ${SEOMONITOR_MAX_PAGES} cereri.` }
   }
 }
 

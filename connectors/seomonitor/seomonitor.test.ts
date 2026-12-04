@@ -9,7 +9,8 @@ import { AUTO_NOTE, autoMappings, currentMappings, resolveGroups, flattenGroups,
 import { FakeDb, noSleep, type FakeResponse } from '../shared/test-helpers.ts'
 import { DbError, type Row } from '../shared/supabase-rest.ts'
 import type { TenantConnection } from '../shared/connections.ts'
-import type { FetchLike } from '../shared/http-budget.ts'
+import { CallBudget, type FetchLike } from '../shared/http-budget.ts'
+import { SeomonitorClient } from './client.ts'
 
 const T1 = '10000000-0000-0000-0000-000000000001'
 const B1A = '20000000-0000-0000-0000-000000000011'
@@ -636,5 +637,140 @@ describe('rezistența rulării pe date reale (20 oct 2026, D-26)', () => {
     await assert.rejects(() => upsertOriginals(db, [{ ...row(9, 'x'), tenant_id: '10000000-0000-0000-0000-000000000002' }], scope), /alt tenant/)
     db.fail = () => new DbError('POST ai_answer_originals: HTTP 500 altceva', 500)
     await assert.rejects(() => upsertOriginals(db, [row(7, 'a'), row(8, 'b')], scope), /altceva/, 'altă eroare decât timeout nu se reîncearcă')
+  })
+})
+
+describe('răspunsuri AI prea mari (4 dec. 2026, decizia BK)', () => {
+  // Pe date reale, keywords/ais pentru `openai` cu 1.000 de keywords pe pagină a depășit lungimea maximă a unui șir în
+  // Node: `res.text()` aruncă eroarea de mai jos. Înainte era tratată ca eroare de rețea și reîncercată 1, 5 și 15 minute.
+  const tooLarge = () => {
+    const res = new Response('', { status: 200 })
+    Object.defineProperty(res, 'text', {
+      value: async () => { throw Object.assign(new Error('Cannot create a string longer than 0x1fffffe8 characters'), { code: 'ERR_STRING_TOO_LONG' }) },
+    })
+    return res
+  }
+  const isAis = (url: URL, engine = 'openai') => url.pathname.endsWith('/keywords/ais') && url.searchParams.get('ai_search_llm') === engine
+  const pos = (url: URL) => `${url.searchParams.get('offset')}/${url.searchParams.get('limit')}`
+  /** API-ul de test, cu răspuns prea mare acolo unde `when` o cere. */
+  const apiWith = (when: (url: URL) => boolean, override?: Override) => {
+    const api = fakeApi(override)
+    const fetch: FetchLike = async (input, init) => {
+      const url = new URL(input)
+      if (!when(url)) return api.fetch(input, init)
+      api.calls.push(url)
+      return tooLarge()
+    }
+    return { ...api, fetch }
+  }
+  const aisCalls = (api: { calls: URL[] }) => api.calls.filter((u) => isAis(u)).map(pos)
+  const openaiAnswers = (db: FakeDb) => rows(db, 'ai_answers').filter((a) => a.engine === 'openai' && a.surface === 'ai_search')
+
+  test('se cer 20 de keywords pe pagină, până la o pagină goală', async () => {
+    const db = makeDb()
+    const { api, outcome } = await run(db)
+    assert.deepEqual([...new Set(aisCalls(api))], ['0/20', '20/20'])
+    assert.ok(openaiAnswers(db).length > 0)
+    assert.equal(outcome.runs[0]!.status, 'succeeded')
+  })
+
+  test('o pagină prea mare se cere din nou cu 5, fără așteptare; rularea reușește', async () => {
+    const db = makeDb()
+    const api = apiWith((url) => isAis(url) && url.searchParams.get('limit') === '20' && url.searchParams.get('offset') === '0')
+    const { outcome, sleeps } = await run(db, api)
+    // 0/20 e prea mare; 0/5 aduce răspunsurile; 5/5 e goală și încheie.
+    assert.deepEqual([...new Set(aisCalls(api))], ['0/20', '0/5', '5/5'])
+    assert.ok(openaiAnswers(db).length > 0)
+    assert.ok(sleeps.every((ms) => ms < 1000), 'nicio așteptare de reîncercare (1, 5, 15 minute)')
+    assert.equal(outcome.runs.every((r) => r.status === 'succeeded'), true)
+    assert.equal(runOf(db).flatMap((r) => r.errors as Array<{ code: string }>).some((e) => e.code === 'response_too_large' || e.code === 'network_error'), false)
+  })
+
+  test('prea mare și la un singur keyword: motorul e numit, rularea e parțială, restul se colectează', async () => {
+    const db = makeDb()
+    const api = apiWith((url) => isAis(url))
+    const { outcome, sleeps } = await run(db, api)
+    assert.deepEqual([...new Set(aisCalls(api))], ['0/20', '0/5', '0/1'])
+    assert.equal(openaiAnswers(db).length, 0)
+    assert.ok(rows(db, 'ai_answers').some((a) => a.surface === 'ai_overview'), 'AI Overviews se colectează în continuare')
+    assert.ok(rows(db, 'ai_brand_observations').length > 0, 'prezențele pe același motor se colectează în continuare')
+    const errors = runOf(db).flatMap((r) => r.errors as Array<{ code: string; dimension?: string }>)
+    assert.deepEqual([...new Set(errors.filter((e) => e.code === 'response_too_large').map((e) => e.dimension))], ['keywords/ais:openai'])
+    assert.equal(outcome.runs.every((r) => r.status === 'partial'), true)
+    assert.ok(sleeps.every((ms) => ms < 1000))
+  })
+
+  test('paginile dinaintea celei eșuate rămân scrise', async () => {
+    const db = makeDb()
+    const api = apiWith((url) => isAis(url) && url.searchParams.get('offset') !== '0')
+    const { outcome } = await run(db, api)
+    assert.deepEqual([...new Set(aisCalls(api))], ['0/20', '20/20', '20/5', '20/1'])
+    assert.ok(openaiAnswers(db).length > 0)
+    assert.ok(rows(db, 'ai_citations').length > 0)
+    assert.equal(outcome.runs.every((r) => r.status === 'partial'), true)
+  })
+
+  describe('eachPage', () => {
+    const KEYWORDS = Array.from({ length: 47 }, (_, i) => ({ keyword_id: i + 1 }))
+    const client = (respond: (offset: number, limit: number) => Response) => {
+      const calls: string[] = []
+      const s = noSleep()
+      const c = new SeomonitorClient({
+        token: TOKEN, budget: new CallBudget(100), sleep: s.sleep, now: () => 0, random: () => 0.5,
+        fetch: async (input) => {
+          const url = new URL(input)
+          const offset = Number(url.searchParams.get('offset'))
+          const limit = Number(url.searchParams.get('limit'))
+          calls.push(`${offset}/${limit}`)
+          return respond(offset, limit)
+        },
+      })
+      return { c, calls, sleeps: s.delays }
+    }
+    const slice = (offset: number, limit: number) => new Response(JSON.stringify(KEYWORDS.slice(offset, offset + limit)), { status: 200 })
+    const collect = async (c: SeomonitorClient) => {
+      const seen: number[] = []
+      const r = await c.eachPage('keywordsAis', {}, [20, 5, 1], async (page) => { seen.push(...(page.payload as Array<{ keyword_id: number }>).map((k) => k.keyword_id)) })
+      return { r, seen }
+    }
+
+    test('doar fereastra prea mare se cere mărunt; apoi se revine la 20 și nu se pierde niciun keyword', async () => {
+      const { c, calls, sleeps } = client((offset, limit) => (offset === 20 && limit === 20 ? tooLarge() : slice(offset, limit)))
+      const { r, seen } = await collect(c)
+      assert.deepEqual(calls, ['0/20', '20/20', '20/5', '25/5', '30/5', '35/5', '40/20', '60/20'])
+      assert.deepEqual(seen, KEYWORDS.map((k) => k.keyword_id))
+      assert.deepEqual(r, { ok: true, pages: 6, rows: 47 })
+      assert.ok(sleeps.every((ms) => ms < 1000))
+    })
+
+    test('un refuz „cerere prea mare” al furnizorului (422) micșorează pagina la fel', async () => {
+      const { c, calls } = client((offset, limit) => (limit === 20 ? new Response('{"error":{"message":"Request too large"}}', { status: 422 }) : slice(offset, limit)))
+      const { r, seen } = await collect(c)
+      assert.equal(r.ok, true)
+      assert.equal(seen.length, 47)
+      // Fiecare fereastră de 20 încearcă întâi mărimea normală.
+      assert.deepEqual(calls.slice(0, 6), ['0/20', '0/5', '5/5', '10/5', '15/5', '20/20'])
+    })
+
+    test('la cea mai mică mărime eșecul se întoarce, cu paginile deja predate numărate', async () => {
+      const { c, calls } = client((offset, limit) => (offset >= 20 ? tooLarge() : slice(offset, limit)))
+      const { r, seen } = await collect(c)
+      assert.deepEqual(calls, ['0/20', '20/20', '20/5', '20/1'])
+      assert.equal(seen.length, 20)
+      assert.equal(!r.ok && r.kind, 'response_too_large')
+      assert.equal(!r.ok && r.pagesFetched, 1)
+    })
+
+    test('o pagină identică cu precedenta oprește paginarea (offset ignorat)', async () => {
+      const { c } = client(() => slice(0, 20))
+      const { r, seen } = await collect(c)
+      assert.equal(!r.ok && r.kind, 'pagination_stalled')
+      assert.equal(seen.length, 20)
+    })
+
+    test('mărimi de pagină care nu se împart exact sunt respinse', async () => {
+      const { c } = client(slice)
+      await assert.rejects(() => c.eachPage('keywordsAis', {}, [20, 3], async () => undefined), /Mărimi de pagină invalide/)
+    })
   })
 })

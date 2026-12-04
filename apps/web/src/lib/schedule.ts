@@ -10,13 +10,14 @@ export type Schedule = { kind: 'weekly'; weekday: number; hour: number; minute: 
 
 const TZ = 'Europe/Bucharest'
 const WEEKLY: Schedule = { kind: 'weekly', weekday: 2, hour: 6, minute: 0 }
-/** Miercuri: răspunsurile AI sunt măsurate marțea, iar rularea cere datele până ieri (decizia AX). */
-const WEEKLY_WEDNESDAY: Schedule = { kind: 'weekly', weekday: 3, hour: 6, minute: 0 }
+/** Zilnic din 4 dec. 2026 (decizia BK): Google Analytics, Search Console și pozițiile din Google. */
+const DAILY_MORNING: Schedule = { kind: 'daily', hour: 6, minute: 0 }
 
 export const COLLECTION_SCHEDULE: Partial<Record<SourceProviderId, Schedule>> = {
-  seomonitor: WEEKLY_WEDNESDAY,
-  ga4: WEEKLY,
-  gsc: WEEKLY,
+  // Colectarea e zilnică, dar răspunsurile AI sunt măsurate de furnizor o dată pe săptămână: vezi `dataChannelFrequency`.
+  seomonitor: DAILY_MORNING,
+  ga4: DAILY_MORNING,
+  gsc: DAILY_MORNING,
   // Zilnic din 4 dec. 2026 (decizia BI); fereastra reimportată rămâne de 35 de zile.
   planable: { kind: 'daily', hour: 5, minute: 15 },
   google_ads: WEEKLY,

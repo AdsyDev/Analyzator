@@ -92,12 +92,21 @@ describe('ora României', () => {
     assert.deepEqual(names(config, '2026-12-05T06:20:00Z'), ['airbyte-daily.yml'])
   })
 
-  it('colectările săptămânale pornesc doar în ziua lor: marți Google și reclamele, miercuri răspunsurile AI', () => {
-    assert.deepEqual(names(config, '2026-12-08T04:00:00Z'), ['google-weekly.yml', 'google-ads-weekly.yml', 'meta-weekly.yml', 'tiktok-weekly.yml'])
-    assert.deepEqual(names(config, '2026-12-09T04:00:00Z'), ['seomonitor-weekly.yml'])
-    assert.deepEqual(names(config, '2026-12-10T04:00:00Z'), [])
-    assert.deepEqual(names(config, '2026-12-08T05:30:00Z'), ['gsc-index-weekly.yml'])
+  it('de la decizia BK, Google, inspecția de indexare și pozițiile se colectează în fiecare zi, la aceeași oră locală', () => {
+    // sâmbătă 5 dec. (iarnă) și luni 6 iul. (vară): 06:00 și 07:30, ora României
+    assert.deepEqual(names(config, '2026-12-05T04:00:00Z'), ['google-daily.yml', 'seomonitor-daily.yml'])
+    assert.deepEqual(names(config, '2026-07-06T03:00:00Z'), ['google-daily.yml', 'seomonitor-daily.yml'])
+    assert.deepEqual(names(config, '2026-12-05T05:30:00Z'), ['gsc-index-daily.yml'])
+    assert.deepEqual(names(config, '2026-07-06T04:30:00Z'), ['gsc-index-daily.yml'])
+  })
+
+  it('colectările săptămânale pornesc doar în ziua lor: marți reclamele, reclamele concurenților și accesul roboților', () => {
+    const DAILY = ['google-daily.yml', 'seomonitor-daily.yml']
+    assert.deepEqual(names(config, '2026-12-08T04:00:00Z'), [...DAILY, 'google-ads-weekly.yml', 'meta-weekly.yml', 'tiktok-weekly.yml'])
+    assert.deepEqual(names(config, '2026-12-09T04:00:00Z'), DAILY)
+    assert.deepEqual(names(config, '2026-12-10T04:00:00Z'), DAILY)
     assert.deepEqual(names(config, '2026-12-08T05:45:00Z'), ['robots-weekly.yml'])
+    assert.deepEqual(names(config, '2026-12-09T05:45:00Z'), [])
     assert.deepEqual(names(config, '2026-12-08T05:00:00Z'), ['ads-transparency-weekly.yml'])
   })
 
@@ -198,10 +207,10 @@ describe('o tură a programatorului', () => {
     assert.equal(tickFailed(r), false)
   })
 
-  it('marți la 06:00 pornește cele patru colectări săptămânale, fiecare o singură dată', async () => {
+  it('marți la 06:00 pornește cele două colectări zilnice și cele trei săptămânale, fiecare o singură dată', async () => {
     const { d, calls } = deps(route({}))
     const r = await runTick(config, d, new Date('2026-12-08T04:00:00Z'))
-    assert.deepEqual(r.started, ['google-weekly.yml', 'google-ads-weekly.yml', 'meta-weekly.yml', 'tiktok-weekly.yml'])
+    assert.deepEqual(r.started, ['google-daily.yml', 'seomonitor-daily.yml', 'google-ads-weekly.yml', 'meta-weekly.yml', 'tiktok-weekly.yml'])
     assert.deepEqual(posted(calls), r.started)
   })
 
@@ -234,7 +243,7 @@ describe('o tură a programatorului', () => {
   it('o pornire refuzată nu le oprește pe celelalte și apare ca eșec al turei, cu motivul', async () => {
     const { d } = deps(route({ dispatch: (w) => ({ status: w === 'meta-weekly.yml' ? 404 : 204 }) }))
     const r = await runTick(config, d, new Date('2026-12-08T04:00:00Z'))
-    assert.deepEqual(r.started, ['google-weekly.yml', 'google-ads-weekly.yml', 'tiktok-weekly.yml'])
+    assert.deepEqual(r.started, ['google-daily.yml', 'seomonitor-daily.yml', 'google-ads-weekly.yml', 'tiktok-weekly.yml'])
     assert.deepEqual(r.failed, [{ workflow: 'meta-weekly.yml', reason: 'workflow-ul sau repo-ul nu e vizibil tokenului (după 1 încercare)' }])
     assert.equal(tickFailed(r), true)
     assert.ok(!JSON.stringify(r).includes(TOKEN))

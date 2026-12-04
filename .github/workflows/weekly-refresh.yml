@@ -5,11 +5,10 @@
 #
 # Rularea programată e DEZACTIVATĂ până când variabila REFRESH_ENABLED = "true" (Settings → Secrets and variables → Actions →
 # Variables). workflow_dispatch funcționează oricând. Fiecare conector se activează separat prin CONNECTOR_*_ENABLED; unul
-# dezactivat e sărit. Workflow-urile per sursă (seomonitor-weekly, google-weekly, clarity-daily) rămân pentru rulări individuale.
+# dezactivat e sărit. Workflow-urile per sursă (seomonitor-daily, google-daily, clarity-daily) rămân pentru rulări individuale.
 #
-# Atenție (decizia AX): seomonitor-weekly rulează miercurea, ca măsurarea AI de marți să intre a doua zi. Refresh-ul acesta
-# rulează tot marțea și ar colecta SEOmonitor cu o zi prea devreme. Înainte de a pune REFRESH_ENABLED = "true", mută-l pe
-# miercuri sau scoate SEOmonitor din el.
+# Atenție (decizia BK): seomonitor-daily și google-daily rulează zilnic, pe aceleași surse. Refresh-ul acesta le-ar dubla
+# marțea; rămâne oprit (REFRESH_ENABLED nesetat) și e păstrat doar pentru o rulare manuală a tuturor surselor la rând.
 #
 # Eșecul unei surse nu le oprește pe celelalte. Jobul eșuează (cod 1) dacă o sursă a eșuat; rulările parțiale apar ca avertismente.
 # Alertele (rulări eșuate și parțiale) intră în coada ops_notifications și se trimit prin Resend dacă secretele există; altfel rămân `pending`.

@@ -28,16 +28,20 @@ select results_eq(
 
 -- N2. Versiunea nouă schimbă doar textele; regula de calcul e cea dinainte ------------------------------------------------------
 -- `version > 1`: metricile intrate în registru după această migrație (de ex. `ga4_engagement_rate`, decizia AN) nu sunt versiuni noi.
+-- Versiunile se aleg după data acestei migrații (`valid_from = 2026-12-03`), nu după „versiunea curentă”: de la decizia BK
+-- metricile Google au o versiune mai nouă, care schimbă doar toleranța (verificată în 06_metric_registry).
 select is((select count(*)::int from public.metric_definitions where valid_from = '2026-12-03' and version > 1), 41, 'N2: 41 de versiuni noi, câte una per metrică');
 select is_empty(
   $$ select n.metric_key
-     from public.metric_definitions_current n
+     from public.metric_definitions n
      join public.metric_definitions o on o.metric_key = n.metric_key and o.version = n.version - 1
-     where (to_jsonb(n) - array['version', 'name_ro', 'tech_label', 'help_ro', 'formula_ro', 'lifecycle_note', 'valid_from', 'created_at'])
+     where n.valid_from = '2026-12-03' and n.version > 1
+       and (to_jsonb(n) - array['version', 'name_ro', 'tech_label', 'help_ro', 'formula_ro', 'lifecycle_note', 'valid_from', 'created_at'])
         <> (to_jsonb(o) - array['version', 'name_ro', 'tech_label', 'help_ro', 'formula_ro', 'lifecycle_note', 'valid_from', 'created_at']) $$,
   'N2: unitatea, sursa, agregarea, direcția, pragul și toleranța sunt cele din versiunea anterioară');
-select is((select count(*)::int from public.metric_definitions_current n
-           join public.metric_definitions o on o.metric_key = n.metric_key and o.version = n.version - 1), 41,
+select is((select count(*)::int from public.metric_definitions n
+           join public.metric_definitions o on o.metric_key = n.metric_key and o.version = n.version - 1
+           where n.valid_from = '2026-12-03' and n.version > 1), 41,
   'N2: versiunea anterioară a fiecărei metrici rămâne în registru');
 select is((select name_ro from public.metric_definitions where metric_key = 'gsc_clicks' and version = 2), 'Clicks (Search Console)',
   'N2: istoricul nu se rescrie (versiunea 2 își păstrează numele)');

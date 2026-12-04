@@ -67,6 +67,7 @@ const LABELS: Record<string, string> = {
   invalid_json: 'răspuns neașteptat de la furnizor',
   unexpected_rows: 'răspuns neașteptat de la furnizor',
   pagination_stalled: 'răspuns neașteptat de la furnizor',
+  response_too_large: 'răspunsul furnizorului a fost prea mare pentru a fi citit',
 }
 const REJECTED = 'unele rânduri au fost respinse la validare'
 const REJECTED_CODES = new Set(['invalid_row', 'invalid_item', 'invalid_value', 'invalid_metric_value', 'missing_dimension_header', 'missing_metric_header', 'missing_dimension_value', 'duplicate_dimension_value', 'dimension_too_long'])

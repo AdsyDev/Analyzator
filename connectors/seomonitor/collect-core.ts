@@ -13,7 +13,7 @@ import { previousCalendarDayInBucharest } from '../shared/dates.ts'
 import { getSourceToken, providerCallsToday, recordProviderCalls, utcDay, type TenantConnection } from '../shared/connections.ts'
 import { finishSyncRun, startSyncRun, type SyncRunError, type SyncRunHandle, type SyncRunResult } from '../shared/sync-runs.ts'
 import type { Db, Row } from '../shared/supabase-rest.ts'
-import { SeomonitorClient, type PaginatedResult, type PaginationMode, type Params } from './client.ts'
+import { SeomonitorClient, type PageStreamResult, type PaginatedResult, type PaginationMode, type Params } from './client.ts'
 import {
   SEOMONITOR_CAMPAIGN_PAGE_SIZE,
   SEOMONITOR_DAILY_QUOTA,
@@ -21,6 +21,7 @@ import {
   SEOMONITOR_MIN_BUDGET_TO_START,
   SEOMONITOR_PAGE_SIZE,
   SEOMONITOR_AIO_PAGE_SIZE,
+  SEOMONITOR_AIS_PAGE_SIZES,
   SEOMONITOR_AIO_WINDOW_DAYS,
   SEOMONITOR_SCHEMA_VERSION,
   SPECIAL_GROUP_BRAND,
@@ -202,7 +203,7 @@ export async function collectSeomonitorConnection(deps: SeomonitorDeps, connecti
   await db.rpc('record_source_validation', { p_connection_id: connection.id, p_ok: true }).catch(() => undefined)
 
   const collectedAt = () => now().toISOString()
-  const stopOn = (r: PaginatedResult, route: string, brand: string | null): boolean => {
+  const stopOn = (r: PaginatedResult | PageStreamResult, route: string, brand: string | null): boolean => {
     if (r.ok) return false
     pushError(brand, { code: r.kind, dimension: route, status: r.status, message: r.message })
     if (r.kind === 'access_denied') throw new AbortRun('access_denied', r.message)
@@ -402,16 +403,21 @@ export async function collectSeomonitorConnection(deps: SeomonitorDeps, connecti
               message: 'Platforma AI e activată la furnizor, dar aplicația nu o colectează încă; răspunsurile ei nu au fost salvate.' })
           }
           for (const engine of (campaignEngines ?? []).filter(isSupportedEngine)) {
-            const ais = await fetchAll('keywordsAis', { ...base, group_id: bg.group.group_id, ai_search_llm: engine, content_format: 'markdown', include_raw_content: 'true' }, 'until_empty_page')
-            if (!stopOn(ais, `keywords/ais:${engine}`, brand_id)) {
-              for (const page of ais.pages) {
+            // Răspunsurile vin cu textul complet: se cer în pagini mici și fiecare pagină se scrie pe loc, fără a ține
+            // tot grupul în memorie. Dacă o pagină eșuează, cele dinainte rămân scrise și rularea e parțială.
+            const ais = await client.eachPage(
+              'keywordsAis',
+              { ...base, group_id: bg.group.group_id, ai_search_llm: engine, content_format: 'markdown', include_raw_content: 'true' },
+              SEOMONITOR_AIS_PAGE_SIZES,
+              async (page) => {
                 const n = normalizeKeywordAis(page.payload, ctx, page.payloadHash, engine)
                 for (const e of issuesToErrors(n.issues)) pushError(brand_id, e)
                 for (const a of n.answers) seenDays.ai_answers!.add(String(a.crawl_at))
                 saveAnswers(await upsertAnswers(db, n.answers, n.originals, scope))
                 add((await upsertRows(db, 'ai_citations', n.citations, scope)).length)
-              }
-            }
+              },
+            )
+            stopOn(ais, `keywords/ais:${engine}`, brand_id)
             // Zilele în care brandul a fost măsurat pe acest motor: prezențele concurenților se datează după ele (decizia AW).
             const measured = brandCrawlDates([])
             const ranksAis = await fetchAll('dailyRanksAis', { ...base, group_id: bg.group.group_id, ai_search_llm: engine }, 'until_short_page')

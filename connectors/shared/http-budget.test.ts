@@ -145,6 +145,42 @@ describe('fetchWithRetry', () => {
   })
 })
 
+describe('fetchWithRetry: răspuns prea mare (4 dec. 2026)', () => {
+  // Node aruncă la `res.text()` când corpul depășește lungimea maximă a unui șir; mesajul e cel văzut pe date reale.
+  const tooLong = () => Object.assign(new Error('Cannot create a string longer than 0x1fffffe8 characters'), { code: 'ERR_STRING_TOO_LONG' })
+  const withBody = (text: () => Promise<string>) => {
+    let calls = 0
+    const fetch = async () => {
+      calls++
+      const res = new Response('', { status: 200 })
+      Object.defineProperty(res, 'text', { value: text })
+      return res
+    }
+    return { fetch, calls: () => calls }
+  }
+
+  test('nu se reîncearcă și are un cod propriu, nu „eroare de rețea”', async () => {
+    const f = withBody(async () => { throw tooLong() })
+    const s = noSleep()
+    const budget = new CallBudget(10)
+    const r = await fetchWithRetry(URL_, {}, { budget, fetch: f.fetch, sleep: s.sleep, now: () => 0, delaysMs: [60_000, 300_000, 900_000], maxDelayMs: 1_200_000 })
+    assert.equal(!r.ok && r.kind, 'response_too_large')
+    assert.equal(!r.ok && r.status, 200)
+    assert.equal(f.calls(), 1)
+    assert.equal(budget.used, 1)
+    assert.deepEqual(s.delays, [])
+  })
+
+  test('un corp întrerupt pe drum rămâne eroare de rețea și se reîncearcă', async () => {
+    let n = 0
+    const f = withBody(async () => { if (n++ === 0) throw new Error('terminated'); return '[]' })
+    const s = noSleep()
+    const r = await fetchWithRetry(URL_, {}, { budget: new CallBudget(10), fetch: f.fetch, sleep: s.sleep, now: () => 0 })
+    assert.deepEqual(r, { ok: true, status: 200, body: '[]', attempts: 2 })
+    assert.equal(s.delays.length, 1)
+  })
+})
+
 describe('fetchWithRetry cu program explicit (SEOmonitor: 1, 5, 15 minute)', () => {
   const delaysMs = [60_000, 300_000, 900_000]
 

@@ -1,26 +1,24 @@
-# Colectarea săptămânală GA4 (Data API) și Search Console (Search Analytics) pentru toate conexiunile active.
+# Indexare: Search Console URL Inspection pentru URL-urile prioritare ale fiecărui brand și pentru paginile lui cu cele
+# mai multe clickuri (cel mult 200 pe brand; cota Google e de 2.000 de inspecții pe zi, pe proprietate).
 #
-# Programare: marți la 04:00 UTC = 06:00 ora României vara (EEST), 05:00 iarna (EET). Cron-ul GitHub e în UTC și nu
-# urmează ora de vară: vezi nota DST din docs/runbook.md. Reimportă ultimele 35 de zile (până ieri).
+# Programare: zilnic la 07:30 ora României (programatorul extern, server/scheduler/schedule.json), după colectarea
+# Search Console (google-daily, 06:00), ca paginile cu clickuri să fie cele mai recente. Până la decizia BK (4 dec. 2026)
+# rula săptămânal, marțea, sub numele gsc-index-weekly. Cron-ul de rezervă e în UTC și nu urmează ora de vară.
 #
-# Rularea programată e DEZACTIVATĂ până când variabila CONNECTOR_GOOGLE_ENABLED = "true"
-# (Settings → Secrets and variables → Actions → Variables). workflow_dispatch funcționează oricând.
-#
-# Reimportul istoricului Search Console al unui site (de ex. după trecerea pe Domain property, D-27): Run workflow cu
-# only = gsc sau ga4, brand = ID-ul site-ului și from = prima zi (cel mult 16 luni în urmă). Pașii: docs/runbook.md.
+# Rularea programată e DEZACTIVATĂ până când variabila CONNECTOR_GOOGLE_ENABLED = "true" (aceeași ca la google-daily).
+# workflow_dispatch funcționează oricând.
 #
 # Secrete în environment-ul GitHub ales (implicit „staging"): SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY.
-# Service account-ul Google NU e aici: stă în Supabase Vault (source_connections, provider google_service_account)
-# și se citește la rulare prin get_source_token.
+# Service account-ul Google NU e aici: stă în Supabase Vault și se citește la rulare prin get_source_token.
 #
 # Ora rulării (decizia BJ): cu SCHEDULER_EXTERNAL = "true", rularea e pornită de programatorul extern (server/scheduler),
 # la ora României din server/scheduler/schedule.json, iar cron-ul de mai jos e ignorat. Fără variabilă, cron-ul rămâne rezerva.
 
-name: google-weekly
+name: gsc-index-daily
 
 on:
   schedule:
-    - cron: '0 4 * * 2'
+    - cron: '30 5 * * *'
   workflow_dispatch:
     inputs:
       environment:
@@ -28,17 +26,8 @@ on:
         type: choice
         options: [staging]
         default: staging
-      only:
-        description: 'Doar o sursă (gol = ambele)'
-        type: choice
-        options: ['', ga4, gsc]
-        default: ''
       brand:
         description: 'Doar un site: ID-ul din adresa paginii site-ului, /admin/clients/<id> (gol = toate)'
-        type: string
-        default: ''
-      from:
-        description: 'Reimportul istoricului de la această zi, YYYY-MM-DD, cel mult 16 luni în urmă (cere only = gsc sau ga4 și brand; gol = ultimele 35 de zile)'
         type: string
         default: ''
       scheduled:
@@ -50,7 +39,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: google-weekly
+  group: gsc-index-daily
   cancel-in-progress: false
 
 jobs:
@@ -60,7 +49,7 @@ jobs:
       (github.event_name == 'workflow_dispatch' && (format('{0}', inputs.scheduled) != 'true' || vars.CONNECTOR_GOOGLE_ENABLED == 'true'))
       || (github.event_name == 'schedule' && vars.SCHEDULER_EXTERNAL != 'true' && vars.CONNECTOR_GOOGLE_ENABLED == 'true')
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 60
     environment: ${{ inputs.environment || 'staging' }}
     steps:
       - uses: actions/checkout@v4
@@ -76,36 +65,32 @@ jobs:
       - name: Teste conector (fără rețea)
         run: node --experimental-strip-types --test 'connectors/google/**/*.test.ts' 'connectors/shared/**/*.test.ts'
 
-      - name: Colectare Google
+      - name: Inspecția URL-urilor
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-          # Câmpurile text trec prin mediu, nu direct în script (fără injecție de comenzi); conectorul le validează.
-          ONLY: ${{ inputs.only }}
+          # Câmpul text trece prin mediu, nu direct în script (fără injecție de comenzi); conectorul îl validează.
           BRAND: ${{ inputs.brand }}
-          FROM: ${{ inputs.from }}
         run: |
           if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_SERVICE_ROLE_KEY" ]; then
             echo "::error::Lipsesc secretele SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY în environment-ul ${{ inputs.environment || 'staging' }}."
             exit 1
           fi
           ARGS=()
-          if [ -n "$ONLY" ]; then ARGS+=(--only "$ONLY"); fi
           if [ -n "$BRAND" ]; then ARGS+=(--brand "$BRAND"); fi
-          if [ -n "$FROM" ]; then ARGS+=(--from "$FROM"); fi
           # Fără pipefail, codul de ieșire ar fi al lui `tee`: o colectare eșuată ar apărea verde în Actions.
           set -o pipefail
-          node --experimental-strip-types connectors/google/collect.ts "${ARGS[@]}" | tee collect.log
+          node --experimental-strip-types connectors/google/index-collect.ts "${ARGS[@]}" | tee collect.log
 
       - name: Rezumat
         if: always()
         run: |
           {
-            echo "### Google (GA4 + GSC): $(date -u +%Y-%m-%dT%H:%MZ)"
+            echo "### Indexare (URL Inspection): $(date -u +%Y-%m-%dT%H:%MZ)"
             echo
             echo '```'
             [ -f collect.log ] && cat collect.log || echo "fără output"
             echo '```'
             echo
-            echo "Detalii: sync_runs (source = ga4 / gsc, coverage, errors), source_reconciliations și provider_api_calls."
+            echo "Detalii: sync_runs (source = gsc_index, errors) și index_inspections."
           } >> "$GITHUB_STEP_SUMMARY"

@@ -51,12 +51,17 @@ export const DATA_CHANNEL_FEEDS: Record<DataChannelKey, readonly string[]> = {
 const SCHEDULE_OF: Record<string, SourceProviderId> = { planable_analytics: 'planable', planable_listening: 'planable' }
 const WEEKDAY = ['duminica', 'lunea', 'marțea', 'miercurea', 'joia', 'vinerea', 'sâmbăta']
 
-/** Frecvența configurată a colectării. Un canal alimentat ultima dată dintr-un fișier nu are program: „La încărcare”. */
-export function dataChannelFrequency(c: Pick<DataChannel, 'source' | 'last_import_method'>): string {
+/**
+ * Frecvența configurată a colectării. Un canal alimentat ultima dată dintr-un fișier nu are program: „La încărcare”.
+ * Răspunsurile AI se colectează zilnic, dar sunt măsurate o dată pe săptămână: frecvența o spune, ca „Zilnic” să nu
+ * promită date noi în fiecare zi (decizia BK).
+ */
+export function dataChannelFrequency(c: Pick<DataChannel, 'source' | 'last_import_method'> & { key?: DataChannel['key'] }): string {
   if (c.last_import_method === 'csv') return 'La încărcare'
   const s = COLLECTION_SCHEDULE[SCHEDULE_OF[c.source] ?? (c.source as SourceProviderId)]
   if (!s) return 'La încărcare'
-  return s.kind === 'daily' ? 'Zilnic' : `Săptămânal, ${WEEKDAY[s.weekday]}`
+  if (s.kind === 'weekly') return `Săptămânal, ${WEEKDAY[s.weekday]}`
+  return c.key === 'ai' ? 'Zilnic (măsurare săptămânală)' : 'Zilnic'
 }
 
 const PERCENT = new Intl.NumberFormat('ro-RO', { maximumFractionDigits: 0 })

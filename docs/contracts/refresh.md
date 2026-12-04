@@ -4,7 +4,7 @@ Surse: brief cap. 4 (sincronizare marți 06:00 Europe/Bucharest), spec cap. 9 ș
 
 ## Orchestratorul (`connectors/orchestrator`)
 
-`npm run refresh:weekly [-- --only seomonitor,ga4,gsc]` · workflow `weekly-refresh.yml` (marți 04:00 UTC, dezactivat prin `REFRESH_ENABLED`, `workflow_dispatch` activ). SEOmonitor are de la decizia AX rularea lui miercurea (`seomonitor-weekly.yml`); înainte de activarea refresh-ului comun, SEOmonitor se scoate din el sau refresh-ul se mută pe miercuri.
+`npm run refresh:weekly [-- --only seomonitor,ga4,gsc]` · workflow `weekly-refresh.yml` (marți 04:00 UTC, dezactivat prin `REFRESH_ENABLED`, `workflow_dispatch` activ). De la decizia BK, SEOmonitor, Google Analytics și Search Console au rulări zilnice proprii (`seomonitor-daily.yml`, `google-daily.yml`); refresh-ul comun rămâne oprit și e păstrat doar pentru o rulare manuală a tuturor surselor la rând.
 
 - **Ordinea:** `seomonitor → ga4 → gsc`. Clarity are colectare zilnică proprie (`clarity-daily.yml`, buget de 10 apeluri/zi) și nu intră în refresh-ul săptămânal.
 - **Flag-uri:** `CONNECTOR_SEOMONITOR_ENABLED`, `CONNECTOR_GOOGLE_ENABLED` (ga4 și gsc), `CONNECTOR_CLARITY_ENABLED`; citite **doar** din `connectors/shared/flags.ts`. Un conector dezactivat e sărit (fără sync_run); doar valoarea `true` activează.
@@ -34,7 +34,7 @@ Fără funcții noi în `public` (garda A10/A11): statusul se citește din view-
 | `stale` | `data_as_of` mai vechi decât ieri − toleranța sursei |
 | `ok` | altfel |
 
-Prioritatea e cea din tabel (de sus în jos). Toleranța (`grace_days`) vine din registrul de metrici: maximul `freshness_grace_days` al metricilor sursei (GA4 8, GSC 10, Clarity 1, SEOmonitor 7; GA4 și GSC potrivite cu colectarea săptămânală, decizia AA), implicit 14 pentru sursele CSV.
+Prioritatea e cea din tabel (de sus în jos). Toleranța (`grace_days`) vine din registrul de metrici: maximul `freshness_grace_days` al **versiunilor curente** ale metricilor sursei (GA4 2, GSC 4, Clarity 1, SEOmonitor 7; GA4 și GSC potrivite cu colectarea zilnică, decizia BK; până atunci 8 și 10, decizia AA), implicit 14 pentru sursele fără metrici în registru.
 
 ### `data_as_of` și `coverage` (forma din `MetricResponse.meta`)
 

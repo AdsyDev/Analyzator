@@ -92,7 +92,7 @@ function done(r: { kind: 'ready' } | { kind: 'error'; message: string } | { kind
 function NoInspection() {
   return (
     <Section id="index-summary" title="Starea indexării" description="Numerele sunt din lista inspectată, nu din tot site-ul.">
-      <EmptyState compact title="Nicio inspecție încă" text="Inspecția rulează săptămânal, marțea, pentru URL-urile prioritare și pentru paginile cu cele mai multe clickuri din căutările Google." />
+      <EmptyState compact title="Nicio inspecție încă" text="Inspecția rulează zilnic, pentru URL-urile prioritare și pentru paginile cu cele mai multe clickuri din căutările Google." />
     </Section>
   )
 }
