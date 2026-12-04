@@ -10,6 +10,7 @@ Sursa: [SEOmonitor API 3.0](https://api-docs.seomonitor.com), paginile markdown 
 - **Paginare:** `limit` (max. 1.000; campaniile max. 100) și `offset`. La `keywords/aio`, `limit` numără keywords **scanate**: pagina poate avea mai puține rânduri, deci se avansează cu `limit` până la o pagină goală (documentat).
 - **Grupuri speciale:** `0` toate, `-1` **Brand folder**, `-2` negrupate, `-3` obiectivul Forecast.
 - **`ai_search_llm` / `gpt_provider`:** `openai`, `gemini`, `perplexity`. Un motor neactivat **nu dă eroare**, ci întoarce gol sau zero: motoarele activate se citesc întâi din `ais/stats` (`engines[].enabled`).
+- **Platformă activată, dar necunoscută aplicației (decizia BH):** un motor din `ais/stats` cu `enabled = true` și cu un nume în afara celor trei documentate nu se colectează. Rularea e `partial`, cu `ai_engine_unsupported` și numele trimis de furnizor în `dimension`. Celelalte motoare și AI Overviews se colectează normal.
 - **AI Overview:** `rank = 100` înseamnă „not present" (documentat).
 
 ## Rute folosite

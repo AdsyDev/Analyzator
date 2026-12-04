@@ -24,8 +24,7 @@ import {
   SEOMONITOR_AIO_WINDOW_DAYS,
   SEOMONITOR_SCHEMA_VERSION,
   SPECIAL_GROUP_BRAND,
-  type RouteKey,
-} from './config.ts'
+  type RouteKey, AI_SEARCH_ENGINES } from './config.ts'
 import { autoMappings, currentMappings, flattenGroups, mappedBrands, resolveGroups, type BrandGroup, type FlatGroup, type MappingRow, type QueueItem } from './mapping.ts'
 import {
   brandedKeywordIds,
@@ -47,6 +46,9 @@ import {
 } from './normalize.ts'
 import { CampaignSchema, GroupSchema, parseItems, type Group, type ParseIssue } from './schemas.ts'
 import { upsertAnswers, upsertRows } from './write.ts'
+
+/** Motoarele AI Search pe care schema le acceptă (`ai_answers.engine` și tabelele surori). */
+const isSupportedEngine = (engine: string): boolean => (AI_SEARCH_ENGINES as readonly string[]).includes(engine)
 
 export type SeomonitorDeps = {
   db: Db
@@ -393,7 +395,13 @@ export async function collectSeomonitorConnection(deps: SeomonitorDeps, connecti
           if (campaignEngines === undefined) {
             pushError(brand_id, { code: 'ai_engines_unknown', dimension: 'ais/stats', status: null, message: 'Motoarele AI activate nu au putut fi citite; AI Search necolectat.' })
           }
-          for (const engine of campaignEngines ?? []) {
+          // Un motor activat la furnizor, dar pe care schema nu îl cunoaște încă (de ex. o platformă nouă), nu se colectează:
+          // rândurile lui ar fi respinse de bază și ar opri și restul colectării brandului. Rularea îl numește și rămâne parțială.
+          for (const engine of (campaignEngines ?? []).filter((e) => !isSupportedEngine(e))) {
+            pushError(brand_id, { code: 'ai_engine_unsupported', dimension: `ais/stats:${engine.slice(0, 64)}`, status: null,
+              message: 'Platforma AI e activată la furnizor, dar aplicația nu o colectează încă; răspunsurile ei nu au fost salvate.' })
+          }
+          for (const engine of (campaignEngines ?? []).filter(isSupportedEngine)) {
             const ais = await fetchAll('keywordsAis', { ...base, group_id: bg.group.group_id, ai_search_llm: engine, content_format: 'markdown', include_raw_content: 'true' }, 'until_empty_page')
             if (!stopOn(ais, `keywords/ais:${engine}`, brand_id)) {
               for (const page of ais.pages) {

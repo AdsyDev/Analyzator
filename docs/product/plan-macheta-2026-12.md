@@ -23,7 +23,7 @@ Pachetul a fost scris din interfață, fără acces la cod. Unde pachetul și co
 | 3 | Elementele din date deja colectate, pe ecrane | Făcută, 3 dec. 2026 (deciziile AM până la AT, câte una pe felie). Ce nu s-a putut face din datele existente e trecut în etapa 5 sau în „Ce așteaptă un răspuns” |
 | 4 | Ecranul Starea datelor (`/brands/{id}/sources`) și definiția ratei de implicare | Făcută, 3 dec. 2026 (decizia AY). Ecranul e doar al echipei agenției (AY-1, de confirmat), iar butonul „Reîncearcă importul” nu s-a construit (AY-4, de hotărât). Definiția ratei de implicare e făcută în etapa 3, felia 2 (decizia AN-1) |
 | 5 | Elementele care cer tabele noi sau extinderi de conector | Punctele 1, 2, 3, 6, 7, 9 și 10 făcute, 3 și 4 dec. 2026 (deciziile AZ–BF). Punctele 4, 5 și 8 așteaptă răspunsuri (vezi tabelul de mai jos) |
-| 6 | Colectorii și sursele noi | În lucru. Punctul 1 făcut, 4 dec. 2026 (decizia BG) |
+| 6 | Colectorii și sursele noi | În lucru. Colectorul `robots.txt` făcut, 4 dec. 2026 (decizia BG). Platformele AI: vezi decizia BH. Awario și Meta Ad Library așteaptă accesul prin API |
 | S | Site-ul analyzator.ro, în `apps/site`, în paralel cu etapele 1 până la 6 | |
 
 ### Etapa 3, pe felii
@@ -56,7 +56,7 @@ Câte un PR pe felie, în ordinea aceasta:
 - Colectorul `robots.txt` pentru accesul roboților AI (`ai_crawler_access`). Nu depinde de nicio sursă plătită. **Făcut (decizia BG):** colector săptămânal propriu, blocul „Accesul roboților AI” în Indexare și crawling, cu cele patru stări calculate pe server și cu istoricul schimbărilor. Rularea programată pornește cu `CONNECTOR_ROBOTS_ENABLED = "true"`. De confirmat: lista de roboți ținută într-un fișier de configurare (BG-2), un rând pe robot (BG-3) și aducerea schimbărilor în „Ce s-a schimbat” (BG-9).
 - Awario pentru mențiunile din web și presă, după confirmarea accesului prin API.
 - Meta Ad Library pentru reclamele competitorilor, după verificarea datelor disponibile pentru România.
-- Activarea ChatGPT, Perplexity, Copilot și AI Mode în colectarea răspunsurilor AI. Hotărât de proprietar pe 3 dec. 2026 (AU-2): le activăm pe toate patru.
+- Activarea ChatGPT, Perplexity, Copilot și AI Mode în colectarea răspunsurilor AI. Hotărât de proprietar pe 3 dec. 2026 (AU-2): le activăm pe toate patru. **Stare (decizia BH):** ChatGPT și Perplexity sunt gata în aplicație și se colectează de îndată ce sunt activate în setările campaniei, la furnizor. Copilot și AI Mode așteaptă confirmarea că furnizorul le măsoară și sub ce nume; până atunci nu s-a adăugat nimic în schemă. Colectorul sare acum peste o platformă necunoscută și o numește în rulare, în loc să oprească toată colectarea AI a brandului.
 
 ### Etapa S, site-ul
 
@@ -75,3 +75,5 @@ Câte un PR pe felie, în ordinea aceasta:
 | Indicatorii de comportament: număr de sesiuni (registrul de azi) sau pondere din sesiuni (macheta) (AP-2) | Produs | Cardurile din capul paginii „Experiența pe site” și harta pe dispozitiv |
 | „Rata medie de mențiune în AI” din Portofoliu: acceptăm o funcție care citește toate brandurile cititorului, cu o excepție nouă (E11) în inventarul de securitate, sau cardul rămâne afară (AT-2). Proprietarul revine cu răspunsul (3 dec. 2026) | Produs, cu dezvoltatorul | Cardul și coloana cu linia de evoluție din Portofoliu |
 | Accesul prin API la Awario și la Meta Ad Library | Produs | Etapa 6 |
+| Copilot și AI Mode: le măsoară furnizorul de răspunsuri AI și sub ce nume? (BH-2) | Produs, cu furnizorul | Etapa 6 |
+| ChatGPT și Perplexity: activarea în setările campaniilor, la furnizor (BH-1) | Produs | Etapa 6 |

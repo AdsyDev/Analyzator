@@ -1042,3 +1042,15 @@ Blocul „Accesul roboților AI” din Indexare și crawling și colectorul lui.
 | BG-15 | Compatibilitate | Nimic existent schimbat | Un tabel nou, trei funcții pure în `metrics`, o funcție nouă în `public`. Nicio permisiune existentă atinsă. `brand_index_status` și contractul lui rămân la fel. |
 | BG-16 | Datele din machetă | Necopiate | Previzualizarea are stări fictive, alese ca toate cele patru să se vadă. În staging și producție totul vine de la server. Eticheta „Nou” din machetă nu a fost implementată. |
 | BG-17 | Neverificat | Un site real, staging | Colectorul e testat cu fișiere scrise pentru teste (32 de teste), funcțiile local (pgTAP, `57_ai_crawler_access.test.sql`), ecranul în previzualizare (temă deschisă și închisă, desktop și telefon). Din mediul de dezvoltare nu se poate citi un site real. `npm run test:security` rulează în gate-ul de publicare. |
+
+## BH — Etapa 6, punctul 4: platformele AI (ChatGPT, Perplexity, Copilot, AI Mode) (2026-12-04)
+
+Hotărârea AU-2 cere activarea celor patru platforme în colectarea răspunsurilor AI. Ce se poate face din cod și ce nu. Contract: `docs/contracts/seomonitor.md`.
+
+| # | Subiect | Stare | Detalii |
+|---|---|---|---|
+| BH-1 | ChatGPT și Perplexity | Gata în aplicație; se activează la furnizor | Colectorul citește la fiecare rulare ce platforme sunt activate pe campanie (`ais/stats`, `engines[].enabled`) și le colectează pe toate cele cunoscute. Schema, indicatorii și ecranele le au deja pe amândouă. Nu e nimic de scris: platformele se bifează în setările campaniei, la furnizor, iar răspunsurile intră la următoarea colectare. Activarea ține de cont și de abonament, nu de repo. |
+| BH-2 | Copilot și AI Mode | Nefăcute; așteaptă o confirmare | Documentația API-ului, citită pe 8 oct. 2026, are doar trei valori pentru platformă (`openai`, `gemini`, `perplexity`) și o rută separată pentru AI Overviews. Nu știm dacă furnizorul măsoară Copilot și AI Mode și cu ce nume le trimite. Recitirea documentației din această sesiune nu a fost posibilă. Fără numele și forma răspunsurilor nu se adaugă nimic în schemă: o valoare ghicită ar fi o coloană care nu se umple niciodată. |
+| BH-3 | Protecție la o platformă nouă | Făcut | Până acum, o platformă activată la furnizor și necunoscută schemei ar fi fost colectată, respinsă de bază la scriere și ar fi oprit toată colectarea AI a brandului, inclusiv AI Overviews. Acum e sărită, rularea e parțială și o numește (`ai_engine_unsupported`, cu numele trimis de furnizor). Așa aflăm și numele exact sub care vin Copilot sau AI Mode, dacă sunt activate. |
+| BH-4 | De hotărât când vor putea fi colectate | Deschis | (a) Copilot intră în „AI Mention Rate” alături de ceilalți asistenți? (b) AI Mode se tratează ca AI Overviews (suprafață de căutare, în afara ratelor asistenților, cu desktop și mobil separat) sau ca un asistent? Amândouă schimbă definiții din registru, deci cer contract și teste. |
+| BH-5 | Site-ul | Neschimbat | Rămâne regula din AU-2: lista de platforme de pe site nu se publică înainte ca toate să fie colectate. |
