@@ -6,8 +6,11 @@ import type { SyncRunStatus } from '../contracts'
  * fără să ghicim ce înseamnă.
  */
 
-/** Observații ale conectorilor care nu schimbă datele (câmpuri noi în API, verificări informative). */
-const NOTES = new Set(['unknown_field', 'unknown_block', 'unknown_block_key', 'ignored_breakdown_block', 'parser_note', 'behavior_unverified', 'call_count_not_recorded'])
+/**
+ * Observații ale conectorilor care nu schimbă datele (câmpuri noi în API, verificări informative). `normalize_empty_report`
+ * e un interval de utilizatori activi fără date la sursă (decizia BU); lipsa lui apare la acoperire.
+ */
+const NOTES = new Set(['unknown_field', 'unknown_block', 'unknown_block_key', 'ignored_breakdown_block', 'parser_note', 'behavior_unverified', 'call_count_not_recorded', 'normalize_empty_report'])
 /**
  * La Clarity, tot ce începe cu `parser_` e o observație care nu schimbă starea rulării (câmpuri nemapate, valori
  * lipsă păstrate ca NULL). La SEOmonitor, doar `parser_unknown_field`; `parser_invalid_item` e o respingere reală.

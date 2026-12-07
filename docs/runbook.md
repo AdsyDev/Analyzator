@@ -20,7 +20,7 @@ _De completat._ Sincronizare marți la 06:00 Europe/Bucharest pentru săptămân
   3. Completează `FIELD_MAP` în `connectors/clarity/parse.ts`, contractul și registrul (versiune nouă a definițiilor, ieșire din `draft`), cu teste pe fixtures reale.
   4. Verifică `PagesPerSessionPercentage` (pagini per sesiune sau procent).
 - Diagnostic: `sync_runs` (status, `errors` cu dimensiunile necolectate și notele parserului), `provider_api_calls` (apelurile zilei) și `clarity_daily` (`payload_hash`, `collected_at`).
-- `partial` cu `empty_payload`: Clarity a răspuns fără rânduri pentru dimensiunea respectivă; restul s-a scris. `invalid_payload`: forma răspunsului s-a schimbat; nu s-a scris nimic pentru dimensiunea respectivă, verifică parserul.
+- `empty_payload`: Clarity a răspuns fără rânduri pentru dimensiunea respectivă; restul s-a scris. Pe o rulare reușită e doar o observație (o defalcare goală, celelalte cu date; decizia BU). Rularea e `partial` când totalurile (`all`) sunt goale sau când toate cele trei defalcări sunt goale (nicio vizită înregistrată: verifică dacă tagul Clarity e pe site). `invalid_payload`: forma răspunsului s-a schimbat; nu s-a scris nimic pentru dimensiunea respectivă, verifică parserul.
 - `failed` cu `insufficient_budget`: sub 4 apeluri rămase azi (UTC); nu s-a trimis nicio cerere. Rulează a doua zi.
 - 429: limita zilnică Clarity atinsă; nu reîncerca azi.
 - Token refuzat (401/403): starea devine `invalid`, iar conexiunea e sărită până la un token nou.

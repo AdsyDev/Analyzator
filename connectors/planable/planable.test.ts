@@ -403,6 +403,35 @@ describe('collectPlanable', () => {
     assert.ok(a.errors.some((e) => e.code === 'server_error'))
   })
 
+  test('pagină de tip nesuportat de Planable (400 „Page type not supported”): notă, nu eroare; rularea rămâne succeeded', async () => {
+    const { db } = setup()
+    const out = await collectPlanable({
+      db,
+      fetch: routes({ '/api/v1/pages/pg-ig/metrics': json({ error: { code: 'VALIDATION_ERROR', message: 'Page type not supported' } }, 400) }).fetch,
+      sleep: noSleep().sleep,
+      now: () => NOW,
+    })
+    const a = out.find((o) => o.source === 'planable_analytics')!
+    assert.equal(a.status, 'succeeded')
+    assert.ok(a.rows_written > 0, 'postările paginii se scriu în continuare')
+    assert.ok(!a.errors.some((e) => e.code === 'bad_request'))
+    assert.ok(a.errors.some((e) => e.code === 'parser_note' && /pg-ig.*nu oferă statistici pentru acest tip de pagină/.test(e.message)))
+    assert.equal(db.tables.social_daily?.length ?? 0, 0, 'nicio zi inventată pentru pagină')
+  })
+
+  test('alt 400 la metricile paginii: rămâne eroare, rularea e partial', async () => {
+    const { db } = setup()
+    const out = await collectPlanable({
+      db,
+      fetch: routes({ '/api/v1/pages/pg-ig/metrics': json({ error: { code: 'VALIDATION_ERROR', message: 'startDate is invalid' } }, 400) }).fetch,
+      sleep: noSleep().sleep,
+      now: () => NOW,
+    })
+    const a = out.find((o) => o.source === 'planable_analytics')!
+    assert.equal(a.status, 'partial')
+    assert.ok(a.errors.some((e) => e.code === 'bad_request'))
+  })
+
   test('fără cuvinte de tip brand în Listening: listening not_connected, fără sync_run', async () => {
     const { db } = setup()
     const out = await collectPlanable({ db, fetch: routes({ '/api/v1/keywords': json({ data: [] }) }).fetch, sleep: noSleep().sleep, now: () => NOW })

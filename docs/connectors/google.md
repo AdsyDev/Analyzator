@@ -81,6 +81,8 @@ Colectarea automată rulează **marțea la 04:00 UTC**, după ce `CONNECTOR_GOOG
 | GA4 nu găsește proprietatea | S-a pus Measurement ID (`G-…`) în loc de Property ID | Conexiune nouă cu Property ID-ul numeric. |
 | Search Console nu găsește site-ul | `site_url` nu e exact ca în Search Console | `sc-domain:` pentru domain property; URL complet cu `/` pentru URL prefix. |
 | „Parțial”, `ga4_thresholding` sau `ga4_sampled` | GA4 ascunde sau eșantionează date (Google Signals, volume mici) | Limită a GA4; cifrele sunt marcate. |
+| „Parțial”, `reconciliation_mismatch` la GA4 | Suma sesiunilor pe zile diferă de totalul raportat de Google cu peste 3 % | Sub 3 % e normal (sesiuni care trec de miezul nopții). Peste, verifică proprietatea și fusul orar; vezi `source_reconciliations`. |
+| „Parțial”, `normalize_invalid_row` la GA4 | Rânduri fără dată sau fără o dimensiune; sunt sărite | Mesajul din `sync_runs.errors` arată ce conțin (dată, canal, sursă), cel mult trei exemple. |
 | „Parțial”, `gsc_truncated` | Site foarte mare, peste plafonul de pagini | Totalurile sunt complete; detaliile pe query sunt trunchiate. |
 | „Reușit”, dar log-ul arată „acoperire web_daily: N din 35” | Site cu trafic mic: GA4 nu trimite rânduri pentru zilele fără sesiuni | Normal (D-25). Zilele rămân fără date, nu zero (regula 8); metricile le marchează singure. |
 | Ultimele 2-3 zile lipsesc în Search Console | Google publică datele finale cu întârziere | Normal; apar la rularea următoare. |

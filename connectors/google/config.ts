@@ -45,5 +45,9 @@ export const GA4_HISTORY_MONTHS = 16
 export const RETRY_ATTEMPTS = 3
 export const RETRY_BASE_DELAY_MS = 1000
 
-/** Toleranță la reconciliere (procente), per sursă. */
-export const RECONCILE_TOLERANCE_PCT = { ga4: 1, gsc: 0.5 } as const
+/**
+ * Toleranță la reconciliere (procente), per sursă. GA4: 3 % din 7 dec. 2026 (decizia BU; 1 % până atunci): suma rândurilor
+ * pe zile depășește constant totalul pe interval cu 1-2 % (Proenzi 1,67 %, Modafen 1,23 % pe 35 de zile), cel mai probabil
+ * din sesiunile care trec de miezul nopții, numărate în ambele zile. Cauza nu e confirmată pe date reale.
+ */
+export const RECONCILE_TOLERANCE_PCT = { ga4: 3, gsc: 0.5 } as const

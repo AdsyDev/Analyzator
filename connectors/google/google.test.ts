@@ -125,6 +125,30 @@ describe('normalize GA4', () => {
     assert.equal(out.issues[0]!.code, 'empty_report')
   })
 
+  test('active users: răspuns fără rânduri și fără antete = tot necunoscut (fără date la sursă), nu antet lipsă', () => {
+    const out = normalizeGa4ActiveUsers({ kind: 'analyticsData#runReport' } as never, ctx, { start: '2025-09-28', end: '2025-10-04' })
+    assert.equal(out.rows.length, 0)
+    assert.deepEqual(out.issues.map((i) => i.code), ['empty_report'])
+  })
+
+  test('active users: rânduri fără antetul activeUsers = antet lipsă (eroare), nimic scris', () => {
+    const noHeader = { ...ga4('ga4-active-users-interval'), metricHeaders: [] }
+    const out = normalizeGa4ActiveUsers(noHeader, ctx, { start: '2026-09-28', end: '2026-10-04' })
+    assert.equal(out.rows.length, 0)
+    assert.deepEqual(out.issues.map((i) => i.code), ['missing_metric_header'])
+  })
+
+  test('rând zilnic sărit: mesajul spune ce conține (dată, canal, sursă), fără adresa paginii', () => {
+    const daily = structuredClone(ga4('ga4-daily')) as { rows: Array<{ dimensionValues: Array<{ value: string }> }>; dimensionHeaders: Array<{ name: string }> }
+    const at = (name: string) => daily.dimensionHeaders.findIndex((h) => h.name === name)
+    daily.rows[0]!.dimensionValues[at('date')]!.value = '(other)'
+    daily.rows[0]!.dimensionValues[at('landingPagePlusQueryString')]!.value = '/pagina?email=cineva@example.com'
+    const { issues } = normalizeGa4Daily(daily as never, ctx)
+    const skipped = issues.find((i) => i.code === 'invalid_row')!
+    assert.match(skipped.message, /dată „\(other\)”, canal „.+”, sursă „.+”, pagină prezentă/)
+    assert.doesNotMatch(skipped.message, /example\.com|\/pagina/)
+  })
+
   test('totaluri raportate de sursă', () => {
     const { totals } = parseGa4Totals(ga4('ga4-interval-totals'), ['sessions', 'engagedSessions', 'keyEvents', 'nuExista'])
     assert.deepEqual(totals, { sessions: 535, engagedSessions: 363, keyEvents: 28, nuExista: null })
@@ -401,6 +425,8 @@ type FakeOpts = {
   dailyOverride?: unknown
   devicesOverride?: unknown
   totalsOverride?: unknown
+  /** Răspunsul pentru un interval de utilizatori activi („start..end”); `undefined` = fixture-ul obișnuit. */
+  activeUsersOverride?: (range: string) => unknown
   gscTotalsOverride?: unknown
   denyGsc?: boolean
 }
@@ -419,7 +445,7 @@ function fakeClients(opts: FakeOpts = {}) {
       const next = throwOnce.shift()
       if (next) throw next
       let payload: { rows?: unknown[]; rowCount?: number; [k: string]: unknown }
-      if (req.dimensions.length === 0 && req.metrics.includes('activeUsers')) payload = fixture('ga4-active-users-interval').payload as typeof payload
+      if (req.dimensions.length === 0 && req.metrics.includes('activeUsers')) payload = (opts.activeUsersOverride?.(`${req.startDate}..${req.endDate}`) ?? fixture('ga4-active-users-interval').payload) as typeof payload
       else if (req.dimensions.length === 0) payload = (opts.totalsOverride ?? fixture('ga4-interval-totals').payload) as typeof payload
       else if (req.dimensions.includes('eventName')) payload = fixture('ga4-key-events').payload as typeof payload
       else if (req.dimensions.includes('deviceCategory')) payload = (opts.devicesOverride ?? fixture('ga4-devices').payload) as typeof payload
@@ -691,6 +717,53 @@ describe('collectGoogle: GA4 pe dispozitive (decizia BD)', () => {
     assert.equal(db.tables.web_device_daily!.length, 8)
     assert.ok(db.tables.web_device_daily!.every((r) => r.session_key_event_rate === null && r.sessions !== null))
     assert.ok(o.errors.some((e) => e.code === 'ga4_incompatible_metrics' && e.dimension === 'web_device_daily'))
+  })
+
+  test('interval de utilizatori activi fără date la sursă: observație, rularea rămâne succeeded, intervalul lipsește din acoperire', async () => {
+    const db = makeDb()
+    let emptied = ''
+    const { outcomes, calls } = await run(db, { activeUsersOverride: (range) => (emptied === '' || emptied === range ? ((emptied = range), { kind: 'analyticsData#runReport' }) : undefined) }, 'ga4')
+    const o = outcomes[0]!
+    if (o.status === 'not_connected') assert.fail()
+    const intervals = calls.report.filter((c) => c.dims === '' && c.metrics.includes('activeUsers')).length
+    assert.ok(intervals > 1)
+    assert.equal(o.status, 'succeeded')
+    assert.deepEqual(o.errors.map((e) => e.code), ['normalize_empty_report'])
+    assert.equal(o.errors[0]!.dimension, `web_active_users_interval ${emptied}`)
+    assert.equal(db.tables.web_active_users_interval!.length, intervals - 1, 'intervalul fără date nu primește niciun rând (nici zero)')
+    const cov = (db.tables.sync_runs![0]!.coverage as Record<string, { expected_days: number; covered_days: number }>).web_active_users_interval!
+    assert.deepEqual([cov.covered_days, cov.expected_days], [intervals - 1, intervals])
+  })
+
+  test('interval de utilizatori activi cu rânduri, dar fără antetul metricii: eroare, rularea e partial', async () => {
+    const db = makeDb()
+    let broken = ''
+    const noHeader = { ...(fixture('ga4-active-users-interval').payload as object), metricHeaders: [] }
+    const { outcomes } = await run(db, { activeUsersOverride: (range) => (broken === '' || broken === range ? ((broken = range), noHeader) : undefined) }, 'ga4')
+    const o = outcomes[0]!
+    if (o.status === 'not_connected') assert.fail()
+    assert.equal(o.status, 'partial')
+    assert.deepEqual(o.errors.map((e) => e.code), ['normalize_missing_metric_header'])
+  })
+
+  test('toleranța GA4 e 3 % (decizia BU): 1,9 % diferență = în toleranță, rulare succeeded; 4,1 % = mismatch, partial', async () => {
+    const withTotal = async (sessions: string) => {
+      const db = makeDb()
+      const totals = structuredClone(fixture('ga4-interval-totals').payload) as { rows: Array<{ metricValues: Array<{ value: string }> }> }
+      totals.rows[0]!.metricValues[0]!.value = sessions
+      const o = (await run(db, { totalsOverride: totals }, 'ga4')).outcomes[0]!
+      if (o.status === 'not_connected') assert.fail()
+      return { o, rec: db.tables.source_reconciliations!.find((r) => r.metric === 'sessions')! }
+    }
+    const near = await withTotal('525') // al nostru 535: +1,9 %
+    assert.equal(near.rec.status, 'within_tolerance')
+    assert.equal(near.rec.tolerance_pct, 3)
+    assert.equal(near.o.status, 'succeeded')
+    assert.deepEqual(near.o.errors, [])
+    const far = await withTotal('514') // +4,1 %
+    assert.equal(far.rec.status, 'mismatch')
+    assert.equal(far.o.status, 'partial')
+    assert.deepEqual(far.o.errors.map((e) => e.code).sort(), ['device_sessions_mismatch', 'reconciliation_mismatch'])
   })
 
   test('sesiunile pe dispozitive diferă de totalul raportat: eroare, rularea nu e „succeeded”', async () => {

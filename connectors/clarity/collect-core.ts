@@ -149,7 +149,7 @@ export async function collectConnection<TRow>(
   const collected: ClarityDimensionKey[] = []
   const notCollected: ClarityDimensionKey[] = []
   let rowsWritten = 0
-  let emptyPayloads = 0
+  const emptyKeys: ClarityDimensionKey[] = []
   let fatal = false
 
   try {
@@ -218,7 +218,7 @@ export async function collectConnection<TRow>(
       }
       const rows = parsed.rows
       if (rows.length === 0) {
-        emptyPayloads++
+        emptyKeys.push(call.key)
         errors.push({ code: 'empty_payload', dimension: call.key, status: result.status, message: 'Payload fără rânduri.' })
       } else {
         rowsWritten += await deps.writer.upsert(scope, rows)
@@ -238,10 +238,16 @@ export async function collectConnection<TRow>(
     }
   }
 
+  // O defalcare venită goală (dispozitiv, sursă sau pagină), când celelalte au rânduri, e o observație: Clarity nu are
+  // date pentru ea, iar restul s-a scris (decizia BU). Rămâne `empty_payload` în `sync_runs.errors`, fără să facă rularea
+  // parțială. Două cazuri rămân parțial: totalurile goale (`all`; fără ele nu avem date confirmate pentru zi) și toate
+  // cele trei defalcări goale (Clarity n-a înregistrat nicio vizită; zi după zi, înseamnă că site-ul nu îi trimite
+  // trafic, cum a fost la Minimartieni pe 23–25 oct. 2026, și semnalul nu trebuie pierdut).
+  const noVisits = (['device', 'source', 'page'] as const).every((k) => emptyKeys.includes(k))
   const status: SyncRunResult['status'] =
     fatal || collected.length === 0
       ? 'failed'
-      : notCollected.length === 0 && emptyPayloads === 0
+      : notCollected.length === 0 && !emptyKeys.includes('all') && !noVisits
         ? 'succeeded'
         : 'partial'
 

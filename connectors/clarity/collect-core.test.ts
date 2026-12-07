@@ -159,10 +159,33 @@ describe('collectConnection', () => {
     assert.equal(outcome.status, 'partial')
   })
 
-  test('payload gol: zero rânduri, status partial', async () => {
+  test('totaluri goale (primul apel): fără date confirmate pentru zi, status partial', async () => {
     const { outcome, run } = await collect([{ status: 200, body: '[]' }, OK, OK, OK])
     assert.equal(outcome.status, 'partial')
-    assert.ok((run.errors as Array<{ code: string }>).some((e) => e.code === 'empty_payload'))
+    assert.ok((run.errors as Array<{ code: string; dimension: string }>).some((e) => e.code === 'empty_payload' && e.dimension === 'all'))
+  })
+
+  test('o defalcare goală, restul scrise (decizia BU): observație empty_payload, status succeeded', async () => {
+    const EMPTY = { status: 200, body: '[]' }
+    for (const responses of [[OK, EMPTY, OK, OK], [OK, OK, EMPTY, EMPTY]]) {
+      const { outcome, run } = await collect(responses)
+      assert.equal(outcome.status, 'succeeded')
+      assert.deepEqual(outcome.not_collected, [])
+      assert.ok((run.errors as Array<{ code: string }>).some((e) => e.code === 'empty_payload'))
+    }
+  })
+
+  test('toate cele trei defalcări goale (nicio vizită înregistrată): rămâne partial, ca semnalul să nu se piardă', async () => {
+    const EMPTY = { status: 200, body: '[]' }
+    const { outcome, run } = await collect([OK, EMPTY, EMPTY, EMPTY])
+    assert.equal(outcome.status, 'partial')
+    assert.deepEqual((run.errors as Array<{ code: string; dimension: string }>).filter((e) => e.code === 'empty_payload').map((e) => e.dimension), ['device', 'source', 'page'])
+  })
+
+  test('defalcare goală și alta necolectată: rămâne partial', async () => {
+    const { outcome } = await collect([OK, { status: 200, body: '[]' }, { status: 400 }, OK])
+    assert.equal(outcome.status, 'partial')
+    assert.deepEqual(outcome.not_collected, ['source'])
   })
 
   test('token indisponibil în Vault: run failed, niciun apel', async () => {
