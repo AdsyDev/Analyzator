@@ -18,7 +18,7 @@ describe('Portofoliu', () => {
     await screen.findByRole('table', { name: 'Portofoliu: indicatorii brandurilor' })
     await loaded()
     expect(rows().map((r) => within(r).getByRole('link').textContent)).toEqual(['Urinal', 'Minimartieni', 'Proenzi'])
-    for (const h of ['Brand', 'Cota de voce în AI', 'Rata de mențiune în AI', 'Clickuri']) expect(within(table()).getByRole('columnheader', { name: new RegExp(`^${h.replace(/[()]/g, '\\$&')}`) })).toBeInTheDocument()
+    for (const h of ['Brand', 'Share of voice în AI', 'Rata de mențiune în AI', 'Clickuri']) expect(within(table()).getByRole('columnheader', { name: new RegExp(`^${h.replace(/[()]/g, '\\$&')}`) })).toBeInTheDocument()
   })
 
   it('cifra din portofoliu e cea de pe cardul din Overview al brandului', async () => {

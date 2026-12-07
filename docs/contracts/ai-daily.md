@@ -78,7 +78,7 @@ Workerul (`refreshAiDaily`, `connectors/seomonitor/write.ts`) cere câte 7 zile 
 | `private.ai_cited_domains`, `brand_ai_cited_sources`, `brand_ai_domain_types` | sursele citate și tipurile de domenii |
 | `brand_competition` (decizia BP) | rândurile de AI ale brandului din matricea paginii Concurență și lista domeniilor citate din care se aleg cele ale competitorilor |
 
-Semnăturile, câmpurile și valorile sunt cele dinainte de BM. Cota de voce (`ai_sov`) citește `ai_brand_observations`, ca în decizia BL.
+Semnăturile, câmpurile și valorile sunt cele dinainte de BM. Share of voice (`ai_sov`) citește `ai_brand_observations`, ca în decizia BL.
 
 Citesc în continuare rândurile brute: `brand_ai_answers` (lista) și `brand_ai_topic_matrix` (numără pe cuvânt cheie). Pagina Concurență numără citările competitorilor tot din rândurile brute, cu propria potrivire a domeniilor, dar ajunge la ele prin coloana `ai_citations.domain` (mai jos).
 

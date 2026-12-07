@@ -364,7 +364,7 @@ export function brandCrawlDates(rows: ReadonlyArray<{ keyword_id: string; crawl_
 /**
  * Concurenții: ruta nu dă dată per observație. Prezențele lor descriu aceleași răspunsuri ca rangurile brandului, deci
  * primesc ziua ultimei măsurări a brandului pe același cuvânt-cheie (sau, în lipsa ei, pe același motor), nu `end_date`.
- * Altfel brandul și concurenții ar cădea în zile diferite, iar orice raport pe zi între ei (cota de voce, rata
+ * Altfel brandul și concurenții ar cădea în zile diferite, iar orice raport pe zi între ei (share of voice, rata
  * competitorilor din matrice) ar ieși 0% sau 100% (decizia AW). `window_days` rămâne lungimea intervalului cerut.
  * Fără nicio măsurare a brandului pe motor, prezențele nu au cu ce se compara: nu se scriu, iar `undated` le numără
  * (apelantul notează eroarea în rulare).

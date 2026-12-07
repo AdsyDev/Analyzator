@@ -1,4 +1,4 @@
--- Etapa 3, felia 6 (decizia AS): cota de voce pe canale, locul brandului, evoluția în AI și setul de competitori.
+-- Etapa 3, felia 6 (decizia AS): share of voice pe canale, locul brandului, evoluția în AI și setul de competitori.
 -- T1 = 1000…0001 · brand 1A = 2000…0011 · brand 1B = 2000…0012 · T2 = 1000…0002 · brand 2A = 2000…0021
 -- Seed: seomonitor T1 = 5000…0010; fiecare brand are setul v1 din 2026-10-01, cu Competitor 1..3 (competitor1..3.test).
 -- client T1 (acces 1A) = 3000…0004 · account T1 (acces 1B) = 3000…0003 · client fără acces = 3000…0005 · admin T2 = 3000…0011
@@ -129,7 +129,7 @@ select results_eq(
 select is_empty(
   $$ select x.key from jsonb_each(pg_temp.ch('conversations') -> 'cells') x
      where x.value -> 'share_pct' is distinct from pg_temp.cell('mentions_sov', x.key) -> 'value' or x.value -> 'value' is distinct from pg_temp.cell('mentions_count', x.key) -> 'value' $$,
-  'C1: aceleași valori ca rândurile „Mențiuni” și „Cota de voce (mențiuni)” din matrice');
+  'C1: aceleași valori ca rândurile „Mențiuni” și „Share of voice (mențiuni)” din matrice');
 select is(pg_temp.ch('conversations') ->> 'status', pg_temp.cell('mentions_sov', '20000000-0000-0000-0000-000000000011') ->> 'status', 'C1: starea rândului e a cotei brandului din matrice');
 select is(pg_temp.ch('conversations') -> 'rank', '{"position": 1, "of": 4}'::jsonb, 'C1: locul după numărul de mențiuni');
 reset role;

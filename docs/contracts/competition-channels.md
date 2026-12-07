@@ -1,6 +1,6 @@
-# Competiție: locurile și cota de voce pe canale
+# Competiție: locurile și share of voice pe canale
 
-Contractul funcției `public.brand_competition_channels(p_brand_id uuid, p_start date, p_end date)` (decizia AS, migrația `20261203160000_competition_channels.sql`). Hrănește patru blocuri ale paginii Competiție: cardurile „Locul în…”, „Cota de voce pe canale”, „Evoluția cotei de voce în AI” și „Setul de competitori”. Matricea comparativă, diferențele și reclamele au rămas pe funcțiile lor (`brand_competition`, `brand_competition_gaps`, `brand_competitor_ads`).
+Contractul funcției `public.brand_competition_channels(p_brand_id uuid, p_start date, p_end date)` (decizia AS, migrația `20261203160000_competition_channels.sql`). Hrănește patru blocuri ale paginii Competiție: cardurile „Locul în…”, „Share of voice pe canale”, „Evoluția share of voice în AI” și „Setul de competitori”. Matricea comparativă, diferențele și reclamele au rămas pe funcțiile lor (`brand_competition`, `brand_competition_gaps`, `brand_competitor_ads`).
 
 Nu adaugă tabele, surse sau conectori. Toate numerele vin din date deja colectate.
 
@@ -69,6 +69,6 @@ Cu setul neschimbat în perioadă, `share_pct` al brandului pe `ai` este egal cu
 
 `CompetitionProvider.channels(ctx)` întoarce `CompetitionChannels` (`apps/web/src/contracts/competition.ts`). Răspunsul se validează strict: canal sau stare necunoscută, celulă pentru o entitate din afara setului, loc mai mare decât numărul de entități ori o serie cu alt număr de valori decât colectările sunt erori de contract, nu lipsă de date. `min_sample` nu trece în interfață; pragul e deja în `status` și `reason`.
 
-- Un canal cu `rank: null` nu primește card, iar unul `unavailable` nu primește rând în hartă. Pagina îl numește o singură dată în mesajul „Pentru perioada selectată nu avem date pentru …”: „Locul și cota de voce în căutări”, „Locul în …” ori „Cota de voce în …”, după ce lipsește. Motivul apare în tooltip doar pentru rolurile de agenție.
-- Fără nicio colectare AI în perioadă, „Evoluția cotei de voce în AI” nu se desenează.
+- Un canal cu `rank: null` nu primește card, iar unul `unavailable` nu primește rând în hartă. Pagina îl numește o singură dată în mesajul „Pentru perioada selectată nu avem date pentru …”: „Locul și share of voice în căutări”, „Locul în …” ori „Share of voice în …”, după ce lipsește. Motivul apare în tooltip doar pentru rolurile de agenție.
+- Fără nicio colectare AI în perioadă, „Evoluția share of voice în AI” nu se desenează.
 - Interfața nu calculează nimic: locul, cotele și datele vin de la server. Intensitatea celulelor din hartă e doar desen (cota raportată la cea mai mare cotă din hartă).

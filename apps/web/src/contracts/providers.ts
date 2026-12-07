@@ -227,7 +227,7 @@ export interface SocialProvider {
 /** Competiție (spec cap. 20): matricea comparativă și tabelul „Unde apare competiția și noi lipsim". */
 export interface CompetitionProvider {
   matrix(ctx: QueryContext): Promise<ProviderResult<CompetitionMatrix>>
-  /** Locurile pe canale, cota de voce pe canale, evoluția ei în AI și setul de competitori (decizia AS). */
+  /** Locurile pe canale, share of voice pe canale, evoluția lui în AI și setul de competitori (decizia AS). */
   channels(ctx: QueryContext): Promise<ProviderResult<CompetitionChannels>>
   gaps(ctx: QueryContext): Promise<ProviderResult<CompetitionGap[]>>
   /** Reclamele competitorilor afișate în România în perioadă (Google Ads Transparency), paginate pe server. */

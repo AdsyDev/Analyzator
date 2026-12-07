@@ -59,7 +59,7 @@ function OverviewContent({ brand, ctx, user, aiPanel }: { brand: Brand; ctx: Que
       <div className="@container flex min-w-0 flex-col gap-5">
         <OverviewKpis brand={brand} search={search} metrics={metrics.state} definitions={byKey} registryLoaded={registryLoaded} sentiment={sentiment.state} matrix={matrix.state} onRetry={metrics.reload} onOpen={setTarget} />
         <div className="grid grid-cols-1 gap-5 @5xl:grid-cols-3">
-          <AiTrendCard ctx={ctx} trends={trends.state} label={byKey.get(AI_TREND_KEY)?.label ?? 'Cota de voce în AI'} onRetry={trends.reload} href={href('ai')} />
+          <AiTrendCard ctx={ctx} trends={trends.state} label={byKey.get(AI_TREND_KEY)?.label ?? 'Share of voice în AI'} onRetry={trends.reload} href={href('ai')} />
           <PlatformsCard state={engines.state} onRetry={engines.reload} href={href('ai')} />
         </div>
         <div className="grid grid-cols-1 gap-5 @4xl:grid-cols-3">

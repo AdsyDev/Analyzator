@@ -1201,3 +1201,17 @@ La cererea proprietarului produsului (7 dec. 2026). Migrația `20261207150000_co
 | BP-12 | Lăsat neschimbat, cu bună știință | Citările cu protocolul scris cu majuscule | Regula veche a matricei nu citește un URL de forma `HTTPS://…`, iar „Surse citate” îl citește. Diferența exista dinainte; alinierea ar schimba cifre, deci cere o hotărâre separată. |
 | BP-13 | Publicarea | Migrația rescrie `ai_citations` | Adăugarea coloanei generate rescrie tabela și o ține blocată cât durează; pe volumul sintetic, toată migrația a durat 10 secunde. O colectare SEOmonitor aflată în curs în acel moment așteaptă. |
 | BP-14 | Neverificat | Volumul și duratele din producție | Măsurat doar local, pe volum sintetic. Matricea pe subiecte din „Vizibilitate în AI” (`brand_ai_topic_matrix`, 1,75 s pe același volum) citește în continuare rândurile brute. |
+
+## BQ — „Cota de voce” se numește „Share of voice” (2026-12-07)
+
+La cererea proprietarului produsului (7 dec. 2026). Migrația `20261207180000_share_of_voice_name.sql`.
+
+| # | Subiect | Hotărâre | Detalii |
+|---|---|---|---|
+| BQ-1 | Numele | „Share of voice”, peste tot unde scria „cota de voce” | E termenul uzual de marketing (regula 7 permite termenii uzuali în engleză). Indicatorul `ai_sov` se numește „Share of voice în AI”. |
+| BQ-2 | Ce nu se schimbă | Formula, cheile, unitatea, valorile | `ai_sov` și `mentions_sov` rămân chei interne. Eticheta tehnică „AI SoV în setul urmărit” și explicația din tooltip sunt cele dinainte. |
+| BQ-3 | Registrul | `ai_sov` versiunea 4 | Copiată din versiunea 3, cu alt `name_ro`; registrul e imutabil, versiunea 3 rămâne ca istoric. Garda din migrație oprește orice altă diferență. |
+| BQ-4 | Pagina Competiție | „Share of voice pe canale”, „Evoluția share of voice în AI”, „Share of voice (mențiuni)”, „Locul și share of voice în …” | Eticheta rândului `mentions_sov` și motivul celulei fără valoare vin din `brand_competition`, rescrisă doar cu aceste două texte. Criteriul cardului „Locul în AI” e „după share of voice”. |
+| BQ-5 | Mențiuni | Coloana și bara „Share of voice” din comparația cu competitorii | „Cota ta” (partea brandului pe o rețea) și „cota de căutare” sunt alte noțiuni și rămân. |
+| BQ-6 | Texte deja scrise | Rămân cu numele vechi | Recomandările, notele și răspunsurile Adsy AI salvate înainte de schimbare nu se rescriu. Cele noi iau numele din registru. |
+| BQ-7 | Documente | Contractele, registrul și descrierea ecranelor folosesc numele nou | Deciziile mai vechi, migrațiile mai vechi și pachetul de referință al machetei păstrează numele de la data lor. |

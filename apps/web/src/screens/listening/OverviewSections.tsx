@@ -338,8 +338,8 @@ function CompetitionBody({ c, brandPath }: { c: ListeningCompetition; brandPath:
 
       {sovReady && (
         <div className="flex flex-col gap-1.5">
-          <span className="text-[12px] font-semibold text-text-2">Cota de voce</span>
-          <div role="img" aria-label={`Cota de voce: ${c.entities.map((e) => `${e.name} ${pct(e.share_of_voice!.value)}`).join(', ')}`} className="flex h-3 overflow-hidden rounded-full bg-neutral-soft">
+          <span className="text-[12px] font-semibold text-text-2">Share of voice</span>
+          <div role="img" aria-label={`Share of voice: ${c.entities.map((e) => `${e.name} ${pct(e.share_of_voice!.value)}`).join(', ')}`} className="flex h-3 overflow-hidden rounded-full bg-neutral-soft">
             {c.entities.map((e) => (e.share_of_voice!.value ? <span key={e.id} style={{ width: `${e.share_of_voice!.value}%`, background: colorOf(e.id) }} /> : null))}
           </div>
         </div>
@@ -352,7 +352,7 @@ function CompetitionBody({ c, brandPath }: { c: ListeningCompetition; brandPath:
             <tr className="border-b border-border text-left text-[12px] text-text-2">
               <th scope="col" className="py-2 pr-3 font-medium">Brand</th>
               <th scope="col" className="py-2 pr-3 text-right font-medium">Mențiuni</th>
-              <th scope="col" className="py-2 pr-3 text-right font-medium">Cota de voce</th>
+              <th scope="col" className="py-2 pr-3 text-right font-medium">Share of voice</th>
               <th scope="col" className="w-[34%] py-2 pr-3 font-medium">
                 <span className="inline-flex items-center gap-1">Sentiment <AutoChip /></span>
               </th>
@@ -406,7 +406,7 @@ function CompetitionBody({ c, brandPath }: { c: ListeningCompetition; brandPath:
                       </div>
                     </td>
                     <td className="py-2.5 pr-3 text-right tabular-nums">{formatInteger(p.total)}</td>
-                    <td className="py-2.5 text-right font-semibold tabular-nums">{pct(p.brand_share) ?? <span className="font-normal text-text-3" title="Cota de voce nu are valoare: nu toți competitorii sunt colectați complet.">—</span>}</td>
+                    <td className="py-2.5 text-right font-semibold tabular-nums">{pct(p.brand_share) ?? <span className="font-normal text-text-3" title="Share of voice nu are valoare: nu toți competitorii sunt colectați complet.">—</span>}</td>
                   </tr>
                 ))}
               </tbody>
@@ -416,7 +416,7 @@ function CompetitionBody({ c, brandPath }: { c: ListeningCompetition; brandPath:
       )}
 
       <p className="text-[12.5px] text-text-2">
-        Setul de competitori v{c.set_version}{brand ? `, pentru ${brand.name}` : ''}. Mențiunile și cota de voce sunt aceleași ca în{' '}
+        Setul de competitori v{c.set_version}{brand ? `, pentru ${brand.name}` : ''}. Mențiunile și share of voice sunt aceleași ca în{' '}
         <Link to={brandPath} className="font-medium text-accent-text underline-offset-2 hover:underline">
           Competiție
         </Link>

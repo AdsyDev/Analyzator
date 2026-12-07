@@ -9,7 +9,7 @@ const ctx = (brandId: string): QueryContext => ({ brandId, period, comparison: '
 const make = () => createFixtureProviders({ now: () => NOW })
 
 /** Stand-in-ul de previzualizare ține aceleași reguli ca `brand_competition_channels` (decizia AS). */
-describe('fixtures Competiție: locurile și cota de voce pe canale', () => {
+describe('fixtures Competiție: locurile și share of voice pe canale', () => {
   it.each(['brand-urinal', 'brand-minimartieni', 'brand-proenzi'])('%s: cotele se adună la 100 % doar între entitățile cu date, iar locul iese din aceleași numere', async (brandId) => {
     const r = await make().competition.channels(ctx(brandId))
     expect(r.kind).toBe('ready')

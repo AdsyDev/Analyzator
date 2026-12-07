@@ -97,7 +97,7 @@ export interface CompetitorAdsPage extends Page<CompetitorAd> {
   data_as_of: IsoDate | null
 }
 
-/** Canalele pe care se compară cota de voce (decizia AS), în ordinea de pe pagină. */
+/** Canalele pe care se compară share of voice (decizia AS), în ordinea de pe pagină. */
 export const COMPETITION_CHANNEL_KEYS = ['ai', 'search', 'conversations', 'social'] as const
 export type CompetitionChannelKey = (typeof COMPETITION_CHANNEL_KEYS)[number]
 
@@ -130,7 +130,7 @@ export interface CompetitionSetEntity extends CompetitionEntity {
   since: IsoDate | null
 }
 
-/** „Locul în…”, „Cota de voce pe canale”, „Evoluția cotei de voce în AI” și „Setul de competitori” (decizia AS). */
+/** „Locul în…”, „Share of voice pe canale”, „Evoluția share of voice în AI” și „Setul de competitori” (decizia AS). */
 export interface CompetitionChannels {
   entities: CompetitionSetEntity[]
   set_version: number
@@ -138,6 +138,6 @@ export interface CompetitionChannels {
   /** Setul în vigoare a început după prima zi a perioadei: comparația folosește setul de acum pe toată perioada. */
   set_changed_in_period: boolean
   channels: CompetitionChannel[]
-  /** Cota de voce în AI la fiecare colectare din perioadă; `null` = entitatea fără apariții numărabile la acea colectare. */
+  /** Share of voice în AI la fiecare colectare din perioadă; `null` = entitatea fără apariții numărabile la acea colectare. */
   ai_trend: { collections: IsoDate[]; series: Array<{ entity_id: string; values: Array<number | null> }> }
 }

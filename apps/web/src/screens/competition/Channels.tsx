@@ -19,8 +19,8 @@ const CHANNEL: Record<CompetitionChannelKey, { name: string; where: string; coun
     counted: 'apariții în răspunsuri',
     rank: {
       label: 'Locul în AI',
-      by: 'după cota de voce',
-      definition: 'Locul brandului între entitățile din set, după cota de voce în răspunsurile AI: partea lui din toate aparițiile brandului și ale competitorilor în răspunsurile din perioadă. Locul 1 are cota cea mai mare.',
+      by: 'după share of voice',
+      definition: 'Locul brandului între entitățile din set, după share of voice în răspunsurile AI: partea lui din toate aparițiile brandului și ale competitorilor în răspunsurile din perioadă. Locul 1 are partea cea mai mare.',
     },
   },
   search: {
@@ -66,7 +66,7 @@ function ChannelGap({ channel }: { channel: CompetitionChannel }) {
   const meta = CHANNEL[channel.key]
   const noRank = channel.rank === null
   const noShare = !drawn(channel)
-  const label = noRank && noShare ? `Locul și cota de voce în ${meta.where}` : noRank ? meta.rank.label : `Cota de voce în ${meta.where}`
+  const label = noRank && noShare ? `Locul și share of voice în ${meta.where}` : noRank ? meta.rank.label : `Share of voice în ${meta.where}`
   useMissingOnPage(label, noRank || noShare, channel.reason)
   return null
 }
@@ -122,7 +122,7 @@ function EntityHead({ entity }: { entity: CompetitionSetEntity }) {
   )
 }
 
-/** „Cota de voce pe canale”: brandul și competitorii, pe canalele care au date în perioadă. */
+/** „Share of voice pe canale”: brandul și competitorii, pe canalele care au date în perioadă. */
 function ShareHeatmap({ data, showReasons }: { data: CompetitionChannels; showReasons: boolean }) {
   const rows = data.channels.filter(drawn)
   if (rows.length === 0) return null
@@ -130,11 +130,11 @@ function ShareHeatmap({ data, showReasons }: { data: CompetitionChannels; showRe
   const max = Math.max(0, ...shares)
   const caveats = rows.filter((c) => c.status === 'partial' && c.reason)
   return (
-    <Section id="share-of-voice" title="Cota de voce pe canale" description="Cât din vizibilitatea setului revine fiecărui brand, pe fiecare canal.">
+    <Section id="share-of-voice" title="Share of voice pe canale" description="Cât din vizibilitatea setului revine fiecărui brand, pe fiecare canal.">
       <div className="flex flex-col gap-3">
         <div className="scroll-x relative">
           <table className="w-full min-w-[300px] table-fixed border-separate border-spacing-1 text-[12.5px]">
-            <caption className="sr-only">Cota de voce a brandului și a competitorilor, pe canale</caption>
+            <caption className="sr-only">Share of voice al brandului și al competitorilor, pe canale</caption>
             <thead>
               <tr>
                 <th scope="col" className="w-[9.5rem] px-1 py-1 text-left text-[11.5px] font-semibold text-text-2 max-sm:w-[4.75rem]">Canal</th>
@@ -214,7 +214,7 @@ function ShareHeatmap({ data, showReasons }: { data: CompetitionChannels; showRe
  */
 const COMPETITOR_INKS = ['var(--text)', 'var(--s3)']
 
-/** „Evoluția cotei de voce în AI”: brandul și competitorii, la fiecare colectare din perioadă. */
+/** „Evoluția share of voice în AI”: brandul și competitorii, la fiecare colectare din perioadă. */
 function AiShareTrend({ data, className }: { data: CompetitionChannels; className?: string }) {
   const byId = new Map(data.entities.map((e) => [e.id, e]))
   let competitor = 0
@@ -232,9 +232,9 @@ function AiShareTrend({ data, className }: { data: CompetitionChannels; classNam
     data.set_changed_in_period ? `Setul de competitori s-a schimbat la ${formatDate(data.effective_from)}; seriile folosesc setul de acum.` : null,
   ].filter((n): n is string => n !== null)
   return (
-    <Section id="ai-share-trend" className={className} title="Evoluția cotei de voce în AI" description="Brandul și competitorii, la fiecare colectare.">
+    <Section id="ai-share-trend" className={className} title="Evoluția share of voice în AI" description="Brandul și competitorii, la fiecare colectare.">
       <TrendChart
-        title="Cota de voce în AI, la fiecare colectare"
+        title="Share of voice în AI, la fiecare colectare"
         labels={data.ai_trend.collections.map(formatDayMonth)}
         dates={data.ai_trend.collections}
         series={series}
@@ -285,7 +285,7 @@ function CompetitorSet({ data, className }: { data: CompetitionChannels; classNa
 }
 
 /**
- * Blocurile din macheta din decembrie 2026 (decizia AS): locurile pe canale, cota de voce pe canale, evoluția ei în AI
+ * Blocurile din macheta din decembrie 2026 (decizia AS): locurile pe canale, share of voice pe canale, evoluția lui în AI
  * și setul de competitori. O singură cerere le hrănește pe toate; nimic nu se calculează aici.
  */
 export function Channels({ state, onRetry }: { state: AsyncState<ProviderResult<CompetitionChannels>>; onRetry: () => void }) {
@@ -294,8 +294,8 @@ export function Channels({ state, onRetry }: { state: AsyncState<ProviderResult<
   // Încărcare, eroare sau brand fără set: o singură cutie, sub numele blocului principal.
   if (!data) {
     return (
-      <Section id="share-of-voice" title="Cota de voce pe canale" description="Cât din vizibilitatea setului revine fiecărui brand, pe fiecare canal.">
-        <Resolved state={state} onRetry={onRetry} loadingLabel="Se încarcă cota de voce pe canale" skeletonClass="h-72">
+      <Section id="share-of-voice" title="Share of voice pe canale" description="Cât din vizibilitatea setului revine fiecărui brand, pe fiecare canal.">
+        <Resolved state={state} onRetry={onRetry} loadingLabel="Se încarcă share of voice pe canale" skeletonClass="h-72">
           {() => null}
         </Resolved>
       </Section>

@@ -30,7 +30,7 @@ export interface OverviewPositionCard extends CardBase {
 export type OverviewCard = OverviewMetricCard | OverviewSentimentCard | OverviewPositionCard
 
 export const OVERVIEW_CARDS: readonly OverviewCard[] = [
-  { kind: 'metric', key: 'ai_sov', label: 'Cota de voce în AI', category: 'Cota de voce în AI', module: 'ai', detailLabel: 'Platforme și subiecte' },
+  { kind: 'metric', key: 'ai_sov', label: 'Share of voice în AI', category: 'Share of voice în AI', module: 'ai', detailLabel: 'Platforme și subiecte' },
   { kind: 'metric', key: 'ai_mention_rate', label: 'Rata de mențiune în AI', category: 'Mențiuni în AI', module: 'ai', detailLabel: 'Răspunsuri AI' },
   { kind: 'metric', key: 'seomonitor_visibility_latest', label: 'Vizibilitate în căutări', category: 'Vizibilitate în căutări', module: 'seo', detailLabel: 'Cuvinte-cheie și pagini' },
   { kind: 'sentiment', key: 'sentiment_positive', category: 'Sentiment pozitiv', module: 'listening', detailLabel: 'Mențiuni' },

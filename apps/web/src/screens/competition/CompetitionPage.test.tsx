@@ -101,12 +101,12 @@ describe('Competiție: blocurile din macheta din decembrie 2026 (decizia AS)', (
     const cards = within(row).getAllByRole('article')
     expect(cards.map((c) => c.getAttribute('aria-label'))).toEqual(['Locul în AI', 'Locul în conversații', 'Locul în social media'])
     expect(text(cards[0]!)).toContain('1 din 3')
-    expect(text(cards[0]!)).toContain('după cota de voce')
+    expect(text(cards[0]!)).toContain('după share of voice')
     expect(text(cards[1]!)).toContain('2 din 3')
     expect(text(cards[2]!)).toContain('2 din 2')
     expect(screen.queryByRole('article', { name: 'Locul în căutări' })).toBeNull()
     const named = await missingWith(/nu are încă termeni de brand configurați/)
-    expect(named).toHaveTextContent('Locul și cota de voce în căutări')
+    expect(named).toHaveTextContent('Locul și share of voice în căutări')
     expectNoSourceDisconnected()
   })
 
@@ -123,11 +123,11 @@ describe('Competiție: blocurile din macheta din decembrie 2026 (decizia AS)', (
     expect(social).not.toHaveTextContent('Intră doar entitățile')
   })
 
-  it('„Cota de voce pe canale”: un rând pe canalul cu date, cotele serverului, „Fără date” pentru entitatea care nu intră în total', async () => {
+  it('„Share of voice pe canale”: un rând pe canalul cu date, cotele serverului, „Fără date” pentru entitatea care nu intră în total', async () => {
     withChannels(channels())
     await pageReady('Competiție')
-    const s = await section('Cota de voce pe canale')
-    const table = within(s).getByRole('table', { name: 'Cota de voce a brandului și a competitorilor, pe canale' })
+    const s = await section('Share of voice pe canale')
+    const table = within(s).getByRole('table', { name: 'Share of voice al brandului și al competitorilor, pe canale' })
     const rows = within(table).getAllByTestId('share-row')
     expect(rows.map((r) => r.getAttribute('data-channel'))).toEqual(['ai', 'conversations', 'social'])
     expect(within(table).getAllByRole('columnheader').map((h) => text(h))).toEqual(['Canal', 'Urinal', 'UronovaC1C1', 'CisticareC2C2'])
@@ -148,18 +148,18 @@ describe('Competiție: blocurile din macheta din decembrie 2026 (decizia AS)', (
   it('clientul nu vede motivul tehnic al celulei fără date și nici pe cel din mesajul paginii', async () => {
     withChannels(channels(), 'client_viewer')
     await pageReady('Competiție')
-    const s = await section('Cota de voce pe canale')
+    const s = await section('Share of voice pe canale')
     const empty = within(s).getAllByTestId('share-cell').find((c) => c.getAttribute('data-state') === 'empty')!
     expect(empty.getAttribute('title')).toBe('Cisticare, Social media: fără date în perioadă.')
     const notice = await missingNotice()
-    expect(notice).toHaveTextContent('Locul și cota de voce în căutări')
+    expect(notice).toHaveTextContent('Locul și share of voice în căutări')
     expect(notice.querySelector('[title]')).toBeNull()
   })
 
-  it('„Evoluția cotei de voce în AI”: o serie pe entitate, la fiecare colectare; lipsa rămâne „Fără date”, nu zero', async () => {
+  it('„Evoluția share of voice în AI”: o serie pe entitate, la fiecare colectare; lipsa rămâne „Fără date”, nu zero', async () => {
     withChannels(channels())
     await pageReady('Competiție')
-    const s = await section('Evoluția cotei de voce în AI')
+    const s = await section('Evoluția share of voice în AI')
     expect(within(s).getByRole('group', { name: 'Serii afișate' })).toHaveTextContent('UrinalUronova (C1)Cisticare (C2)')
     await userEvent.click(within(s).getByRole('button', { name: /Vezi ca tabel/ }))
     const table = within(s).getByRole('table')
@@ -183,7 +183,7 @@ describe('Competiție: blocurile din macheta din decembrie 2026 (decizia AS)', (
     ])
     expect(text(s)).toContain('Set de competitori v3, în vigoare din 1 sept. 2026.')
     expect(text(s)).toContain('S-a schimbat în perioada aleasă: comparațiile folosesc setul de acum pe toată perioada.')
-    expect(text(await section('Cota de voce pe canale'))).toContain('Setul de competitori s-a schimbat la 1 sept. 2026')
+    expect(text(await section('Share of voice pe canale'))).toContain('Setul de competitori s-a schimbat la 1 sept. 2026')
   })
 
   it('fără nicio colectare AI: graficul și rândul nu se desenează, setul rămâne, iar pagina numește canalul', async () => {
@@ -192,9 +192,9 @@ describe('Competiție: blocurile din macheta din decembrie 2026 (decizia AS)', (
     withChannels(d)
     await pageReady('Competiție')
     await section('Setul de competitori')
-    expect(screen.queryByRole('heading', { level: 2, name: 'Evoluția cotei de voce în AI' })).toBeNull()
+    expect(screen.queryByRole('heading', { level: 2, name: 'Evoluția share of voice în AI' })).toBeNull()
     expect(screen.queryByRole('article', { name: 'Locul în AI' })).toBeNull()
-    expect(await missingWith('Nicio colectare de răspunsuri AI în perioada aleasă.')).toHaveTextContent('Locul și cota de voce în AI')
+    expect(await missingWith('Nicio colectare de răspunsuri AI în perioada aleasă.')).toHaveTextContent('Locul și share of voice în AI')
   })
 
   it('niciun canal cu date: fără carduri și fără hartă, doar setul; nimic estimat în loc', async () => {
@@ -204,15 +204,15 @@ describe('Competiție: blocurile din macheta din decembrie 2026 (decizia AS)', (
     await pageReady('Competiție')
     await section('Setul de competitori')
     expect(screen.queryByTestId('channel-ranks')).toBeNull()
-    expect(screen.queryByRole('heading', { level: 2, name: 'Cota de voce pe canale' })).toBeNull()
+    expect(screen.queryByRole('heading', { level: 2, name: 'Share of voice pe canale' })).toBeNull()
     const notice = await missingNotice()
-    for (const where of ['AI', 'căutări', 'conversații', 'social media']) expect(notice).toHaveTextContent(`Locul și cota de voce în ${where}`)
+    for (const where of ['AI', 'căutări', 'conversații', 'social media']) expect(notice).toHaveTextContent(`Locul și share of voice în ${where}`)
   })
 
-  it('brand fără set de competitori: blocurile nu se desenează, pagina numește cota de voce', async () => {
+  it('brand fără set de competitori: blocurile nu se desenează, pagina numește share of voice', async () => {
     renderApp({ route: URINAL, wrap: (b) => ({ ...b, competition: { ...b.competition, channels: async () => notConnected('Brandul nu are încă un set de competitori în vigoare; comparațiile apar după configurarea lui.') } }) })
     await pageReady('Competiție')
-    expect(await missingWith(/nu are încă un set de competitori/)).toHaveTextContent('Cota de voce pe canale')
+    expect(await missingWith(/nu are încă un set de competitori/)).toHaveTextContent('Share of voice pe canale')
     expect(screen.queryByRole('heading', { level: 2, name: 'Setul de competitori' })).toBeNull()
     expect(screen.queryByTestId('channel-ranks')).toBeNull()
   })
@@ -221,7 +221,7 @@ describe('Competiție: blocurile din macheta din decembrie 2026 (decizia AS)', (
     let n = 0
     renderApp({ route: URINAL, wrap: (b) => ({ ...b, competition: { ...b.competition, channels: async () => (n++ === 0 ? failed('Nu am putut citi datele.') : ready(channels())) } }) })
     await pageReady('Competiție')
-    const s = await section('Cota de voce pe canale')
+    const s = await section('Share of voice pe canale')
     expect(s).toHaveTextContent('Nu am putut citi datele.')
     expect(await screen.findByRole('heading', { level: 2, name: 'Matricea comparativă' })).toBeInTheDocument()
     await userEvent.click(within(s).getByRole('button', { name: /Reîncearcă/ }))
@@ -238,7 +238,7 @@ describe('Competiție: blocurile din macheta din decembrie 2026 (decizia AS)', (
   it('previzualizarea (fixtures): cotele unui canal se adună la 100 %; căutările au cotă doar cu termeni de brand (decizia BA)', async () => {
     renderApp({ route: URINAL })
     await pageReady('Competiție')
-    const s = await section('Cota de voce pe canale')
+    const s = await section('Share of voice pe canale')
     const sumOf = (channel: string) => {
       const row = within(s).getAllByTestId('share-row').find((r) => r.getAttribute('data-channel') === channel)!
       return within(row).getAllByTestId('share-cell').reduce((a, c) => a + (Number(text(c).split(' %')[0]!.replace(',', '.')) || 0), 0)
@@ -251,6 +251,6 @@ describe('Competiție: blocurile din macheta din decembrie 2026 (decizia AS)', (
     // Un brand fără termeni: canalul lipsește, iar pagina îl numește.
     renderApp({ route: '/brands/brand-proenzi/competition' })
     await pageReady('Competiție')
-    expect(await missingNotice()).toHaveTextContent('Locul și cota de voce în căutări')
+    expect(await missingNotice()).toHaveTextContent('Locul și share of voice în căutări')
   })
 })

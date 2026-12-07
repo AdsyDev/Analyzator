@@ -1,4 +1,4 @@
--- Decizia AW: prezențele concurenților din răspunsurile AI stau în ziua în care a fost măsurat brandul, iar cota de voce
+-- Decizia AW: prezențele concurenților din răspunsurile AI stau în ziua în care a fost măsurat brandul, iar share of voice
 -- are observație doar unde există ambele părți.
 -- T1 = 1000…0001 · brand 1A = 2000…0011 · brand 1B = 2000…0012 · T2 = 1000…0002 · brand 2A = 2000…0021
 -- Seed: seomonitor T1 = 5000…0010; fiecare brand are setul v1 din 2026-10-01, cu Competitor 1..3 (competitor1..3.test).
@@ -70,7 +70,7 @@ select pg_temp.o('20000000-0000-0000-0000-000000000021', 'competitor1.test', 1, 
 
 -- B0. Înainte de realiniere: nicio zi nu are și brandul, și concurenții ---------------------------------------------------------
 select tests.authenticate_as('30000000-0000-0000-0000-000000000004');
-select is(pg_temp.points(), 0, 'B0: cu brandul și concurenții în zile diferite, cota de voce nu are niciun punct');
+select is(pg_temp.points(), 0, 'B0: cu brandul și concurenții în zile diferite, share of voice nu are niciun punct');
 select is(pg_temp.point(pg_temp.day('e1')), 'null'::jsonb, 'B0: ziua doar cu concurenți nu e 0 %');
 select is(pg_temp.point(pg_temp.day('d1')), 'null'::jsonb, 'B0: ziua doar cu brandul nu e 100 %');
 select is(pg_temp.sov('value'), null, 'B0: nici pe perioadă nu există valoare');
@@ -117,7 +117,7 @@ select is((select max(window_days)::int from public.ai_brand_observations where 
   'R1: fereastra cererii rămâne notată pe rând');
 select is(private.ai_realign_competitor_dates(), 0, 'R1: a doua rulare nu mai mută nimic');
 
--- V1. Cota de voce după realiniere ----------------------------------------------------------------------------------------------
+-- V1. Share of voice după realiniere ----------------------------------------------------------------------------------------------
 select tests.authenticate_as('30000000-0000-0000-0000-000000000004');
 select is(pg_temp.points(), 2, 'V1: un punct pe fiecare măsurare a brandului');
 -- D1: brandul 3; Competitor 1 o dată, Competitor 2 de două ori; domeniul din afara setului nu intră. 3 din 6.
