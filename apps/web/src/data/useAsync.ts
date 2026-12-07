@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState, type DependencyList } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type DependencyList } from 'react'
+import { cachedValue, forcingRefresh, watchCached } from './cache'
 
 export type AsyncState<T> = { status: 'loading' } | { status: 'done'; value: T } | { status: 'failed'; message: string }
 
@@ -11,29 +12,53 @@ const LOADING = { status: 'loading' } as const
  * Rezultatul e legat de cererea care l-a produs: din primul render după schimbarea dependențelor starea e
  * `loading`, deci cifrele brandului sau ale perioadei precedente nu apar nici măcar un cadru sub contextul nou.
  * `reload` păstrează comportamentul vechi: aceeași cerere, reluată, trece prin `loading` abia din efect.
+ *
+ * Memoria furnizorilor (`./cache`, decizia BN): dacă răspunsul cererii e deja venit, starea devine `done` înainte de
+ * prima desenare (de aceea efectul e de layout), deci întoarcerea pe o pagină nu clipește prin „se încarcă”. Un răspuns
+ * diferit, venit în fundal pentru aceeași cerere, înlocuiește valoarea. `reload` cere mereu un răspuns nou.
  */
 export function useAsync<T>(load: () => Promise<T>, deps: DependencyList): { state: AsyncState<T>; reload: () => void } {
   const [settled, setSettled] = useState<{ run: () => Promise<T>; state: AsyncState<T> } | null>(null)
   const [nonce, setNonce] = useState(0)
   const latest = useRef(0)
+  const finished = useRef(0)
+  const force = useRef(false)
   const run = useCallback(load, deps)
 
-  useEffect(() => {
+  // Cererea pornește aici, o singură dată. Dacă răspunsul e deja în memorie, starea e `done` înainte de desenare.
+  useLayoutEffect(() => {
     const id = ++latest.current
-    setSettled({ run, state: LOADING })
-    run().then(
-      (value) => {
-        if (id === latest.current) setSettled({ run, state: { status: 'done', value } })
-      },
-      (e: unknown) => {
-        if (id === latest.current) setSettled({ run, state: { status: 'failed', message: e instanceof Error ? e.message : 'Eroare necunoscută.' } })
-      },
-    )
+    const forced = force.current
+    force.current = false
+    const promise = forced ? forcingRefresh(run) : run()
+    const finish = (state: AsyncState<T>) => {
+      if (id !== latest.current) return
+      finished.current = id
+      setSettled({ run, state })
+    }
+    const done = (value: T) => finish({ status: 'done', value })
+    const hit = cachedValue(promise)
+    if (hit) done(hit.value)
+    else promise.then(done, (e: unknown) => finish({ status: 'failed', message: e instanceof Error ? e.message : 'Eroare necunoscută.' }))
+    const unwatch = watchCached(promise, done)
     return () => {
       latest.current++
+      unwatch()
     }
   }, [run, nonce])
 
+  // „Se încarcă” pentru o cerere reluată vine tot din efectul obișnuit, ca înainte de memorie, și doar dacă răspunsul
+  // nu a sosit deja.
+  useEffect(() => {
+    if (finished.current !== latest.current) setSettled({ run, state: LOADING })
+  }, [run, nonce])
+
   const state: AsyncState<T> = settled && settled.run === run ? settled.state : LOADING
-  return { state, reload: () => setNonce((n) => n + 1) }
+  return {
+    state,
+    reload: () => {
+      force.current = true
+      setNonce((n) => n + 1)
+    },
+  }
 }

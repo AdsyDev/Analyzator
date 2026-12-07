@@ -23,6 +23,12 @@ describe('runReason', () => {
     expect(runReason('failed', [{ code: 'exception', message: 'altceva' }], null)).toBe('eroare tehnică în timpul colectării')
   })
 
+  it('SEOmonitor (7 dec. 2026, decizia BM): totalurile zilnice AI nepregătite nu sunt o problemă de cifre', () => {
+    expect(runReason('partial', [{ code: 'ai_daily_not_refreshed', message: '57014' }], null)).toBe(
+      'totalurile zilnice ale răspunsurilor AI nu au fost pregătite; cifrele rămân corecte, dar pagina se încarcă mai încet',
+    )
+  })
+
   it('observațiile (câmpuri noi în API) nu sunt motive; un cod necunoscut nu se interpretează', () => {
     expect(runReason('partial', [{ code: 'parser_unknown_field', message: 'ai_search_provider' }], null)).toBeNull()
     expect(runReason('partial', [{ code: 'ceva_nou', message: '?' }], null)).toBe('alte erori tehnice')

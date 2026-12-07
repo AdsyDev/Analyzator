@@ -72,6 +72,7 @@ Pentru `keywords/ais` documentația nu spune ce numără `limit`: folosim conser
 | `ai_citations` | tenant, brand, engine, keyword_id, crawl_at, device, url | poziția în listă, `is_own_domain` |
 | `seomonitor_ai_visibility_daily` | tenant, brand, campanie, grup, date, engine, metric | `brand_mentions` / `site_citations` |
 | `seomonitor_ai_engine_stats` | tenant, brand, campanie, grup, engine, perioadă | `presence_rate`, `source_citations`, `avg_position`, sentiment, `missing_data` |
+| `ai_answer_daily`, `ai_cited_domain_daily` | tenant, brand, zi, platformă (+ suprafață, grup, domeniu) | totaluri pregătite din `ai_answers` și `ai_citations`, nu date de la furnizor. După colectarea fiecărui site, workerul cheamă `refresh_ai_daily` pentru zilele schimbate (câte 7 pe apel, înjumătățit la timeout); un eșec dă `ai_daily_not_refreshed` (rularea „partial”), nu oprește rularea și nu schimbă cifrele. Contract: `docs/contracts/ai-daily.md` (decizia BM) |
 
 **Abatere de la cheia cerută:** pentru AI, cheia include și `device`. Google AI Overview are răspunsuri separate desktop și mobile pentru același keyword și aceeași zi. Pentru AI Search, `device = 'none'`.
 

@@ -171,3 +171,46 @@ export async function upsertAnswers(
   }
   return { written: written.length, originalsError: null }
 }
+
+/** Câte zile marcate pregătește o cerere. La timeout se înjumătățește, până la o zi. */
+export const AI_DAILY_REFRESH_DAYS = 7
+/** Plafon de cereri pe brand și rulare: o buclă care nu mai scade se oprește și se raportează. */
+export const AI_DAILY_MAX_CALLS = 200
+
+/**
+ * Totalurile zilnice AI (decizia BM): după ce răspunsurile și citările unui brand sunt scrise, baza pregătește zilele
+ * marcate de triggere, câteva pe cerere. Numărătoarea e în SQL (`refresh_ai_daily`); workerul doar o cheamă, cu
+ * tenantul și brandul rulării. Dacă pregătirea nu reușește, zilele rămân marcate, iar paginile le numără din rândurile
+ * brute: cifrele rămân exacte, doar mai lente. Eroarea se raportează, fără să oprească rularea.
+ */
+export async function refreshAiDaily(
+  db: Db,
+  scope: { tenant_id: string; brand_id: string },
+): Promise<{ days: number; remaining: number; error: string | null }> {
+  assertUuid(scope.tenant_id, 'tenant_id')
+  assertUuid(scope.brand_id, 'brand_id')
+  let days = 0
+  let remaining = 0
+  let step = AI_DAILY_REFRESH_DAYS
+  for (let call = 0; call < AI_DAILY_MAX_CALLS; call++) {
+    let out: unknown
+    try {
+      out = await db.rpc<unknown>('refresh_ai_daily', { p_tenant_id: scope.tenant_id, p_brand_id: scope.brand_id, p_max_days: step })
+    } catch (err) {
+      if (!(err instanceof DbError)) throw err
+      if (isTimeout(err) && step > 1) {
+        step = Math.ceil(step / 2)
+        continue
+      }
+      return { days, remaining, error: err.message }
+    }
+    const r = out as { refreshed?: unknown; remaining?: unknown } | null
+    const count = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 0
+    if (!r || !count(r.refreshed) || !count(r.remaining)) return { days, remaining, error: 'refresh_ai_daily: răspuns neașteptat' }
+    days += r.refreshed
+    remaining = r.remaining
+    if (remaining === 0) return { days, remaining, error: null }
+    if (r.refreshed === 0) break
+  }
+  return { days, remaining, error: `refresh_ai_daily: au rămas ${remaining} zile nepregătite` }
+}

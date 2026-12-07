@@ -5,13 +5,13 @@ begin;
 create extension if not exists pgtap with schema extensions;
 select * from no_plan();
 
--- R1. Toate cele 44 de politici de date folosesc noua funcție (21 din D-20, paid_budgets din J-4, index_urls și index_inspections din L,
+-- R1. Toate cele 47 de politici de date folosesc noua funcție (21 din D-20, paid_budgets din J-4, index_urls și index_inspections din L,
 -- cele trei tabele AdSy AI din M, documentele și fragmentele lor din P, răspunsurile și comentariile clientului din S, cele patru tabele
--- ale competitorilor din Y, listening_trackers și topic_mentions din AI, domain_types din AZ, brand_terms din BA, annotations din BB, sitemap_checks din BC, web_device_daily din BD, mention_reviews din BE, ai_crawler_access din BG); nicio politică de date
+-- ale competitorilor din Y, listening_trackers și topic_mentions din AI, domain_types din AZ, brand_terms din BA, annotations din BB, sitemap_checks din BC, web_device_daily din BD, mention_reviews din BE, ai_crawler_access din BG, cele trei tabele de totaluri AI din BM); nicio politică de date
 -- nu mai apelează has_brand_access pe rând.
 select is(
   (select count(*)::integer from pg_policies where schemaname = 'public' and cmd = 'SELECT' and qual like '%accessible_brand_ids()%'),
-  44, 'R1: 44 de politici SELECT folosesc accessible_brand_ids()');
+  47, 'R1: 47 de politici SELECT folosesc accessible_brand_ids()');
 select is_empty(
   $$ select tablename from pg_policies where schemaname = 'public' and cmd = 'SELECT' and qual = 'private.has_brand_access(brand_id)' $$,
   'R1: nicio politică de date nu mai evaluează has_brand_access pe fiecare rând');

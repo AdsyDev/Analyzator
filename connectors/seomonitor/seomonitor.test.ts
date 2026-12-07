@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { collectSeomonitorConnection, dayWindows } from './collect-core.ts'
 import { FIXTURE_FILES, seoFixture, type FixtureName } from './docs-fixtures.ts'
 import { parseAioRank, parseRank, sanitizeContent, aiStatus, toNumber, enabledEngines } from './normalize.ts'
-import { batches, contentHash, MAX_BATCH_BYTES, upsertOriginals } from './write.ts'
+import { AI_DAILY_MAX_CALLS, AI_DAILY_REFRESH_DAYS, batches, contentHash, MAX_BATCH_BYTES, refreshAiDaily, upsertOriginals } from './write.ts'
 import { AUTO_NOTE, autoMappings, currentMappings, resolveGroups, flattenGroups, type FlatGroup, type MappingRow } from './mapping.ts'
 import { FakeDb, noSleep, type FakeResponse } from '../shared/test-helpers.ts'
 import { DbError, type Row } from '../shared/supabase-rest.ts'
@@ -45,6 +45,7 @@ function makeDb(mappings = defaultMappings(), callsToday = 0) {
   })
   db.rpcs.get_source_token = () => TOKEN
   db.rpcs.record_source_validation = (args) => (args.p_ok ? 'valid' : 'invalid')
+  db.rpcs.refresh_ai_daily = () => ({ refreshed: 0, remaining: 0 })
   return db
 }
 
@@ -583,6 +584,7 @@ describe('rezistența rulării pe date reale (20 oct 2026, D-26)', () => {
     const db = new FailingDb({ seomonitor_group_mappings: mappings, provider_api_calls: [] })
     db.rpcs.get_source_token = () => TOKEN
     db.rpcs.record_source_validation = (args) => (args.p_ok ? 'valid' : 'invalid')
+    db.rpcs.refresh_ai_daily = () => ({ refreshed: 0, remaining: 0 })
     return db
   }
 
@@ -637,6 +639,89 @@ describe('rezistența rulării pe date reale (20 oct 2026, D-26)', () => {
     await assert.rejects(() => upsertOriginals(db, [{ ...row(9, 'x'), tenant_id: '10000000-0000-0000-0000-000000000002' }], scope), /alt tenant/)
     db.fail = () => new DbError('POST ai_answer_originals: HTTP 500 altceva', 500)
     await assert.rejects(() => upsertOriginals(db, [row(7, 'a'), row(8, 'b')], scope), /altceva/, 'altă eroare decât timeout nu se reîncearcă')
+  })
+})
+
+describe('totalurile zilnice AI după colectare (7 dec. 2026, decizia BM)', () => {
+  const TIMEOUT = 'POST rpc/refresh_ai_daily: HTTP 500 57014 canceling statement due to statement timeout'
+  const twoBrands = () => [
+    mapping({ group_id: '6001', is_primary_visibility: true }),
+    mapping({ group_id: '5002', brand_id: B1B, brand_type: 'branded', is_primary_visibility: true }),
+  ]
+  const refreshCalls = (db: FakeDb) => db.log.filter((l) => l.op === 'rpc' && l.table === 'refresh_ai_daily').map((l) => l.row as Row)
+
+  test('fiecare brand își pregătește totalurile, după ce i s-au scris răspunsurile, cu tenantul și brandul lui', async () => {
+    const db = makeDb(twoBrands())
+    await run(db)
+    const calls = refreshCalls(db)
+    assert.deepEqual(calls.map((c) => c.p_brand_id).sort(), [B1A, B1B])
+    assert.ok(calls.every((c) => c.p_tenant_id === T1 && c.p_max_days === AI_DAILY_REFRESH_DAYS))
+    for (const brand of [B1A, B1B]) {
+      const lastWrite = db.log.findLastIndex((l) => l.op === 'upsert' && (l.table === 'ai_answers' || l.table === 'ai_citations') && (l.row as Row).brand_id === brand)
+      const refresh = db.log.findIndex((l) => l.op === 'rpc' && l.table === 'refresh_ai_daily' && (l.row as Row).p_brand_id === brand)
+      assert.ok(refresh > lastWrite, 'pregătirea vine după scrierea răspunsurilor și a citărilor')
+    }
+    assert.equal(runOf(db)[0]!.status, 'succeeded', JSON.stringify(runOf(db)[0]!.errors))
+  })
+
+  test('pregătirea se reia cât mai sunt zile marcate', async () => {
+    const db = makeDb()
+    let left = 20
+    db.rpcs.refresh_ai_daily = (a) => {
+      const n = Math.min(left, Number(a.p_max_days))
+      left -= n
+      return { refreshed: n, remaining: left }
+    }
+    const r = await refreshAiDaily(db, { tenant_id: T1, brand_id: B1A })
+    assert.deepEqual(r, { days: 20, remaining: 0, error: null })
+    assert.equal(refreshCalls(db).length, 3)
+  })
+
+  test('la timeout cere mai puține zile pe cerere, până la una', async () => {
+    const db = makeDb()
+    let left = 3
+    db.rpcs.refresh_ai_daily = (a) => {
+      if (Number(a.p_max_days) > 1) throw new DbError(TIMEOUT, 500)
+      left -= 1
+      return { refreshed: 1, remaining: left }
+    }
+    const r = await refreshAiDaily(db, { tenant_id: T1, brand_id: B1A })
+    assert.deepEqual(r, { days: 3, remaining: 0, error: null })
+    assert.deepEqual(refreshCalls(db).map((c) => c.p_max_days), [7, 4, 2, 1, 1, 1])
+  })
+
+  test('pregătire eșuată: rularea e partial cu ai_daily_not_refreshed, iar răspunsurile rămân scrise', async () => {
+    const db = makeDb()
+    db.rpcs.refresh_ai_daily = () => { throw new DbError(TIMEOUT, 500) }
+    await run(db)
+    const r = runOf(db)[0]!
+    assert.equal(r.status, 'partial')
+    const errs = (r.errors as Array<{ code: string; message: string }>).filter((e) => e.code === 'ai_daily_not_refreshed')
+    assert.equal(errs.length, 1)
+    assert.match(errs[0]!.message, /57014/)
+    assert.ok(rows(db, 'ai_answers').length > 0)
+    // 7, 4, 2, 1: la o zi pe cerere nu mai are ce micșora.
+    assert.deepEqual(refreshCalls(db).map((c) => c.p_max_days), [7, 4, 2, 1])
+  })
+
+  test('un răspuns neașteptat sau o pregătire care nu mai înaintează se raportează, fără buclă', async () => {
+    const db = makeDb()
+    db.rpcs.refresh_ai_daily = () => ({ refreshed: '3' })
+    assert.match((await refreshAiDaily(db, { tenant_id: T1, brand_id: B1A })).error ?? '', /răspuns neașteptat/)
+    db.rpcs.refresh_ai_daily = () => ({ refreshed: 0, remaining: 5 })
+    const stuck = await refreshAiDaily(db, { tenant_id: T1, brand_id: B1A })
+    assert.match(stuck.error ?? '', /au rămas 5 zile/)
+    db.log.length = 0
+    db.rpcs.refresh_ai_daily = () => ({ refreshed: 1, remaining: 5 })
+    const capped = await refreshAiDaily(db, { tenant_id: T1, brand_id: B1A })
+    assert.match(capped.error ?? '', /au rămas 5 zile/)
+    assert.equal(refreshCalls(db).length, AI_DAILY_MAX_CALLS)
+  })
+
+  test('un tenant sau un brand care nu e UUID oprește apelul înainte de bază', async () => {
+    const db = makeDb()
+    await assert.rejects(() => refreshAiDaily(db, { tenant_id: T1, brand_id: 'x' }))
+    assert.equal(refreshCalls(db).length, 0)
   })
 })
 
