@@ -136,6 +136,15 @@ Administrare → Utilizatori (doar `agency_admin`): numele și emailul fiecărei
 ## Incidente
 _De completat._ 401 → verifică tokenul; 403 → verifică permisiunile; fără reîncercări agresive.
 
+### „Metricile nu au putut fi calculate. Reîncearcă.” pe toate cardurile unei pagini (decizia BL)
+
+Cardurile unei pagini cer toți indicatorii într-o singură cerere `brand_metrics`; dacă cererea eșuează, pică toate. Colectarea poate fi în regulă: se vede în „Starea datelor”.
+
+1. În browser, Network → cererea `rpc/brand_metrics` → răspunsul. Codul `57014` înseamnă că baza a oprit cererea la limita de timp (8 secunde pentru utilizatorii autentificați); `42501` înseamnă lipsă de acces.
+2. La `57014`, caută vederea de observații a metricilor paginii (`private.metric_observations` alege vederea după prefixul cheii). Filtrul cererii e pe `tenant_id`, `brand_id`, `metric_key` și `date`: trebuie să ajungă la tabele. Un CTE folosit de mai multe ramuri sau o subinterogare peste tot istoricul îl oprește. Așa a fost pe 7 dec. 2026 la `ai_metric_observations`.
+3. Verificare locală: `scripts/test-db-local.sh`, apoi un volum sintetic în baza de test și `explain (analyze)` pe cererea din `private.metric_observations`, ca utilizator autentificat (`tests.authenticate_as`, într-o tranzacție). Testul `58_ai_metric_observations_pushdown.test.sql` arată cum se verifică planul.
+4. Nu se ridică limita de timp și nu se ocolește RLS ca să treacă cererea.
+
 ## Backup și restaurare
 _De completat._
 
