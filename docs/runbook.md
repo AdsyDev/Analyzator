@@ -154,6 +154,14 @@ Pagina citește totaluri pregătite pe zi (`docs/contracts/ai-daily.md`). Zilele
 3. Dacă zilele se adună de la o rulare la alta, pregătirea eșuează de fiecare dată: mesajul erorii e în istoricul site-ului („Starea datelor”). Se verifică încărcarea bazei în Supabase.
 4. Totalurile nu se editează de mână și nu se șterg marcaje: o zi fără marcaj și cu totaluri vechi ar afișa cifre greșite. Pentru refacerea unei zile se marchează ziua (`insert into ai_daily_pending (tenant_id, brand_id, crawl_at) values (...) on conflict do nothing;`) și se cheamă `refresh_ai_daily`.
 
+### Pagina „Concurență” se încarcă încet (decizia BP)
+
+Partea de AI a paginii citește totalurile zilnice și caută citările competitorilor prin indexul `ai_citations_brand_domain_idx`.
+
+1. Zile nepregătite: vezi secțiunea de mai sus. Cu multe zile în `ai_daily_pending`, pagina numără din rândurile brute și durează mai mult.
+2. Un competitor al cărui domeniu conține `%`, `_`, `\` sau e gol e căutat prin toate citările perioadei. Se corectează domeniul în setul de competitori.
+3. Verificare locală: volum sintetic și `explain (analyze)` ca utilizator autentificat, ca la pasul 3 din secțiunea despre `57014`. Testul `60_competition_ai_speed.test.sql` arată cum se verifică planul.
+
 ### „Cifrele nu s-au schimbat după colectare” (decizia BN)
 
 Aplicația păstrează în memoria paginii rezultatele deja cerute: 5 minute fără nicio cerere, apoi, până la o oră, le arată pe loc și le verifică în fundal.
