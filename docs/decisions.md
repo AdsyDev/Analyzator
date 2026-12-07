@@ -1166,3 +1166,17 @@ Al doilea strat cerut de proprietarul produsului pe 7 dec. 2026 („să nu se ma
 | BN-11 | Fără clipire | Răspunsul din memorie apare înainte de prima desenare | `useAsync` pornește cererea într-un efect de layout: dacă răspunsul e deja venit, starea e `done` înainte ca pagina să fie desenată. Garanția veche rămâne: cifrele site-ului sau ale perioadei precedente nu apar sub contextul nou. |
 | BN-12 | Găsit, nereparat | Fereastra cu parola temporară dispare la reîncărcarea listei | În Utilizatori, după „Creează contul”, lista persoanelor se reîncarcă, iar formularul (cu fereastra „Contul a fost creat”) e înlocuit de „se încarcă”. Testele nu o prindeau: acolo lista vine instantaneu. Reprodus cu lista întârziată cu 150 ms, și înainte de această schimbare. Probabil la fel pentru mesajele de după salvare din pagina site-ului. |
 | BN-13 | Neverificat | Comportamentul în browserul real, pe datele reale | Testat cu furnizorii de previzualizare și cu ceas controlat. Câștigul real se vede în Network: la întoarcerea pe o pagină în primele 5 minute nu pleacă nicio cerere `rpc`. |
+
+## BO — O secțiune reîncărcată își păstrează datele pe ecran până vine răspunsul nou (2026-12-07)
+
+Repară BN-12, la cererea proprietarului produsului (7 dec. 2026). Cod: `apps/web/src/data/useAsync.ts`. Teste: `useAsync.test.tsx`, `UsersPage.test.tsx`.
+
+| # | Subiect | Hotărâre | Detalii |
+|---|---|---|---|
+| BO-1 | Simptomul | Fereastra „Contul a fost creat”, cu parola temporară, dispărea imediat | După „Creează contul”, lista persoanelor se reîncarcă. Reîncărcarea trecea secțiunea prin „se încarcă”, deci formularul din ea era scos de pe ecran, împreună cu fereastra și cu parola afișată o singură dată. |
+| BO-2 | De ce nu l-au prins testele | În teste lista vine instantaneu | „Se încarcă” și răspunsul ajungeau în aceeași desenare, deci formularul nu era scos niciodată. Pe o conexiune reală, între ele trec zeci sau sute de milisecunde. |
+| BO-3 | Regula | `reload` păstrează datele afișate până vine răspunsul nou | Aceeași cerere, reluată: lista veche rămâne, apoi e înlocuită de cea nouă. Formularele, mesajele de după salvare și ferestrele din secțiune nu se mai pierd. Regula e în `useAsync`, deci acoperă toate paginile care reîncarcă o listă după o salvare (utilizatori, pagina site-ului, clienți, configurare, buget, analize, indexare, documente). |
+| BO-4 | Ce trece în continuare prin „se încarcă” | Eroarea, „fără sursă”, valoarea goală | Nu sunt date de păstrat, iar „Reîncearcă” trebuie să se vadă (regula 8). Dacă răspunsul nou e o eroare, eroarea înlocuiește datele. |
+| BO-5 | Schimbarea de context | Neschimbată | La alt site, altă perioadă sau alte filtre, starea e „se încarcă” din prima desenare; datele vechi nu rămân sub contextul nou, nici dacă o reluare era în curs. |
+| BO-6 | `reloading` | Semnal pentru butoanele de reîncărcare | `useAsync` spune când o reluare e în curs. „Reîncarcă lista” din selectorul de conturi îl folosește, ca apăsarea să se vadă. |
+| BO-7 | Neverificat | În browserul real, pe conexiunea reală | Reprodus și verificat cu lista întârziată artificial cu 120 ms. |

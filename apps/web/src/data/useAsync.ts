@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type DependencyList } from 'react'
-import { cachedValue, forcingRefresh, watchCached } from './cache'
+import { cachedValue, forcingRefresh, hasData, watchCached } from './cache'
 
 export type AsyncState<T> = { status: 'loading' } | { status: 'done'; value: T } | { status: 'failed'; message: string }
 
@@ -11,15 +11,20 @@ const LOADING = { status: 'loading' } as const
  *
  * Rezultatul e legat de cererea care l-a produs: din primul render după schimbarea dependențelor starea e
  * `loading`, deci cifrele brandului sau ale perioadei precedente nu apar nici măcar un cadru sub contextul nou.
- * `reload` păstrează comportamentul vechi: aceeași cerere, reluată, trece prin `loading` abia din efect.
+ *
+ * `reload` reia aceeași cerere. Datele deja afișate rămân pe ecran până vine răspunsul nou (`reloading` e `true` între
+ * timp): o listă reîncărcată după o salvare nu e înlocuită de „se încarcă”, deci formularele, mesajele și ferestrele
+ * din ea nu se pierd (decizia BO). O eroare, „fără sursă” sau o valoare goală nu sunt date: reluarea lor trece prin
+ * `loading`, ca „Reîncearcă” să se vadă. Dacă răspunsul nou e o eroare, eroarea înlocuiește datele.
  *
  * Memoria furnizorilor (`./cache`, decizia BN): dacă răspunsul cererii e deja venit, starea devine `done` înainte de
  * prima desenare (de aceea efectul e de layout), deci întoarcerea pe o pagină nu clipește prin „se încarcă”. Un răspuns
  * diferit, venit în fundal pentru aceeași cerere, înlocuiește valoarea. `reload` cere mereu un răspuns nou.
  */
-export function useAsync<T>(load: () => Promise<T>, deps: DependencyList): { state: AsyncState<T>; reload: () => void } {
+export function useAsync<T>(load: () => Promise<T>, deps: DependencyList): { state: AsyncState<T>; reload: () => void; reloading: boolean } {
   const [settled, setSettled] = useState<{ run: () => Promise<T>; state: AsyncState<T> } | null>(null)
   const [nonce, setNonce] = useState(0)
+  const [reloading, setReloading] = useState(false)
   const latest = useRef(0)
   const finished = useRef(0)
   const force = useRef(false)
@@ -35,6 +40,7 @@ export function useAsync<T>(load: () => Promise<T>, deps: DependencyList): { sta
       if (id !== latest.current) return
       finished.current = id
       setSettled({ run, state })
+      setReloading(false)
     }
     const done = (value: T) => finish({ status: 'done', value })
     const hit = cachedValue(promise)
@@ -47,15 +53,18 @@ export function useAsync<T>(load: () => Promise<T>, deps: DependencyList): { sta
     }
   }, [run, nonce])
 
-  // „Se încarcă” pentru o cerere reluată vine tot din efectul obișnuit, ca înainte de memorie, și doar dacă răspunsul
-  // nu a sosit deja.
+  // Cererea reluată al cărei răspuns nu a sosit încă: datele deja afișate rămân, orice altceva trece prin „se încarcă”.
   useEffect(() => {
-    if (finished.current !== latest.current) setSettled({ run, state: LOADING })
+    if (finished.current === latest.current) return
+    const shown = settled && settled.run === run ? settled.state : null
+    if (shown && shown.status === 'done' && hasData(shown.value)) setReloading(true)
+    else setSettled({ run, state: LOADING })
   }, [run, nonce])
 
   const state: AsyncState<T> = settled && settled.run === run ? settled.state : LOADING
   return {
     state,
+    reloading: reloading && state.status === 'done',
     reload: () => {
       force.current = true
       setNonce((n) => n + 1)

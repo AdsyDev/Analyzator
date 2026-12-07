@@ -141,7 +141,7 @@ export function AddConnection({ brandId, provider, discovery, onCreated }: Props
       {listProblem && (
         <div className="flex flex-wrap items-center gap-2 rounded-lg bg-warn-soft px-3 py-2 text-[12.5px] text-warn-text">
           <span role="alert" className="flex-1 leading-snug">{listProblem}</span>
-          <Button variant="ghost" icon={<ArrowClockwiseIcon size={12} aria-hidden="true" />} onClick={list.reload}>Reîncarcă lista</Button>
+          <Button variant="ghost" loading={list.reloading} icon={<ArrowClockwiseIcon size={12} aria-hidden="true" />} onClick={list.reload}>Reîncarcă lista</Button>
         </div>
       )}
 

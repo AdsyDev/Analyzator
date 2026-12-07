@@ -111,6 +111,32 @@ describe('Administrare → Utilizatori (fixtures de previzualizare)', () => {
     expect(await screen.findByText(/Persoana este deja în lista acestui client/)).toBeInTheDocument()
   })
 
+  it('pe o conexiune reală (lista persoanelor vine cu întârziere), fereastra cu parola temporară rămâne până e închisă (decizia BO)', async () => {
+    let slow = false
+    renderApp({
+      route: URL,
+      wrap: (b) => ({ ...b, users: { ...b.users, people: () => (slow ? new Promise((r) => setTimeout(() => r(b.users.people()), 120)) : b.users.people()) } }),
+    })
+    await pageReady('Utilizatori')
+    const form = await screen.findByRole('form', { name: 'Adaugă o persoană' })
+    await userEvent.click(within(form).getByRole('radio', { name: /Creează contul cu parolă temporară/ }))
+    await userEvent.selectOptions(within(form).getByLabelText('Client'), 'STADA')
+    await userEvent.type(within(form).getByLabelText('Email'), 'dan.nou@stada.example')
+    await userEvent.click(within(within(form).getByRole('group', { name: 'Branduri pentru invitație' })).getByRole('button', { name: 'Urinal' }))
+    await userEvent.click(within(form).getByRole('button', { name: 'Generează' }))
+    const password = (within(form).getByLabelText('Parolă temporară') as HTMLInputElement).value
+    slow = true
+    await userEvent.click(within(form).getByRole('button', { name: 'Creează contul' }))
+
+    const dialog = await screen.findByRole('dialog', { name: 'Contul a fost creat' })
+    expect(within(dialog).getByText(password)).toBeInTheDocument()
+    // Lista se reîncarcă în spate: nici în timpul reîncărcării, nici după ea fereastra nu dispare și nimic nu devine „se încarcă”.
+    expect(screen.queryAllByRole('status', { name: /Se încarcă/ })).toHaveLength(0)
+    expect(await screen.findByText('dan.nou@stada.example', {}, { timeout: 2000 })).toBeInTheDocument()
+    expect(screen.getByRole('dialog', { name: 'Contul a fost creat' })).toBeInTheDocument()
+    expect(within(screen.getByRole('dialog', { name: 'Contul a fost creat' })).getByText(password)).toBeInTheDocument()
+  })
+
   it('creează un cont cu parolă temporară: parola apare o singură dată, apoi persoana are „Parolă temporară”, fără retrimitere', async () => {
     renderApp({ route: URL })
     await pageReady('Utilizatori')
