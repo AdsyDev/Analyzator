@@ -1,5 +1,7 @@
 import { act, renderHook, waitFor } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+import { ready, type DataProviders } from '../contracts'
+import { FRESH_MS, withCache } from './cache'
 import { useAsync } from './useAsync'
 
 function deferred<T>() {
@@ -59,5 +61,85 @@ describe('useAsync', () => {
     await waitFor(() => expect(result.current.state).toEqual({ status: 'done', value: 1 }))
     act(() => result.current.reload())
     await waitFor(() => expect(result.current.state).toEqual({ status: 'done', value: 2 }))
+  })
+})
+
+describe('useAsync cu memoria furnizorilor (decizia BN)', () => {
+  function cachedGaps(answer: () => unknown) {
+    const clock = { t: 5_000_000 }
+    const gaps = vi.fn(async (site: string) => ready({ site, value: answer() }))
+    const providers = withCache({ kind: 'supabase', competition: { gaps } } as unknown as DataProviders, () => clock.t)
+    const load = (site: string) => () => (providers.competition.gaps as unknown as (s: string) => Promise<unknown>)(site)
+    return { clock, gaps, load }
+  }
+
+  it('la întoarcerea pe pagină răspunsul e pe ecran din prima stare vizibilă, fără „se încarcă” și fără cerere nouă', async () => {
+    const { gaps, load } = cachedGaps(() => 1)
+    const first = renderHook(() => useAsync(load('a'), []))
+    await waitFor(() => expect(first.result.current.state.status).toBe('done'))
+    first.unmount()
+
+    // `renderHook` întoarce după efectele de layout, adică exact ce se desenează prima dată.
+    const again = renderHook(() => useAsync(load('a'), []))
+    expect(again.result.current.state).toEqual({ status: 'done', value: ready({ site: 'a', value: 1 }) })
+    expect(gaps).toHaveBeenCalledTimes(1)
+  })
+
+  it('la schimbarea site-ului, cu ambele răspunsuri în memorie, cifrele site-ului vechi nu apar sub cel nou', async () => {
+    const { load } = cachedGaps(() => 1)
+    const seen: Array<{ site: string; state: unknown }> = []
+    const { result, rerender } = renderHook(
+      ({ site }) => {
+        const r = useAsync(load(site), [site])
+        seen.push({ site, state: r.state })
+        return r
+      },
+      { initialProps: { site: 'a' } },
+    )
+    await waitFor(() => expect(result.current.state.status).toBe('done'))
+    rerender({ site: 'b' })
+    await waitFor(() => expect(result.current.state.status).toBe('done'))
+    rerender({ site: 'a' })
+    expect(result.current.state).toEqual({ status: 'done', value: ready({ site: 'a', value: 1 }) })
+    const underA = seen.slice(seen.map((s) => s.site).lastIndexOf('b') + 1)
+    expect(underA.map((s) => JSON.stringify(s.state)).filter((t) => t.includes('"site":"b"'))).toEqual([])
+  })
+
+  it('un răspuns diferit venit în fundal înlocuiește valoarea de pe ecran', async () => {
+    let n = 1
+    const { clock, gaps, load } = cachedGaps(() => n)
+    const first = renderHook(() => useAsync(load('a'), []))
+    await waitFor(() => expect(first.result.current.state.status).toBe('done'))
+    first.unmount()
+
+    clock.t += FRESH_MS + 1
+    n = 2
+    const { result } = renderHook(() => useAsync(load('a'), []))
+    expect(result.current.state).toEqual({ status: 'done', value: ready({ site: 'a', value: 1 }) })
+    await waitFor(() => expect(result.current.state).toEqual({ status: 'done', value: ready({ site: 'a', value: 2 }) }))
+    expect(gaps).toHaveBeenCalledTimes(2)
+  })
+
+  it('reload cere mereu un răspuns nou, chiar dacă cel vechi e proaspăt', async () => {
+    let n = 1
+    const { gaps, load } = cachedGaps(() => n)
+    const { result } = renderHook(() => useAsync(load('a'), []))
+    await waitFor(() => expect(result.current.state).toEqual({ status: 'done', value: ready({ site: 'a', value: 1 }) }))
+    n = 2
+    act(() => result.current.reload())
+    await waitFor(() => expect(result.current.state).toEqual({ status: 'done', value: ready({ site: 'a', value: 2 }) }))
+    expect(gaps).toHaveBeenCalledTimes(2)
+  })
+
+  it('o eroare nu rămâne în memorie: la întoarcere cererea se face din nou', async () => {
+    const trends = vi.fn<() => Promise<unknown>>().mockRejectedValueOnce(new Error('Cădere.')).mockResolvedValue([{ metric_key: 'a' }])
+    const providers = withCache({ kind: 'supabase', metrics: { trends } } as unknown as DataProviders)
+    const load = () => (providers.metrics.trends as unknown as () => Promise<unknown>)()
+    const first = renderHook(() => useAsync(load, []))
+    await waitFor(() => expect(first.result.current.state).toEqual({ status: 'failed', message: 'Cădere.' }))
+    first.unmount()
+    const again = renderHook(() => useAsync(load, []))
+    expect(again.result.current.state.status).toBe('loading')
+    await waitFor(() => expect(again.result.current.state).toEqual({ status: 'done', value: [{ metric_key: 'a' }] }))
   })
 })

@@ -154,6 +154,14 @@ Pagina citește totaluri pregătite pe zi (`docs/contracts/ai-daily.md`). Zilele
 3. Dacă zilele se adună de la o rulare la alta, pregătirea eșuează de fiecare dată: mesajul erorii e în istoricul site-ului („Starea datelor”). Se verifică încărcarea bazei în Supabase.
 4. Totalurile nu se editează de mână și nu se șterg marcaje: o zi fără marcaj și cu totaluri vechi ar afișa cifre greșite. Pentru refacerea unei zile se marchează ziua (`insert into ai_daily_pending (tenant_id, brand_id, crawl_at) values (...) on conflict do nothing;`) și se cheamă `refresh_ai_daily`.
 
+### „Cifrele nu s-au schimbat după colectare” (decizia BN)
+
+Aplicația păstrează în memoria paginii rezultatele deja cerute: 5 minute fără nicio cerere, apoi, până la o oră, le arată pe loc și le verifică în fundal.
+
+1. Reîncărcarea paginii (F5) golește memoria și cere totul din nou. Dacă cifrele rămân aceleași, cauza e în date, nu în memorie: vezi „Starea datelor”.
+2. Ecranele de administrare și de stare a colectării nu folosesc memoria.
+3. Orice salvare făcută din aplicație golește memoria; o schimbare făcută de alt coleg apare cel târziu la prima deschidere a paginii de după 5 minute.
+
 ## Backup și restaurare
 _De completat._
 

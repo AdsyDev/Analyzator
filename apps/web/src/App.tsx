@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { AuthProvider } from './auth/AuthContext'
 import { ToastProvider } from './components/ui/Toast'
-import { DataProvidersProvider } from './data/DataProvidersContext'
+import { CachedDataProviders } from './data/DataProvidersContext'
 import type { AppEnvironment } from './environment'
 import { BANNER_HEIGHT, PreviewBanner } from './preview/PreviewBanner'
 import { AppRoutes } from './routing/AppRoutes'
@@ -20,7 +20,7 @@ export function App({ env }: { env: AppEnvironment }) {
   return (
     <ThemeProvider>
       <AuthProvider source={env.auth}>
-        <DataProvidersProvider providers={env.providers}>
+        <CachedDataProviders providers={env.providers}>
           <ToastProvider>
             {/* Bannerul stă în afara rutelor ca să fie vizibil pe orice ecran, inclusiv login. */}
             {__DESIGN_PREVIEW__ && (
@@ -30,7 +30,7 @@ export function App({ env }: { env: AppEnvironment }) {
             )}
             <AppRoutes />
           </ToastProvider>
-        </DataProvidersProvider>
+        </CachedDataProviders>
       </AuthProvider>
     </ThemeProvider>
   )
