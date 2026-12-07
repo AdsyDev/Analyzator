@@ -101,7 +101,7 @@ select is((select count(*)::int from public.ai_answer_daily) + (select count(*):
 select is(pg_temp.drift(), 0::bigint, 'BM1: nepregătit, cititorii dau numărătoarea din rândurile brute');
 
 select tests.authenticate_as('30000000-0000-0000-0000-000000000001');
-select is(pg_temp.obs('ai_mention_rate', current_date - 3), '2/4/-', 'BM1: rata de menționare, fără eroarea tehnică și fără rezumatele AI');
+select is(pg_temp.obs('ai_mention_rate', current_date - 3), '2/4/-', 'BM1: mention rate, fără eroarea tehnică și fără rezumatele AI');
 select is(pg_temp.obs('ai_owned_citation_rate', current_date - 3), '1/4/-', 'BM1: citarea proprie se numără o dată pe răspuns');
 select is(pg_temp.obs('ai_valid_answers', current_date - 3), '-/-/4', 'BM1: răspunsurile valide');
 select is(pg_temp.obs('ai_overviews_mention_rate', current_date - 3), '1/1/-', 'BM1: rezumatele AI au metrica lor');

@@ -22,7 +22,7 @@ export const OUTCOME_LABELS: Record<AnswerOutcome, { label: string; tone: ChipTo
   recommended: { label: 'Recomandat', tone: 'pos', explanation: 'Brandul e recomandat explicit în răspuns.' },
   mentioned: { label: 'Menționat', tone: 'accent', explanation: 'Brandul e menționat în răspuns.' },
   not_mentioned: { label: 'Nemenționat', tone: 'neutral', explanation: 'Răspunsul valid nu menționează brandul.' },
-  refused: { label: 'Refuzat', tone: 'warn', explanation: 'Motorul a refuzat să răspundă. Un refuz nu e o absență a brandului și nu intră în rata de menționare.' },
-  error: { label: 'Eroare de colectare', tone: 'neg', explanation: 'Colectarea a eșuat. Nu avem un răspuns, deci nu putem spune dacă brandul apare; nu intră în rata de menționare.' },
-  not_collected: { label: 'Necolectat', tone: 'neutral', explanation: 'Întrebarea nu a fost colectată pentru acest engine în perioada aleasă. Nu intră în rata de menționare.' },
+  refused: { label: 'Refuzat', tone: 'warn', explanation: 'Motorul a refuzat să răspundă. Un refuz nu e o absență a brandului și nu intră în mention rate.' },
+  error: { label: 'Eroare de colectare', tone: 'neg', explanation: 'Colectarea a eșuat. Nu avem un răspuns, deci nu putem spune dacă brandul apare; nu intră în mention rate.' },
+  not_collected: { label: 'Necolectat', tone: 'neutral', explanation: 'Întrebarea nu a fost colectată pentru acest engine în perioada aleasă. Nu intră în mention rate.' },
 }

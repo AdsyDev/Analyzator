@@ -111,7 +111,7 @@ describe('brand_insights_summary (decizia AT)', () => {
 const owner = { id: '30000000-0000-0000-0000-000000000002', name: 'Utilizator 30000000', role: 'Echipa agenției' }
 const boardAction = {
   id: 'a1', title: 'Audit pagini', state: 'open', stage: 'agreed', owner, due: '2026-12-10', overdue: false, priority: 2, effort: '2 zile',
-  tracked_metric: { metric_key: 'ai_mention_rate', label: 'Rata de mențiune în AI' }, result_note: null, implemented_at: null, insight: { id: 'i1', title: 'Analiză', status: 'published' },
+  tracked_metric: { metric_key: 'ai_mention_rate', label: 'AI Mention Rate' }, result_note: null, implemented_at: null, insight: { id: 'i1', title: 'Analiză', status: 'published' },
 }
 const closedAction = { ...boardAction, id: 'a3', state: 'closed', stage: 'measured', due: '2026-11-01', result_note: 'Rata a urcat.', implemented_at: '2026-11-20' }
 const board = {

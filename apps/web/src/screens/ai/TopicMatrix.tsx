@@ -31,13 +31,13 @@ function detailOf(e: AiMatrixEntity, topic: string, c: AiMatrixCell | undefined)
 export function TopicMatrix({ state, onRetry }: Props) {
   const phone = useIsPhone()
   return (
-    <Section id="matrix" title="Subiecte și competitori" description="Rata de mențiune pe fiecare subiect din panel, pentru brand și competitori. Numărul de răspunsuri valide și acoperirea sunt sub fiecare subiect.">
+    <Section id="matrix" title="Subiecte și competitori" description="Mention rate pe fiecare subiect din panel, pentru brand și competitori. Numărul de răspunsuri valide și acoperirea sunt sub fiecare subiect.">
       <Resolved state={state} onRetry={onRetry} loadingLabel="Se încarcă matricea" skeletonClass="h-56">
         {(m) => (
           <div className="flex flex-col gap-2">
             {phone ? (
               // Telefon: un card pe subiect, cu brandul și competitorii unul sub altul; culoarea rămâne pe valoare.
-              <DataCardList label="Rata de menționare pe subiect, pentru brand și competitori">
+              <DataCardList label="Mention rate pe subiect, pentru brand și competitori">
                 {m.topics.map((t) => (
                   <DataCard
                     key={t.topic}
@@ -70,7 +70,7 @@ export function TopicMatrix({ state, onRetry }: Props) {
             ) : (
               <div className="scroll-x relative rounded-xl border border-border">
                 <table className="w-full border-collapse text-[13px]">
-                  <caption className="sr-only">Rata de menționare pe subiect, pentru brand și competitori</caption>
+                  <caption className="sr-only">Mention rate pe subiect, pentru brand și competitori</caption>
                   <thead>
                     <tr className="bg-surface-2 text-left text-text-2">
                       <th scope="col" className="px-4 py-2.5 text-[12px] font-semibold">Subiect</th>

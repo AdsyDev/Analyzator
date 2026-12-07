@@ -122,7 +122,7 @@ export function PlatformsCard({ state, onRetry, href }: { state: AsyncState<Prov
   else if (state.value.data.length === 0) body = <p className="text-[13px] text-text-2">Niciun engine cu răspunsuri colectate în perioada aleasă.</p>
   else {
     body = (
-      <ul aria-label="Rata de mențiune în AI, pe platformă" className="flex flex-col gap-0.5">
+      <ul aria-label="AI Mention Rate, pe platformă" className="flex flex-col gap-0.5">
         {[...state.value.data]
           .sort((a, b) => (b.mention_rate ?? -1) - (a.mention_rate ?? -1))
           .map((e) => (
@@ -132,7 +132,7 @@ export function PlatformsCard({ state, onRetry, href }: { state: AsyncState<Prov
     )
   }
   return (
-    <Card id="ai-platforms" title="Vizibilitate pe platforme AI" description="Rata de mențiune pe fiecare platformă, din răspunsurile valide ale perioadei." action={more(href, 'Platforme')}>
+    <Card id="ai-platforms" title="Vizibilitate pe platforme AI" description="Mention rate pe fiecare platformă, din răspunsurile valide ale perioadei." action={more(href, 'Platforme')}>
       {body}
     </Card>
   )

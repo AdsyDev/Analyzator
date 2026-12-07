@@ -148,7 +148,7 @@ describe('recomandări și versiuni noi (agenție)', () => {
     await userEvent.click(within(published.closest('li')!).getByRole('button', { name: 'Versiune nouă' }))
     await waitFor(() => expect(screen.getAllByRole('article', { name: title })).toHaveLength(2))
     const draft = screen.getAllByRole('article', { name: title }).find((a) => a.getAttribute('data-status') === 'draft')!
-    expect(within(draft).getByRole('button', { name: 'Rata de mențiune în AI' })).toBeInTheDocument()
+    expect(within(draft).getByRole('button', { name: 'AI Mention Rate' })).toBeInTheDocument()
     const draftSteps = within(within(draft.closest('li')!).getByRole('group'))
     // A doua versiune de înlocuire e refuzată cât prima e în lucru.
     const still = screen.getAllByRole('article', { name: title }).find((a) => a.getAttribute('data-status') === 'published')!
@@ -208,14 +208,14 @@ describe('registrul acțiunilor (agenție)', () => {
     await userEvent.type(within(dlg).getByLabelText('Efort estimat'), '2 zile')
     expect(within(dlg).getByLabelText('Prioritate')).toHaveValue('') // nestabilită până o alege cineva
     await userEvent.selectOptions(within(dlg).getByLabelText('Prioritate'), 'Mare')
-    await userEvent.selectOptions(within(dlg).getByLabelText('KPI urmărit'), 'Rata de mențiune în AI')
+    await userEvent.selectOptions(within(dlg).getByLabelText('KPI urmărit'), 'AI Mention Rate')
     await userEvent.click(within(dlg).getByRole('button', { name: 'Adaugă acțiunea' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
 
     const card = async () => (await within(section('Tabla de acțiuni')).findByText('Rescrie pagina de prevenție')).closest('li')!
     const column = async () => (await card()).closest('[data-testid="board-column"]')!.getAttribute('data-state')
     expect(await card()).toHaveTextContent(/Prioritate\s*Mare/)
-    expect(await card()).toHaveTextContent(/Indicator urmărit\s*Rata de mențiune în AI/)
+    expect(await card()).toHaveTextContent(/Indicator urmărit\s*AI Mention Rate/)
     expect(await card()).toHaveTextContent(/Efort\s*2 zile/)
     expect(await column()).toBe('open')
     const moves: Array<[string, string]> = [['Marchează agreată', 'open'], ['Începe lucrul', 'in_progress'], ['Marchează finalizată', 'closed']]

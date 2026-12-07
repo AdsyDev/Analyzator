@@ -18,15 +18,15 @@ describe('AI Visibility: structura din spec cap. 13', () => {
     renderApp({ route: ROUTE })
     await open()
     expect(within(screen.getByTestId('kpi-grid')).getAllByRole('article')).toHaveLength(6)
-    for (const h of ['Rata de mențiune pe platformă', 'Tendințe pe platformă', 'Cine este citat în răspunsuri', 'Subiecte și competitori', 'Surse citate', 'Answer Explorer']) {
+    for (const h of ['Mention rate pe platformă', 'Tendințe pe platformă', 'Cine este citat în răspunsuri', 'Subiecte și competitori', 'Surse citate', 'Answer Explorer']) {
       expect(screen.getByRole('heading', { level: 2, name: h })).toBeInTheDocument()
     }
   })
 
-  it('KPI „Rata de mențiune în AI": din registru (definiție provizorie), cu eticheta tehnică, valoare și explicația cu formula în tooltip', async () => {
+  it('KPI „AI Mention Rate": din registru (definiție provizorie), cu eticheta tehnică, valoare și explicația cu formula în tooltip', async () => {
     renderApp({ route: ROUTE })
     await open()
-    const c = screen.getByRole('article', { name: 'Rata de mențiune în AI' })
+    const c = screen.getByRole('article', { name: 'AI Mention Rate' })
     expect(c).not.toHaveAttribute('data-status', 'not_connected')
     expect(c).toHaveTextContent('Definiție provizorie')
     expect(within(c).getByText('AI Mention Rate')).toBeInTheDocument()
@@ -36,7 +36,7 @@ describe('AI Visibility: structura din spec cap. 13', () => {
     expect(tip).toHaveTextContent('Google AI Overviews se raportează separat')
   })
 
-  it.each(['Rata de recomandare în AI', 'Citarea site-ului propriu', 'Răspunsuri AI valide', 'AI Overviews: rata de mențiune'])('KPI „%s": not_connected, fără cifră și fără definiție inventată', async (name) => {
+  it.each(['Rata de recomandare în AI', 'Citarea site-ului propriu', 'Răspunsuri AI valide', 'AI Overviews: Mention Rate'])('KPI „%s": not_connected, fără cifră și fără definiție inventată', async (name) => {
     renderApp({ route: ROUTE })
     await open()
     const c = screen.getByRole('article', { name })
@@ -58,7 +58,7 @@ describe('AI Visibility: engine-uri', () => {
   it('patru carduri, cu rata, valide/total și acoperire; Gemini e parțial (răspuns cu eroare)', async () => {
     renderApp({ route: ROUTE })
     await open()
-    const cards = within(section('Rata de mențiune pe platformă')).getAllByRole('button')
+    const cards = within(section('Mention rate pe platformă')).getAllByRole('button')
     expect(cards.map((c) => c.textContent)).toEqual([expect.stringContaining('ChatGPT'), expect.stringContaining('Gemini'), expect.stringContaining('Perplexity'), expect.stringContaining('AI Overviews')])
     for (const c of cards) expect(c).toHaveTextContent(/\d+(,\d)?\s%/)
     expect(within(cards[1]!).getByText('Parțial', { exact: false })).toBeInTheDocument()
@@ -69,15 +69,15 @@ describe('AI Visibility: engine-uri', () => {
   it('apăsarea unui engine îl pune în URL și filtrează restul paginii; a doua apăsare îl scoate', async () => {
     renderApp({ route: ROUTE })
     await open()
-    await userEvent.click(within(section('Rata de mențiune pe platformă')).getByRole('button', { name: /Perplexity/ }))
+    await userEvent.click(within(section('Mention rate pe platformă')).getByRole('button', { name: /Perplexity/ }))
     await waitFor(() => expect(where()).toBe('/brands/brand-urinal/ai?engine=perplexity'))
-    await waitFor(() => expect(within(section('Rata de mențiune pe platformă')).getByRole('button', { name: /Perplexity/ })).toHaveAttribute('aria-pressed', 'true'))
+    await waitFor(() => expect(within(section('Mention rate pe platformă')).getByRole('button', { name: /Perplexity/ })).toHaveAttribute('aria-pressed', 'true'))
     await waitFor(() => {
       const items = within(section('Answer Explorer')).getAllByRole('listitem')
       for (const i of items) expect(i).toHaveTextContent('Perplexity')
     })
     expect(within(await screen.findByRole('group', { name: 'Filtre active' })).getByText('Platformă: Perplexity')).toBeInTheDocument()
-    await userEvent.click(within(section('Rata de mențiune pe platformă')).getByRole('button', { name: /Perplexity/ }))
+    await userEvent.click(within(section('Mention rate pe platformă')).getByRole('button', { name: /Perplexity/ }))
     await waitFor(() => expect(where()).toBe('/brands/brand-urinal/ai'))
   })
 

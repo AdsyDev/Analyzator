@@ -1215,3 +1215,17 @@ La cererea proprietarului produsului (7 dec. 2026). Migrația `20261207180000_sh
 | BQ-5 | Mențiuni | Coloana și bara „Share of voice” din comparația cu competitorii | „Cota ta” (partea brandului pe o rețea) și „cota de căutare” sunt alte noțiuni și rămân. |
 | BQ-6 | Texte deja scrise | Rămân cu numele vechi | Recomandările, notele și răspunsurile Adsy AI salvate înainte de schimbare nu se rescriu. Cele noi iau numele din registru. |
 | BQ-7 | Documente | Contractele, registrul și descrierea ecranelor folosesc numele nou | Deciziile mai vechi, migrațiile mai vechi și pachetul de referință al machetei păstrează numele de la data lor. |
+
+## BR — „Rata de mențiune în AI” se numește „AI Mention Rate” (2026-12-07)
+
+La cererea proprietarului produsului (7 dec. 2026). Migrația `20261207190000_ai_mention_rate_name.sql`.
+
+| # | Subiect | Hotărâre | Detalii |
+|---|---|---|---|
+| BR-1 | Numele | „AI Mention Rate” | Termenul în engleză, folosit până acum ca etichetă tehnică sub nume (regula 7 permite termenii uzuali de marketing în engleză). |
+| BR-2 | Formulările derivate | „Mention rate pe platformă”, „Mention rate pe subiect”, „AI Overviews: Mention Rate” | În matricea din Competiție, rândul `ai_mention_rate` se numește „Mention rate”. Explicațiile stărilor unui răspuns spun „nu intră în mention rate”. |
+| BR-3 | Ce nu se schimbă | Formulele, cheile, unitatea, valorile | „Rata de recomandare în AI” și „Citarea site-ului propriu” rămân cum sunt. |
+| BR-4 | Registrul | `ai_mention_rate` versiunea 4, `ai_overviews_mention_rate` versiunea 3 | Diferă de versiunile dinainte doar prin nume, eticheta tehnică și, la AI Overviews, explicația pe scurt; garda din migrație oprește orice altă diferență. |
+| BR-5 | Eticheta tehnică | Goală la ambele | Numele e chiar termenul tehnic; altfel ar apărea de două ori pe card. |
+| BR-6 | Texte deja scrise | Rămân cu numele vechi | Ca la BQ-6: recomandările, notele și răspunsurile Adsy AI salvate înainte nu se rescriu. |
+| BR-7 | Observat, neschimbat | Explicația stării „Refuzat” | Textul din interfață spune că un refuz nu intră în mention rate, iar formula din registru spune că refuzurile intră la numitor. Diferența exista dinainte de redenumire și cere o hotărâre separată. |

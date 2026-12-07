@@ -73,7 +73,7 @@ export function PortfolioPage() {
   const byBrand = loaded.key === requestKey ? loaded.byBrand : {}
   const rows: Row[] = brands.map((brand) => ({ brand, items: byBrand[brand.id]?.items, error: byBrand[brand.id]?.error ?? null, status: byBrand[brand.id]?.status }))
   const busy = rows.some((r) => r.items === undefined || r.status === undefined)
-  const rateLabel = byKey.get('ai_mention_rate')?.label ?? KPI_SLOTS.find((s) => s.key === 'ai_mention_rate')?.label ?? 'Rata de mențiune în AI'
+  const rateLabel = byKey.get('ai_mention_rate')?.label ?? KPI_SLOTS.find((s) => s.key === 'ai_mention_rate')?.label ?? 'AI Mention Rate'
   const search = sharedSearch(params)
   const item = (r: Row, key: string) => r.items?.find((i) => i.metric_key === key) ?? null
 

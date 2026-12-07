@@ -69,13 +69,15 @@ Calculul: `metrics.compute` (SQL). Contractul răspunsului: `docs/contracts/metr
 | `clarity_quickback_sessions` | 2 | Sesiuni cu întoarcere rapidă | Clarity | count | sum | — | 1 | draft |
 | `clarity_scroll_depth` | 2 | Adâncimea medie de derulare | Clarity | percent | weighted_mean | sesiuni | 1 | draft |
 | `ai_recommendation_rate` | 2 | Rata de recomandare în AI | SEOmonitor (AI) | percent | ratio (×100) | — | 7 | draft |
-| `ai_mention_rate` | 3 | Rata de mențiune în AI | SEOmonitor (AI) | percent | ratio (×100) | — | 7 | draft |
+| `ai_mention_rate` | 3 | Rata de mențiune în AI | SEOmonitor (AI) | percent | ratio (×100) | — | 7 | draft (înlocuită de v4) |
 | `ai_owned_citation_rate` | 3 | Citarea site-ului propriu | SEOmonitor (AI) | percent | ratio (×100) | — | 7 | draft |
 | `ai_sov` | 3 | Cota de voce în AI | SEOmonitor (AI) | percent | ratio (×100) | — | 7 | draft (înlocuită de v4) |
 | `ai_valid_answers` | 3 | Răspunsuri AI valide | SEOmonitor (AI) | count | sum | — | 7 | draft |
-| `ai_overviews_mention_rate` | 2 | AI Overviews: rata de mențiune | SEOmonitor (AI) | percent | ratio (×100) | — | 7 | draft |
+| `ai_overviews_mention_rate` | 2 | AI Overviews: rata de mențiune | SEOmonitor (AI) | percent | ratio (×100) | — | 7 | draft (înlocuită de v3) |
 | `ga4_engagement_rate` | 1 | Rata de implicare | GA4 | percent | ratio (×100) | — | 8 | active |
 | `ai_sov` | 4 | Share of voice în AI | SEOmonitor (AI) | percent | ratio (×100) | — | 7 | draft |
+| `ai_mention_rate` | 4 | AI Mention Rate | SEOmonitor (AI) | percent | ratio (×100) | — | 7 | draft |
+| `ai_overviews_mention_rate` | 3 | AI Overviews: Mention Rate | SEOmonitor (AI) | percent | ratio (×100) | — | 7 | draft |
 
 Metricile GA4, GSC, SEOmonitor și Clarity au `valid_from = 2026-10-01` și `min_sample = null`. Metricile AI (migrația `20261012230000_ai_metrics.sql`, D-15) au `valid_from = 2026-10-12` și pragul din spec cap. 10: **50 de răspunsuri valide** (`min_sample = 50`, sub prag `insufficient_sample`); acoperirea sub 100% dă `partial`.
 
@@ -84,6 +86,8 @@ Metricile GA4, GSC, SEOmonitor și Clarity au `valid_from = 2026-10-01` și `min
 **Versiunea 2 a metricilor GA4 și Search Console (migrația `20261124080000_google_freshness_grace_weekly.sql`, decizia AA, `valid_from = 2026-11-23`):** aceeași formulă, unitate, agregare și direcție; se schimbă doar toleranța stale, potrivită cu colectarea Google de marți. GA4: 8 zile (7 zile între rulări + 1 zi de rezervă). Search Console: 10 zile (7 + 2 zile până la datele finale + 1 zi de rezervă). Cu toleranțele vechi (2 și 3 zile), metricile apăreau „Date neactualizate” de joi până luni, deși nicio rulare nu lipsea. O rulare de marți ratată apare tot ca `stale`, de joi. Zilele încă neaduse rămân vizibile ca acoperire (`partial`). Versiunile 1 rămân în registru ca istoric; analizele publicate înainte își păstrează instantaneul cu versiunea 1.
 
 **Versiunile din 3 dec. 2026 (migrația `20261203090000_registry_channel_names.sql`, decizia AL, `valid_from = 2026-12-03`).** Fiecare definiție curentă a primit o versiune nouă care schimbă doar textele văzute de utilizator: numele e în română și nu mai conține sursa, formula păstrează regula de calcul fără numele instrumentului, iar două coloane noi poartă eticheta tehnică în engleză (`tech_label`) și explicația pe scurt (`help_ro`). Unitatea, sursa, agregarea, direcția, pragul și toleranța sunt cele din versiunea anterioară (garda din migrație și testul pgTAP `39_registry_channel_names`). Coloana „Sursă” din tabelul de mai sus rămâne pentru dezvoltatori: în interfață sursa nu se afișează (decizia AJ-2). Secțiunile de detalii de mai jos descriu regula de calcul și rămân valabile pentru versiunea nouă.
+
+**„AI Mention Rate” (migrația `20261207190000_ai_mention_rate_name.sql`, decizia BR, `valid_from = 2026-12-07`).** `ai_mention_rate` are versiunea 4 („AI Mention Rate”, până atunci „Rata de mențiune în AI”), iar `ai_overviews_mention_rate` versiunea 3 („AI Overviews: Mention Rate”, cu explicația „Mention rate doar în rezumatele AI din Google.”). Numele e chiar termenul tehnic, deci eticheta tehnică e goală. Formulele, unitatea, agregarea, pragul și toleranța sunt cele dinainte. În pagina Competiție, rândul `ai_mention_rate` se numește „Mention rate”.
 
 **„Share of voice în AI” (migrația `20261207180000_share_of_voice_name.sql`, decizia BQ, `valid_from = 2026-12-07`).** `ai_sov` are versiunea 4, care schimbă doar numele: „Cota de voce în AI” devine „Share of voice în AI”. Formula, unitatea, agregarea, pragul, toleranța și eticheta tehnică sunt cele din versiunea 3. În pagina Competiție, rândul `mentions_sov` se numește „Share of voice (mențiuni)”.
 
@@ -108,11 +112,11 @@ Metricile GA4, GSC, SEOmonitor și Clarity au `valid_from = 2026-10-01` și `min
 | clarity_quickback_sessions | v2 | Sesiuni cu întoarcere rapidă | Quick backs | Vizite în care cineva a deschis o pagină și s-a întors imediat. |
 | clarity_scroll_depth | v2 | Adâncimea medie de derulare | Scroll depth | Cât din pagină parcurg vizitatorii, în medie. |
 | ai_recommendation_rate | v2 | Rata de recomandare în AI | AI Recommendation Rate | În câte răspunsuri valide brandul este recomandat, nu doar pomenit. |
-| ai_mention_rate | v3 | Rata de mențiune în AI | AI Mention Rate | În câte răspunsuri valide, din setul de întrebări urmărit, apare brandul. |
+| ai_mention_rate | v3, apoi v4 | AI Mention Rate (până la v4: „Rata de mențiune în AI”) | fără, de la v4 | În câte răspunsuri valide, din setul de întrebări urmărit, apare brandul. |
 | ai_owned_citation_rate | v3 | Citarea site-ului propriu | Owned Citation Rate | În câte răspunsuri valide este citată ca sursă o pagină a brandului. |
 | ai_sov | v3, apoi v4 | Share of voice în AI (până la v4: „Cota de voce în AI”) | AI SoV în setul urmărit | Din toate mențiunile de brand din răspunsurile AI ale setului urmărit, cât revine brandului tău. |
 | ai_valid_answers | v3 | Răspunsuri AI valide | fără | Răspunsurile colectate și validate în perioadă. Toate ratele se calculează din acest număr. |
-| ai_overviews_mention_rate | v2 | AI Overviews: rata de mențiune | AI Overviews Mention Rate | Rata de mențiune doar în rezumatele AI din Google. |
+| ai_overviews_mention_rate | v2, apoi v3 | AI Overviews: Mention Rate (până la v3: „AI Overviews: rata de mențiune”) | fără, de la v3 | Mention rate doar în rezumatele AI din Google. |
 
 **Rata de implicare (migrația `20261203110000_traffic_engagement_rate_ai_weeks.sql`, decizia AN, `valid_from = 2026-12-03`).** `ga4_engagement_rate` intră în registru ca metrică nouă (versiunea 1), cu numele „Rata de implicare”, eticheta tehnică „Engagement rate” și explicația „Cât din vizite sunt cu implicare.”. Până acum cardul din „Trafic și conversii” nu avea definiție și nu afișa nicio valoare. Toleranța stale e cea a celorlalte metrici de trafic (8 zile), fără prag de eșantion.
 

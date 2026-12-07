@@ -18,7 +18,7 @@ describe('Portofoliu', () => {
     await screen.findByRole('table', { name: 'Portofoliu: indicatorii brandurilor' })
     await loaded()
     expect(rows().map((r) => within(r).getByRole('link').textContent)).toEqual(['Urinal', 'Minimartieni', 'Proenzi'])
-    for (const h of ['Brand', 'Share of voice în AI', 'Rata de mențiune în AI', 'Clickuri']) expect(within(table()).getByRole('columnheader', { name: new RegExp(`^${h.replace(/[()]/g, '\\$&')}`) })).toBeInTheDocument()
+    for (const h of ['Brand', 'Share of voice în AI', 'AI Mention Rate', 'Clickuri']) expect(within(table()).getByRole('columnheader', { name: new RegExp(`^${h.replace(/[()]/g, '\\$&')}`) })).toBeInTheDocument()
   })
 
   it('cifra din portofoliu e cea de pe cardul din Overview al brandului', async () => {
@@ -195,21 +195,21 @@ describe('Portofoliu: blocurile din macheta din decembrie 2026 (decizia AT)', ()
     expect(screen.getByText(/Pentru Proenzi sunt afișate primele 1 acțiuni; restul sunt în Analize și acțiuni\./)).toBeInTheDocument()
   })
 
-  it('„Rata de mențiune în AI, pe branduri”: valorile din tabel, de la cea mai mare', async () => {
+  it('„AI Mention Rate, pe branduri”: valorile din tabel, de la cea mai mare', async () => {
     renderApp({ route: '/portfolio', wrap: withStatuses(BY_BRAND) })
     await open()
     await loaded()
     const headers = within(table()).getAllByRole('columnheader').map((h) => h.textContent ?? '')
-    const col = headers.findIndex((h) => h.startsWith('Rata de mențiune în AI'))
+    const col = headers.findIndex((h) => h.startsWith('AI Mention Rate'))
     const inTable = new Map(rows().map((r) => [within(r).getByRole('link').textContent, text(within(r).getAllByRole('cell')[col]!.querySelector('span span')!)]))
-    const bars = within(screen.getByRole('list', { name: 'Rata de mențiune în AI, pe branduri' })).getAllByTestId('rate-row')
+    const bars = within(screen.getByRole('list', { name: 'AI Mention Rate, pe branduri' })).getAllByTestId('rate-row')
     expect(bars).toHaveLength(3)
     for (const b of bars) expect(text(b.lastElementChild!)).toBe(inTable.get(within(b).getByRole('link').textContent))
     const values = bars.map((b) => Number(text(b.lastElementChild!).replace(' %', '').replace(',', '.')))
     expect([...values].sort((a, b) => b - a)).toEqual(values)
   })
 
-  it('un brand fără rată de mențiune e numit sub bare', async () => {
+  it('un brand fără mention rate e numit sub bare', async () => {
     const without = (ids: string[]) => (b: DataProviders): DataProviders => ({
       ...withStatuses(BY_BRAND)(b),
       metrics: {
@@ -228,7 +228,7 @@ describe('Portofoliu: blocurile din macheta din decembrie 2026 (decizia AT)', ()
     expect(screen.getByText('Fără valoare în perioadă: Proenzi.')).toBeInTheDocument()
   })
 
-  it('fără nicio rată de mențiune, blocul nu se desenează și pagina îl numește', async () => {
+  it('fără niciun mention rate, blocul nu se desenează și pagina îl numește', async () => {
     renderApp({
       route: '/portfolio',
       wrap: (b) => ({
@@ -244,9 +244,9 @@ describe('Portofoliu: blocurile din macheta din decembrie 2026 (decizia AT)', ()
     })
     await open()
     await loaded()
-    expect(text(await missingNotice())).toContain('Rata de mențiune în AI, pe branduri')
-    expect(screen.queryByRole('list', { name: 'Rata de mențiune în AI, pe branduri' })).toBeNull()
-    expect(screen.getByRole('heading', { name: 'Rata de mențiune în AI, pe branduri', hidden: true }).closest('section')).not.toBeVisible()
+    expect(text(await missingNotice())).toContain('AI Mention Rate, pe branduri')
+    expect(screen.queryByRole('list', { name: 'AI Mention Rate, pe branduri' })).toBeNull()
+    expect(screen.getByRole('heading', { name: 'AI Mention Rate, pe branduri', hidden: true }).closest('section')).not.toBeVisible()
     expectNoSourceDisconnected()
   })
 
@@ -297,6 +297,6 @@ describe('Portofoliu: blocurile din macheta din decembrie 2026 (decizia AT)', ()
     await loaded()
     expect(card('Acțiuni deschise')).toBeInTheDocument()
     expect(actionsTable()).toBeInTheDocument()
-    expect(screen.getByRole('list', { name: 'Rata de mențiune în AI, pe branduri' })).toBeInTheDocument()
+    expect(screen.getByRole('list', { name: 'AI Mention Rate, pe branduri' })).toBeInTheDocument()
   })
 })
