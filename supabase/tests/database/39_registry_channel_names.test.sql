@@ -101,7 +101,7 @@ select results_eq(
 select results_eq(
   $$ select x ->> 'key', x ->> 'label' from comp, jsonb_array_elements(r -> 'groups') g, jsonb_array_elements(g -> 'rows') x
      where x ->> 'key' in ('ai_mention_rate', 'ai_recommendation_rate', 'seomonitor_keywords_top10', 'seomonitor_visibility_latest', 'mentions_sov') order by 1 $$,
-  $$ values ('ai_mention_rate', 'Mention rate'), ('ai_recommendation_rate', 'Rata de recomandare'), ('mentions_sov', 'Share of voice (mențiuni)'),
+  $$ values ('ai_mention_rate', 'Mention rate'), ('ai_recommendation_rate', 'Recommendation rate'), ('mentions_sov', 'Share of voice (mențiuni)'),
             ('seomonitor_keywords_top10', 'Cuvinte în Top 10 (desktop)'), ('seomonitor_visibility_latest', 'Vizibilitate (desktop)') $$,
   'N4: etichetele rândurilor, cu termenii din pachet');
 reset role;

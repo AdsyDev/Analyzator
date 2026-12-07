@@ -6,7 +6,7 @@ import type { KpiSlot } from '../shared/slots'
  */
 export const AI_KPI_SLOTS: readonly KpiSlot[] = [
   { key: 'ai_mention_rate', label: 'AI Mention Rate' },
-  { key: 'ai_recommendation_rate', label: 'Rata de recomandare în AI' },
+  { key: 'ai_recommendation_rate', label: 'AI Recommendation Rate' },
   { key: 'ai_owned_citation_rate', label: 'Citarea site-ului propriu' },
   { key: 'ai_sov', label: 'Share of voice în AI' },
   { key: 'ai_valid_answers', label: 'Răspunsuri AI valide' },

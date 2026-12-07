@@ -36,7 +36,7 @@ describe('AI Visibility: structura din spec cap. 13', () => {
     expect(tip).toHaveTextContent('Google AI Overviews se raportează separat')
   })
 
-  it.each(['Rata de recomandare în AI', 'Citarea site-ului propriu', 'Răspunsuri AI valide', 'AI Overviews: Mention Rate'])('KPI „%s": not_connected, fără cifră și fără definiție inventată', async (name) => {
+  it.each(['AI Recommendation Rate', 'Citarea site-ului propriu', 'Răspunsuri AI valide', 'AI Overviews: Mention Rate'])('KPI „%s": not_connected, fără cifră și fără definiție inventată', async (name) => {
     renderApp({ route: ROUTE })
     await open()
     const c = screen.getByRole('article', { name })
