@@ -104,8 +104,8 @@ export function watchCached<T>(promise: Promise<T>, onChange: (value: T) => void
   }
 }
 
-/** Se păstrează doar răspunsurile cu date: nici eroarea, nici „fără sursă”, nici valorile goale. */
-function keepable(value: unknown): boolean {
+/** Un răspuns cu date: nici eroarea, nici „fără sursă”, nici valorile goale. Doar acestea se păstrează. */
+export function hasData(value: unknown): boolean {
   if (value === null || typeof value !== 'object') return false
   return !('kind' in value) || (value as { kind: unknown }).kind === 'ready'
 }
@@ -159,7 +159,7 @@ function start(store: Store, key: string, fetch: () => Promise<unknown>): Promis
     (value) => {
       // O scriere sau o cerere mai nouă a scos intrarea între timp: răspunsul ajunge la apelant, dar nu se păstrează.
       if (store.entries.get(key) !== entry) return
-      if (!keepable(value)) {
+      if (!hasData(value)) {
         store.entries.delete(key)
         return
       }
@@ -181,7 +181,7 @@ function revalidate(store: Store, entry: Entry, fetch: () => Promise<unknown>): 
     (value) => {
       entry.revalidating = false
       if (store.entries.get(entry.key) !== entry) return
-      if (!keepable(value)) {
+      if (!hasData(value)) {
         // Cererea din fundal nu a adus date: ce e pe ecran rămâne, dar următoarea deschidere cere din nou și arată starea reală.
         store.entries.delete(entry.key)
         return

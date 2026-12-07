@@ -76,10 +76,17 @@ Workerul (`refreshAiDaily`, `connectors/seomonitor/write.ts`) cere câte 7 zile 
 | `ai_metric_observations` (ramurile `ai_mention_rate`, `ai_overviews_mention_rate`, `ai_citation_rate`, `ai_valid_coverage`) | cardurile și tendințele lor |
 | `brand_ai_engines`, `brand_ai_trends` (prin `private.ai_scope_daily`) | platformele și evoluția |
 | `private.ai_cited_domains`, `brand_ai_cited_sources`, `brand_ai_domain_types` | sursele citate și tipurile de domenii |
+| `brand_competition` (decizia BP) | rândurile de AI ale brandului din matricea paginii Concurență și lista domeniilor citate din care se aleg cele ale competitorilor |
 
 Semnăturile, câmpurile și valorile sunt cele dinainte de BM. Cota de voce (`ai_sov`) citește `ai_brand_observations`, ca în decizia BL.
 
-Citesc în continuare rândurile brute: `brand_ai_answers` (lista), `brand_ai_topic_matrix` (numără pe cuvânt cheie) și pagina Concurență (numără pe competitor, cu propria potrivire a domeniilor).
+Citesc în continuare rândurile brute: `brand_ai_answers` (lista) și `brand_ai_topic_matrix` (numără pe cuvânt cheie). Pagina Concurență numără citările competitorilor tot din rândurile brute, cu propria potrivire a domeniilor, dar ajunge la ele prin coloana `ai_citations.domain` (mai jos).
+
+## Coloana `ai_citations.domain` (decizia BP)
+
+Coloană generată, stocată: `metrics.citation_domain(url)`. O calculează baza la fiecare scriere; nu se trimite la inserare și nu poate fi modificată (eroare `428C9`). Indexul `ai_citations_brand_domain_idx (tenant_id, brand_id, domain, crawl_at)` servește căutarea citărilor unui domeniu, inclusiv pentru utilizatorii autentificați, sub RLS.
+
+`metrics.citation_domain` nu se schimbă fără o migrație care recalculează coloana și marchează toate zilele în `ai_daily_pending`: și coloana, și `ai_cited_domain_daily` păstrează rezultatul ei.
 
 ## Drepturi
 
@@ -91,7 +98,7 @@ Citesc în continuare rândurile brute: `brand_ai_answers` (lista), `brand_ai_to
 
 ## Teste
 
-`supabase/tests/database/59_ai_daily_totals.test.sql`: marcarea (BM1, BM4), pregătirea și refuzul altui client (BM2), pagina identică din totaluri și din rânduri brute (BM3), izolarea (BM5), structura (BM6). `connectors/seomonitor/seomonitor.test.ts`: pașii workerului, înjumătățirea la limita de timp, eroarea `ai_daily_not_refreshed`.
+`supabase/tests/database/59_ai_daily_totals.test.sql`: marcarea (BM1, BM4), pregătirea și refuzul altui client (BM2), pagina identică din totaluri și din rânduri brute (BM3), izolarea (BM5), structura (BM6). `connectors/seomonitor/seomonitor.test.ts`: pașii workerului, înjumătățirea la limita de timp, eroarea `ai_daily_not_refreshed`. `supabase/tests/database/60_competition_ai_speed.test.sql`: matricea paginii Concurență din totaluri și prin `ai_citations.domain`, egală cu regula veche de potrivire pe cazurile-limită (BP1–BP3), lista de diferențe (BP4), indexul folosit sub RLS (BP5), izolarea (BP6), structura (BP7).
 
 ## Verificare manuală
 

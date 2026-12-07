@@ -1,6 +1,6 @@
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import { ready, type DataProviders } from '../contracts'
+import { failed, notConnected, ready, type DataProviders } from '../contracts'
 import { FRESH_MS, withCache } from './cache'
 import { useAsync } from './useAsync'
 
@@ -61,6 +61,69 @@ describe('useAsync', () => {
     await waitFor(() => expect(result.current.state).toEqual({ status: 'done', value: 1 }))
     act(() => result.current.reload())
     await waitFor(() => expect(result.current.state).toEqual({ status: 'done', value: 2 }))
+  })
+})
+
+describe('useAsync: reluarea unei cereri (decizia BO)', () => {
+  it('datele deja afișate rămân pe ecran până vine răspunsul nou; `reloading` spune că cererea e în curs', async () => {
+    const next = deferred<unknown>()
+    let calls = 0
+    const { result } = renderHook(() => useAsync<unknown>(() => (++calls === 1 ? Promise.resolve(ready(['Ana'])) : next.promise), []))
+    await waitFor(() => expect(result.current.state).toEqual({ status: 'done', value: ready(['Ana']) }))
+    expect(result.current.reloading).toBe(false)
+
+    const seen: string[] = []
+    act(() => result.current.reload())
+    seen.push(result.current.state.status)
+    await waitFor(() => expect(result.current.reloading).toBe(true))
+    seen.push(result.current.state.status)
+    expect(result.current.state).toEqual({ status: 'done', value: ready(['Ana']) })
+
+    await act(async () => next.resolve(ready(['Ana', 'Dan'])))
+    expect(result.current.state).toEqual({ status: 'done', value: ready(['Ana', 'Dan']) })
+    expect(result.current.reloading).toBe(false)
+    expect(seen).toEqual(['done', 'done'])
+    expect(calls).toBe(2)
+  })
+
+  it('dacă răspunsul nou e o eroare, eroarea înlocuiește datele (regula 8)', async () => {
+    const next = deferred<unknown>()
+    let calls = 0
+    const { result } = renderHook(() => useAsync<unknown>(() => (++calls === 1 ? Promise.resolve(ready([1])) : next.promise), []))
+    await waitFor(() => expect(result.current.state.status).toBe('done'))
+    act(() => result.current.reload())
+    await act(async () => next.reject(new Error('Cădere.')))
+    expect(result.current.state).toEqual({ status: 'failed', message: 'Cădere.' })
+    expect(result.current.reloading).toBe(false)
+  })
+
+  it('„Reîncearcă” după o eroare, „fără sursă” sau o respingere trece prin „se încarcă”', async () => {
+    for (const first of [() => Promise.resolve(failed('Cădere.')), () => Promise.resolve(notConnected('Fără sursă.')), () => Promise.reject(new Error('Rețea.')), () => Promise.resolve(null)]) {
+      const next = deferred<unknown>()
+      let calls = 0
+      const { result, unmount } = renderHook(() => useAsync<unknown>(() => (++calls === 1 ? first() : next.promise), []))
+      await waitFor(() => expect(result.current.state.status).not.toBe('loading'))
+      act(() => result.current.reload())
+      await waitFor(() => expect(result.current.state.status).toBe('loading'))
+      expect(result.current.reloading).toBe(false)
+      await act(async () => next.resolve(ready(['ok'])))
+      expect(result.current.state).toEqual({ status: 'done', value: ready(['ok']) })
+      unmount()
+    }
+  })
+
+  it('schimbarea site-ului în timpul unei reluări: datele site-ului vechi nu rămân sub cel nou', async () => {
+    const slow = deferred<unknown>()
+    let calls = 0
+    const { result, rerender } = renderHook(({ site }) => useAsync<unknown>(() => (site === 'b' ? new Promise(() => {}) : ++calls === 1 ? Promise.resolve(ready(['A'])) : slow.promise), [site]), { initialProps: { site: 'a' } })
+    await waitFor(() => expect(result.current.state.status).toBe('done'))
+    act(() => result.current.reload())
+    await waitFor(() => expect(result.current.reloading).toBe(true))
+    rerender({ site: 'b' })
+    expect(result.current.state).toEqual({ status: 'loading' })
+    expect(result.current.reloading).toBe(false)
+    await act(async () => slow.resolve(ready(['A2'])))
+    expect(result.current.state).toEqual({ status: 'loading' })
   })
 })
 
