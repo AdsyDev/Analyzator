@@ -46,7 +46,7 @@ import {
   type KeywordInfo,
 } from './normalize.ts'
 import { CampaignSchema, GroupSchema, parseItems, type Group, type ParseIssue } from './schemas.ts'
-import { upsertAnswers, upsertRows } from './write.ts'
+import { refreshAiDaily, upsertAnswers, upsertRows } from './write.ts'
 
 /** Motoarele AI Search pe care schema le acceptă (`ai_answers.engine` și tabelele surori). */
 const isSupportedEngine = (engine: string): boolean => (AI_SEARCH_ENGINES as readonly string[]).includes(engine)
@@ -482,6 +482,15 @@ export async function collectSeomonitorConnection(deps: SeomonitorDeps, connecti
         if (err instanceof AbortRun) throw err
         pushError(brand_id, { code: 'exception', status: null, message: (err as Error).message })
         failedBrands.add(brand_id)
+      }
+
+      // Totalurile zilnice AI (decizia BM), și după o colectare întreruptă: ce s-a scris trebuie pregătit. Un eșec aici
+      // nu strică datele (zilele rămân marcate și se numără din rândurile brute); rularea devine parțială.
+      try {
+        const daily = await refreshAiDaily(db, scope)
+        if (daily.error) pushError(brand_id, { code: 'ai_daily_not_refreshed', dimension: 'ai_answer_daily', status: null, message: daily.error })
+      } catch (err) {
+        pushError(brand_id, { code: 'ai_daily_not_refreshed', dimension: 'ai_answer_daily', status: null, message: (err as Error).message })
       }
 
       // reportCoverage.

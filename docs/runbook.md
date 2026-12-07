@@ -145,6 +145,15 @@ Cardurile unei pagini cer toți indicatorii într-o singură cerere `brand_metri
 3. Verificare locală: `scripts/test-db-local.sh`, apoi un volum sintetic în baza de test și `explain (analyze)` pe cererea din `private.metric_observations`, ca utilizator autentificat (`tests.authenticate_as`, într-o tranzacție). Testul `58_ai_metric_observations_pushdown.test.sql` arată cum se verifică planul.
 4. Nu se ridică limita de timp și nu se ocolește RLS ca să treacă cererea.
 
+### „Vizibilitate în AI” se încarcă încet sau rularea SEOmonitor e „Parțial” cu `ai_daily_not_refreshed` (decizia BM)
+
+Pagina citește totaluri pregătite pe zi (`docs/contracts/ai-daily.md`). Zilele ale căror rânduri s-au schimbat și nu au fost încă pregătite stau în `ai_daily_pending`; pentru ele pagina numără din rândurile brute, deci cifrele rămân corecte, dar cererea durează mai mult.
+
+1. Câte zile sunt nepregătite: `select tenant_id, brand_id, count(*), min(marked_at) from ai_daily_pending group by 1, 2;` (SQL Editor). După o colectare terminată cu bine, lista e goală.
+2. Rularea următoare reia singură zilele rămase. Pentru pregătire imediată: `select refresh_ai_daily('<tenant_id>', '<brand_id>', 30);` și se repetă până când `remaining` e 0. La limita de timp, se cere un număr mai mic de zile.
+3. Dacă zilele se adună de la o rulare la alta, pregătirea eșuează de fiecare dată: mesajul erorii e în istoricul site-ului („Starea datelor”). Se verifică încărcarea bazei în Supabase.
+4. Totalurile nu se editează de mână și nu se șterg marcaje: o zi fără marcaj și cu totaluri vechi ar afișa cifre greșite. Pentru refacerea unei zile se marchează ziua (`insert into ai_daily_pending (tenant_id, brand_id, crawl_at) values (...) on conflict do nothing;`) și se cheamă `refresh_ai_daily`.
+
 ## Backup și restaurare
 _De completat._
 

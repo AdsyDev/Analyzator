@@ -64,6 +64,7 @@ Până la confirmare, visibility apare ca „draft”, nu ca cifră finală. Tri
 | `access_denied` (401/403), rularea se oprește | Token invalid sau revocat; tokenul e marcat refuzat | Token nou din Edit Profile → API Token, apoi „Rotește tokenul” (pasul 2). |
 | `mapped_group_missing`, rulare „Parțial” | Grupul a fost șters sau mutat în SEOmonitor | Mapare nouă (versiune nouă) pentru grupul corect. |
 | `ai_originals_not_saved`, rulare „Parțial” | Baza de date nu a scris textele originale AI la timp (57014) | Datele (poziții, vizibilitate, răspunsuri AI) au intrat; originalele se scriu la rularea următoare. Dacă se repetă, verifică încărcarea bazei de date în Supabase. |
+| `ai_daily_not_refreshed`, rulare „Parțial” | Totalurile zilnice ale răspunsurilor AI nu au fost pregătite după colectare (de obicei limita de timp a bazei, 57014) | Datele au intrat, iar cifrele paginii „Vizibilitate în AI” rămân corecte: zilele nepregătite se numără din rândurile brute, mai încet. Rularea următoare reia pregătirea. Dacă se repetă, vezi runbook, „Vizibilitate în AI se încarcă încet”. |
 | „Eșuat” pe un singur site, `exception` | Eroare neașteptată la acel site | Celelalte site-uri ale clientului s-au colectat (D-26); motivul apare în istoricul site-ului. |
 | `campaign_not_found` | Campania nu mai e urmărită în SEOmonitor | Verifică Tracked Campaigns. |
 | Grup în coada de verificare | Grup nou, nemapat, sau `multi_brand` | Mapează-l (pasul 3). |

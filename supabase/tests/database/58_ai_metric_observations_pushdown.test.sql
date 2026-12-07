@@ -113,12 +113,13 @@ select is(pg_temp.obs('ai_mention_rate', current_date - 3, '20000000-0000-0000-0
 select is(pg_temp.obs('ai_owned_citation_rate', current_date - 3, '20000000-0000-0000-0000-000000000012'), '1/2/-', 'BL1: citarea proprie ține de brandul ei');
 
 -- BL2. Filtrele cererii ajung la tabele ------------------------------------------------------------------------------------------
+-- De la decizia BM răspunsurile se citesc din totalurile zilnice (`ai_answer_daily`), nu din `ai_answers`; regula e aceeași.
 set local enable_seqscan = off;
-select matches(pg_temp.plan('ai_mention_rate'), 'ai_answers[^\n]*\n[^\n]*Cond: [^\n]*brand_id = [^\n]*crawl_at >= ',
-               'BL2: răspunsurile se citesc prin index, pe brand și pe perioadă');
-select matches(pg_temp.plan('ai_owned_citation_rate'), 'ai_answers[^\n]*\n[^\n]*Cond: [^\n]*brand_id = [^\n]*crawl_at >= ',
+select matches(pg_temp.plan('ai_mention_rate'), 'ai_answer_daily[^\n]*\n[^\n]*Cond: [^\n]*brand_id = [^\n]*crawl_at >= ',
+               'BL2: totalurile răspunsurilor se citesc prin index, pe brand și pe perioadă');
+select matches(pg_temp.plan('ai_owned_citation_rate'), 'ai_answer_daily[^\n]*\n[^\n]*Cond: [^\n]*brand_id = [^\n]*crawl_at >= ',
                'BL2: la fel pentru citarea proprie');
-select matches(pg_temp.plan('ai_overviews_mention_rate'), 'ai_answers[^\n]*\n[^\n]*Cond: [^\n]*brand_id = [^\n]*crawl_at >= ',
+select matches(pg_temp.plan('ai_overviews_mention_rate'), 'ai_answer_daily[^\n]*\n[^\n]*Cond: [^\n]*brand_id = [^\n]*crawl_at >= ',
                'BL2: la fel pentru rezumatele AI din căutare');
 select matches(pg_temp.plan('ai_sov'), 'ai_brand_observations[^\n]*\n[^\n]*Cond: [^\n]*brand_id = [^\n]*crawl_at >= ',
                'BL2: prezențele din cota de voce se citesc prin index, pe brand și pe perioadă');

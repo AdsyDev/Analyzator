@@ -189,6 +189,8 @@ _Sursa observațiilor AI: view-ul `ai_metric_observations`, pe ziua colectării;
 
 _Fiecare ramură a view-ului grupează direct pe (client, brand, zi), fără CTE comun, ca filtrul cererii pe brand și pe perioadă să ajungă la indexuri; altfel fiecare indicator citește toate răspunsurile AI (decizia BL)._
 
+_De la decizia BM, ramurile răspunsurilor AI (`ai_mention_rate`, `ai_overviews_mention_rate`, `ai_citation_rate`, `ai_valid_coverage`) citesc totalurile zilnice pregătite (`ai_answer_daily_current`), nu rândurile din `ai_answers`. Numărătorii și numitorii sunt aceiași, deci formulele și versiunile nu se schimbă; pentru o zi încă nepregătită, vederea numără din rândurile brute. Contract: `docs/contracts/ai-daily.md`._
+
 100 × răspunsuri valide ale asistenților AI cu brandul menționat / toate răspunsurile lor valide (spec cap. 11; din versiunea 2, fără Google AI Overviews). **Valid** = orice stare în afară de eroare tehnică: refuzul motorului intră la numitor și scade rata, eroarea tehnică iese din numitor și scade acoperirea (spec 2.2). Un brand prezent de mai multe ori într-un răspuns contează o dată. Toate engine-urile urmărite, **neponderat**. **Acoperirea:** colectarea e săptămânală (un răspuns pe întrebare și engine), deci o zi e acoperită dacă a existat o colectare validă în ultimele 7 zile. **Draft** până la prima rulare reală SEOmonitor.
 
 ### ai_overviews_mention_rate
