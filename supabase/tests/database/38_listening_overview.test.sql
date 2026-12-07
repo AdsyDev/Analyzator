@@ -2,6 +2,9 @@
 -- T1 = 1000…0001 · brand 1A = 2000…0011 · strategist T1 (acces 1A) = 3000…0002 · client T1 (acces 1A) = 3000…0004
 -- client T1 fără acces = 3000…0005 · strategist T2 = 3000…0012
 begin;
+-- „Azi” al testului e ziua din Europe/Bucharest, ca al funcțiilor (regula 9). Cu sesiunea în UTC, `current_date` rămânea
+-- cu o zi în urmă între miezul nopții din România și cel UTC, iar versiunea de set era respinsă ca fiind în trecut.
+set local timezone = 'Europe/Bucharest';
 create extension if not exists pgtap with schema extensions;
 select * from no_plan();
 
