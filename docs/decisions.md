@@ -1229,3 +1229,14 @@ La cererea proprietarului produsului (7 dec. 2026). Migrația `20261207190000_ai
 | BR-5 | Eticheta tehnică | Goală la ambele | Numele e chiar termenul tehnic; altfel ar apărea de două ori pe card. |
 | BR-6 | Texte deja scrise | Rămân cu numele vechi | Ca la BQ-6: recomandările, notele și răspunsurile Adsy AI salvate înainte nu se rescriu. |
 | BR-7 | Observat, neschimbat | Explicația stării „Refuzat” | Textul din interfață spune că un refuz nu intră în mention rate, iar formula din registru spune că refuzurile intră la numitor. Diferența exista dinainte de redenumire și cere o hotărâre separată. |
+
+## BS — „Rata de recomandare în AI” se numește „AI Recommendation Rate” (2026-12-07)
+
+La cererea proprietarului produsului (7 dec. 2026), ca pereche pentru „AI Mention Rate” (decizia BR). Migrația `20261207200000_ai_recommendation_rate_name.sql`.
+
+| # | Subiect | Hotărâre | Detalii |
+|---|---|---|---|
+| BS-1 | Numele | „AI Recommendation Rate” | În matricea din Competiție, rândul `ai_recommendation_rate` se numește „Recommendation rate”. |
+| BS-2 | Ce nu se schimbă | Formula, cheia, unitatea, valorile | Indicatorul rămâne fără observații cât timp colectarea nu oferă un semnal de recomandare explicită. |
+| BS-3 | Registrul | `ai_recommendation_rate` versiunea 3 | Diferă de versiunea 2 doar prin nume și eticheta tehnică, goală din același motiv ca la BR-5; garda din migrație oprește orice altă diferență. |
+| BS-4 | Texte deja scrise | Rămân cu numele vechi | Ca la BQ-6 și BR-6. |

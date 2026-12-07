@@ -79,7 +79,7 @@ export function createCompetitionFixtures({ allowed, ai, search, social, mention
         source: 'Răspunsuri AI',
         rows: [
           row('ai_mention', 'Mention rate', 'Procentul de răspunsuri valide în care apare entitatea, pe aceleași întrebări și platforme.', 'higher_is_better', all((e) => cell(pct(rates.mentioned[e.id] ?? 0, rates.valid), 'percent', { status: aiStatus, coverage: cov }))),
-          row('ai_recommendation', 'Rata de recomandare', 'Procentul de răspunsuri valide care recomandă explicit entitatea.', 'higher_is_better', all((e) => cell(pct(rates.recommended[e.id] ?? 0, rates.valid), 'percent', { status: aiStatus, coverage: cov }))),
+          row('ai_recommendation', 'Recommendation rate', 'Procentul de răspunsuri valide care recomandă explicit entitatea.', 'higher_is_better', all((e) => cell(pct(rates.recommended[e.id] ?? 0, rates.valid), 'percent', { status: aiStatus, coverage: cov }))),
           row('ai_owned_citation', 'Citarea site-ului propriu', 'Procentul de răspunsuri valide cu cel puțin o citare a domeniului propriu. Pentru competitori, domeniile nu sunt confirmate.', 'higher_is_better', all((e) => (e.kind === 'brand' ? cell(pct(rates.ownedCited, rates.valid), 'percent', { status: aiStatus, coverage: cov }) : cell(null, 'percent', { reason: 'Domeniile competitorilor nu sunt confirmate; nu putem recunoaște citările lor owned.' })))),
         ],
       })
