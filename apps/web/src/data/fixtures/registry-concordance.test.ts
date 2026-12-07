@@ -109,12 +109,14 @@ describe('fixtures ↔ registrul de metrici', () => {
     expect(FIXTURE_DEFINITIONS).toEqual(parseDefinitions(fixtureRegistry()))
   })
 
-  it('parserul citește și rândurile cu etichetă tehnică și explicație (decizia AL): cele 41 de versiuni noi, plus rata de implicare (decizia AN) și numele „Share of voice în AI” (decizia BQ)', () => {
+  it('parserul citește și rândurile cu etichetă tehnică și explicație (decizia AL): cele 41 de versiuni noi, plus rata de implicare (decizia AN) și numele „Share of voice în AI” (decizia BQ) și „AI Mention Rate” (decizia BR)', () => {
     const al = readdirSync(migrations).filter((f) => f.endsWith('.sql')).flatMap((f) => [...readFileSync(join(migrations, f), 'utf8').matchAll(ROW_AL)].map(toRowAl))
-    expect(al).toHaveLength(43)
+    expect(al).toHaveLength(45)
     expect(al.filter((r) => r.version === 1).map((r) => r.metric_key)).toEqual(['ga4_engagement_rate'])
     expect(currentRow('ga4_engagement_rate')).toMatchObject({ version: 1, name_ro: 'Rata de implicare', tech_label: 'Engagement rate', unit: 'percent', lifecycle: 'active' })
     expect(currentRow('gsc_clicks')).toMatchObject({ version: 3, name_ro: 'Clickuri', tech_label: 'Clicks' })
+    expect(currentRow('ai_mention_rate')).toMatchObject({ version: 4, name_ro: 'AI Mention Rate', tech_label: null, unit: 'percent', lifecycle: 'draft' })
+    expect(currentRow('ai_overviews_mention_rate')).toMatchObject({ version: 3, name_ro: 'AI Overviews: Mention Rate', tech_label: null })
     expect(currentRow('ai_sov')).toMatchObject({ version: 4, name_ro: 'Share of voice în AI', tech_label: 'AI SoV în setul urmărit', unit: 'percent', lifecycle: 'draft' })
   })
 

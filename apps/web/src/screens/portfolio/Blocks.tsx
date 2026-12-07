@@ -111,7 +111,7 @@ export function PortfolioCards({ rows }: { rows: PortfolioRow[] }) {
 const RATE_KEY = 'ai_mention_rate'
 
 /**
- * Rata de mențiune a fiecărui brand, cu valorile de pe rândurile tabelului (același răspuns `brand_metrics`).
+ * Mention rate al fiecărui brand, cu valorile de pe rândurile tabelului (același răspuns `brand_metrics`).
  * Bara desenează procentul pe o axă fixă de la 0 la 100; ordinea e de la cea mai mare rată.
  */
 export function MentionRateBars({ rows, label, search, className }: { rows: PortfolioRow[]; label: string; search: string; className?: string }) {
@@ -156,7 +156,7 @@ export function MentionRateBars({ rows, label, search, className }: { rows: Port
         <div role="status" aria-label="Se încarcă" className="h-28 animate-pulse rounded-lg bg-skeleton" />
       ) : unread === without.length && unread > 0 ? (
         // Eroare, nu lipsă: motivul fiecărui brand e pe rândul lui din tabel.
-        <p role="alert" className="text-[13px] leading-snug text-neg-text">Rata de mențiune nu a putut fi citită. Motivul e pe rândul fiecărui brand, în tabel.</p>
+        <p role="alert" className="text-[13px] leading-snug text-neg-text">Mention rate nu a putut fi citit. Motivul e pe rândul fiecărui brand, în tabel.</p>
       ) : (
         <MissingData reason={reason} />
       )}

@@ -89,7 +89,7 @@ select pg_temp.o('20000000-0000-0000-0000-000000000011', 'gemini', 'competitor3.
 
 -- BL1. Aceleași valori ca înainte --------------------------------------------------------------------------------------------------
 select tests.authenticate_as('30000000-0000-0000-0000-000000000004');
-select is(pg_temp.obs('ai_mention_rate', current_date - 3), '2/3/-', 'BL1: rata de menționare numără asistenții AI, fără erorile tehnice');
+select is(pg_temp.obs('ai_mention_rate', current_date - 3), '2/3/-', 'BL1: mention rate numără asistenții AI, fără erorile tehnice');
 select is(pg_temp.obs('ai_owned_citation_rate', current_date - 3), '2/3/-', 'BL1: citarea proprie se numără o dată pe răspuns, fără răspunsul cu eroare tehnică');
 select is(pg_temp.obs('ai_valid_answers', current_date - 3), '-/-/3', 'BL1: răspunsurile valide sunt o valoare, nu un raport');
 select is(pg_temp.obs('ai_overviews_mention_rate', current_date - 3), '1/2/-', 'BL1: rezumatele AI din căutare au metrica lor');

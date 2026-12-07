@@ -665,7 +665,7 @@ select is_empty($$ select metric_key from public.metric_definitions where min_sa
 select is((select count(*)::int from public.metric_definitions_current where metric_key like 'ai\_%'), 6, 'D1: 6 metrici AI în registru');
 select results_eq(
   $$ select metric_key::text collate "C", version from public.metric_definitions_current where metric_key like 'ai\_%' order by 1 $$,
-  $$ values ('ai_mention_rate'::text collate "C", 3), ('ai_overviews_mention_rate', 2), ('ai_owned_citation_rate', 3), ('ai_recommendation_rate', 2), ('ai_sov', 4), ('ai_valid_answers', 3) $$,
+  $$ values ('ai_mention_rate'::text collate "C", 4), ('ai_overviews_mention_rate', 3), ('ai_owned_citation_rate', 3), ('ai_recommendation_rate', 2), ('ai_sov', 4), ('ai_valid_answers', 3) $$,
   'D1: versiunile curente ale metricilor AI');
 select is_empty($$ select metric_key from public.metric_definitions where metric_key like 'ai\_%' and lifecycle <> 'draft' $$, 'D1: metricile AI sunt draft până la prima rulare reală');
 select is_empty($$ select metric_key from public.metric_definitions where metric_key like 'ai\_%' and aggregation = 'ratio' and min_sample is distinct from 50 $$,

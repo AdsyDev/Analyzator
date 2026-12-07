@@ -28,7 +28,7 @@ Cititorul primește doar acțiunile pe care i le dă RLS: echipa agenției pe to
       "owner": { "id": "…", "name": "Utilizator 30000000", "role": "Echipa agenției" },
       "due": "2026-12-10", "overdue": false,
       "priority": 2, "effort": "2 zile",
-      "tracked_metric": { "metric_key": "ai_mention_rate", "label": "Rata de mențiune în AI" },
+      "tracked_metric": { "metric_key": "ai_mention_rate", "label": "AI Mention Rate" },
       "result_note": null, "implemented_at": null,
       "insight": { "id": "…", "title": "…", "status": "published" }
     }
