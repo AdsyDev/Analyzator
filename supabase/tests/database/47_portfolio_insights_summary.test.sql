@@ -61,8 +61,8 @@ select is(pg_temp.s() ->> 'as_of', ((now() at time zone 'Europe/Bucharest')::dat
 reset role;
 
 -- P1. Starea brandului, din variațiile indicatorilor ---------------------------------------------------------------------------
--- 1A: 30 din 60 → 45 din 60 (crește). 1B: 45 din 60 → 30 din 60 (scade), iar cota de voce îi scade de la 75 % la 25 %.
--- Cota de voce are observație doar în zilele în care sunt măsurați și brandul, și concurenții (decizia AW).
+-- 1A: 30 din 60 → 45 din 60 (crește). 1B: 45 din 60 → 30 din 60 (scade), iar share of voice îi scade de la 75 % la 25 %.
+-- Share of voice are observație doar în zilele în care sunt măsurați și brandul, și concurenții (decizia AW).
 select pg_temp.answers('20000000-0000-0000-0000-000000000011', current_date - 13, 30, 60);
 select pg_temp.answers('20000000-0000-0000-0000-000000000011', current_date - 3, 45, 60);
 select pg_temp.answers('20000000-0000-0000-0000-000000000012', current_date - 13, 45, 60);

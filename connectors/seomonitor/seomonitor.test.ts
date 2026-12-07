@@ -299,7 +299,7 @@ describe('conectorul SEOmonitor pe fixtures docs-derived', () => {
   })
 
   // Decizia AW: ruta concurenților nu dă dată per observație. Prezențele lor se datează după măsurarea brandului, nu după
-  // `end_date`; altfel brandul și concurenții cad în zile diferite, iar cota de voce pe zi iese 0% sau 100%.
+  // `end_date`; altfel brandul și concurenții cad în zile diferite, iar share of voice pe zi iese 0% sau 100%.
   describe('prezențele concurenților primesc ziua în care a fost măsurat brandul', () => {
     const RANKS = '/v3/rank-tracker/v3.0/keywords/daily-ranks/ais'
     const COMPETITION = '/v3/rank-tracker/v3.0/keywords/competition/ais'

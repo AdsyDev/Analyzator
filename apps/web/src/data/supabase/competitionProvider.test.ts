@@ -64,7 +64,7 @@ describe('createSupabaseCompetition', () => {
     })
   })
 
-  describe('locurile și cota de voce pe canale (decizia AS)', () => {
+  describe('locurile și share of voice pe canale (decizia AS)', () => {
     const none = { value: null, share_pct: null, included: false, reason: null }
     const channels = {
       has_set: true, set_version: 2, effective_from: '2026-09-01', set_changed_in_period: false,

@@ -71,10 +71,11 @@ Calculul: `metrics.compute` (SQL). Contractul răspunsului: `docs/contracts/metr
 | `ai_recommendation_rate` | 2 | Rata de recomandare în AI | SEOmonitor (AI) | percent | ratio (×100) | — | 7 | draft |
 | `ai_mention_rate` | 3 | Rata de mențiune în AI | SEOmonitor (AI) | percent | ratio (×100) | — | 7 | draft |
 | `ai_owned_citation_rate` | 3 | Citarea site-ului propriu | SEOmonitor (AI) | percent | ratio (×100) | — | 7 | draft |
-| `ai_sov` | 3 | Cota de voce în AI | SEOmonitor (AI) | percent | ratio (×100) | — | 7 | draft |
+| `ai_sov` | 3 | Cota de voce în AI | SEOmonitor (AI) | percent | ratio (×100) | — | 7 | draft (înlocuită de v4) |
 | `ai_valid_answers` | 3 | Răspunsuri AI valide | SEOmonitor (AI) | count | sum | — | 7 | draft |
 | `ai_overviews_mention_rate` | 2 | AI Overviews: rata de mențiune | SEOmonitor (AI) | percent | ratio (×100) | — | 7 | draft |
 | `ga4_engagement_rate` | 1 | Rata de implicare | GA4 | percent | ratio (×100) | — | 8 | active |
+| `ai_sov` | 4 | Share of voice în AI | SEOmonitor (AI) | percent | ratio (×100) | — | 7 | draft |
 
 Metricile GA4, GSC, SEOmonitor și Clarity au `valid_from = 2026-10-01` și `min_sample = null`. Metricile AI (migrația `20261012230000_ai_metrics.sql`, D-15) au `valid_from = 2026-10-12` și pragul din spec cap. 10: **50 de răspunsuri valide** (`min_sample = 50`, sub prag `insufficient_sample`); acoperirea sub 100% dă `partial`.
 
@@ -83,6 +84,8 @@ Metricile GA4, GSC, SEOmonitor și Clarity au `valid_from = 2026-10-01` și `min
 **Versiunea 2 a metricilor GA4 și Search Console (migrația `20261124080000_google_freshness_grace_weekly.sql`, decizia AA, `valid_from = 2026-11-23`):** aceeași formulă, unitate, agregare și direcție; se schimbă doar toleranța stale, potrivită cu colectarea Google de marți. GA4: 8 zile (7 zile între rulări + 1 zi de rezervă). Search Console: 10 zile (7 + 2 zile până la datele finale + 1 zi de rezervă). Cu toleranțele vechi (2 și 3 zile), metricile apăreau „Date neactualizate” de joi până luni, deși nicio rulare nu lipsea. O rulare de marți ratată apare tot ca `stale`, de joi. Zilele încă neaduse rămân vizibile ca acoperire (`partial`). Versiunile 1 rămân în registru ca istoric; analizele publicate înainte își păstrează instantaneul cu versiunea 1.
 
 **Versiunile din 3 dec. 2026 (migrația `20261203090000_registry_channel_names.sql`, decizia AL, `valid_from = 2026-12-03`).** Fiecare definiție curentă a primit o versiune nouă care schimbă doar textele văzute de utilizator: numele e în română și nu mai conține sursa, formula păstrează regula de calcul fără numele instrumentului, iar două coloane noi poartă eticheta tehnică în engleză (`tech_label`) și explicația pe scurt (`help_ro`). Unitatea, sursa, agregarea, direcția, pragul și toleranța sunt cele din versiunea anterioară (garda din migrație și testul pgTAP `39_registry_channel_names`). Coloana „Sursă” din tabelul de mai sus rămâne pentru dezvoltatori: în interfață sursa nu se afișează (decizia AJ-2). Secțiunile de detalii de mai jos descriu regula de calcul și rămân valabile pentru versiunea nouă.
+
+**„Share of voice în AI” (migrația `20261207180000_share_of_voice_name.sql`, decizia BQ, `valid_from = 2026-12-07`).** `ai_sov` are versiunea 4, care schimbă doar numele: „Cota de voce în AI” devine „Share of voice în AI”. Formula, unitatea, agregarea, pragul, toleranța și eticheta tehnică sunt cele din versiunea 3. În pagina Competiție, rândul `mentions_sov` se numește „Share of voice (mențiuni)”.
 
 **Toleranța colectării zilnice (migrația `20261205100000_google_freshness_grace_daily.sql`, decizia BK, `valid_from = 2026-12-04`).** De când Google Analytics și Search Console se colectează în fiecare zi, cele nouă metrici GA4 și Search Console au o versiune nouă (4; rata de implicare: 2) care schimbă doar toleranța stale: GA4 **2 zile** (dimineața dinaintea rulării + o rulare ratată), Search Console **4 zile** (2 zile până la datele finale + dimineața dinaintea rulării + o rulare ratată). O singură rulare ratată nu schimbă nimic; după a doua, metricile apar ca `stale`. Formula, unitatea, agregarea, direcția și textele sunt cele din versiunea anterioară, care rămâne în registru; analizele publicate își păstrează instantaneul. `source_status` și `source_freshness` citesc de acum toleranța din versiunile curente, nu maximul peste toate versiunile. Metricile de poziții și cele AI (aceeași sursă) rămân la 7 zile: pozițiile se colectează zilnic, dar răspunsurile AI sunt măsurate săptămânal.
 
@@ -107,7 +110,7 @@ Metricile GA4, GSC, SEOmonitor și Clarity au `valid_from = 2026-10-01` și `min
 | ai_recommendation_rate | v2 | Rata de recomandare în AI | AI Recommendation Rate | În câte răspunsuri valide brandul este recomandat, nu doar pomenit. |
 | ai_mention_rate | v3 | Rata de mențiune în AI | AI Mention Rate | În câte răspunsuri valide, din setul de întrebări urmărit, apare brandul. |
 | ai_owned_citation_rate | v3 | Citarea site-ului propriu | Owned Citation Rate | În câte răspunsuri valide este citată ca sursă o pagină a brandului. |
-| ai_sov | v3 | Cota de voce în AI | AI SoV în setul urmărit | Din toate mențiunile de brand din răspunsurile AI ale setului urmărit, cât revine brandului tău. |
+| ai_sov | v3, apoi v4 | Share of voice în AI (până la v4: „Cota de voce în AI”) | AI SoV în setul urmărit | Din toate mențiunile de brand din răspunsurile AI ale setului urmărit, cât revine brandului tău. |
 | ai_valid_answers | v3 | Răspunsuri AI valide | fără | Răspunsurile colectate și validate în perioadă. Toate ratele se calculează din acest număr. |
 | ai_overviews_mention_rate | v2 | AI Overviews: rata de mențiune | AI Overviews Mention Rate | Rata de mențiune doar în rezumatele AI din Google. |
 

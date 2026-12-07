@@ -277,7 +277,7 @@ describe('AdSy AI: întrebările sugerate (decizia AT)', () => {
     const buttons = within(group).getAllByRole('button').map((b) => b.textContent)
     expect(buttons).toEqual([
       'Ce explică creșterea indicatorului „Vizibilitate în căutări” în perioada aleasă?',
-      'Ce explică creșterea indicatorului „Cota de voce în AI” în perioada aleasă?',
+      'Ce explică creșterea indicatorului „Share of voice în AI” în perioada aleasă?',
       'Ce explică scăderea indicatorului „Clickuri” în perioada aleasă?',
     ])
     for (const b of buttons) expect(b).not.toMatch(/\d/)

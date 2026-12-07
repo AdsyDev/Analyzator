@@ -67,7 +67,7 @@ select pg_temp.a('20000000-0000-0000-0000-000000000012', 'openai', 1, current_da
 select pg_temp.a('20000000-0000-0000-0000-000000000012', 'openai', 4, current_date - 3, 'brand_absent');
 select pg_temp.c('20000000-0000-0000-0000-000000000012', 'openai', 4, current_date - 3, 'https://1b.test/a', true);
 
--- Cota de voce, ziua D. ChatGPT are ambele părți: brandul la întrebările 1 și 2 (nu la 3), Competitor 1 la 1,
+-- Share of voice, ziua D. ChatGPT are ambele părți: brandul la întrebările 1 și 2 (nu la 3), Competitor 1 la 1,
 -- un domeniu din afara setului la 1, Competitor 2 cu eroare tehnică la 2 (nu se numără).
 select pg_temp.o('20000000-0000-0000-0000-000000000011', 'openai', '1a.test', k, current_date - 3, true, k <= 2) from generate_series(1, 3) k;
 select pg_temp.o('20000000-0000-0000-0000-000000000011', 'openai', 'competitor1.test', 1, current_date - 3, false);
@@ -96,7 +96,7 @@ select is(pg_temp.obs('ai_overviews_mention_rate', current_date - 3), '1/2/-', '
 select is(pg_temp.obs('ai_mention_rate', current_date - 10), '0/1/-', 'BL1: fiecare zi are observația ei');
 select is(pg_temp.obs('ai_owned_citation_rate', current_date - 10), '0/1/-', 'BL1: o zi fără citări proprii are zero măsurat, nu lipsă');
 select is(pg_temp.obs('ai_overviews_mention_rate', current_date - 10), null, 'BL1: o zi fără rezumate AI nu are observație');
-select is(pg_temp.obs('ai_sov', current_date - 3), '2/3/-', 'BL1: cota de voce numără doar motorul cu ambele părți și doar domeniile din set');
+select is(pg_temp.obs('ai_sov', current_date - 3), '2/3/-', 'BL1: share of voice numără doar motorul cu ambele părți și doar domeniile din set');
 select is(pg_temp.obs('ai_sov', current_date - 10), null, 'BL1: brandul pe un motor și concurenții pe altul nu dau observație');
 select is(pg_temp.obs('ai_sov', current_date - 17), null, 'BL1: o parte prezentă doar cu eroare tehnică lipsește');
 select is(pg_temp.obs('ai_sov', current_date - 24), '2/4/-', 'BL1: motoarele cu ambele părți se adună');
@@ -122,7 +122,7 @@ select matches(pg_temp.plan('ai_owned_citation_rate'), 'ai_answer_daily[^\n]*\n[
 select matches(pg_temp.plan('ai_overviews_mention_rate'), 'ai_answer_daily[^\n]*\n[^\n]*Cond: [^\n]*brand_id = [^\n]*crawl_at >= ',
                'BL2: la fel pentru rezumatele AI din căutare');
 select matches(pg_temp.plan('ai_sov'), 'ai_brand_observations[^\n]*\n[^\n]*Cond: [^\n]*brand_id = [^\n]*crawl_at >= ',
-               'BL2: prezențele din cota de voce se citesc prin index, pe brand și pe perioadă');
+               'BL2: prezențele din share of voice se citesc prin index, pe brand și pe perioadă');
 select doesnt_match(pg_temp.plan('ai_mention_rate'), 'CTE ', 'BL2: fără CTE materializat în drumul metricilor');
 reset enable_seqscan;
 

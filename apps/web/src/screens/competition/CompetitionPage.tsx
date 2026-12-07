@@ -150,7 +150,7 @@ function Ads({ state, page, onPage, onRetry }: { state: AsyncState<ProviderResul
   )
 }
 
-/** Competiție (spec cap. 20; „Concurență” până la 24 nov. 2026): locurile și cota de voce pe canale (decizia AS), matricea comparativă, „Unde apare concurența și noi lipsim" și reclamele competitorilor. Fiecare secțiune are stările ei. */
+/** Competiție (spec cap. 20; „Concurență” până la 24 nov. 2026): locurile și share of voice pe canale (decizia AS), matricea comparativă, „Unde apare concurența și noi lipsim" și reclamele competitorilor. Fiecare secțiune are stările ei. */
 export function CompetitionPage() {
   const { brand, ctx } = useLayout()
   if (!brand || !ctx) return null

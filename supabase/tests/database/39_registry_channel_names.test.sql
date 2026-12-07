@@ -22,7 +22,7 @@ select is_empty(
   'N1: textele definițiilor curente nu folosesc linia lungă');
 select results_eq(
   $$ select name_ro, tech_label from public.metric_definitions_current where metric_key in ('gsc_clicks', 'gsc_ctr', 'ga4_key_events', 'clarity_rage_click_sessions', 'ai_sov') order by metric_key $$,
-  $$ values ('Cota de voce în AI', 'AI SoV în setul urmărit'), ('Sesiuni cu clickuri repetate', 'Rage clicks'), ('Evenimente cheie', 'Key events'),
+  $$ values ('Share of voice în AI', 'AI SoV în setul urmărit'), ('Sesiuni cu clickuri repetate', 'Rage clicks'), ('Evenimente cheie', 'Key events'),
             ('Clickuri', 'Clicks'), ('Rata de click', 'CTR') $$,
   'N1: numele în română și eticheta tehnică, pe câteva definiții');
 
@@ -101,7 +101,7 @@ select results_eq(
 select results_eq(
   $$ select x ->> 'key', x ->> 'label' from comp, jsonb_array_elements(r -> 'groups') g, jsonb_array_elements(g -> 'rows') x
      where x ->> 'key' in ('ai_mention_rate', 'ai_recommendation_rate', 'seomonitor_keywords_top10', 'seomonitor_visibility_latest', 'mentions_sov') order by 1 $$,
-  $$ values ('ai_mention_rate', 'Rata de mențiune'), ('ai_recommendation_rate', 'Rata de recomandare'), ('mentions_sov', 'Cota de voce (mențiuni)'),
+  $$ values ('ai_mention_rate', 'Rata de mențiune'), ('ai_recommendation_rate', 'Rata de recomandare'), ('mentions_sov', 'Share of voice (mențiuni)'),
             ('seomonitor_keywords_top10', 'Cuvinte în Top 10 (desktop)'), ('seomonitor_visibility_latest', 'Vizibilitate (desktop)') $$,
   'N4: etichetele rândurilor, cu termenii din pachet');
 reset role;

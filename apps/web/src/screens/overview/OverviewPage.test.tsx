@@ -62,7 +62,7 @@ const withChanges = (changes: Record<string, Partial<MetricItem>>) => (b: DataPr
 })
 
 const H1 = 'Imaginea completă a brandului'
-const NAMES = { sov: 'Cota de voce în AI', ai: 'Rata de mențiune în AI', seo: 'Vizibilitate în căutări', sentiment: 'Sentiment pozitiv (mențiuni revizuite)', clicks: 'Clickuri', position: 'Locul în setul de competitori (AI)' }
+const NAMES = { sov: 'Share of voice în AI', ai: 'Rata de mențiune în AI', seo: 'Vizibilitate în căutări', sentiment: 'Sentiment pozitiv (mențiuni revizuite)', clicks: 'Clickuri', position: 'Locul în setul de competitori (AI)' }
 const ORDER = [NAMES.sov, NAMES.ai, NAMES.seo, NAMES.sentiment, NAMES.clicks, NAMES.position]
 // Urinal (fixtures) nu are pozițiile în căutări colectate: cardul „Vizibilitate în căutări” nu apare, pagina îl numește (decizia AG).
 const SHOWN = ORDER.filter((n) => n !== NAMES.seo)
@@ -210,7 +210,7 @@ describe('Overview: cei șase indicatori', () => {
 })
 
 describe('Overview: cardurile de sub indicatori', () => {
-  it('evoluția vizibilității în AI: seria cotei de voce pe perioada aleasă, cu legătură spre modul', async () => {
+  it('evoluția vizibilității în AI: seria share of voice pe perioada aleasă, cu legătură spre modul', async () => {
     setup({ route: '/brands/brand-minimartieni/overview?period=7d' })
     await loaded()
     const s = section('Evoluția vizibilității în AI')
@@ -641,7 +641,7 @@ describe('Overview: izolarea secțiunilor și providerul real', () => {
     const grid = await screen.findByTestId('kpi-grid')
     // Fără surse, cardurile nu apar; pagina le numește (decizia AG). Nicio cifră.
     const notice = await missingNotice()
-    for (const name of ['Cota de voce în AI', 'Mențiuni în AI', 'Vizibilitate în căutări', 'Sentiment pozitiv', 'Clickuri organice', 'Poziție competitivă']) {
+    for (const name of ['Share of voice în AI', 'Mențiuni în AI', 'Vizibilitate în căutări', 'Sentiment pozitiv', 'Clickuri organice', 'Poziție competitivă']) {
       await waitFor(() => expect(notice).toHaveTextContent(name))
     }
     expect(within(grid).queryByText(/^\d/)).toBeNull()
