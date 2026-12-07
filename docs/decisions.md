@@ -1228,7 +1228,7 @@ La cererea proprietarului produsului (7 dec. 2026). Migrația `20261207190000_ai
 | BR-4 | Registrul | `ai_mention_rate` versiunea 4, `ai_overviews_mention_rate` versiunea 3 | Diferă de versiunile dinainte doar prin nume, eticheta tehnică și, la AI Overviews, explicația pe scurt; garda din migrație oprește orice altă diferență. |
 | BR-5 | Eticheta tehnică | Goală la ambele | Numele e chiar termenul tehnic; altfel ar apărea de două ori pe card. |
 | BR-6 | Texte deja scrise | Rămân cu numele vechi | Ca la BQ-6: recomandările, notele și răspunsurile Adsy AI salvate înainte nu se rescriu. |
-| BR-7 | Observat, neschimbat | Explicația stării „Refuzat” | Textul din interfață spune că un refuz nu intră în mention rate, iar formula din registru spune că refuzurile intră la numitor. Diferența exista dinainte de redenumire și cere o hotărâre separată. |
+| BR-7 | Observat, neschimbat | Explicația stării „Refuzat” | Textul din interfață spune că un refuz nu intră în mention rate, iar formula din registru spune că refuzurile intră la numitor. Diferența exista dinainte de redenumire și cere o hotărâre separată. Hotărâtă prin BT. |
 
 ## BS — „Rata de recomandare în AI” se numește „AI Recommendation Rate” (2026-12-07)
 
@@ -1240,3 +1240,13 @@ La cererea proprietarului produsului (7 dec. 2026), ca pereche pentru „AI Ment
 | BS-2 | Ce nu se schimbă | Formula, cheia, unitatea, valorile | Indicatorul rămâne fără observații cât timp colectarea nu oferă un semnal de recomandare explicită. |
 | BS-3 | Registrul | `ai_recommendation_rate` versiunea 3 | Diferă de versiunea 2 doar prin nume și eticheta tehnică, goală din același motiv ca la BR-5; garda din migrație oprește orice altă diferență. |
 | BS-4 | Texte deja scrise | Rămân cu numele vechi | Ca la BQ-6 și BR-6. |
+
+## BT — Explicația stării „Refuzat” spune ce face formula (2026-12-07)
+
+Hotărârea proprietarului produsului (7 dec. 2026), care închide BR-7.
+
+| # | Subiect | Hotărâre | Detalii |
+|---|---|---|---|
+| BT-1 | Regula | Cea din registru | Refuzul motorului e un răspuns valid: intră la numitorul mention rate și scade rata. Eroarea tehnică și necolectatul nu intră. Formula nu se schimbă. |
+| BT-2 | Textul | Explicația stării „Refuzat” din `apps/web/src/lib/ai.ts` | „Motorul a refuzat să răspundă. Îl arătăm separat de „Nemenționat”, dar e un răspuns valid: intră la numitorul mention rate și scade rata.” |
+| BT-3 | Efect azi | Niciunul în cifre | SEOmonitor nu trimite un semnal de refuz, iar conectorul nu atribuie starea (`docs/contracts/seomonitor.md`); textul se vede doar când un răspuns o are. |
