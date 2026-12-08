@@ -132,10 +132,10 @@ describe('worker Clarity cu fixtures docs-derived', () => {
     })
   }
 
-  test('pagină goală ([] la URL): zero rânduri pentru pagini, run partial, restul scris', async () => {
+  test('pagină goală ([] la URL): zero rânduri pentru pagini, observație, run succeeded, restul scris (decizia BU)', async () => {
     const db = makeDb()
     const { outcome } = await run(db, docsResponder({ URL: { status: 200, body: '[]' } }))
-    assert.equal(outcome.status, 'partial')
+    assert.equal(outcome.status, 'succeeded')
     assert.equal(clarityRows(db).filter((r) => r.dimension === 'page').length, 0)
     assert.equal(clarityRows(db).length, 5)
     const errors = db.tables.sync_runs![0]!.errors as Array<{ code: string; dimension: string }>
@@ -147,7 +147,8 @@ describe('worker Clarity cu fixtures docs-derived', () => {
     const { outcome } = await run(db, docsResponder({
       URL: { status: 200, body: JSON.stringify([{ metricName: 'Traffic', information: [] }]) },
     }))
-    assert.equal(outcome.status, 'partial')
+    assert.equal(outcome.status, 'succeeded')
+    assert.ok((db.tables.sync_runs![0]!.errors as Array<{ code: string; dimension: string }>).some((e) => e.code === 'empty_payload' && e.dimension === 'page'))
   })
 
   test('payload cu formă invalidă la Source: dimensiunea pierdută, nimic scris pentru ea, run partial', async () => {

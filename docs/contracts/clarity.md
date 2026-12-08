@@ -98,6 +98,8 @@ Reguli de calcul, aceleași în ambele:
 
 La buget epuizat se pierd dimensiunile de la coada listei; run-ul devine `partial`, iar ce nu s-a colectat apare în `sync_runs.errors`.
 
+**Răspunsuri fără rânduri (`empty_payload`, decizia BU).** O defalcare goală (dispozitiv, sursă sau pagină), când celelalte au rânduri, e o observație: se scrie în `sync_runs.errors`, iar run-ul rămâne `succeeded`. Run-ul e `partial` când totalurile (`all`) vin goale, fiindcă ziua nu are date confirmate, și când toate cele trei defalcări vin goale: Clarity n-a înregistrat nicio vizită, iar zi după zi asta înseamnă că site-ul nu îi trimite trafic.
+
 Fixtures se generează cu `npm run probe:clarity`: 4 apeluri per proiect, fără retry.
 
 > **Status (8 oct 2026):** conectorul e construit pe forma din documentație, cu fixtures în `tests/fixtures/clarity/docs-derived/` marcate „derivat din documentație, neconfirmat". Secțiunile de mai jos se completează după prima probă reală (`npm run probe:clarity`), doar cu ce apare în fixtures reale.

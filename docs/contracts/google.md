@@ -85,11 +85,11 @@ Fixtures: `tests/fixtures/google/docs-derived/` (**derivate din documentație, n
 
 ## Acoperire și statusul run-ului
 
-`sync_runs.coverage`: `web_daily`, `web_key_events`, `web_device_daily`, `web_active_users_interval`, `search_daily`, `search_queries` (zile cu rânduri / zile așteptate, sau intervale scrise / intervale cerute). Run-ul e `succeeded` fără erori (D-25: zilele fără rânduri nu îl mai fac parțial; GA4 nu trimite zilele fără trafic, iar Search Console zilele nefinalizate, iar acoperirea rămâne în `coverage` și metricile o aplică singure); `partial` cu erori sau cu zero rânduri; `failed` la acces refuzat, configurare invalidă sau zero rânduri cu erori.
+`sync_runs.coverage`: `web_daily`, `web_key_events`, `web_device_daily`, `web_active_users_interval`, `search_daily`, `search_queries` (zile cu rânduri / zile așteptate, sau intervale scrise / intervale cerute). Run-ul e `succeeded` fără erori (observațiile nu se numără: un interval de utilizatori activi pentru care GA4 nu are date, de exemplu pe o perioadă de anul trecut în care proprietatea nu exista, se scrie ca `normalize_empty_report` și lipsește din `coverage.web_active_users_interval`, fără să schimbe starea; decizia BU. Un răspuns cu rânduri, dar fără antetul `activeUsers`, rămâne eroare.) (D-25: zilele fără rânduri nu îl mai fac parțial; GA4 nu trimite zilele fără trafic, iar Search Console zilele nefinalizate, iar acoperirea rămâne în `coverage` și metricile o aplică singure); `partial` cu erori sau cu zero rânduri; `failed` la acces refuzat, configurare invalidă sau zero rânduri cu erori.
 
 ## Reconcilierea
 
-`source_reconciliations`: totalul nostru (suma rândurilor scrise) față de totalul raportat de sursă pe **același interval, fus orar și proprietate**. Toleranță 1% (GA4) și 0,5% (GSC). Stări: `match`, `within_tolerance`, `mismatch` (devine eroare în `sync_runs`), `incomparable` (interval, fus sau proprietate diferite, sau un total lipsește). Vizibilă doar agenției.
+`source_reconciliations`: totalul nostru (suma rândurilor scrise) față de totalul raportat de sursă pe **același interval, fus orar și proprietate**. Toleranță 3% (GA4; 1% până la decizia BU, 7 dec. 2026) și 0,5% (GSC). La GA4, suma rândurilor pe zile depășește constant totalul pe interval cu 1-2% (Proenzi 1,67%, Modafen 1,23% pe 35 de zile), cel mai probabil din sesiunile care trec de miezul nopții, numărate în ambele zile; cauza nu e confirmată pe date reale. Aceeași toleranță se aplică verificării sesiunilor pe dispozitive. Stări: `match`, `within_tolerance`, `mismatch` (devine eroare în `sync_runs`), `incomparable` (interval, fus sau proprietate diferite, sau un total lipsește). Vizibilă doar agenției.
 
 ## Observații pentru `metrics.compute`
 

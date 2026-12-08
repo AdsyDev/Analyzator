@@ -347,10 +347,13 @@ async function runConnection(
   // Zilele fără rânduri nu fac rularea parțială: GA4 nu trimite zilele fără trafic, iar Search Console zilele încă
   // nefinalizate. Pe 20 oct. 2026, rulări fără nicio eroare ieșeau „partial” doar din acest motiv. Acoperirea rămâne
   // în `sync_runs.coverage`, iar metricile o aplică singure (o zi fără rânduri rămâne lipsă, nu zero; regula 8).
+  // Observațiile (un interval de utilizatori activi fără date la sursă) rămân în `sync_runs.errors`, dar nu schimbă starea
+  // rulării (decizia BU); intervalul lipsă se vede în `coverage.web_active_users_interval`.
+  const real = state.errors.filter((e) => !isNote(e))
   const status: SyncRunResult['status'] =
-    state.fatal || (state.rowsWritten === 0 && state.errors.length > 0 && !state.errors.every((e) => e.code === 'empty_report'))
+    state.fatal || (state.rowsWritten === 0 && real.length > 0 && !real.every((e) => e.code === 'empty_report'))
       ? 'failed'
-      : state.errors.length > 0 || state.rowsWritten === 0
+      : real.length > 0 || state.rowsWritten === 0
         ? 'partial'
         : 'succeeded'
   if (state.rowsWritten === 0 && !state.fatal && !state.errors.some((e) => e.code === 'empty_report')) {
@@ -386,16 +389,23 @@ function mkCtx(base: Omit<Ctx, 'collected_at' | 'payload_hash' | 'source_timezon
   return { ...base, collected_at: now().toISOString(), payload_hash: hash, source_timezone: tz }
 }
 
+/** Observații care nu schimbă starea rulării: un interval de utilizatori activi pentru care sursa nu are date. */
+const isNote = (e: SyncRunError) => e.code === 'normalize_empty_report'
+
 function noteIssues(state: RunState, label: string, issues: Issue[]): void {
-  // Un singur rând de eroare per cod și raport, cu numărătoare (nu câte unul per rând respins).
-  const counts = new Map<string, { n: number; sample: string }>()
+  // Un singur rând de eroare per cod și raport, cu numărătoare (nu câte unul per rând respins) și cel mult trei
+  // exemple diferite, ca rândurile sărite să poată fi recunoscute din jurnal.
+  const counts = new Map<string, { n: number; samples: string[] }>()
   for (const i of issues) {
     const c = counts.get(i.code)
-    if (c) c.n++
-    else counts.set(i.code, { n: 1, sample: i.message })
+    if (!c) counts.set(i.code, { n: 1, samples: [i.message] })
+    else {
+      c.n++
+      if (c.samples.length < 3 && !c.samples.includes(i.message)) c.samples.push(i.message)
+    }
   }
-  for (const [code, { n, sample }] of counts) {
-    state.errors.push({ code: `normalize_${code}`, dimension: label, status: null, message: `${n}× ${sample}` })
+  for (const [code, { n, samples }] of counts) {
+    state.errors.push({ code: `normalize_${code}`, dimension: label, status: null, message: `${n}× ${samples.join(' | ')}` })
   }
 }
 

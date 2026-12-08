@@ -27,7 +27,7 @@ Sursa: specificația OpenAPI 3.1 publică, `https://api.planable.io/api/v1/opena
 |---|---|
 | `GET /workspaces` | accesul tokenului și fusul orar al workspace-ului |
 | `GET /pages?workspaceId=` | canalele sociale ale workspace-ului (`isConnected`) |
-| `GET /pages/{id}/metrics?startDate&endDate` | snapshoturile zilnice ale paginii → `social_daily` |
+| `GET /pages/{id}/metrics?startDate&endDate` | snapshoturile zilnice ale paginii → `social_daily`. Răspunsul 400 „Page type not supported” (observat pe 7 dec. 2026) = Planable nu oferă statistici pentru tipul paginii: se scrie o notă `parser_note` cu pagina și platforma, fără rânduri și fără să schimbe starea rulării (decizia BU). Orice alt 400 rămâne eroare. |
 | `GET /posts?workspaceId&pageId&scheduledAfter&scheduledBefore` | postările publicate în fereastră |
 | `GET /posts/{id}/metrics` | ultimul snapshot al postării (cumulat) → `social_posts` |
 | `GET /keywords?workspaceId&type=brand` | cuvintele urmărite pentru brand (Listening) |

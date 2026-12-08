@@ -91,7 +91,13 @@ export function normalizeGa4Daily(report: Ga4Report, ctx: Ctx): { rows: Row[]; i
     const sourceMedium = dimAt(r, c, 'sessionSourceMedium')
     const landing = dimAt(r, c, 'landingPagePlusQueryString')
     if (!date || !channel || !sourceMedium || !landing) {
-      issues.push({ code: 'invalid_row', message: 'rând fără dată sau dimensiune validă; sărit' })
+      // Ce conține rândul sărit (decizia BU): data, canalul și sursa cum le-a trimis GA4; pagina doar ca prezență, fiindcă
+      // adresa poate purta parametri pe care nu-i vrem în jurnal.
+      const shown = (v: string | null) => (v === null ? 'lipsește' : `„${v.slice(0, 60)}”`)
+      issues.push({
+        code: 'invalid_row',
+        message: `rând fără dată sau dimensiune validă; sărit (dată ${shown(dimAt(r, c, 'date'))}, canal ${shown(channel)}, sursă ${shown(sourceMedium)}, pagină ${landing ? 'prezentă' : 'lipsește'})`,
+      })
       continue
     }
     if (landing.length > 4096 || sourceMedium.length > 512 || channel.length > 256) {
@@ -183,7 +189,12 @@ export function normalizeGa4KeyEvents(report: Ga4Report, ctx: Ctx): { rows: Row[
   return { rows, issues }
 }
 
-/** Raport fără dimensiuni pe un interval: o singură valoare. Zero rânduri = necunoscut (nu zero). */
+/**
+ * Raport fără dimensiuni pe un interval: o singură valoare. Zero rânduri = necunoscut (nu zero), cu observația
+ * `empty_report`, care nu schimbă starea rulării (decizia BU): GA4 nu are date pentru interval, de exemplu pe o perioadă
+ * de anul trecut în care proprietatea nu exista. Un astfel de răspuns poate veni și fără antetul metricii, deci numărul
+ * de rânduri se verifică înaintea antetului; un răspuns cu rânduri, dar fără `activeUsers`, rămâne eroare.
+ */
 export function normalizeGa4ActiveUsers(
   report: Ga4Report,
   ctx: Ctx,
@@ -191,9 +202,9 @@ export function normalizeGa4ActiveUsers(
 ): { rows: Row[]; issues: Issue[] } {
   const issues: Issue[] = []
   const c = columns(report)
-  if (!c.met.has('activeUsers')) return { rows: [], issues: [{ code: 'missing_metric_header', message: 'lipsește activeUsers' }] }
   const rows = report.rows ?? []
   if (rows.length === 0) return { rows: [], issues: [{ code: 'empty_report', message: `fără rânduri pentru ${interval.start}..${interval.end}: valoarea rămâne necunoscută` }] }
+  if (!c.met.has('activeUsers')) return { rows: [], issues: [{ code: 'missing_metric_header', message: 'lipsește activeUsers' }] }
   if (rows.length > 1) issues.push({ code: 'unexpected_rows', message: `${rows.length} rânduri la un raport fără dimensiuni; se folosește primul` })
   const value = metricAt(c, rows[0]!, 'activeUsers', true, issues)
   return {

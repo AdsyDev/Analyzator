@@ -46,6 +46,12 @@ describe('runReason', () => {
     expect(runReason('failed', 'nu e listă', 'nici asta')).toBeNull()
   })
 
+  it('GA4: un interval de utilizatori activi fără date la sursă e observație, nu respingere (decizia BU)', () => {
+    const note = { code: 'normalize_empty_report', dimension: 'web_active_users_interval 2025-11-30..2025-12-06', message: '1× fără rânduri' }
+    expect(runReason('partial', [note, { code: 'reconciliation_mismatch' }], null, 'ga4')).toBe('totalurile nu se potrivesc cu cele raportate de sursă')
+    expect(runErrorCodes([note], 'ga4')).toEqual([])
+  })
+
   it('erorile ca text simplu (rulări vechi) se citesc ca coduri', () => {
     expect(runReason('failed', ['access_denied'], null)).toBe('accesul a fost refuzat de furnizor')
     expect(runErrorCodes(['access_denied', { code: 'parser_unknown_field' }, { code: 'empty_report' }, { code: 'empty_report' }])).toEqual(['access_denied', 'empty_report'])

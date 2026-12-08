@@ -188,6 +188,9 @@ function withoutLinkNotes(unlinked: Map<string, { count: number; withoutText: nu
     }))
 }
 
+/** Răspunsul 400 „Page type not supported” la metricile unei pagini (observat pe 7 dec. 2026, un workspace real). */
+const isUnsupportedPageType = (e: SyncRunError) => e.code === 'bad_request' && /page type not supported/i.test(e.message)
+
 function httpError(r: Extract<GetResult, { ok: false }>, dimension: string): SyncRunError {
   return { code: r.kind, status: r.status, dimension, message: r.message }
 }
@@ -350,7 +353,10 @@ async function runAnalytics(deps: PlanableDeps, client: PlanableClient, conn: Br
         const r = PageMetricsSchema.safeParse(p)
         return r.success ? { items: r.data.data, hasMore: r.data.pagination.hasMore } : null
       }, `page_metrics:${page.id}`)
-      if (metrics.error) errors.push(metrics.error)
+      // Planable nu oferă statistici pentru orice tip de pagină: refuzul lui explicit e o observație despre pagină, nu o
+      // eroare a rulării (decizia BU). Orice alt 400 rămâne eroare.
+      if (metrics.error && isUnsupportedPageType(metrics.error)) notes.push(`pagina ${page.id} (${page.platform}): Planable nu oferă statistici pentru acest tip de pagină`)
+      else if (metrics.error) errors.push(metrics.error)
       const hashes = new Map(metrics.items.map((m) => [m.item, m.hash]))
       daily.push(...socialDailyRows(page, metrics.items.filter((m) => m.item.pageId === page.id).map((m) => m.item), tz, { ...provenance, hashes }, notes))
 
