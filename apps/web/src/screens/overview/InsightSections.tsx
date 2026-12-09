@@ -1,6 +1,5 @@
 import { Link } from 'react-router-dom'
 import type { EvidenceQuery, Insight, InsightAction, Person, ProviderResult } from '../../contracts'
-import { EmptyState } from '../../components/EmptyState'
 import { InsightCard } from '../../components/InsightCard'
 import { Avatar } from '../../components/ui/Avatar'
 import { Button } from '../../components/ui/Button'
@@ -41,11 +40,24 @@ export function LatestInsight({ state, agencyView, allHref, onRetry, onOpenEvide
   else if (state.value.kind !== 'ready') body = <ProviderProblem result={state.value} onRetry={onRetry} />
   else {
     const latest = latestPublished(state.value.data)
-    body = latest ? (
-      <InsightCard insight={latest} agencyView={agencyView} onOpenEvidence={(q) => onOpenEvidence(q, latest.evidence.find((e) => e.evidence_query === q)?.label ?? q.metric_key)} />
-    ) : (
-      <EmptyState compact title="Nicio analiză publicată" text="Echipa AdSymphony nu a publicat încă o analiză pentru acest brand." />
-    )
+    if (!latest) {
+      // Fără nicio analiză publicată (decizia BX): clientul nu vede o secțiune goală, iar echipa vede o singură casetă,
+      // în locul celor trei care spuneau același lucru (decizia, prioritățile și interpretarea).
+      if (!agencyView) return null
+      return (
+        <Section id="latest-insight" title="Interpretarea AdSymphony" description="Decizia, prioritățile și interpretarea echipei apar aici după prima analiză publicată.">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <p className="min-w-0 flex-1 text-[13.5px] leading-snug text-text-2">
+              <span className="font-semibold text-text">Brandul nu are încă o analiză publicată.</span> Clientul nu vede această casetă până atunci.
+            </p>
+            <Link to={allHref} className="inline-flex h-9 flex-none items-center whitespace-nowrap rounded-full border border-accent-btn bg-accent-btn px-4 text-[13.5px] font-semibold text-on-accent transition-colors hover:border-accent hover:bg-accent">
+              Scrie prima analiză
+            </Link>
+          </div>
+        </Section>
+      )
+    }
+    body = <InsightCard insight={latest} agencyView={agencyView} onOpenEvidence={(q) => onOpenEvidence(q, latest.evidence.find((e) => e.evidence_query === q)?.label ?? q.metric_key)} />
   }
   return (
     <Section plain id="latest-insight" title="Interpretarea AdSymphony" description="Cea mai recentă analiză publicată de echipă." action={link}>
@@ -98,10 +110,9 @@ export function Opportunities({ state, onRetry, onOpenEvidence }: OppProps) {
     const latest = latestPublished(state.value.data)
     const items = opportunitiesFrom(latest)
     const evidence = latest?.evidence[0] ?? null
-    body =
-      items.length === 0 ? (
-        <EmptyState compact title="Nicio prioritate deschisă" text="Ultima analiză publicată nu are acțiuni deschise." />
-      ) : (
+    // Fără acțiuni deschise (sau fără analiză), secțiunea nu se desenează: nu are ce arăta (decizia BX).
+    if (items.length === 0) return null
+    body = (
         <ul className="grid grid-cols-1 gap-3 lg:grid-cols-3">
           {items.map((a) => {
             const st = ACTION_LABEL[a.status]
@@ -137,7 +148,7 @@ export function Opportunities({ state, onRetry, onOpenEvidence }: OppProps) {
             )
           })}
         </ul>
-      )
+    )
   }
   return (
     <Section id="opportunities" title="Prioritățile următoare" description="Cel mult trei acțiuni deschise din ultima analiză publicată, cu responsabil, termen și, unde au fost completate, efortul și indicatorul urmărit.">

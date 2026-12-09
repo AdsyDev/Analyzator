@@ -1,5 +1,5 @@
 import type { SetupGap, SetupGaps } from '../contracts'
-import { formatInteger } from './format'
+import { formatCount } from './format'
 
 /**
  * Lista „De configurat” în cuvinte simple (decizia BV). Regula care a produs fiecare element e pe server
@@ -16,8 +16,7 @@ export interface SetupGapText {
 const NETWORKS: Record<string, string> = { instagram: 'Instagram', facebook: 'Facebook', tiktok: 'TikTok', linkedin: 'LinkedIn', youtube: 'YouTube', twitter: 'X', x: 'X', threads: 'Threads', pinterest: 'Pinterest' }
 const network = (p: string | null) => (p === null ? null : (NETWORKS[p.toLowerCase()] ?? p))
 const quoted = (xs: string[]) => xs.map((x) => `„${x.trim()}”`).join(', ')
-/** „1 zi”, „7 zile”, „27 de zile”: de la 20 în sus, numărul cere „de”. */
-const count = (n: number, one: string, many: string) => (n === 1 ? `1 ${one}` : `${formatInteger(n)} ${n % 100 === 0 || n % 100 >= 20 ? 'de ' : ''}${many}`)
+const count = formatCount
 
 /** Numele unui profil urmărit: numele afișat și handle-ul, cu rețeaua când o știm. */
 function profileName(g: Extract<SetupGap, { code: 'tracker_unmatched' }>): string {

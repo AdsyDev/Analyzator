@@ -25,3 +25,18 @@ describe('formatDuration (decizia BE)', () => {
     expect(flat(formatDuration(120 * 86400))).toBe('120 de zile')
   })
 })
+
+describe('formatCount: numărul cu substantivul lui', () => {
+  it('singular, plural și „de” de la 20 în sus', async () => {
+    const { formatCount } = await import('./format')
+    expect(formatCount(1, 'zi', 'zile')).toBe('1 zi')
+    expect(formatCount(0, 'zi', 'zile')).toBe('0 zile')
+    expect(formatCount(19, 'zi', 'zile')).toBe('19 zile')
+    expect(formatCount(20, 'zi', 'zile')).toBe('20 de zile')
+    expect(formatCount(64, 'răspuns valid', 'răspunsuri valide')).toBe('64 de răspunsuri valide')
+    expect(formatCount(100, 'zi', 'zile')).toBe('100 de zile')
+    expect(formatCount(101, 'zi', 'zile')).toBe('101 zile')
+    expect(formatCount(119, 'zi', 'zile')).toBe('119 zile')
+    expect(formatCount(1234, 'zi', 'zile')).toBe('1.234 de zile')
+  })
+})

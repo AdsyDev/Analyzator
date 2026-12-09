@@ -14,7 +14,7 @@ import { ContextBar } from './ContextBar'
 import { EvidenceHost, type EvidenceTarget } from '../shared/EvidenceHost'
 import { LatestInsight, Opportunities } from './InsightSections'
 import { ChangesSection } from './ChangesSection'
-import { OverviewKpis } from './OverviewKpis'
+import { OverviewKpis, type AutoFallback } from './OverviewKpis'
 import { AI_TREND_KEY, KPI_KEYS, TREND_KEYS } from './slots'
 
 const ALL_ENGINES = { engine: null, group: null } as const
@@ -46,6 +46,12 @@ function OverviewContent({ brand, ctx, user, aiPanel }: { brand: Brand; ctx: Que
   const sentiment = useAsync(() => providers.mentions.sentiment(ctx), [providers, key])
   const matrix = useAsync(() => providers.competition.matrix(ctx), [providers, key])
   const engines = useAsync(() => providers.ai.engines(ctx, ALL_ENGINES), [providers, key])
+  // Fără nicio mențiune revizuită, cardurile de sentiment arată sentimentul automat, etichetat ca atare (decizia BX).
+  // Citirea pornește doar atunci; cu cel puțin o revizuire, rămâne sentimentul revizuit.
+  const needAuto = sentiment.state.status === 'done' && sentiment.state.value.kind === 'ready' && sentiment.state.value.data.total === 0
+  const listening = useAsync(() => (needAuto ? providers.mentions.overview(ctx) : Promise.resolve(null)), [providers, key, needAuto])
+  const listened = listening.state.status === 'done' && listening.state.value?.kind === 'ready' ? listening.state.value.data.auto_sentiment : null
+  const autoSentiment: AutoFallback = !needAuto ? null : listening.state.status === 'loading' ? 'loading' : listened && listened.total > 0 ? listened : null
 
   const agency = isAgencyRole(user.role)
   const search = sharedSearch(params)
@@ -57,14 +63,14 @@ function OverviewContent({ brand, ctx, user, aiPanel }: { brand: Brand; ctx: Que
     <>
       {/* Grilele urmează lățimea coloanei (@container), nu a ferestrei: sidebarul AdSy AI o îngustează când e deschis. */}
       <div className="@container flex min-w-0 flex-col gap-5">
-        <OverviewKpis brand={brand} search={search} metrics={metrics.state} definitions={byKey} registryLoaded={registryLoaded} sentiment={sentiment.state} matrix={matrix.state} onRetry={metrics.reload} onOpen={setTarget} />
+        <OverviewKpis brand={brand} search={search} metrics={metrics.state} definitions={byKey} registryLoaded={registryLoaded} sentiment={sentiment.state} autoSentiment={autoSentiment} matrix={matrix.state} onRetry={metrics.reload} onOpen={setTarget} />
         <div className="grid grid-cols-1 gap-5 @5xl:grid-cols-3">
           <AiTrendCard ctx={ctx} trends={trends.state} label={byKey.get(AI_TREND_KEY)?.label ?? 'Share of voice în AI'} onRetry={trends.reload} href={href('ai')} />
           <PlatformsCard state={engines.state} onRetry={engines.reload} href={href('ai')} />
         </div>
         <div className="grid grid-cols-1 gap-5 @4xl:grid-cols-3">
           <SeoTrafficCard metrics={metrics.state} definitions={byKey} trends={trends.state} onRetry={metrics.reload} onRetryTrends={trends.reload} href={href('seo')} />
-          <ListeningCard sentiment={sentiment.state} mentions={items?.find((i) => i.metric_key === 'mentions_count') ?? null} onRetry={sentiment.reload} href={href('listening')} />
+          <ListeningCard sentiment={sentiment.state} auto={autoSentiment} mentions={items?.find((i) => i.metric_key === 'mentions_count') ?? null} onRetry={sentiment.reload} href={href('listening')} />
           <CompetitorsCard matrix={matrix.state} onRetry={matrix.reload} href={href('competition')} />
         </div>
         <ContextBar brand={brand} ctx={ctx} items={items} />

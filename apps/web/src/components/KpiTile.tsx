@@ -67,7 +67,8 @@ export function KpiTile({ icon: Glyph, title, label, definition, valueText, delt
           {label !== title && <span className="text-[11px] leading-snug text-text-3">{label}</span>}
         </span>
         <span className="pointer-events-auto relative z-10 flex-none">
-          <InfoTip>{definition}</InfoTip>
+          {/* Avertismentul e tăiat la două rânduri în card; aici se citește întreg (decizia BX). */}
+          <InfoTip>{state === 'ready' && valueText !== null && caveat ? `${definition} Starea datelor: ${caveat}` : definition}</InfoTip>
         </span>
       </div>
 
@@ -105,7 +106,7 @@ export function KpiTile({ icon: Glyph, title, label, definition, valueText, delt
               </p>
             )}
             {sub && <p className="text-[11.5px] leading-snug text-text-2">{sub}</p>}
-            {caveat && <p className="text-[11.5px] leading-snug text-warn-text">{caveat}</p>}
+            {caveat && <p className="line-clamp-2 text-[11.5px] leading-snug text-warn-text">{caveat}</p>}
           </>
         )}
       </div>

@@ -58,6 +58,16 @@ Fără signup. Cinci stări în același cadru: **autentificare** (email de serv
 
 **După macheta din propunere (11 nov. 2026, N).** Titlu „Imaginea completă a brandului”, calea „Brand Intelligence / Overview”, „Exportă raportul”. Rând de șase indicatori compacți (AI Share of Voice, Mențiuni în AI, Vizibilitate SEO, Sentiment pozitiv, Trafic organic, Poziție competitivă), fiecare cu numele exact al indicatorului dedesubt, tooltip cu definiția și legătură spre detaliu; cei din registru deschid dovezile. Apoi „Evoluția vizibilității AI” (2/3) și „Vizibilitate pe platforme” (1/3); „SEO și trafic”, „Social listening” (inel cu sentimentul mențiunilor revizuite) și „Competitori”. Dedesubt: bara de context, „Ce s-a schimbat”, „Prioritățile următoare”, „Interpretarea AdSymphony”. Lângă titlu, comutatorul „AI insights” deschide sidebarul AdSy AI din dreapta (închis la început, reținut pe dispozitiv): „Pașii recomandați” din ultima analiză publicată și întrebarea rapidă, cu buton de închidere; pe ecrane înguste acoperă pagina. Graficul de evoluție are curbă netedă, arie în degrade, puncte la capete și comutator 28 / 90 zile pentru perioada paginii; „SEO și trafic” are o linie mică fără axe; inelul de sentiment arată mențiunile revizuite. Tema implicită e cea închisă, cu paleta din machetă (N-7). Descrierea de mai jos e a versiunii anterioare.
 
+**Fără casete goale (decizia BX, 9 dec. 2026).** Cardurile din Imagine de ansamblu nu rămân goale când există o valoare reală de arătat și nu se desenează când nu au ce arăta:
+
+- *Sentiment pozitiv* și *Social listening*: cât timp nicio mențiune nu e revizuită, arată sentimentul automat al perioadei, cu numele „Sentiment pozitiv (automat, neverificat)”, eticheta „Automat, neverificat” și definiția lui în tooltip. De la prima mențiune revizuită, revin la sentimentul revizuit. Fără niciun sentiment automat, rămâne starea „Fără mențiuni revizuite”.
+- *Vizibilitate pe platforme AI*: sub fiecare platformă, numărul de răspunsuri valide și variația în puncte procentuale, venite de la server („fără comparație” când lipsește); dedesubt, platformele fără răspunsuri colectate în perioadă. Rândurile se împart pe înălțimea cardului.
+- *Competitori*: sub bare, motivul fiecărei valori „N/A”, cu textul celulei din Competiție.
+- *Ce s-a schimbat*: cardul „Decizie” apare doar când ultima analiză publicată are o acțiune deschisă; altfel rămân cele două semnale automate.
+- *Prioritățile următoare*: secțiunea apare doar cu acțiuni deschise.
+- *Interpretarea AdSymphony*: fără nicio analiză publicată, echipa vede o singură casetă cu „Scrie prima analiză” (spre „Analize și acțiuni”); clientul nu vede secțiunea.
+- *Rândul de indicatori*: pe ecran lat, cardurile desenate își împart toată lățimea (un card fără sursă nu lasă o coloană goală). Avertismentul unui card stă pe cel mult două rânduri; întreg se citește în tooltip, după definiție.
+
 Structura de mai jos e cea din propunerea din 10 nov. 2026 („Overview pentru decizii rapide"), construită în Etapa 2 (deciziile G). Designul inițial (spec cap. 12) e păstrat în tabelul de diferențe.
 
 1. „Starea datelor" (pe orice modul cu surse): date până la, pe sursă; ultima sincronizare unde utilizatorul o poate vedea; următoarea actualizare estimată.
