@@ -1,6 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import type { Brand, DataChannel, DataChannelState, DataStatus, MetricDefinition } from '../../contracts'
+import type { Brand, DataChannel, DataChannelState, DataStatus, MetricDefinition, SetupGaps } from '../../contracts'
 import { DATA_CHANNEL_STATES } from '../../contracts'
 import { StatusChip, type ChipTone } from '../../components/ui/Chip'
 import { InfoTip } from '../../components/ui/InfoTip'
@@ -11,6 +11,7 @@ import { useAsync } from '../../data/useAsync'
 import { cn } from '../../lib/cn'
 import { DATA_CHANNEL_FEEDS, DATA_STATE, ISSUE_KIND, coverageDetail, dataChannelFrequency, dataChannelName, disconnectedReason, formatShare, issueText, lastRunNote } from '../../lib/dataStatus'
 import { formatDate, formatDateTime, formatInteger, formatRange } from '../../lib/format'
+import { needsCompetitorSet, setupGapText } from '../../lib/setupGaps'
 import { BRAND_NAV, brandPath, sitePath } from '../../lib/navigation'
 import { channelName, sourceName } from '../../lib/sources'
 import { useLayout } from '../../routing/AppLayout'
@@ -33,12 +34,19 @@ function DataStatusView({ brand, canManage }: { brand: Brand; canManage: boolean
   const providers = useProviders()
   const status = useAsync(() => providers.sources.dataStatus(brand.id), [providers, brand.id])
   const registry = useAsync(() => providers.metrics.registry(), [providers])
+  // Lista „De configurat” se citește separat: o eroare a ei nu ascunde restul ecranului.
+  const gaps = useAsync(() => providers.sources.setupGaps(brand.id), [providers, brand.id])
   return (
     <Resolved state={status.state} onRetry={status.reload} loadingLabel="Se încarcă starea datelor" skeletonClass="h-64">
       {(d) => (
         <div className="flex flex-col gap-5">
           <Cards status={d} />
           <Channels status={d} brand={brand} canManage={canManage} />
+          <Section id="data-setup" title="De configurat" description="Ce se colectează deja, dar nu ajunge în rapoarte fără o legătură făcută de echipă.">
+            <Resolved state={gaps.state} onRetry={gaps.reload} loadingLabel="Se încarcă lista „De configurat”" skeletonClass="h-24">
+              {(g) => <SetupGapsList gaps={g} brand={brand} />}
+            </Resolved>
+          </Section>
           <div className="az-grid az-pair">
             <Issues status={d} className="az-s5" />
             <Section id="data-registry" title="Registrul de indicatori" description="Definiția fiecărui indicator, pe înțelesul tuturor." className="az-s7">
@@ -267,6 +275,41 @@ function Issues({ status: d, className }: { status: DataStatus; className?: stri
         </ul>
       )}
     </Section>
+  )
+}
+
+/**
+ * Lista „De configurat” (decizia BV): elementele vin calculate de `brand_setup_gaps`, în ordinea serverului. Aici sunt
+ * doar formulările și legătura spre locul unde se rezolvă.
+ */
+function SetupGapsList({ gaps, brand }: { gaps: SetupGaps; brand: Brand }) {
+  const items = gaps.items.map((g, i) => setupGapText(g, gaps, i))
+  if (items.length === 0) {
+    return <p className="rounded-lg bg-pos-soft px-3.5 py-3 text-[13.5px] leading-snug text-pos-text">Nimic de configurat: tot ce se colectează are unde să apară.</p>
+  }
+  const set = gaps.competitor_set
+  return (
+    <div className="flex flex-col gap-3">
+      <ul aria-label="De configurat" className="flex flex-col divide-y divide-border">
+        {items.map((i) => (
+          <li key={i.id} className="flex items-start gap-3 py-3 first:pt-0 last:pb-0">
+            <span className="min-w-0 flex-1">
+              <span className="block text-[14px] font-semibold leading-snug">{i.title}</span>
+              <span className="mt-0.5 block text-[13px] leading-snug text-text-2">{i.text}</span>
+            </span>
+            <StatusChip tone="neutral">{i.area}</StatusChip>
+          </li>
+        ))}
+      </ul>
+      {needsCompetitorSet(gaps) && (
+        <p className="text-[13px] leading-snug text-text-2">
+          {set ? `Setul în vigoare: versiunea ${formatInteger(set.version)}, din ${formatDate(set.effective_from)}, cu ${formatInteger(set.members)} ${set.members === 1 ? 'competitor' : 'competitori'}. ` : ''}
+          <Link to={`${brandPath(brand.id, 'config')}#competitors`} className="font-semibold underline underline-offset-2">
+            Deschide setul de competitori
+          </Link>
+        </p>
+      )}
+    </div>
   )
 }
 

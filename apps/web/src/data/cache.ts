@@ -42,7 +42,7 @@ export const CACHED_READS = {
  */
 export const LIVE_READS = {
   mentions: { pvLog: true, pvPreview: true },
-  sources: { statuses: true, freshness: true, dataStatus: true, connections: true, syncRuns: true, listAccounts: true, inspectAirbyte: true, tenantConnections: true, startOAuth: true },
+  sources: { statuses: true, freshness: true, dataStatus: true, setupGaps: true, connections: true, syncRuns: true, listAccounts: true, inspectAirbyte: true, tenantConnections: true, startOAuth: true },
   ai: { domainTypes: true },
   assistant: { settings: true, serverStatus: true, ask: true, documents: true },
   users: { people: true },

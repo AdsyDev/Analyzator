@@ -12,7 +12,7 @@ import type { NewPaidBudget, PaidBreakdown, PaidBudget, PaidFilters, PaidRow, Pa
 import type { AiCrawlerAccess, ContentGap, IndexStatus, LandingPage, RankDistribution, SearchFilters, SearchKeyword, SearchQueries, SearchSplit, ShareOfSearch } from './search'
 import type { SocialCalendarItem, SocialCompetitor, SocialFilters, SocialFollowers, SocialGroups, SocialPost, SocialSummary, SocialTiming } from './social'
 import type { ClientsProvider, ConfigProvider, UsersProvider } from './admin'
-import type { DataStatus, NewConnection, NewTenantConnection, OAuthProvider, SourceConnection, SourceFreshness, SourceStatusInfo, SyncRun, TenantConnection, TokenSaved, ValidationOutcome, AccountList, AirbyteInspection, DiscoverKind } from './source'
+import type { DataStatus, SetupGaps, NewConnection, NewTenantConnection, OAuthProvider, SourceConnection, SourceFreshness, SourceStatusInfo, SyncRun, TenantConnection, TokenSaved, ValidationOutcome, AccountList, AirbyteInspection, DiscoverKind } from './source'
 import type { AiReferralWeeks, AiReferrals, ClarityDevices, Device, TrackingQuality, TrafficChannels, TrafficDevices, UxPages, UxTrend } from './traffic'
 
 /**
@@ -100,6 +100,8 @@ export interface SourcesProvider {
   freshness(brandId: BrandId): Promise<ProviderResult<SourceFreshness[]>>
   /** Ecranul „Starea datelor” (`brand_data_status`, decizia AY): doar echipa agenției; clientul primește eroare de acces. */
   dataStatus(brandId: BrandId): Promise<ProviderResult<DataStatus>>
+  /** Lista „De configurat” (`brand_setup_gaps`, decizia BV): doar echipa agenției; clientul primește eroare de acces. */
+  setupGaps(brandId: BrandId): Promise<ProviderResult<SetupGaps>>
   /** Doar agenția (agency_admin pentru credențiale). */
   connections(brandId: BrandId): Promise<ProviderResult<SourceConnection[]>>
   syncRuns(brandId: BrandId): Promise<ProviderResult<SyncRun[]>>

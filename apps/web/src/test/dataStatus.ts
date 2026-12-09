@@ -1,4 +1,4 @@
-import type { DataChannel, DataChannelKey, DataStatus } from '../contracts'
+import type { DataChannel, DataChannelKey, DataStatus, SetupGaps } from '../contracts'
 
 /** Un rând de canal pentru teste: neconectat, dacă nu se spune altfel. Valorile sunt sintetice. */
 export function dataChannel(key: DataChannelKey, source: string, o: Partial<DataChannel> = {}): DataChannel {
@@ -53,6 +53,23 @@ export function dataStatusSample(): DataStatus {
       { code: 'no_data', key: 'social' },
       { code: 'ai_engines_missing', key: 'ai', engines: ['perplexity', 'google_ai_overview'] },
       { code: 'not_connected', items: [{ key: 'google_ads', reason: 'no_import' }, { key: 'tiktok_ads', reason: 'no_import' }] },
+    ],
+  }
+}
+
+/** Răspunsul `brand_setup_gaps` folosit în teste: câte un element din fiecare fel care poate sta lângă un set. Valori sintetice. */
+export function setupGapsSample(): SetupGaps {
+  return {
+    as_of: '2026-12-03',
+    window: { from: '2026-11-05', to: '2026-12-02', days: 28 },
+    competitor_set: { version: 2, effective_from: '2026-11-01', members: 3 },
+    items: [
+      { code: 'competitor_tracking_missing', dimension: 'social' },
+      { code: 'tracker_unmatched', dimension: 'listening', label: 'alt brand', display_name: null, platform: null },
+      { code: 'tracker_unmatched', dimension: 'social', label: 'altcineva', display_name: 'Alt Brand', platform: 'instagram' },
+      { code: 'competitor_untracked', dimension: 'listening', member: { label: 'C2', name: 'Competitor 2' }, looked_for: ['comp2', 'Comp Doi'] },
+      { code: 'competitor_untracked', dimension: 'social', member: { label: 'C3', name: 'Competitor 3' }, looked_for: ['Competitor 3'] },
+      { code: 'no_key_events', sessions_days: 27 },
     ],
   }
 }

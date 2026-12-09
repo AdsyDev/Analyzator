@@ -61,6 +61,7 @@ import { createTrafficFixtures } from './traffic'
 import { platformOf } from '../../lib/platform'
 import { fixtureListeningOverview, type FixtureSet } from './listening'
 import { fixtureDataStatus } from './dataStatus'
+import { fixtureSetupGaps } from './setupGaps'
 import { FIXTURE_DEFINITIONS, fixtureEvidence, fixtureMetrics, fixtureTrends } from './metrics'
 
 export interface FixtureOptions {
@@ -683,6 +684,13 @@ export function createFixtureProviders(options: FixtureOptions = {}): DataProvid
       return ready(
         fixtureDataStatus(statusesFile[brandId] ?? [], { today: today(), daysAgo, instantDaysAgo }, { total: FIXTURE_DEFINITIONS.length, draft: FIXTURE_DEFINITIONS.filter((d) => d.lifecycle === 'draft').length }),
       )
+    },
+    setupGaps: async (brandId) => {
+      const denied = guard<never>(brandId)
+      if (denied) return denied
+      // Ca în baza de date (decizia BV): funcția refuză clientul.
+      if (!isAgencyRole(getRole())) return failed('Lista „De configurat” este disponibilă doar echipei agenției cu acces la acest brand.')
+      return ready(fixtureSetupGaps({ today: today(), daysAgo }))
     },
     connections: async (brandId) => {
       const denied = guard<never>(brandId)

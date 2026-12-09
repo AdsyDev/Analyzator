@@ -296,3 +296,33 @@ export interface DataStatus {
   channels: DataChannel[]
   issues: DataIssue[]
 }
+
+/** Dimensiunea din Competiție la care se referă un gol de configurare: mențiuni sau social media. */
+export const SETUP_GAP_DIMENSIONS = ['listening', 'social'] as const
+export type SetupGapDimension = (typeof SETUP_GAP_DIMENSIONS)[number]
+
+/**
+ * Un element din lista „De configurat” (`brand_setup_gaps`, decizia BV): ceva ce se colectează sau s-ar putea colecta,
+ * dar nu ajunge în rapoarte fără o legătură făcută de om. Regulile sunt pe server; aici e doar forma.
+ */
+export type SetupGap =
+  /** Brandul nu are un set de competitori în vigoare; numerele spun ce se urmărește deja acum. */
+  | { code: 'no_competitor_set'; tracked_keywords: number; tracked_profiles: number }
+  /** Setul există, dar pe această dimensiune nu se urmărește nimic. */
+  | { code: 'competitor_tracking_missing'; dimension: SetupGapDimension }
+  /** Un cuvânt sau un profil urmărit acum, care nu corespunde niciunui competitor din set. */
+  | { code: 'tracker_unmatched'; dimension: SetupGapDimension; label: string | null; display_name: string | null; platform: string | null }
+  /** Un competitor din set fără nimic urmărit pe această dimensiune; `looked_for` = ce s-a căutat. */
+  | { code: 'competitor_untracked'; dimension: SetupGapDimension; member: { label: string; name: string }; looked_for: string[] }
+  /** Trafic măsurat în fereastră, dar niciun eveniment cheie. */
+  | { code: 'no_key_events'; sessions_days: number }
+
+export interface SetupGaps {
+  /** Ziua de azi la București, la momentul calculului. */
+  as_of: IsoDate
+  /** Fereastra pe care se judecă evenimentele cheie: ultimele `days` zile, încheiate ieri. */
+  window: { from: IsoDate; to: IsoDate; days: number }
+  /** Setul de competitori în vigoare azi; `null` când brandul nu are niciunul. */
+  competitor_set: { version: number; effective_from: IsoDate; members: number } | null
+  items: SetupGap[]
+}

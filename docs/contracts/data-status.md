@@ -99,6 +99,7 @@ Valorile din exemplu sunt sintetice.
 
 ## Ce nu face
 
+- Nu spune ce e de configurat de către echipă (set de competitori, cuvinte și profiluri nelegate, evenimente cheie). Asta e lista „De configurat” din același ecran, cu funcția și contractul ei: `docs/contracts/setup-gaps.md` (decizia BV).
 - Nu repornește o colectare. Aplicația nu are încă un mecanism prin care interfața să ceară o rulare (colectările pornesc din GitHub Actions); butonul „Reîncearcă importul” din machetă așteaptă o hotărâre (AY-4).
 - Nu compară cu o perioadă anterioară: nu există istoric al acoperirii, deci cardul „Acoperire medie” nu are variație.
 - Nu știe de Copilot și AI Mode: intră în regula platformelor AI odată cu etapa 6.
