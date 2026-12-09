@@ -6,13 +6,15 @@ import { TrendChart } from '../../components/TrendChart'
 import type { AsyncState } from '../../data/useAsync'
 import { AI_CADENCE_DAYS, AI_ENGINE_LABELS } from '../../lib/ai'
 import { toChartSeries, type ChartSeries } from '../../lib/chartData'
-import { formatDayMonth, formatInteger, formatMetricValue, formatRange } from '../../lib/format'
+import { formatAbsoluteChange, formatCount, formatDayMonth, formatInteger, formatMetricValue, formatRange } from '../../lib/format'
 import { resolvePeriod } from '../../lib/period'
 import { useLayout } from '../../routing/AppLayout'
 import { metricView } from '../../lib/metricView'
 import { trendReason } from '../../lib/warnings'
 import { ProviderProblem } from '../../routing/pages'
 import { MissingData, MissingScope, ReadyMark } from '../../components/MissingData'
+import { AutoChip } from '../listening/OverviewSections'
+import type { AutoFallback } from './OverviewKpis'
 import { positionRows } from './position'
 import { definitionText } from '../shared/slots'
 import { AI_TREND_KEY, ORGANIC_TREND_KEY } from './slots'
@@ -114,6 +116,9 @@ export function AiTrendCard({ ctx, trends, label, onRetry, href }: { ctx: QueryC
   )
 }
 
+/** Platformele cunoscute care nu au niciun rând în răspunsul perioadei. */
+const missingEngines = (data: AiEngineStat[]) => (Object.keys(AI_ENGINE_LABELS) as Array<keyof typeof AI_ENGINE_LABELS>).filter((k) => !data.some((e) => e.engine === k)).map((k) => AI_ENGINE_LABELS[k])
+
 export function PlatformsCard({ state, onRetry, href }: { state: AsyncState<ProviderResult<AiEngineStat[]>>; onRetry: () => void; href: string }) {
   let body
   if (state.status === 'loading') body = skeleton('Se încarcă vizibilitatea pe platforme', 'h-40')
@@ -122,17 +127,35 @@ export function PlatformsCard({ state, onRetry, href }: { state: AsyncState<Prov
   else if (state.value.data.length === 0) body = <p className="text-[13px] text-text-2">Niciun engine cu răspunsuri colectate în perioada aleasă.</p>
   else {
     body = (
-      <ul aria-label="AI Mention Rate, pe platformă" className="flex flex-col gap-0.5">
-        {[...state.value.data]
-          .sort((a, b) => (b.mention_rate ?? -1) - (a.mention_rate ?? -1))
-          .map((e) => (
-            <Bar key={e.engine} label={AI_ENGINE_LABELS[e.engine]} pct={e.mention_rate} text={formatMetricValue(e.mention_rate, 'percent') ?? 'Fără date'} />
-          ))}
-      </ul>
+      <>
+        {/* Rândurile se împart pe înălțimea cardului (egală cu a graficului de alături), fără gol dedesubt. */}
+        <ul aria-label="AI Mention Rate, pe platformă" className="flex flex-1 flex-col justify-around gap-1">
+          {[...state.value.data]
+            .sort((a, b) => (b.mention_rate ?? -1) - (a.mention_rate ?? -1))
+            .map((e) => (
+              <li key={e.engine} className="flex flex-col gap-1 rounded-lg px-2 py-1.5 text-[13px]">
+                <div className="grid grid-cols-[minmax(0,7.5rem)_minmax(0,1fr)_auto] items-center gap-3">
+                  <span className="truncate font-medium">{AI_ENGINE_LABELS[e.engine]}</span>
+                  <span aria-hidden="true" className="h-2 overflow-hidden rounded-full bg-neutral-soft">
+                    {e.mention_rate !== null && <span className="block h-full rounded-full bg-accent" style={{ width: `${Math.min(100, Math.max(0, e.mention_rate))}%` }} />}
+                  </span>
+                  <span className={`tabular-nums ${e.mention_rate === null ? 'text-text-3' : 'font-semibold'}`}>{formatMetricValue(e.mention_rate, 'percent') ?? 'Fără date'}</span>
+                </div>
+                {/* Numărul de răspunsuri și variația vin de la server; lipsa variației se spune, nu se arată ca zero. */}
+                <p className="text-[11.5px] leading-snug text-text-2 tabular-nums">
+                  {formatCount(e.valid_answers, 'răspuns valid', 'răspunsuri valide')} · {e.delta_pp === null ? 'fără comparație' : `${formatAbsoluteChange(e.delta_pp, 'percent')} față de comparație`}
+                </p>
+              </li>
+            ))}
+        </ul>
+        {missingEngines(state.value.data).length > 0 && (
+          <p className="text-[12px] leading-snug text-text-2">Fără răspunsuri colectate în perioadă: {missingEngines(state.value.data).join(', ')}.</p>
+        )}
+      </>
     )
   }
   return (
-    <Card id="ai-platforms" title="Vizibilitate pe platforme AI" description="Mention rate pe fiecare platformă, din răspunsurile valide ale perioadei." action={more(href, 'Platforme')}>
+    <Card id="ai-platforms" title="Vizibilitate pe platforme AI" description="Mention rate pe fiecare platformă, din răspunsurile valide ale perioadei, cu variația față de perioada de comparație." action={more(href, 'Platforme')}>
       {body}
     </Card>
   )
@@ -226,13 +249,43 @@ function Donut({ shares, center, caption }: { shares: SentimentDistribution['sha
   )
 }
 
-export function ListeningCard({ sentiment, mentions, onRetry, href }: { sentiment: AsyncState<ProviderResult<SentimentDistribution>>; mentions: MetricItem | null; onRetry: () => void; href: string }) {
+export function ListeningCard({ sentiment, auto, mentions, onRetry, href }: { sentiment: AsyncState<ProviderResult<SentimentDistribution>>; auto: AutoFallback; mentions: MetricItem | null; onRetry: () => void; href: string }) {
   const period = mentions ? metricView(mentions) : null
+  let description = 'Mențiunile perioadei și sentimentul lor, după revizuirea umană.'
   let body
   if (sentiment.status === 'loading') body = skeleton('Se încarcă sentimentul')
   else if (sentiment.status === 'failed') body = <ProviderProblem result={{ kind: 'error', message: sentiment.message }} onRetry={onRetry} />
   else if (sentiment.value.kind !== 'ready') body = <ProviderProblem result={sentiment.value} onRetry={onRetry} />
-  else {
+  else if (sentiment.value.data.total === 0 && auto === 'loading') body = skeleton('Se încarcă sentimentul')
+  else if (sentiment.value.data.total === 0 && auto !== null && auto !== 'loading') {
+    // Nicio mențiune revizuită: sentimentul automat al perioadei, etichetat, în locul unui inel gol (decizia BX).
+    const s = sentiment.value.data
+    description = 'Mențiunile perioadei și sentimentul lor. Fără revizuiri, sentimentul e cel dat automat la colectare.'
+    body = (
+      <>
+        <div className="flex items-center gap-4">
+          <Donut shares={auto.shares} center={formatInteger(auto.total)} caption="automat" />
+          <ul aria-label="Sentiment automat, neverificat" className="flex min-w-0 flex-1 flex-col gap-1.5 text-[13px]">
+            {SENTIMENT.map((x) => (
+              <li key={x.key} className="flex items-center gap-2">
+                <span aria-hidden="true" className="size-2.5 flex-none rounded-full" style={{ background: x.color }} />
+                <span className="flex-1">{x.label}</span>
+                <span className="tabular-nums font-semibold">{auto.shares[x.key] === null ? <span className="font-normal text-text-3">Fără date</span> : formatMetricValue(auto.shares[x.key], 'percent')}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div>
+          <AutoChip />
+        </div>
+        <p className="text-[12px] leading-snug text-text-2">
+          Nicio mențiune revizuită încă: sentimentul de mai sus e cel dat automat la colectare, din {formatInteger(auto.total)} mențiuni externe.
+          {s.unreviewed > 0 && ` ${formatInteger(s.unreviewed)} nerevizuite.`}
+          {period?.hasValue && ` Mențiuni în perioadă: ${period.valueText}.`}
+        </p>
+      </>
+    )
+  } else {
     const s = sentiment.value.data
     body = (
       <>
@@ -257,7 +310,7 @@ export function ListeningCard({ sentiment, mentions, onRetry, href }: { sentimen
     )
   }
   return (
-    <Card id="social-listening" title="Social listening" description="Mențiunile perioadei și sentimentul lor, după revizuirea umană." action={more(href, 'Mențiuni')}>
+    <Card id="social-listening" title="Social listening" description={description} action={more(href, 'Mențiuni')}>
       {body}
     </Card>
   )
@@ -276,13 +329,27 @@ export function CompetitorsCard({ matrix, onRetry, href }: { matrix: AsyncState<
     else {
       description = `Brand / ${row.label}. Ce nu este disponibil rămâne N/A, nu zero.`
       const rows = m.entities.map((e) => ({ e, cell: row.cells[e.id] })).sort((a, b) => (b.cell?.value ?? -1) - (a.cell?.value ?? -1))
+      // De ce lipsește o valoare: motivul celulei, venit de la server, grupat pe competitori (decizia BX).
+      const why = new Map<string, string[]>()
+      for (const { e, cell } of rows) if ((cell?.value ?? null) === null && cell?.reason) why.set(cell.reason, [...(why.get(cell.reason) ?? []), e.name])
       body = (
-        <ul aria-label={`Competitori după ${row.label}`} className="flex flex-col gap-0.5">
-          {rows.map(({ e, cell }) => {
-            const value = cell?.value ?? null
-            return <Bar key={e.id} label={e.name} highlight={e.kind === 'brand'} pct={cell?.unit === 'percent' ? value : null} text={value === null ? 'N/A' : (formatMetricValue(value, cell!.unit) ?? 'N/A')} />
-          })}
-        </ul>
+        <>
+          <ul aria-label={`Competitori după ${row.label}`} className="flex flex-col gap-0.5">
+            {rows.map(({ e, cell }) => {
+              const value = cell?.value ?? null
+              return <Bar key={e.id} label={e.name} highlight={e.kind === 'brand'} pct={cell?.unit === 'percent' ? value : null} text={value === null ? 'N/A' : (formatMetricValue(value, cell!.unit) ?? 'N/A')} />
+            })}
+          </ul>
+          {why.size > 0 && (
+            <ul aria-label="De ce lipsesc valori" className="flex flex-col gap-1 text-[12px] leading-snug text-text-2">
+              {[...why].map(([reason, names]) => (
+                <li key={reason}>
+                  <span className="font-medium text-text">N/A la {names.join(', ')}:</span> {reason}
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
       )
     }
   }

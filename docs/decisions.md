@@ -1281,3 +1281,29 @@ Cererea proprietarului produsului (9 dec. 2026), după întrebarea „ce mai put
 | BV-8 | Ce rămâne în afară | Reclamele competitorilor; sentimentul; mențiunile fără text | Dimensiunea de publicitate nu are încă o colectare pornită. Mențiunile web venite fără text și fără link nu pot fi verificate de un om; rămâne de întrebat Planable. |
 | BV-9 | Ce nu face | Nu modifică nimic | Setul se editează în „Configurare” (legătura din listă duce acolo), cuvintele și profilurile urmărite în Planable, evenimentele cheie în GA4. |
 | BV-10 | Numele instrumentelor în texte | Lista le numește (Planable Listening, Planable Competitors, GA4) | Spune echipei unde se face legătura. Rămâne în regula AJ-2: lista e doar pentru agenție, iar serverul o refuză clientului. `lib/setupGaps.ts` intră pe lista fișierelor exceptate din `no-tool-names.test.tsx`, lângă `lib/runReason.ts`; restul ecranului „Starea datelor” vorbește în continuare în canale. |
+
+## BW — „De configurat” arată și competitorii fără domeniu (2026-12-09)
+
+Cererea proprietarului produsului (9 dec. 2026): casetele din „Imagine de ansamblu” să nu rămână goale. La Proenzi, doi competitori apar cu „N/A” în cardul „Competitori”, iar poziția competitivă e „#2 din 2” deși setul are trei competitori. Cauza e în configurare, nu în colectare.
+
+| # | Subiect | Hotărâre | Detalii |
+|---|---|---|---|
+| BW-1 | Cauza | Competitorul nu are domeniu în set | `brand_competition` caută competitorul în răspunsurile AI după domeniu; fără el, mention rate-ul și citările sunt „unavailable”, cu motivul „Competitorul nu are domeniu în setul de competitori.” Motivul se vedea doar în tooltipul celulei din Competiție. |
+| BW-2 | Element nou în listă | `competitor_no_domain`, zona „Competitori” | După competitorii fără nimic urmărit, în ordinea setului. Textul spune ce se pierde (vizibilitatea în AI și locul în poziția competitivă) și unde se repară (o versiune nouă a setului). Nu numește instrumente. |
+| BW-3 | Aceeași regulă ca în Competiție | Testul 61 compară lista cu motivul celulei de mention rate | Doar `domain is null`, ca în `brand_competition`. Un domeniu scris greșit nu poate fi recunoscut de aplicație și nu apare aici. |
+| BW-4 | Acces | Neschimbat | Doar corpul funcției se înlocuiește; aceeași semnătură, aceleași drepturi, aceleași porți. |
+
+## BX — „Imagine de ansamblu” fără casete goale (2026-12-09)
+
+Cererea proprietarului produsului (9 dec. 2026), pe captura brandului Proenzi: „De ce avem atâtea boxuri fără nimic? Vreau să fie completate.” Nicio valoare nu e estimată (regula 1); fiecare casetă arată o valoare reală deja calculată pe server sau nu se desenează. Nicio schimbare în baza de date.
+
+| # | Subiect | Hotărâre | Detalii |
+|---|---|---|---|
+| BX-1 | Sentiment fără revizuiri | Cardul „Sentiment pozitiv” și caseta „Social listening” arată sentimentul automat, etichetat | Doar cât timp nicio mențiune din perioadă nu e revizuită. Numele devine „Sentiment pozitiv (automat, neverificat)”, cu avertismentul „Automat, neverificat de echipă.” și definiția sentimentului automat în tooltip. Cifrele sunt cele din `brand_listening_overview` (`auto_sentiment`), aceleași ca pe pagina Social listening. **Schimbă hotărârea din 10 nov. 2026** („procentul nu apare fără eșantion revizuit”) și excepția e trecută în contractul `AutoSentiment`: aprobată explicit de proprietarul produsului. De la prima revizuire, cardurile revin la sentimentul revizuit. |
+| BX-2 | Când se citește sentimentul automat | Doar când e nevoie | Pagina cere `brand_listening_overview` numai dacă distribuția revizuită are totalul zero. |
+| BX-3 | Fără analiză publicată | O singură casetă pentru echipă; nimic pentru client | Înainte, trei casete spuneau același lucru (Decizie, Prioritățile următoare, Interpretarea AdSymphony). Echipa vede „Brandul nu are încă o analiză publicată.” și butonul „Scrie prima analiză”. |
+| BX-4 | Fără acțiuni deschise | „Prioritățile următoare” și cardul „Decizie” nu se desenează | Analiza publicată rămâne în „Interpretarea AdSymphony”. „Ce s-a schimbat” spune atunci „Două semnale automate”. |
+| BX-5 | Platformele AI | Răspunsuri valide și variația, pe fiecare platformă | `valid_answers` și `delta_pp` veneau deja de la server și nu erau afișate. Lipsa variației se spune („fără comparație”), nu se arată ca zero. Platformele cunoscute fără niciun rând în perioadă sunt numite dedesubt. |
+| BX-6 | Competitori | Motivul fiecărui „N/A”, sub bare | Textul `reason` al celulei din Competiție (de ex. „Competitorul nu are domeniu în setul de competitori.”), grupat pe competitori. |
+| BX-7 | Rândul de indicatori | Fără coloană goală; avertisment pe cel mult două rânduri | Pe ecran lat, cardurile desenate își împart lățimea. Avertismentul întreg trece în tooltip („Starea datelor: …”), după definiție. |
+| BX-8 | Ce rămâne gol | Semnalele fără variație de cel puțin 5 % | „Niciun indicator principal nu are o variație favorabilă…” e un rezultat, nu o lipsă. |

@@ -314,6 +314,8 @@ export type SetupGap =
   | { code: 'tracker_unmatched'; dimension: SetupGapDimension; label: string | null; display_name: string | null; platform: string | null }
   /** Un competitor din set fără nimic urmărit pe această dimensiune; `looked_for` = ce s-a căutat. */
   | { code: 'competitor_untracked'; dimension: SetupGapDimension; member: { label: string; name: string }; looked_for: string[] }
+  /** Un competitor din set fără domeniu: nu poate fi găsit în răspunsurile AI (decizia BW). */
+  | { code: 'competitor_no_domain'; member: { label: string; name: string } }
   /** Trafic măsurat în fereastră, dar niciun eveniment cheie. */
   | { code: 'no_key_events'; sessions_days: number }
 

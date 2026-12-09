@@ -122,13 +122,13 @@ export function ChangesSection({ metrics, definitions, insights, onOpenMetric, o
           ) : undefined
         }
       />
-    ) : (
-      <Card kind="Decizie" tone="accent" title={null} empty={insights.status === 'loading' ? 'Se încarcă analizele…' : 'Nicio acțiune deschisă în ultima analiză publicată.'} />
-    )
+    ) : insights.status === 'loading' ? (
+      <Card kind="Decizie" tone="accent" title={null} empty="Se încarcă analizele…" />
+    ) : null // Fără analiză publicată sau fără acțiuni deschise, cardul nu se desenează (decizia BX).
 
   return (
-    <Section id="changes" title="Ce s-a schimbat" description="Trei semnale: cea mai mare variație favorabilă, cea mai mare variație nefavorabilă și următoarea decizie din analiza echipei. Semnalele automate nu sunt concluzii.">
-      <ul className="grid grid-cols-1 gap-3 lg:grid-cols-3">
+    <Section id="changes" title="Ce s-a schimbat" description={decision ? 'Trei semnale: cea mai mare variație favorabilă, cea mai mare variație nefavorabilă și următoarea decizie din analiza echipei. Semnalele automate nu sunt concluzii.' : 'Două semnale automate: cea mai mare variație favorabilă și cea mai mare variație nefavorabilă. Nu sunt concluzii.'}>
+      <ul className={`grid grid-cols-1 gap-3 ${decision ? 'lg:grid-cols-3' : 'lg:grid-cols-2'}`}>
         {signalCard('Oportunitate', signals.opportunity, onOpenMetric, loading)}
         {signalCard('Risc', signals.risk, onOpenMetric, loading)}
         {decision}

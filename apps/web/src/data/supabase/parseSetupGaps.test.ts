@@ -25,6 +25,13 @@ describe('parseSetupGaps (contractul `brand_setup_gaps`)', () => {
     expect(parsed?.items).toEqual([{ code: 'no_competitor_set', tracked_keywords: 3, tracked_profiles: 0 }])
   })
 
+  it('competitor fără domeniu (BW): trece cu eticheta și numele; fără nume e respins', () => {
+    const ok = parseSetupGaps(wire((d) => { d.items.splice(5, 0, { code: 'competitor_no_domain', member: { label: 'C2', name: 'Competitor 2', id: 'x' } }) }))
+    expect(ok?.items[5]).toEqual({ code: 'competitor_no_domain', member: { label: 'C2', name: 'Competitor 2' } })
+    expect(parseSetupGaps(wire((d) => { d.items.push({ code: 'competitor_no_domain', member: { label: 'C2', name: ' ' } }) }))).toBeNull()
+    expect(parseSetupGaps(wire((d) => { d.competitor_set = null; d.items = [{ code: 'no_competitor_set', tracked_keywords: 0, tracked_profiles: 0 }, { code: 'competitor_no_domain', member: { label: 'C1', name: 'X' } }] }))).toBeNull()
+  })
+
   it('lista goală e un răspuns valid (nimic de configurat)', () => {
     expect(parseSetupGaps(wire((d) => { d.items = [] }))?.items).toEqual([])
   })

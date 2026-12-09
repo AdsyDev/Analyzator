@@ -1,6 +1,6 @@
 import { ChartBarIcon, ChatCircleTextIcon, RobotIcon, SmileyIcon, StackIcon, TrophyIcon, type Icon } from '@phosphor-icons/react'
 import { Link } from 'react-router-dom'
-import type { Brand, CompetitionMatrix, MetricDefinition, MetricsBundle, ProviderResult, SentimentDistribution } from '../../contracts'
+import type { AutoSentiment, Brand, CompetitionMatrix, MetricDefinition, MetricsBundle, ProviderResult, SentimentDistribution } from '../../contracts'
 import { KpiTile } from '../../components/KpiTile'
 import type { AsyncState } from '../../data/useAsync'
 import { formatInteger, formatMetricValue, formatRange } from '../../lib/format'
@@ -10,7 +10,14 @@ import { brandPath } from '../../lib/navigation'
 import type { EvidenceTarget } from '../shared/EvidenceHost'
 import { UNREGISTERED_TITLE, definitionText, unregisteredReason } from '../shared/slots'
 import { positionRows } from './position'
+import { AUTO_DEFINITION } from '../listening/OverviewSections'
 import { OVERVIEW_CARDS } from './slots'
+
+/**
+ * Sentimentul automat al perioadei, arătat în locul celui revizuit doar când nicio mențiune nu a fost revizuită
+ * (decizia BX): `null` = nu se folosește sau nu există, `'loading'` = se citește.
+ */
+export type AutoFallback = AutoSentiment | 'loading' | null
 
 interface Props {
   brand: Brand
@@ -21,6 +28,7 @@ interface Props {
   /** Registrul a răspuns: o cheie fără definiție e atunci „Indicator nedefinit”, nu starea „fără sursă” (decizia AG). */
   registryLoaded: boolean
   sentiment: AsyncState<ProviderResult<SentimentDistribution>>
+  autoSentiment: AutoFallback
   matrix: AsyncState<ProviderResult<CompetitionMatrix>>
   onRetry: () => void
   onOpen: (target: EvidenceTarget) => void
@@ -47,6 +55,7 @@ export function sentimentLine(s: SentimentDistribution): string {
 }
 
 const SENTIMENT_LABEL = 'Sentiment pozitiv (mențiuni revizuite)'
+const AUTO_SENTIMENT_LABEL = 'Sentiment pozitiv (automat, neverificat)'
 const SENTIMENT_DEFINITION = 'Ponderea mențiunilor cu sentiment pozitiv din mențiunile revizuite de echipă, în perioada selectată. Mențiunile nerevizuite și postările din conturile proprii nu intră.'
 const POSITION_LABEL = 'Locul în setul de competitori (AI)'
 const POSITION_DEFINITION = 'Locul brandului printre competitorii din setul în vigoare, pe primul indicator AI din matricea de Competiție. Entitățile fără valoare nu intră în clasament. Nu e un scor compus.'
@@ -65,11 +74,12 @@ function gate<T>(state: AsyncState<ProviderResult<T>>): { data: T } | { tile: { 
  * dovezi la click); sentimentul și poziția competitivă vin din `brand_mention_sentiment` și din matricea de Competiție.
  * Fiecare card își păstrează starea: lipsa unei surse nu le blochează pe celelalte.
  */
-export function OverviewKpis({ brand, search, metrics, definitions, registryLoaded, sentiment, matrix, onRetry, onOpen }: Props) {
+export function OverviewKpis({ brand, search, metrics, definitions, registryLoaded, sentiment, autoSentiment, matrix, onRetry, onOpen }: Props) {
   const viewOf = useMetricView()
   const items = metrics.status === 'done' ? metrics.value.items : []
   return (
-    <div className="grid grid-cols-2 gap-2.5 sm:gap-3 @3xl:grid-cols-3 @7xl:grid-cols-6" data-testid="kpi-grid">
+    // Pe rândul lat, cardurile desenate își împart toată lățimea: un card fără sursă nu lasă o coloană goală (decizia BX).
+    <div className="grid grid-cols-2 gap-2.5 sm:gap-3 @3xl:grid-cols-3 @7xl:grid-flow-col @7xl:auto-cols-fr @7xl:grid-cols-none" data-testid="kpi-grid">
       {OVERVIEW_CARDS.map((card) => {
         const detail = (
           <Link to={`${brandPath(brand.id, card.module)}${search}`} className="text-[11.5px] font-medium text-accent-text hover:underline" aria-label={`${card.category}: ${card.detailLabel}`}>
@@ -83,6 +93,18 @@ export function OverviewKpis({ brand, search, metrics, definitions, registryLoad
           if ('tile' in g) return <KpiTile key={card.key} icon={icon} title={card.category} label={SENTIMENT_LABEL} definition={SENTIMENT_DEFINITION} detail={detail} onRetry={onRetry} {...g.tile} />
           const s = g.data
           const has = s.total > 0 && s.shares.positive !== null
+          // Nicio mențiune revizuită: sentimentul automat, cu numele și avertismentul lui, nu o casetă goală (decizia BX).
+          if (!has && autoSentiment === 'loading') return <KpiTile key={card.key} icon={icon} title={card.category} label={AUTO_SENTIMENT_LABEL} definition={AUTO_DEFINITION} detail={detail} state="loading" valueText={null} />
+          if (!has && autoSentiment !== null && autoSentiment !== 'loading' && autoSentiment.shares.positive !== null) {
+            return (
+              <KpiTile
+                key={card.key} icon={icon} title={card.category} label={AUTO_SENTIMENT_LABEL} definition={AUTO_DEFINITION} detail={detail} state="ready" status="ok"
+                valueText={formatMetricValue(autoSentiment.shares.positive, 'percent')}
+                sub={`${formatInteger(autoSentiment.positive)} pozitive din ${formatInteger(autoSentiment.total)} cu sentiment automat${s.unreviewed > 0 ? ` · ${formatInteger(s.unreviewed)} nerevizuite` : ''}`}
+                caveat="Automat, neverificat de echipă."
+              />
+            )
+          }
           return (
             <KpiTile
               key={card.key} icon={icon} title={card.category} label={SENTIMENT_LABEL} definition={SENTIMENT_DEFINITION} detail={detail} state="ready" status={has ? 'ok' : 'unavailable'}

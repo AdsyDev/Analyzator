@@ -1,6 +1,6 @@
 # De configurat: ce se colectează, dar nu ajunge în rapoarte
 
-Contractul funcției `public.brand_setup_gaps(p_brand_id uuid) returns jsonb` (decizia BV, migrația `20261209090000_brand_setup_gaps.sql`). Hrănește secțiunea „De configurat” din ecranul „Starea datelor” (`/brands/{id}/sources`), sub tabelul „Canalele brandului”.
+Contractul funcției `public.brand_setup_gaps(p_brand_id uuid) returns jsonb` (decizia BV, migrația `20261209090000_brand_setup_gaps.sql`; competitorii fără domeniu: decizia BW, migrația `20261209150000_setup_gaps_competitor_domain.sql`). Hrănește secțiunea „De configurat” din ecranul „Starea datelor” (`/brands/{id}/sources`), sub tabelul „Canalele brandului”.
 
 Lista spune ce lipsește din configurarea făcută de echipă, nu din colectare: date care se citesc zilnic și rămân în afara rapoartelor fiindcă nimeni nu le-a legat de ceva. Până la BV, aceste goluri se vedeau doar în jurnalele colectărilor (notele de atribuire din `sync_runs.errors`).
 
@@ -50,6 +50,7 @@ Același regim ca `brand_data_status` (`docs/contracts/data-status.md`).
 | `competitor_tracking_missing` | setul există, dar pentru o dimensiune nu s-a citit niciodată nimic | `dimension` |
 | `tracker_unmatched` | un cuvânt sau un profil urmărit acum nu se potrivește cu niciun competitor din set: datele lui se colectează și nu apar nicăieri | `dimension`, `label`, `display_name` și `platform` (ambele `null` la `listening`; la `social`, `platform` vine din cel mai recent rând zilnic al profilului și e `null` dacă nu are niciunul) |
 | `competitor_untracked` | un competitor din set nu are niciun cuvânt, respectiv niciun profil urmărit: celula lui din Competiție e „N/A” | `dimension`, `member: { label, name }` (`label` = `C1`, `C2`… ca în Competiție), `looked_for`: ce a căutat potrivirea (cuvintele sau profilurile declarate, altfel numele) |
+| `competitor_no_domain` | un competitor din set nu are domeniu: `brand_competition` îl caută în răspunsurile AI după domeniu, deci mention rate-ul și citările lui sunt „N/A”, iar poziția competitivă a brandului se calculează fără el | `member: { label, name }` |
 | `no_key_events` | în fereastră există zile cu sesiuni în `web_daily` și nicio zi cu rânduri în `web_key_events`: conversiile și ratele lor rămân fără date | `sessions_days`: zilele cu sesiuni |
 
 Ordinea în cadrul aceluiași cod:
@@ -57,6 +58,8 @@ Ordinea în cadrul aceluiași cod:
 - `competitor_tracking_missing`: `listening`, apoi `social`.
 - `tracker_unmatched`: cuvintele, alfabetic, apoi profilurile, după numele afișat.
 - `competitor_untracked`: în ordinea competitorilor din set; pentru același competitor, `listening` înainte de `social`. Apare pentru o dimensiune doar dacă pe ea se urmărește ceva (altfel există deja `competitor_tracking_missing`). Se judecă pe toate cuvintele și profilurile citite vreodată, nu doar pe cele din ultimele 7 zile, ca să spună același lucru ca pagina Competiție.
+
+- `competitor_no_domain`: în ordinea competitorilor din set, după toate elementele `competitor_untracked`.
 
 Fără niciun element, lista e goală, iar ecranul spune „Nimic de configurat: tot ce se colectează are unde să apară.”
 
@@ -75,4 +78,4 @@ Fiecare element are o zonă („Competitori” sau „Trafic pe site”), un tit
 
 ## Teste
 
-`supabase/tests/database/61_brand_setup_gaps.test.sql` (fiecare cod, ordinea, concordanța cu celulele „unavailable” din `brand_competition` pe aceleași date, versiune nouă de set, acces pe roluri și pe tenant), `04_security_inventory.test.sql` (inventarul funcțiilor), `apps/web/src/data/supabase/parseSetupGaps.test.ts` (contractul în interfață), `apps/web/src/lib/setupGaps.test.ts` (textele), `apps/web/src/screens/sources/DataStatusPage.test.tsx` (secțiunea).
+`supabase/tests/database/61_brand_setup_gaps.test.sql` (fiecare cod, ordinea, concordanța cu celulele „unavailable” din `brand_competition` pe aceleași date, inclusiv motivul „fără domeniu” al celulei de mention rate, versiune nouă de set, acces pe roluri și pe tenant), `04_security_inventory.test.sql` (inventarul funcțiilor), `apps/web/src/data/supabase/parseSetupGaps.test.ts` (contractul în interfață), `apps/web/src/lib/setupGaps.test.ts` (textele), `apps/web/src/screens/sources/DataStatusPage.test.tsx` (secțiunea).

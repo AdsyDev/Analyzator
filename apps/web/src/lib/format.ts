@@ -15,6 +15,13 @@ export function formatInteger(v: number): string {
   return INT.format(v)
 }
 
+/** „1 zi”, „7 zile”, „27 de zile”: de la 20 în sus (și la sute rotunde), numărul cere „de”. */
+export function formatCount(n: number, one: string, many: string): string {
+  if (n === 1) return `1 ${one}`
+  const rest = Math.abs(n) % 100
+  return `${formatInteger(n)} ${n !== 0 && (rest === 0 || rest >= 20) ? 'de ' : ''}${many}`
+}
+
 export function formatCompact(v: number): string {
   const abs = Math.abs(v)
   if (abs >= 1_000_000) return `${ONE.format(v / 1_000_000)}M`

@@ -113,7 +113,7 @@ reset role;
 select tests.authenticate_as('30000000-0000-0000-0000-000000000002');
 select lives_ok($$ select * from public.create_competitor_set_version('20000000-0000-0000-0000-000000000011', current_date, 'BV',
   '[{"name":"Competitor 1","domain":"competitor1.test","listening_keywords":["Alt Brand"],"social_handles":["altcineva"]},
-    {"name":"Competitor 2","domain":"competitor2.test"}]') $$, 'G4: versiune nouă, în vigoare de azi');
+    {"name":"Competitor 2"}]') $$, 'G4: versiune nouă, în vigoare de azi; Competitor 2 nu are domeniu');
 select is(pg_temp.g() -> 'competitor_set' ->> 'version', '2', 'G4: lista judecă setul în vigoare azi');
 select is(pg_temp.g() -> 'competitor_set' ->> 'members', '2', 'G4: cu membrii lui');
 select is(pg_temp.items('tracker_unmatched', 'listening') -> 0 ->> 'label', '  COMPETITOR 1 ',
@@ -123,6 +123,22 @@ select is((select jsonb_agg(i ->> 'label' order by i ->> 'label') from jsonb_arr
   'G4: profilurile „altcineva” sunt acum ale lui Competitor 1; cel găsit înainte după nume rămâne nelegat');
 select is((select jsonb_agg((i ->> 'dimension') || ' ' || (i -> 'member' ->> 'label')) from jsonb_array_elements(pg_temp.items('competitor_untracked')) i),
   '["listening C2", "social C2"]'::jsonb, 'G4: Competitor 2 rămâne fără nimic urmărit');
+
+-- BW: competitor fără domeniu. În seed toți au domeniu, deci până aici elementul nu a apărut.
+select is(pg_temp.items('competitor_no_domain'),
+  jsonb_build_array(jsonb_build_object('code', 'competitor_no_domain', 'member', jsonb_build_object('label', 'C2', 'name', 'Competitor 2'))),
+  'G4 (BW): competitorul fără domeniu apare o dată, cu eticheta din Competiție; cel cu domeniu nu');
+select is((pg_temp.codes())[array_length(pg_temp.codes(), 1)], 'competitor_no_domain', 'G4 (BW): după competitorii fără nimic urmărit');
+-- Aceeași regulă ca în Competiție: în listă exact când mention rate-ul lui e „unavailable” din lipsa domeniului.
+select is(
+  (select jsonb_agg(m.name order by m.sort_order, m.name)
+   from jsonb_array_elements(public.brand_competition('20000000-0000-0000-0000-000000000011', pg_temp.t(19), pg_temp.t()) -> 'groups') g,
+        jsonb_array_elements(g -> 'rows') r, jsonb_each(r -> 'cells') c
+   join public.competitor_set_members m on m.id::text = c.key
+   where g ->> 'dimension' = 'ai' and r ->> 'key' = 'ai_mention_rate'
+     and c.value ->> 'reason' = 'Competitorul nu are domeniu în setul de competitori.'),
+  (select jsonb_agg(i -> 'member' ->> 'name') from jsonb_array_elements(pg_temp.items('competitor_no_domain')) i),
+  'G4 (BW): lista și celula de mention rate din Competiție spun același lucru');
 reset role;
 
 -- ===== G5. GA4 fără evenimente cheie ================================================================================================

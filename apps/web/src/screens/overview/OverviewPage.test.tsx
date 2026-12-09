@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { App } from '../../App'
 import { createUnconfiguredAuth } from '../../auth/createAuthSource'
 import type { AuthSource } from '../../auth/types'
-import { failed, notConnected, ready, type DataProviders, type Insight, type MetricItem, type Role, type SentimentDistribution } from '../../contracts'
+import { failed, notConnected, ready, type DataProviders, type AutoSentiment, type Insight, type MetricItem, type Role, type SentimentDistribution } from '../../contracts'
 import { createFixtureProviders } from '../../data/fixtures/createFixtureProviders'
 import { createSupabaseProviders } from '../../data/supabase/providers'
 import { createPreviewAuth } from '../../preview/previewAuth'
@@ -66,6 +66,18 @@ const NAMES = { sov: 'Share of voice în AI', ai: 'AI Mention Rate', seo: 'Vizib
 const ORDER = [NAMES.sov, NAMES.ai, NAMES.seo, NAMES.sentiment, NAMES.clicks, NAMES.position]
 // Urinal (fixtures) nu are pozițiile în căutări colectate: cardul „Vizibilitate în căutări” nu apare, pagina îl numește (decizia AG).
 const SHOWN = ORDER.filter((n) => n !== NAMES.seo)
+const NONE_REVIEWED: Partial<SentimentDistribution> = { total: 0, positive: 0, neutral: 0, shares: { positive: null, neutral: null, negative: null } }
+const AUTO: AutoSentiment = { total: 40, positive: 22, neutral: 12, negative: 6, unknown: 3, owned_excluded: 0, shares: { positive: 55, neutral: 30, negative: 15 }, net: 40 }
+const AUTO_NONE: AutoSentiment = { total: 0, positive: 0, neutral: 0, negative: 0, unknown: 5, owned_excluded: 0, shares: { positive: null, neutral: null, negative: null }, net: null }
+/** Nicio mențiune revizuită (decizia BX), cu sentimentul automat dat. */
+const noneReviewed = (auto: AutoSentiment, o: Partial<SentimentDistribution> = {}) => (b: DataProviders): DataProviders => ({
+  ...b,
+  mentions: {
+    ...b.mentions,
+    sentiment: async () => ready(sentimentOf({ ...NONE_REVIEWED, ...o })),
+    overview: async (c) => { const r = await b.mentions.overview(c); return r.kind === 'ready' ? ready({ ...r.data, auto_sentiment: auto }) : r },
+  },
+})
 const sentimentOf = (o: Partial<SentimentDistribution>): SentimentDistribution => ({ total: 4, positive: 3, neutral: 1, negative: 0, unreviewed: 2, without_content: 0, other_language: 0, owned_excluded: 0, shares: { positive: 75, neutral: 25, negative: 0 }, ...o })
 
 describe('Overview: compoziția din macheta propunerii', () => {
@@ -159,13 +171,34 @@ describe('Overview: cei șase indicatori', () => {
     expect(c).toHaveTextContent('3 din 4 revizuite · 2 nerevizuite')
   })
 
-  it('fără mențiuni revizuite, sentimentul e lipsă explicată, nu 0 %', async () => {
-    setup({ wrap: (b) => ({ ...b, mentions: { ...b.mentions, sentiment: async () => ready(sentimentOf({ total: 0, positive: 0, neutral: 0, shares: { positive: null, neutral: null, negative: null } })) } }) })
+  it('fără mențiuni revizuite (BX): cardul arată sentimentul automat, cu numele și avertismentul lui', async () => {
+    setup({ wrap: noneReviewed(AUTO) })
     await loaded()
-    const c = card(NAMES.sentiment)
+    const c = await screen.findByRole('article', { name: 'Sentiment pozitiv (automat, neverificat)' })
+    expect(c).toHaveTextContent('55 %')
+    expect(c).toHaveTextContent('22 pozitive din 40 cu sentiment automat · 2 nerevizuite')
+    expect(c).toHaveTextContent('Automat, neverificat de echipă.')
+    expect(screen.queryByRole('article', { name: NAMES.sentiment })).toBeNull()
+    await userEvent.click(within(c).getByRole('button', { name: 'Ce înseamnă indicatorul' }))
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(/dat automat, la colectare, fiecărei mențiuni externe, neverificat de un om/)
+  })
+
+  it('fără mențiuni revizuite și fără sentiment automat: lipsă explicată, nu 0 %', async () => {
+    setup({ wrap: noneReviewed(AUTO_NONE) })
+    await loaded()
+    const c = await screen.findByRole('article', { name: NAMES.sentiment })
     expect(c).toHaveTextContent('Fără mențiuni revizuite')
     expect(c).toHaveTextContent('Nicio mențiune revizuită încă · 2 nerevizuite.')
     expect(c.textContent).not.toMatch(/%/)
+  })
+
+  it('cu cel puțin o mențiune revizuită, sentimentul automat nu se cere și nu apare', async () => {
+    const overview = vi.fn()
+    setup({ wrap: (b) => ({ ...b, mentions: { ...b.mentions, sentiment: async () => ready(sentimentOf({})), overview } }) })
+    await loaded()
+    expect(card(NAMES.sentiment)).toHaveTextContent('75 %')
+    expect(overview).not.toHaveBeenCalled()
+    expect(screen.queryByText(/Automat, neverificat/)).toBeNull()
   })
 
   it('poziția competitivă e locul brandului în set pe AI, din matricea de Competiție; nu e un scor', async () => {
@@ -192,6 +225,12 @@ describe('Overview: cei șase indicatori', () => {
     await loaded()
     expect(card(NAMES.ai)).toHaveAttribute('data-status', 'partial')
     expect(card(NAMES.ai).textContent).toMatch(/\d/)
+    // BX: avertismentul stă pe cel mult două rânduri în card; întreg se citește în tooltip, după definiție.
+    const warning = card(NAMES.ai).querySelector('p.text-warn-text')!
+    expect(warning).toHaveClass('line-clamp-2')
+    await userEvent.click(within(card(NAMES.ai)).getByRole('button', { name: 'Ce înseamnă indicatorul' }))
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(`Starea datelor: ${warning.textContent}`)
+    await userEvent.keyboard('{Escape}')
     // Fără sursă, cardul nu apare; pagina îl numește (decizia AG).
     expect(screen.queryByRole('article', { name: NAMES.seo })).toBeNull()
     expect(await missingNotice()).toHaveTextContent('Vizibilitate în căutări')
@@ -234,12 +273,28 @@ describe('Overview: cardurile de sub indicatori', () => {
   })
 
   it('vizibilitate pe platforme: engine-urile în ordinea valorii; cel fără date rămâne „Fără date”, fără bară', async () => {
-    const stat = (engine: 'chatgpt' | 'gemini' | 'perplexity', mention_rate: number | null) => ({ engine, mention_rate, delta_pp: null, valid_answers: 10, total_answers: 10, status: 'ok' as const })
-    setup({ wrap: (b) => ({ ...b, ai: { ...b.ai, engines: async () => ready([stat('chatgpt', 40), stat('gemini', null), stat('perplexity', 55.5)]) } }) })
+    const stat = (engine: 'chatgpt' | 'gemini' | 'perplexity', mention_rate: number | null, delta_pp: number | null = null, valid_answers = 10) => ({ engine, mention_rate, delta_pp, valid_answers, total_answers: valid_answers, status: 'ok' as const })
+    setup({ wrap: (b) => ({ ...b, ai: { ...b.ai, engines: async () => ready([stat('chatgpt', 40, -1.5, 64), stat('gemini', null, null, 1), stat('perplexity', 55.5)]) } }) })
     await loaded()
     const items = within(await within(section('Vizibilitate pe platforme AI')).findByRole('list', { name: 'AI Mention Rate, pe platformă' })).getAllByRole('listitem')
-    expect(items.map((i) => i.textContent?.replace(/\s/g, ' '))).toEqual(['Perplexity55,5 %', 'ChatGPT40 %', 'GeminiFără date'])
+    // BX: sub fiecare platformă, câte răspunsuri valide are și variația venită de la server; lipsa variației se spune.
+    expect(items.map((i) => i.textContent?.replace(/\s/g, ' '))).toEqual([
+      'Perplexity55,5 %10 răspunsuri valide · fără comparație',
+      'ChatGPT40 %64 de răspunsuri valide · −1,5 p.p. față de comparație',
+      'GeminiFără date1 răspuns valid · fără comparație',
+    ])
     expect(items[2]!.querySelector('[style]')).toBeNull()
+    expect(section('Vizibilitate pe platforme AI')).toHaveTextContent('Fără răspunsuri colectate în perioadă: AI Overviews.')
+  })
+
+  it('vizibilitate pe platforme: cu toate platformele prezente, nu apare nota despre cele lipsă', async () => {
+    const stat = (engine: 'chatgpt' | 'gemini' | 'perplexity' | 'aio') => ({ engine, mention_rate: 10, delta_pp: 0.4, valid_answers: 20, total_answers: 20, status: 'ok' as const })
+    setup({ wrap: (b) => ({ ...b, ai: { ...b.ai, engines: async () => ready([stat('chatgpt'), stat('gemini'), stat('perplexity'), stat('aio')]) } }) })
+    await loaded()
+    const s = section('Vizibilitate pe platforme AI')
+    await within(s).findByRole('list', { name: 'AI Mention Rate, pe platformă' })
+    expect(s).toHaveTextContent('20 de răspunsuri valide · +0,4 p.p. față de comparație')
+    expect(s).not.toHaveTextContent('Fără răspunsuri colectate')
   })
 
   it('SEO și trafic: seria de clickuri și trei indicatori din registru, cu numele lor', async () => {
@@ -260,12 +315,26 @@ describe('Overview: cardurile de sub indicatori', () => {
     expect(within(section('Social listening')).getByRole('img', { name: '4 revizuite' })).toBeInTheDocument()
   })
 
-  it('Social listening fără nicio mențiune revizuită', async () => {
-    setup({ wrap: (b) => ({ ...b, mentions: { ...b.mentions, sentiment: async () => ready(sentimentOf({ total: 0, positive: 0, neutral: 0, unreviewed: 0, shares: { positive: null, neutral: null, negative: null } })) } }) })
+  it('Social listening fără nicio mențiune revizuită (BX): sentimentul automat, etichetat, în locul inelului gol', async () => {
+    setup({ wrap: noneReviewed(AUTO, { unreviewed: 5 }) })
+    await loaded()
+    const s = section('Social listening')
+    const list = within(await within(s).findByRole('list', { name: 'Sentiment automat, neverificat' })).getAllByRole('listitem')
+    expect(list.map((l) => l.textContent?.replace(/\s/g, ' '))).toEqual(['Pozitiv55 %', 'Neutru30 %', 'Negativ15 %'])
+    expect(within(s).getByRole('img', { name: '40 automat' })).toBeInTheDocument()
+    expect(within(s).getByText('Automat, neverificat')).toBeInTheDocument()
+    expect(s).toHaveTextContent('Nicio mențiune revizuită încă: sentimentul de mai sus e cel dat automat la colectare, din 40 mențiuni externe. 5 nerevizuite.')
+    expect(s).toHaveTextContent('Fără revizuiri, sentimentul e cel dat automat la colectare.')
+    expect(within(s).queryByRole('list', { name: 'Sentiment, din mențiunile revizuite' })).toBeNull()
+  })
+
+  it('Social listening fără revizuiri și fără sentiment automat: „Fără date”, nu 0 %', async () => {
+    setup({ wrap: noneReviewed(AUTO_NONE, { unreviewed: 0 }) })
     await loaded()
     const s = section('Social listening')
     expect(await within(s).findAllByText('Fără date')).toHaveLength(3)
     expect(s).toHaveTextContent('Nicio mențiune revizuită încă')
+    expect(within(s).queryByText('Automat, neverificat')).toBeNull()
   })
 
   it('Competitori: brandul și competitorii pe același indicator AI; ce lipsește rămâne N/A', async () => {
@@ -287,10 +356,14 @@ describe('Overview: cardurile de sub indicatori', () => {
     })
     await loaded()
     const s = section('Competitori')
-    const items = within(await within(s).findByRole('list')).getAllByRole('listitem')
+    const items = within(await within(s).findByRole('list', { name: /^Competitori după / })).getAllByRole('listitem')
     expect(items).toHaveLength(4)
     expect(items.some((i) => i.textContent?.startsWith('Urinal'))).toBe(true)
     expect(items[items.length - 1]).toHaveTextContent('N/A')
+    // BX: motivul lipsei, venit de la server, se citește sub bare, nu doar în tooltipul din Competiție.
+    const why = within(within(s).getByRole('list', { name: 'De ce lipsesc valori' })).getAllByRole('listitem')
+    expect(why).toHaveLength(1)
+    expect(why[0]).toHaveTextContent(/^N\/A la .+: Sursa nu oferă metrica\.$/)
     expect(within(s).getByRole('link', { name: 'Toată comparația' })).toHaveAttribute('href', '/brands/brand-urinal/competition')
   })
 
@@ -473,10 +546,13 @@ describe('Overview: „Ce s-a schimbat"', () => {
     expect(d).toHaveTextContent('Din analiza publicată de AdSymphony')
   })
 
-  it('fără analize disponibile, decizia rămâne goală, cu explicație', async () => {
-    setup({ wrap: (b) => ({ ...b, insights: { ...b.insights, list: async () => notConnected('Analizele vor fi disponibile după configurarea fluxului editorial.') } }) })
+  it('fără analiză publicată (BX): cardul „Decizie” nu se desenează; rămân cele două semnale automate', async () => {
+    setup({ wrap: (b) => ({ ...b, insights: { ...b.insights, list: async () => ready([]) } }) })
     await loaded()
-    expect(within(section('Ce s-a schimbat')).getByRole('listitem', { name: 'Decizie' })).toHaveTextContent('Nicio acțiune deschisă în ultima analiză publicată.')
+    const s = section('Ce s-a schimbat')
+    await waitFor(() => expect(within(s).queryByRole('listitem', { name: 'Decizie' })).toBeNull())
+    expect(within(s).getAllByRole('listitem').map((l) => l.getAttribute('aria-label'))).toEqual(['Oportunitate', 'Risc'])
+    expect(s).toHaveTextContent('Două semnale automate')
   })
 })
 
@@ -551,8 +627,22 @@ describe('Overview: prioritățile următoare și interpretarea AdSymphony', () 
     const drafts = (list: Insight[]): Insight[] => list.map((i) => ({ ...i, status: i.status === 'published' ? 'in_review' : i.status, published_at: null }))
     setup({ wrap: (b) => ({ ...b, insights: { ...b.insights, list: async (c) => { const r = await b.insights.list(c); return r.kind === 'ready' ? ready(drafts(r.data)) : r } } }) })
     await loaded()
-    expect(await screen.findByText('Nicio analiză publicată')).toBeInTheDocument()
+    // BX: o singură casetă pentru echipă, în locul celor trei goale, cu drumul spre „Analize și acțiuni”.
+    const s = await screen.findByRole('region', { name: 'Interpretarea AdSymphony' })
+    expect(s).toHaveTextContent('Brandul nu are încă o analiză publicată.')
+    expect(within(s).getByRole('link', { name: 'Scrie prima analiză' })).toHaveAttribute('href', '/brands/brand-urinal/insights')
     expect(screen.queryByRole('article', { name: published })).toBeNull()
+    expect(screen.queryByRole('region', { name: 'Prioritățile următoare' })).toBeNull()
+    expect(within(section('Ce s-a schimbat')).queryByRole('listitem', { name: 'Decizie' })).toBeNull()
+  })
+
+  it('fără analiză publicată, clientul nu vede nicio secțiune goală despre analize (BX)', async () => {
+    setup({ role: 'client_viewer', wrap: (b) => ({ ...b, insights: { ...b.insights, list: async () => ready([]) } }) })
+    await loaded()
+    await waitFor(() => expect(within(section('Ce s-a schimbat')).getAllByRole('listitem')).toHaveLength(2))
+    expect(screen.queryByRole('region', { name: 'Interpretarea AdSymphony' })).toBeNull()
+    expect(screen.queryByRole('region', { name: 'Prioritățile următoare' })).toBeNull()
+    expect(screen.queryByText(/analiză publicată/)).toBeNull()
   })
 
   it('„Vezi toate analizele" duce la modul Analize, cu perioada păstrată', async () => {
@@ -600,11 +690,13 @@ describe('Overview: prioritățile următoare și interpretarea AdSymphony', () 
     expect(await screen.findByRole('dialog', { name: 'Dovezi' })).toBeInTheDocument()
   })
 
-  it('fără acțiuni deschise: stare goală cu explicație', async () => {
+  it('fără acțiuni deschise (BX): prioritățile și decizia nu se desenează; analiza publicată rămâne', async () => {
     const closed = (list: Insight[]): Insight[] => list.map((i) => ({ ...i, actions: i.actions.map((a) => ({ ...a, status: 'done' as const })) }))
     setup({ wrap: (b) => ({ ...b, insights: { ...b.insights, list: async (c) => { const r = await b.insights.list(c); return r.kind === 'ready' ? ready(closed(r.data)) : r } } }) })
     await loaded()
-    expect(await screen.findByText('Nicio prioritate deschisă')).toBeInTheDocument()
+    expect(await screen.findByRole('article', { name: published })).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Prioritățile următoare' })).toBeNull()
+    expect(within(section('Ce s-a schimbat')).queryByRole('listitem', { name: 'Decizie' })).toBeNull()
   })
 
   it('analize indisponibile (provider neconectat): motivul, în ambele secțiuni, fără listă goală', async () => {

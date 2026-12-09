@@ -13,6 +13,7 @@ export function fixtureSetupGaps(clock: { today: IsoDate; daysAgo: (n: number) =
       { code: 'tracker_unmatched', dimension: 'listening', label: 'cuvânt exemplu', display_name: null, platform: null },
       { code: 'tracker_unmatched', dimension: 'social', label: 'profil.exemplu', display_name: 'Profil Exemplu', platform: 'instagram' },
       { code: 'competitor_untracked', dimension: 'social', member: { label: 'C3', name: 'Competitor 3' }, looked_for: ['Competitor 3'] },
+      { code: 'competitor_no_domain', member: { label: 'C2', name: 'Competitor 2' } },
       { code: 'no_key_events', sessions_days: 27 },
     ],
   }

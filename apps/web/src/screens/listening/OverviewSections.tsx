@@ -59,7 +59,7 @@ export function AutoChip() {
   )
 }
 
-const AUTO_DEFINITION =
+export const AUTO_DEFINITION =
   'Sentimentul dat automat, la colectare, fiecărei mențiuni externe, neverificat de un om. Procentul = mențiunile pozitive / mențiunile cu sentiment (pozitiv, neutru sau negativ). Net = pozitive minus negative, ca procent din aceleași mențiuni. Postările din conturile proprii și mențiunile în altă limbă decât româna nu intră. Distribuția verificată de echipă e în secțiunea „Sentiment”.'
 
 /** Cardul „Interacțiuni”: suma interacțiunilor raportate de sursă, cu variația față de perioada anterioară. */
