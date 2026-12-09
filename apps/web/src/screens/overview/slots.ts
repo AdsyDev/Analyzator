@@ -38,6 +38,13 @@ export const OVERVIEW_CARDS: readonly OverviewCard[] = [
   { kind: 'position', key: 'competitive_position', category: 'Poziție competitivă', module: 'competition', detailLabel: 'Toată comparația' },
 ]
 
+/**
+ * Pragul sentimentului revizuit (decizia BY): în Imagine de ansamblu, sentimentul revizuit de echipă apare de la atâtea
+ * mențiuni revizuite în perioadă. Sub prag, un procent din câteva mențiuni ar înlocui sentimentul automat al sutelor de
+ * mențiuni ale perioadei; rămâne cel automat, etichetat. E o regulă de afișare, nu o formulă: procentele vin de la server.
+ */
+export const MIN_REVIEWED_FOR_SENTIMENT = 20
+
 /** Cardurile care sunt metrici din registru, în ordinea afișării. */
 export const KPI_SLOTS: readonly OverviewMetricCard[] = OVERVIEW_CARDS.filter((c): c is OverviewMetricCard => c.kind === 'metric')
 

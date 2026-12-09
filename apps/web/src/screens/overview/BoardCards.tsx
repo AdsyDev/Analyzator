@@ -17,7 +17,7 @@ import { AutoChip } from '../listening/OverviewSections'
 import type { AutoFallback } from './OverviewKpis'
 import { positionRows } from './position'
 import { definitionText } from '../shared/slots'
-import { AI_TREND_KEY, ORGANIC_TREND_KEY } from './slots'
+import { AI_TREND_KEY, MIN_REVIEWED_FOR_SENTIMENT, ORGANIC_TREND_KEY } from './slots'
 
 /**
  * Cardurile de sub indicatori, în compoziția din machetă: evoluția vizibilității AI, vizibilitatea pe platforme, SEO și
@@ -256,11 +256,11 @@ export function ListeningCard({ sentiment, auto, mentions, onRetry, href }: { se
   if (sentiment.status === 'loading') body = skeleton('Se încarcă sentimentul')
   else if (sentiment.status === 'failed') body = <ProviderProblem result={{ kind: 'error', message: sentiment.message }} onRetry={onRetry} />
   else if (sentiment.value.kind !== 'ready') body = <ProviderProblem result={sentiment.value} onRetry={onRetry} />
-  else if (sentiment.value.data.total === 0 && auto === 'loading') body = skeleton('Se încarcă sentimentul')
-  else if (sentiment.value.data.total === 0 && auto !== null && auto !== 'loading') {
-    // Nicio mențiune revizuită: sentimentul automat al perioadei, etichetat, în locul unui inel gol (decizia BX).
+  else if (sentiment.value.data.total < MIN_REVIEWED_FOR_SENTIMENT && auto === 'loading') body = skeleton('Se încarcă sentimentul')
+  else if (sentiment.value.data.total < MIN_REVIEWED_FOR_SENTIMENT && auto !== null && auto !== 'loading') {
+    // Sub pragul de mențiuni revizuite: sentimentul automat al perioadei, etichetat (deciziile BX și BY).
     const s = sentiment.value.data
-    description = 'Mențiunile perioadei și sentimentul lor. Fără revizuiri, sentimentul e cel dat automat la colectare.'
+    description = `Mențiunile perioadei și sentimentul lor. Sub ${MIN_REVIEWED_FOR_SENTIMENT} de mențiuni revizuite, sentimentul e cel dat automat la colectare.`
     body = (
       <>
         <div className="flex items-center gap-4">
@@ -279,7 +279,7 @@ export function ListeningCard({ sentiment, auto, mentions, onRetry, href }: { se
           <AutoChip />
         </div>
         <p className="text-[12px] leading-snug text-text-2">
-          Nicio mențiune revizuită încă: sentimentul de mai sus e cel dat automat la colectare, din {formatInteger(auto.total)} mențiuni externe.
+          {s.total === 0 ? 'Nicio mențiune revizuită încă' : `${formatCount(s.total, 'mențiune revizuită', 'mențiuni revizuite')}, sub pragul de ${MIN_REVIEWED_FOR_SENTIMENT}`}: sentimentul de mai sus e cel dat automat la colectare, din {formatCount(auto.total, 'mențiune externă', 'mențiuni externe')}.
           {s.unreviewed > 0 && ` ${formatInteger(s.unreviewed)} nerevizuite.`}
           {period?.hasValue && ` Mențiuni în perioadă: ${period.valueText}.`}
         </p>
@@ -302,7 +302,8 @@ export function ListeningCard({ sentiment, auto, mentions, onRetry, href }: { se
           </ul>
         </div>
         <p className="text-[12px] leading-snug text-text-2">
-          {s.total === 0 ? 'Nicio mențiune revizuită încă: sentimentul apare doar după revizuirea echipei.' : `Din ${formatInteger(s.total)} mențiuni revizuite de echipă.`}
+          {s.total === 0 ? 'Nicio mențiune revizuită încă: sentimentul apare doar după revizuirea echipei.' : `Din ${formatCount(s.total, 'mențiune revizuită', 'mențiuni revizuite')} de echipă.`}
+          {s.total > 0 && s.total < MIN_REVIEWED_FOR_SENTIMENT && ` Eșantion mic: sub ${MIN_REVIEWED_FOR_SENTIMENT} de mențiuni revizuite.`}
           {s.unreviewed > 0 && ` ${formatInteger(s.unreviewed)} nerevizuite.`}
           {period?.hasValue && ` Mențiuni în perioadă: ${period.valueText}.`}
         </p>

@@ -152,8 +152,8 @@ export interface PvLogEntry {
 
 /**
  * Sentimentul dat AUTOMAT de sursă (Planable), neverificat de un om (deciziile AI). Se arată separat de distribuția revizuită
- * și etichetat ca atare; nu o înlocuiește. Excepție (decizia BX): în „Imagine de ansamblu”, cât timp nicio mențiune nu e
- * revizuită, cardurile de sentiment îl arată pe acesta, cu eticheta „automat, neverificat”. `total` = mențiunile cu sentiment pozitiv, neutru sau negativ; `unknown` = cele
+ * și etichetat ca atare; nu o înlocuiește. Excepție (deciziile BX și BY): în „Imagine de ansamblu”, cât timp mențiunile
+ * revizuite ale perioadei sunt sub prag (20), cardurile de sentiment îl arată pe acesta, cu eticheta „automat, neverificat”. `total` = mențiunile cu sentiment pozitiv, neutru sau negativ; `unknown` = cele
  * fără sentiment de la sursă. Procentele și `net` (100 × (pozitive − negative) / total) vin calculate de server.
  */
 export interface AutoSentiment {
