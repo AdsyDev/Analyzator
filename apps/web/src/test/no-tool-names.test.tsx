@@ -17,12 +17,14 @@ const SRC = join(__dirname, '..')
 /**
  * Fișierele care au voie să numească instrumentele: paginile de administrare (unde agenția le conectează), banda de
  * prospețime (doar pentru agenție) și dicționarele lor. Orice alt fișier nou intră în verificare fără să fie trecut aici.
+ * `lib/setupGaps.ts` (decizia BV-10): textele listei „De configurat”, pe care serverul o refuză clientului; spun echipei
+ * în ce instrument se face legătura.
  */
 const ALLOWED = [
   /^screens\/admin\//,
   /^data\/supabase\/(admin|sourcesProvider|mapSources)/,
   /^data\/fixtures\/admin\.ts$/,
-  /^lib\/(sources|runReason)\.ts$/,
+  /^lib\/(sources|runReason|setupGaps)\.ts$/,
   /^components\/ModuleFreshness\.tsx$/,
   /^contracts\//,
   /^test\//,

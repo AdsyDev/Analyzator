@@ -1,14 +1,15 @@
 import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
-import { failed, ready, type DataProviders, type DataStatus, type MetricDefinition } from '../../contracts'
-import { dataStatusSample } from '../../test/dataStatus'
+import { failed, ready, type DataProviders, type DataStatus, type MetricDefinition, type SetupGaps } from '../../contracts'
+import { dataStatusSample, setupGapsSample } from '../../test/dataStatus'
 import { pageReady, renderApp, where } from '../../test/renderApp'
 
 const ROUTE = '/brands/brand-urinal/sources'
 const open = () => pageReady('Starea datelor')
 const section = (name: string) => screen.getByRole('heading', { level: 2, name }).closest('section')!
 const withStatus = (s: DataStatus) => (b: DataProviders): DataProviders => ({ ...b, sources: { ...b.sources, dataStatus: async () => ready(s) } })
+const withGaps = (g: SetupGaps) => (b: DataProviders): DataProviders => ({ ...b, sources: { ...b.sources, dataStatus: async () => ready(dataStatusSample()), setupGaps: async () => ready(g) } })
 const channelRows = () => within(within(section('Canalele brandului')).getByRole('table', { name: 'Canalele brandului' })).getAllByRole('row').slice(1)
 const rowOf = (name: string | RegExp) => channelRows().find((r) => (typeof name === 'string' ? r.textContent?.includes(name) : name.test(r.textContent ?? '')))!
 
@@ -221,6 +222,71 @@ describe('Starea datelor (decizia AY)', () => {
     expect(screen.queryByRole('link', { name: 'Starea datelor' })).toBeNull()
     expect(screen.queryByRole('navigation', { name: 'Administrare' })).toBeNull()
     expect(screen.queryByTitle('Vezi starea datelor pe fiecare canal')).toBeNull()
+  })
+
+  describe('lista „De configurat” (decizia BV)', () => {
+    const setup = () => within(section('De configurat'))
+
+    it('arată elementele serverului, în ordinea lui, cu zona fiecăruia și legătura spre setul de competitori', async () => {
+      renderApp({ route: ROUTE, role: 'strategist', wrap: withGaps(setupGapsSample()) })
+      await open()
+      const rows = await waitFor(() => setup().getAllByRole('listitem'))
+      expect(rows.map((r) => r.querySelector('span > span')?.textContent)).toEqual([
+        'Profilurile sociale ale competitorilor nu sunt urmărite',
+        'Cuvântul „alt brand” nu e legat de niciun competitor',
+        'Profilul „Alt Brand (@altcineva), Instagram” nu e legat de niciun competitor',
+        'C2 Competitor 2: niciun cuvânt urmărit',
+        'C3 Competitor 3: niciun profil social urmărit',
+        'GA4 nu trimite evenimente cheie',
+      ])
+      expect(rows[3]).toHaveTextContent('S-a căutat: „comp2”, „Comp Doi”.')
+      expect(rows[0]).toHaveTextContent(/Competitori$/)
+      expect(rows[5]).toHaveTextContent(/Trafic pe site$/)
+      expect(setup().getByText(/Setul în vigoare: versiunea 2, din 1 nov\. 2026, cu 3 competitori\./)).toBeInTheDocument()
+      expect(setup().getByRole('link', { name: 'Deschide setul de competitori' })).toHaveAttribute('href', '/brands/brand-urinal/config#competitors')
+    })
+
+    it('brand fără set: un singur element, fără rândul despre setul în vigoare', async () => {
+      renderApp({ route: ROUTE, wrap: withGaps({ ...setupGapsSample(), competitor_set: null, items: [{ code: 'no_competitor_set', tracked_keywords: 12, tracked_profiles: 4 }] }) })
+      await open()
+      const rows = await waitFor(() => setup().getAllByRole('listitem'))
+      expect(rows).toHaveLength(1)
+      expect(rows[0]).toHaveTextContent('Se urmăresc deja 12 cuvinte și 4 profiluri sociale ale competitorilor')
+      expect(setup().queryByText(/Setul în vigoare/)).toBeNull()
+      expect(setup().getByRole('link', { name: 'Deschide setul de competitori' })).toBeInTheDocument()
+    })
+
+    it('doar evenimentele cheie lipsesc: fără legătura spre competitori', async () => {
+      renderApp({ route: ROUTE, wrap: withGaps({ ...setupGapsSample(), items: [{ code: 'no_key_events', sessions_days: 27 }] }) })
+      await open()
+      await waitFor(() => expect(setup().getAllByRole('listitem')).toHaveLength(1))
+      expect(setup().queryByRole('link', { name: 'Deschide setul de competitori' })).toBeNull()
+    })
+
+    it('lista goală spune că nu e nimic de configurat, nu rămâne un spațiu gol', async () => {
+      renderApp({ route: ROUTE, wrap: withGaps({ ...setupGapsSample(), items: [] }) })
+      await open()
+      expect(await setup().findByText('Nimic de configurat: tot ce se colectează are unde să apară.')).toBeInTheDocument()
+      expect(setup().queryByRole('list')).toBeNull()
+    })
+
+    it('o eroare a listei nu ascunde restul ecranului și se poate reîncerca', async () => {
+      let calls = 0
+      renderApp({ route: ROUTE, wrap: (b) => ({ ...b, sources: { ...b.sources, dataStatus: async () => ready(dataStatusSample()), setupGaps: async () => (++calls === 1 ? failed('Lista nu a putut fi citită.') : ready(setupGapsSample())) } }) })
+      await open()
+      expect(await setup().findByText('Lista nu a putut fi citită.')).toBeInTheDocument()
+      expect(screen.getAllByTestId('status-card')).toHaveLength(4)
+      expect(channelRows()).toHaveLength(10)
+      await userEvent.click(setup().getByRole('button', { name: /Reîncearcă/ }))
+      await waitFor(() => expect(setup().getAllByRole('listitem')).toHaveLength(6))
+    })
+
+    it('clientul nu cere lista', async () => {
+      const setupGaps = vi.fn(async () => ready(setupGapsSample()))
+      renderApp({ route: ROUTE, role: 'client_viewer', wrap: (b) => ({ ...b, sources: { ...b.sources, setupGaps } }) })
+      await pageReady('Imaginea completă a brandului')
+      expect(setupGaps).not.toHaveBeenCalled()
+    })
   })
 
   it('previzualizarea desenează ecranul pe toate brandurile, din același contract', async () => {

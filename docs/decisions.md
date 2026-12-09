@@ -1264,3 +1264,20 @@ Hotărârea proprietarului produsului (7 dec. 2026), după lista rulărilor par�
 | BU-5 | Clarity, defalcare goală | Observație când celelalte au rânduri | `empty_payload` rămâne în `sync_runs.errors`, rularea e `succeeded`. |
 | BU-6 | Clarity, ce rămâne parțial | Totaluri goale și „nicio vizită” | Totalurile (`all`) goale = zi fără date confirmate. Toate cele trei defalcări goale = Clarity n-a înregistrat nicio vizită; zi după zi înseamnă că site-ul nu îi trimite trafic (Minimartieni, 23–25 oct. 2026). Abatere de la propunerea aprobată („un răspuns gol nu mai e partial”), ca semnalul să nu se piardă; proiectul `xio23koi0b` rămâne parțial până se verifică tagul. |
 | BU-7 | Neschimbat | Airbyte, cont absent | Proenzi, Google Ads: contul lipsește din conexiunea Airbyte; se rezolvă în Airbyte, nu în cod. |
+
+## BV — Lista „De configurat” în „Starea datelor” (2026-12-09)
+
+Cererea proprietarului produsului (9 dec. 2026), după întrebarea „ce mai putem face ca datele să fie mai exacte”. O parte din date se colectează zilnic și nu ajunge în rapoarte fiindcă lipsește o legătură făcută de echipă; golurile se vedeau doar în jurnalele colectărilor. Contract: `docs/contracts/setup-gaps.md`.
+
+| # | Subiect | Hotărâre | Detalii |
+|---|---|---|---|
+| BV-1 | Unde apare | Secțiune nouă, „De configurat”, în „Starea datelor”, sub „Canalele brandului” | Doar echipa agenției (`agency_admin`, `strategist`, `account`), ca restul ecranului. O eroare a listei nu ascunde cardurile și canalele. |
+| BV-2 | De unde vine | O funcție nouă, `public.brand_setup_gaps`, în regimul lui `brand_data_status` | INVOKER, `has_brand_access` și poarta rolurilor de agenție în corp, filtru explicit pe `tenant_id` și `brand_id`. Fără tabele noi, fără permisiuni schimbate. Regulile sunt în SQL; interfața doar le dă text. |
+| BV-3 | Competitori | Patru feluri de goluri | Brand fără set în vigoare (cu numărul de cuvinte și profiluri urmărite deja); dimensiune pe care nu se urmărește nimic; cuvânt sau profil urmărit acum, nelegat de niciun competitor din set; competitor din set fără niciun cuvânt, respectiv profil urmărit. Dimensiunile: mențiuni (`listening`) și profiluri sociale (`social`). |
+| BV-4 | Aceeași potrivire ca în Competiție | Regulile din `brand_competition` și `private.competitor_social`, scrise la fel | Testul 61 verifică pe aceleași date că un competitor apare în listă exact când celula lui din Competiție e „unavailable”. Dacă regula de potrivire se schimbă într-un loc, se schimbă și în celălalt. |
+| BV-5 | „Urmărit acum” | Citit de colectare în ultimele 7 zile | Un cuvânt sau un profil scos din Planable dispare din listă după o săptămână. Competitorii fără nimic urmărit se judecă pe tot ce s-a citit vreodată, ca în Competiție. |
+| BV-6 | GA4 fără evenimente cheie | Element separat, zona „Trafic pe site” | Zile cu sesiuni în ultimele 28 de zile și nicio zi cu evenimente cheie. Înseamnă lipsă de măsurare, nu zero conversii (regula 8). |
+| BV-7 | Ce nu repetă | Canalele neconectate și colectările cu probleme rămân în „Ce lipsește acum” | Inclusiv Clarity fără nicio vizită (rulare parțială, BU-6). Abatere de la lista propusă inițial, ca același gol să nu apară de două ori pe același ecran. |
+| BV-8 | Ce rămâne în afară | Reclamele competitorilor; sentimentul; mențiunile fără text | Dimensiunea de publicitate nu are încă o colectare pornită. Mențiunile web venite fără text și fără link nu pot fi verificate de un om; rămâne de întrebat Planable. |
+| BV-9 | Ce nu face | Nu modifică nimic | Setul se editează în „Configurare” (legătura din listă duce acolo), cuvintele și profilurile urmărite în Planable, evenimentele cheie în GA4. |
+| BV-10 | Numele instrumentelor în texte | Lista le numește (Planable Listening, Planable Competitors, GA4) | Spune echipei unde se face legătura. Rămâne în regula AJ-2: lista e doar pentru agenție, iar serverul o refuză clientului. `lib/setupGaps.ts` intră pe lista fișierelor exceptate din `no-tool-names.test.tsx`, lângă `lib/runReason.ts`; restul ecranului „Starea datelor” vorbește în continuare în canale. |

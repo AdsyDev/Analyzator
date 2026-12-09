@@ -2,6 +2,7 @@ import { failed, ready, SOURCE_PROVIDERS, TENANT_PROVIDERS, type FreshnessState,
 import type { DataClient } from './dataClient'
 import { QUERY_FAILED } from './dataClient'
 import { parseDataStatus } from './parseDataStatus'
+import { parseSetupGaps } from './parseSetupGaps'
 import { deriveStatuses, mapConnection, mapSyncRun, SourceContractError, type ConnectionRow, type ImportBatchRow, type SyncRunRow } from './mapSources'
 
 const CONNECTION_COLUMNS =
@@ -192,6 +193,16 @@ export function createSupabaseSources(client: DataClient, now: () => Date = () =
         if (error) throw new Error(error.code === '42501' ? 'Starea datelor este disponibilă doar echipei agenției cu acces la acest brand.' : QUERY_FAILED)
         const parsed = parseDataStatus(data)
         if (!parsed) throw new SourceContractError('Răspuns brand_data_status invalid')
+        return parsed
+      }),
+
+    // Lista „De configurat” (decizia BV): calculată de `brand_setup_gaps`. Serverul refuză clientul (42501).
+    setupGaps: (brandId) =>
+      guarded(async () => {
+        const { data, error } = await client.rpc('brand_setup_gaps', { p_brand_id: brandId })
+        if (error) throw new Error(error.code === '42501' ? 'Lista „De configurat” este disponibilă doar echipei agenției cu acces la acest brand.' : QUERY_FAILED)
+        const parsed = parseSetupGaps(data)
+        if (!parsed) throw new SourceContractError('Răspuns brand_setup_gaps invalid')
         return parsed
       }),
 
