@@ -26,6 +26,11 @@ function gap(i: unknown): SetupGap | null {
       if (!Array.isArray(i.looked_for) || !i.looked_for.every((w) => typeof w === 'string')) return null
       return { code: i.code, dimension: i.dimension, member: { label: m.label, name: m.name }, looked_for: i.looked_for as string[] }
     }
+    case 'competitor_no_domain': {
+      const m = i.member
+      if (!isRecord(m) || typeof m.label !== 'string' || typeof m.name !== 'string' || !m.name.trim()) return null
+      return { code: i.code, member: { label: m.label, name: m.name } }
+    }
     case 'no_key_events':
       // Elementul apare doar când există zile cu sesiuni; zero ar contrazice regula serverului.
       return isCount(i.sessions_days) && i.sessions_days > 0 ? { code: i.code, sessions_days: i.sessions_days } : null
@@ -54,7 +59,7 @@ export function parseSetupGaps(raw: unknown): SetupGaps | null {
   // Fără set nu există elemente pe competitori, iar cu set nu există „fără set”: cele două nu pot veni împreună.
   const noSet = items.some((i) => i.code === 'no_competitor_set')
   if (noSet !== (s === null)) return null
-  if (noSet && items.some((i) => i.code === 'competitor_tracking_missing' || i.code === 'tracker_unmatched' || i.code === 'competitor_untracked')) return null
+  if (noSet && items.some((i) => i.code === 'competitor_tracking_missing' || i.code === 'tracker_unmatched' || i.code === 'competitor_untracked' || i.code === 'competitor_no_domain')) return null
   return {
     as_of: raw.as_of,
     window: { from: w.from, to: w.to, days: w.days },

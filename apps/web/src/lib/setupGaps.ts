@@ -75,6 +75,12 @@ function wording(gap: SetupGap, gaps: SetupGaps, index: number): Omit<SetupGapTe
             text: `În Competiție, social media apare ca N/A.${looked} Urmărește profilul în Planable Competitors sau trece în set profilul urmărit deja.`,
           }
     }
+    case 'competitor_no_domain':
+      return {
+        id: `${gap.code}:${gap.member.label}`,
+        title: `${`${gap.member.label} ${gap.member.name}`.trim()}: fără domeniu în set`,
+        text: 'Fără domeniu, competitorul nu poate fi găsit în răspunsurile AI: în Competiție, vizibilitatea lui în AI apare ca N/A, iar poziția competitivă a brandului se calculează fără el. Adaugă domeniul site-ului său într-o versiune nouă a setului.',
+      }
     case 'no_key_events':
       return {
         id: gap.code,

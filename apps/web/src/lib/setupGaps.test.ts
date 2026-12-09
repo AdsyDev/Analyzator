@@ -32,6 +32,14 @@ describe('lista „De configurat”, în cuvinte (decizia BV)', () => {
     )
   })
 
+  it('competitor fără domeniu (BW): spune ce se pierde și unde se repară, fără nume de instrumente', () => {
+    const t = text({ code: 'competitor_no_domain', member: { label: 'C2', name: 'Doppelherz' } })
+    expect(t.area).toBe('Competitori')
+    expect(t.title).toBe('C2 Doppelherz: fără domeniu în set')
+    expect(t.text).toBe('Fără domeniu, competitorul nu poate fi găsit în răspunsurile AI: în Competiție, vizibilitatea lui în AI apare ca N/A, iar poziția competitivă a brandului se calculează fără el. Adaugă domeniul site-ului său într-o versiune nouă a setului.')
+    expect(needsCompetitorSet({ ...sample, items: [{ code: 'competitor_no_domain', member: { label: 'C2', name: 'Doppelherz' } }] })).toBe(true)
+  })
+
   it('evenimente cheie: numărul zilelor vine de la server, fereastra la fel', () => {
     const t = text({ code: 'no_key_events', sessions_days: 1 })
     expect(t.area).toBe('Trafic pe site')
