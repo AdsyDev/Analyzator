@@ -15,7 +15,7 @@ import { EvidenceHost, type EvidenceTarget } from '../shared/EvidenceHost'
 import { LatestInsight, Opportunities } from './InsightSections'
 import { ChangesSection } from './ChangesSection'
 import { OverviewKpis, type AutoFallback } from './OverviewKpis'
-import { AI_TREND_KEY, KPI_KEYS, TREND_KEYS } from './slots'
+import { AI_TREND_KEY, KPI_KEYS, MIN_REVIEWED_FOR_SENTIMENT, TREND_KEYS } from './slots'
 
 const ALL_ENGINES = { engine: null, group: null } as const
 
@@ -46,9 +46,9 @@ function OverviewContent({ brand, ctx, user, aiPanel }: { brand: Brand; ctx: Que
   const sentiment = useAsync(() => providers.mentions.sentiment(ctx), [providers, key])
   const matrix = useAsync(() => providers.competition.matrix(ctx), [providers, key])
   const engines = useAsync(() => providers.ai.engines(ctx, ALL_ENGINES), [providers, key])
-  // Fără nicio mențiune revizuită, cardurile de sentiment arată sentimentul automat, etichetat ca atare (decizia BX).
-  // Citirea pornește doar atunci; cu cel puțin o revizuire, rămâne sentimentul revizuit.
-  const needAuto = sentiment.state.status === 'done' && sentiment.state.value.kind === 'ready' && sentiment.state.value.data.total === 0
+  // Sub pragul de mențiuni revizuite, cardurile de sentiment arată sentimentul automat, etichetat ca atare (deciziile BX
+  // și BY). Citirea pornește doar atunci; de la prag în sus rămâne sentimentul revizuit.
+  const needAuto = sentiment.state.status === 'done' && sentiment.state.value.kind === 'ready' && sentiment.state.value.data.total < MIN_REVIEWED_FOR_SENTIMENT
   const listening = useAsync(() => (needAuto ? providers.mentions.overview(ctx) : Promise.resolve(null)), [providers, key, needAuto])
   const listened = listening.state.status === 'done' && listening.state.value?.kind === 'ready' ? listening.state.value.data.auto_sentiment : null
   const autoSentiment: AutoFallback = !needAuto ? null : listening.state.status === 'loading' ? 'loading' : listened && listened.total > 0 ? listened : null

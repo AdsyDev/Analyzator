@@ -1307,3 +1307,15 @@ Cererea proprietarului produsului (9 dec. 2026), pe captura brandului Proenzi: �
 | BX-6 | Competitori | Motivul fiecărui „N/A”, sub bare | Textul `reason` al celulei din Competiție (de ex. „Competitorul nu are domeniu în setul de competitori.”), grupat pe competitori. |
 | BX-7 | Rândul de indicatori | Fără coloană goală; avertisment pe cel mult două rânduri | Pe ecran lat, cardurile desenate își împart lățimea. Avertismentul întreg trece în tooltip („Starea datelor: …”), după definiție. |
 | BX-8 | Ce rămâne gol | Semnalele fără variație de cel puțin 5 % | „Niciun indicator principal nu are o variație favorabilă…” e un rezultat, nu o lipsă. |
+
+## BY — Sentimentul revizuit apare de la 20 de mențiuni revizuite (2026-12-09)
+
+Hotărârea proprietarului produsului (9 dec. 2026), cu pragul ales de el. Corectează o slăbiciune a deciziei BX-1: de la prima mențiune revizuită, cardul trecea de la sentimentul automat al tuturor mențiunilor perioadei (497 la Proenzi) la un procent calculat dintr-o singură mențiune.
+
+| # | Subiect | Hotărâre | Detalii |
+|---|---|---|---|
+| BY-1 | Pragul | 20 de mențiuni revizuite în perioada aleasă | `MIN_REVIEWED_FOR_SENTIMENT` în `apps/web/src/screens/overview/slots.ts`. E o regulă de afișare, ca pragul de 5 % al semnalelor; procentele vin în continuare de la server. |
+| BY-2 | Sub prag | Sentimentul automat, etichetat, cu numărul celor revizuite | Cardul spune „Automat, neverificat. Revizuite: 3 din minimum 20.”; caseta „Social listening” spune „3 mențiuni revizuite, sub pragul de 20”. Înlocuiește condiția din BX-1 („nicio mențiune revizuită”). |
+| BY-3 | De la prag în sus | Sentimentul revizuit, ca înainte | Sentimentul automat nu se mai cere de la server. |
+| BY-4 | Sub prag, fără sentiment automat | Procentul revizuit rămâne, cu rezerva „Eșantion mic: sub 20 de mențiuni revizuite.” | Nu se ascunde o valoare reală; cu zero mențiuni revizuite rămâne „Fără mențiuni revizuite”. |
+| BY-5 | Unde se aplică | Doar în „Imagine de ansamblu” | Pagina Social listening arată în continuare cele două sentimente separat, fiecare cu numărul lui de mențiuni. |

@@ -60,7 +60,7 @@ Fără signup. Cinci stări în același cadru: **autentificare** (email de serv
 
 **Fără casete goale (decizia BX, 9 dec. 2026).** Cardurile din Imagine de ansamblu nu rămân goale când există o valoare reală de arătat și nu se desenează când nu au ce arăta:
 
-- *Sentiment pozitiv* și *Social listening*: cât timp nicio mențiune nu e revizuită, arată sentimentul automat al perioadei, cu numele „Sentiment pozitiv (automat, neverificat)”, eticheta „Automat, neverificat” și definiția lui în tooltip. De la prima mențiune revizuită, revin la sentimentul revizuit. Fără niciun sentiment automat, rămâne starea „Fără mențiuni revizuite”.
+- *Sentiment pozitiv* și *Social listening*: cât timp perioada are sub 20 de mențiuni revizuite (pragul din decizia BY), arată sentimentul automat al perioadei, cu numele „Sentiment pozitiv (automat, neverificat)”, eticheta „Automat, neverificat”, definiția lui în tooltip și numărul mențiunilor revizuite până atunci („Revizuite: 3 din minimum 20”). De la 20 în sus, revin la sentimentul revizuit. Fără niciun sentiment automat, arată ce există: procentul revizuit cu rezerva „Eșantion mic”, sau starea „Fără mențiuni revizuite”.
 - *Vizibilitate pe platforme AI*: sub fiecare platformă, numărul de răspunsuri valide și variația în puncte procentuale, venite de la server („fără comparație” când lipsește); dedesubt, platformele fără răspunsuri colectate în perioadă. Rândurile se împart pe înălțimea cardului.
 - *Competitori*: sub bare, motivul fiecărei valori „N/A”, cu textul celulei din Competiție.
 - *Ce s-a schimbat*: cardul „Decizie” apare doar când ultima analiză publicată are o acțiune deschisă; altfel rămân cele două semnale automate.

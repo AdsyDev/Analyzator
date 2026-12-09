@@ -62,8 +62,9 @@ const withChanges = (changes: Record<string, Partial<MetricItem>>) => (b: DataPr
 })
 
 const H1 = 'Imaginea completă a brandului'
-const NAMES = { sov: 'Share of voice în AI', ai: 'AI Mention Rate', seo: 'Vizibilitate în căutări', sentiment: 'Sentiment pozitiv (mențiuni revizuite)', clicks: 'Clickuri', position: 'Locul în setul de competitori (AI)' }
-const ORDER = [NAMES.sov, NAMES.ai, NAMES.seo, NAMES.sentiment, NAMES.clicks, NAMES.position]
+const NAMES = { sov: 'Share of voice în AI', ai: 'AI Mention Rate', seo: 'Vizibilitate în căutări', sentiment: 'Sentiment pozitiv (mențiuni revizuite)', autoSentiment: 'Sentiment pozitiv (automat, neverificat)', clicks: 'Clickuri', position: 'Locul în setul de competitori (AI)' }
+// Brandurile din previzualizare au sub 20 de mențiuni revizuite: cardul de sentiment e cel automat (decizia BY).
+const ORDER = [NAMES.sov, NAMES.ai, NAMES.seo, NAMES.autoSentiment, NAMES.clicks, NAMES.position]
 // Urinal (fixtures) nu are pozițiile în căutări colectate: cardul „Vizibilitate în căutări” nu apare, pagina îl numește (decizia AG).
 const SHOWN = ORDER.filter((n) => n !== NAMES.seo)
 const NONE_REVIEWED: Partial<SentimentDistribution> = { total: 0, positive: 0, neutral: 0, shares: { positive: null, neutral: null, negative: null } }
@@ -78,7 +79,8 @@ const noneReviewed = (auto: AutoSentiment, o: Partial<SentimentDistribution> = {
     overview: async (c) => { const r = await b.mentions.overview(c); return r.kind === 'ready' ? ready({ ...r.data, auto_sentiment: auto }) : r },
   },
 })
-const sentimentOf = (o: Partial<SentimentDistribution>): SentimentDistribution => ({ total: 4, positive: 3, neutral: 1, negative: 0, unreviewed: 2, without_content: 0, other_language: 0, owned_excluded: 0, shares: { positive: 75, neutral: 25, negative: 0 }, ...o })
+// Implicit, exact pragul de 20 de mențiuni revizuite (decizia BY): de aici în sus apare sentimentul revizuit.
+const sentimentOf = (o: Partial<SentimentDistribution>): SentimentDistribution => ({ total: 20, positive: 15, neutral: 5, negative: 0, unreviewed: 2, without_content: 0, other_language: 0, owned_excluded: 0, shares: { positive: 75, neutral: 25, negative: 0 }, ...o })
 
 describe('Overview: compoziția din macheta propunerii', () => {
   it('titlul din machetă, calea, „Exportă raportul”, șase indicatori, cardurile, apoi semnalele, prioritățile și interpretarea; AdSy AI nu e pe pagină până nu e deschis', async () => {
@@ -168,16 +170,40 @@ describe('Overview: cei șase indicatori', () => {
     await loaded()
     const c = card(NAMES.sentiment)
     expect(c).toHaveTextContent('75 %')
-    expect(c).toHaveTextContent('3 din 4 revizuite · 2 nerevizuite')
+    expect(c).toHaveTextContent('15 din 20 revizuite · 2 nerevizuite')
+    expect(c).not.toHaveTextContent('Eșantion mic')
+  })
+
+  it('sub pragul de 20 de mențiuni revizuite (BY): rămâne sentimentul automat, cu numărul celor revizuite', async () => {
+    setup({ wrap: noneReviewed(AUTO, { total: 19, positive: 19, shares: { positive: 100, neutral: 0, negative: 0 } }) })
+    await loaded()
+    const c = await screen.findByRole('article', { name: NAMES.autoSentiment })
+    expect(c).toHaveTextContent('55 %')
+    expect(c).toHaveTextContent('Automat, neverificat. Revizuite: 19 din minimum 20.')
+    expect(c).not.toHaveTextContent('100 %')
+    expect(screen.queryByRole('article', { name: NAMES.sentiment })).toBeNull()
+    const s = section('Social listening')
+    expect(s).toHaveTextContent('19 mențiuni revizuite, sub pragul de 20: sentimentul de mai sus e cel dat automat la colectare, din 40 de mențiuni externe.')
+    expect(within(s).getByRole('img', { name: '40 automat' })).toBeInTheDocument()
+  })
+
+  it('sub prag și fără sentiment automat: procentul revizuit rămâne, cu rezerva „eșantion mic”', async () => {
+    setup({ wrap: noneReviewed(AUTO_NONE, { total: 4, positive: 3, neutral: 1, shares: { positive: 75, neutral: 25, negative: 0 } }) })
+    await loaded()
+    const c = await screen.findByRole('article', { name: NAMES.sentiment })
+    expect(c).toHaveTextContent('75 %')
+    expect(c).toHaveTextContent('3 din 4 revizuite')
+    expect(c).toHaveTextContent('Eșantion mic: sub 20 de mențiuni revizuite.')
+    expect(section('Social listening')).toHaveTextContent('Din 4 mențiuni revizuite de echipă. Eșantion mic: sub 20 de mențiuni revizuite.')
   })
 
   it('fără mențiuni revizuite (BX): cardul arată sentimentul automat, cu numele și avertismentul lui', async () => {
     setup({ wrap: noneReviewed(AUTO) })
     await loaded()
-    const c = await screen.findByRole('article', { name: 'Sentiment pozitiv (automat, neverificat)' })
+    const c = await screen.findByRole('article', { name: NAMES.autoSentiment })
     expect(c).toHaveTextContent('55 %')
     expect(c).toHaveTextContent('22 pozitive din 40 cu sentiment automat · 2 nerevizuite')
-    expect(c).toHaveTextContent('Automat, neverificat de echipă.')
+    expect(c).toHaveTextContent('Automat, neverificat. Revizuite: 0 din minimum 20.')
     expect(screen.queryByRole('article', { name: NAMES.sentiment })).toBeNull()
     await userEvent.click(within(c).getByRole('button', { name: 'Ce înseamnă indicatorul' }))
     expect(await screen.findByRole('tooltip')).toHaveTextContent(/dat automat, la colectare, fiecărei mențiuni externe, neverificat de un om/)
@@ -192,7 +218,7 @@ describe('Overview: cei șase indicatori', () => {
     expect(c.textContent).not.toMatch(/%/)
   })
 
-  it('cu cel puțin o mențiune revizuită, sentimentul automat nu se cere și nu apare', async () => {
+  it('de la 20 de mențiuni revizuite (BY), sentimentul automat nu se cere și nu apare', async () => {
     const overview = vi.fn()
     setup({ wrap: (b) => ({ ...b, mentions: { ...b.mentions, sentiment: async () => ready(sentimentOf({})), overview } }) })
     await loaded()
@@ -311,8 +337,8 @@ describe('Overview: cardurile de sub indicatori', () => {
     await loaded()
     const list = within(await within(section('Social listening')).findByRole('list', { name: 'Sentiment, din mențiunile revizuite' })).getAllByRole('listitem')
     expect(list.map((l) => l.textContent?.replace(/\s/g, ' '))).toEqual(['Pozitiv75 %', 'Neutru25 %', 'Negativ0 %'])
-    expect(section('Social listening')).toHaveTextContent('Din 4 mențiuni revizuite de echipă. 2 nerevizuite.')
-    expect(within(section('Social listening')).getByRole('img', { name: '4 revizuite' })).toBeInTheDocument()
+    expect(section('Social listening')).toHaveTextContent('Din 20 de mențiuni revizuite de echipă. 2 nerevizuite.')
+    expect(within(section('Social listening')).getByRole('img', { name: '20 revizuite' })).toBeInTheDocument()
   })
 
   it('Social listening fără nicio mențiune revizuită (BX): sentimentul automat, etichetat, în locul inelului gol', async () => {
@@ -323,8 +349,8 @@ describe('Overview: cardurile de sub indicatori', () => {
     expect(list.map((l) => l.textContent?.replace(/\s/g, ' '))).toEqual(['Pozitiv55 %', 'Neutru30 %', 'Negativ15 %'])
     expect(within(s).getByRole('img', { name: '40 automat' })).toBeInTheDocument()
     expect(within(s).getByText('Automat, neverificat')).toBeInTheDocument()
-    expect(s).toHaveTextContent('Nicio mențiune revizuită încă: sentimentul de mai sus e cel dat automat la colectare, din 40 mențiuni externe. 5 nerevizuite.')
-    expect(s).toHaveTextContent('Fără revizuiri, sentimentul e cel dat automat la colectare.')
+    expect(s).toHaveTextContent('Nicio mențiune revizuită încă: sentimentul de mai sus e cel dat automat la colectare, din 40 de mențiuni externe. 5 nerevizuite.')
+    expect(s).toHaveTextContent('Sub 20 de mențiuni revizuite, sentimentul e cel dat automat la colectare.')
     expect(within(s).queryByRole('list', { name: 'Sentiment, din mențiunile revizuite' })).toBeNull()
   })
 

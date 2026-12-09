@@ -11,11 +11,11 @@ import type { EvidenceTarget } from '../shared/EvidenceHost'
 import { UNREGISTERED_TITLE, definitionText, unregisteredReason } from '../shared/slots'
 import { positionRows } from './position'
 import { AUTO_DEFINITION } from '../listening/OverviewSections'
-import { OVERVIEW_CARDS } from './slots'
+import { MIN_REVIEWED_FOR_SENTIMENT, OVERVIEW_CARDS } from './slots'
 
 /**
- * Sentimentul automat al perioadei, arătat în locul celui revizuit doar când nicio mențiune nu a fost revizuită
- * (decizia BX): `null` = nu se folosește sau nu există, `'loading'` = se citește.
+ * Sentimentul automat al perioadei, arătat în locul celui revizuit cât timp mențiunile revizuite sunt sub prag
+ * (deciziile BX și BY): `null` = nu se folosește sau nu există, `'loading'` = se citește.
  */
 export type AutoFallback = AutoSentiment | 'loading' | null
 
@@ -93,15 +93,16 @@ export function OverviewKpis({ brand, search, metrics, definitions, registryLoad
           if ('tile' in g) return <KpiTile key={card.key} icon={icon} title={card.category} label={SENTIMENT_LABEL} definition={SENTIMENT_DEFINITION} detail={detail} onRetry={onRetry} {...g.tile} />
           const s = g.data
           const has = s.total > 0 && s.shares.positive !== null
-          // Nicio mențiune revizuită: sentimentul automat, cu numele și avertismentul lui, nu o casetă goală (decizia BX).
-          if (!has && autoSentiment === 'loading') return <KpiTile key={card.key} icon={icon} title={card.category} label={AUTO_SENTIMENT_LABEL} definition={AUTO_DEFINITION} detail={detail} state="loading" valueText={null} />
-          if (!has && autoSentiment !== null && autoSentiment !== 'loading' && autoSentiment.shares.positive !== null) {
+          // Sub pragul de mențiuni revizuite: sentimentul automat, cu numele și avertismentul lui (deciziile BX și BY).
+          const below = s.total < MIN_REVIEWED_FOR_SENTIMENT
+          if (below && autoSentiment === 'loading') return <KpiTile key={card.key} icon={icon} title={card.category} label={AUTO_SENTIMENT_LABEL} definition={AUTO_DEFINITION} detail={detail} state="loading" valueText={null} />
+          if (below && autoSentiment !== null && autoSentiment !== 'loading' && autoSentiment.shares.positive !== null) {
             return (
               <KpiTile
                 key={card.key} icon={icon} title={card.category} label={AUTO_SENTIMENT_LABEL} definition={AUTO_DEFINITION} detail={detail} state="ready" status="ok"
                 valueText={formatMetricValue(autoSentiment.shares.positive, 'percent')}
                 sub={`${formatInteger(autoSentiment.positive)} pozitive din ${formatInteger(autoSentiment.total)} cu sentiment automat${s.unreviewed > 0 ? ` · ${formatInteger(s.unreviewed)} nerevizuite` : ''}`}
-                caveat="Automat, neverificat de echipă."
+                caveat={`Automat, neverificat. Revizuite: ${formatInteger(s.total)} din minimum ${MIN_REVIEWED_FOR_SENTIMENT}.`}
               />
             )
           }
@@ -110,6 +111,8 @@ export function OverviewKpis({ brand, search, metrics, definitions, registryLoad
               key={card.key} icon={icon} title={card.category} label={SENTIMENT_LABEL} definition={SENTIMENT_DEFINITION} detail={detail} state="ready" status={has ? 'ok' : 'unavailable'}
               valueText={has ? formatMetricValue(s.shares.positive, 'percent') : null}
               sub={has ? `${formatInteger(s.positive)} din ${formatInteger(s.total)} revizuite${s.unreviewed > 0 ? ` · ${formatInteger(s.unreviewed)} nerevizuite` : ''}` : null}
+              // Sub prag și fără sentiment automat de arătat: procentul revizuit rămâne, cu rezerva lui.
+              caveat={has && below ? `Eșantion mic: sub ${MIN_REVIEWED_FOR_SENTIMENT} de mențiuni revizuite.` : null}
               emptyTitle="Fără mențiuni revizuite" emptyReason={sentimentLine(s)}
             />
           )
