@@ -1,6 +1,6 @@
 # Clientul demonstrativ
 
-Decizia CA (migrația `20261211090000_demo_tenant.sql`). Un singur client, „Demo”, cu brandul **aspirina.ro**, are date fictive la toate capitolele, pentru prezentări. E singura excepție de la regula 1 („fără date demo”) și e scrisă ca excepție în `CLAUDE.md`.
+Decizia CA (migrația `20261211090000_demo_tenant.sql`). Un singur client, „Demo”, cu brandul **Cont Demo** (domeniul fictiv `cont-demo.example`; până la decizia CD s-a numit aspirina.ro), are date fictive la toate capitolele, pentru prezentări. E singura excepție de la regula 1 („fără date demo”) și e scrisă ca excepție în `CLAUDE.md`.
 
 Părți: marcajul `tenants.is_demo`, funcțiile SQL `public.demo_setup` și `public.demo_generate`, workerul `connectors/demo/refresh.ts`, scriptul `scripts/demo-refresh.ts` (`npm run demo:refresh`) și fluxul `.github/workflows/demo-refresh-daily.yml`.
 
@@ -14,7 +14,7 @@ Interfața citește marcajul odată cu numele clientului (`Brand.is_demo`) și s
 
 `public.demo_setup() returns jsonb`
 
-- Creează, dacă lipsesc, clientul (`slug = demo`, nume „Demo”) și brandul (`slug = aspirina-ro`, nume și domeniu `aspirina.ro`), apoi configurarea: conexiuni, grupuri și cuvinte cheie, setul de competitori.
+- Creează, dacă lipsesc, clientul (`slug = demo`, nume „Demo”) și brandul (`slug = cont-demo`, nume „Cont Demo”, domeniu `cont-demo.example`), apoi configurarea: conexiuni, grupuri și cuvinte cheie, setul de competitori.
 - **La creare** îi face membri `agency_admin` ai clientului Demo pe administratorii de agenție activi ai clienților reali activi, ca să-l poată prezenta și administra. Nu creează niciun cont și niciun rol de client. La rulările următoare nu mai adaugă pe nimeni.
 - Dacă brandul sau clientul e arhivat, nu scrie nimic.
 
@@ -35,7 +35,7 @@ Răspuns: `{ status: 'ok', tenant_id, brand_id, from, to, has_author, rows: { ga
 ### Ce e inventat
 
 - Competitorii: Febrosan, Dolvex, Algonis, Racilin, cu domenii `.example` (rezervate, nu pot exista pe internet). Niciun brand real.
-- Sursele citate în răspunsurile AI: domenii `.example` și `aspirina.ro`.
+- Sursele citate în răspunsurile AI: doar domenii `.example`, inclusiv cel al brandului.
 - Răspunsurile AI se încheie cu „(Răspuns demonstrativ, scris pentru prezentare.)”. Mențiunile negative vorbesc doar despre preț, stoc, site și livrare, niciodată despre efecte ale unui produs.
 - Reclamele competitorilor nu au link (`source_url` e `null`).
 
@@ -57,4 +57,5 @@ Fluxul `demo-refresh-daily` rulează zilnic la 00:20, ora României, pornit de p
 
 - Ecranul agenției „Starea datelor” arată GA4, Search Console, Clarity, poziționările și AI ca „neconectate” pentru brandul demo: conexiunile nu au credențiale, iar ecranul spune adevărul. Paginile brandului au toate cifrele. Clientul nu vede acest ecran.
 - Indicatorii care nu au date la niciun brand (de exemplu „AI Recommendation Rate”, reach-ul din Social) rămân fără valoare și la Demo.
-- Clientul Demo nu se poate șterge (jurnalul `audit_events` îl ține); se oprește arhivând site-ul aspirina.ro.
+- Redenumirea din decizia CD (migrația `20261212090000_demo_rename.sql`): brandul și-a păstrat id-ul; rândurile cu numele vechi au fost șterse doar din clientul demonstrativ, iar istoricul a fost rescris de `demo-refresh-daily`. Textul unei mențiuni demo se rescrie la fiecare rulare; eticheta de sentiment odată pusă rămâne. Jurnalul de audit păstrează numele vechi în rândurile de la creare.
+- Clientul Demo nu se poate șterge (jurnalul `audit_events` îl ține); se oprește arhivând site-ul „Cont Demo”.

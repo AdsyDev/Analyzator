@@ -27,13 +27,13 @@ describe('brands (supabase)', () => {
     const tables = {
       brands: [
         { id: 'b1', tenant_id: 't1', name: 'Urinal', domain: null, status: 'active' },
-        { id: 'b9', tenant_id: 't9', name: 'aspirina.ro', domain: 'aspirina.ro', status: 'active' },
+        { id: 'b9', tenant_id: 't9', name: 'Cont Demo', domain: 'cont-demo.example', status: 'active' },
       ],
       tenants: [{ id: 't1', name: 'STADA România', is_demo: false }, { id: 't9', name: 'Demo', is_demo: true }],
     }
     const ok = fakeDataClient({ tables })
     const r = await createSupabaseBrands(ok.client, NOW).list()
-    expect(r.kind === 'ready' && r.data.map((b) => [b.name, b.is_demo])).toEqual([['Urinal', false], ['aspirina.ro', true]])
+    expect(r.kind === 'ready' && r.data.map((b) => [b.name, b.is_demo])).toEqual([['Cont Demo', true], ['Urinal', false]])
     // O valoare care nu e exact `true` (lipsă, text) nu marchează brandul: marcajul nu se deduce.
     const odd = fakeDataClient({ tables: { ...tables, tenants: [{ id: 't1', name: 'STADA România' }, { id: 't9', name: 'Demo', is_demo: 'true' }] } })
     const r2 = await createSupabaseBrands(odd.client, NOW).list()

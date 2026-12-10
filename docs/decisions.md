@@ -1382,3 +1382,17 @@ Cerut de proprietarul produsului (10 dec. 2026): „la social listening, la men�
 | CC-7 | Lista platformelor, completă | `brand_mention_platforms` înlocuiește citirea directă a tabelului | Citirea era tăiată de API la 1000 de rânduri: la un brand cu multe mențiuni filtrul arăta doar o parte din platforme, iar o platformă lipsă din listă nu putea fi aleasă nici din adresă. |
 | CC-8 | Filtrele listei nu mai reîncarcă pagina | Indicatorii, graficele și distribuțiile se cer doar pe brand și perioadă | Sentimentul, autorul, platforma și limba privesc doar lista; restul paginii nu depindea de ele, dar se recitea la fiecare schimbare. |
 
+## CD — Contul demonstrativ se numește „Cont Demo” (2026-12-10)
+
+Cerut de proprietarul produsului (10 dec. 2026): contul demo să nu mai fie „aspirina.ro”, ci „Cont Demo”, și să dispară orice legătură cu aspirina din datele lui (mențiuni, social, restul). Revine asupra numelui din CA; restul hotărârilor CA rămân.
+
+| # | Subiect | Hotărâre | Detalii |
+|---|---|---|---|
+| CD-1 | Numele | Brandul se numește „Cont Demo”, cu domeniul fictiv `cont-demo.example` | Niciun nume de produs real și niciun domeniu real în contul demonstrativ. Clientul rămâne „Demo”. |
+| CD-2 | Textele | Mențiunile, cuvintele cheie de brand, conturile sociale, răspunsurile AI, campaniile și adresele de pagini folosesc numele nou | Tema rămâne cea de sănătate (răceală, febră, dureri de cap), fără niciun produs numit. Competitorii inventați din CA-3 rămân. |
+| CD-3 | Același cont | Brandul e redenumit pe loc (același id) | Accesul dat deja (administratori, conturi de client) rămâne valabil. |
+| CD-4 | Datele vechi | Migrarea șterge, doar din clientul demonstrativ, rândurile care poartă numele vechi și golește traficul zilnic; `demo-refresh-daily` rescrie apoi tot istoricul | `private.demo_rename_from_aspirina`: pornește de la `tenants.is_demo`, trece prin `private.demo_require`, filtrează fiecare ștergere pe `tenant_id` și `brand_id`. Nu poate fi chemată din aplicație sau de worker. Testul 65 compară amprenta tuturor celorlalți clienți înainte și după. |
+| CD-5 | Ce nu se șterge | Mențiunile, răspunsurile AI, analizele și etichetele puse de oameni | Textul lor îl rescrie generatorul. De aceea textul unei mențiuni demo se rescrie acum la fiecare rulare; eticheta de sentiment odată pusă rămâne. |
+| CD-6 | Limită acceptată | Jurnalul de audit păstrează numele vechi în rândurile de configurare de la creare | Jurnalul e istoric și nu se rescrie (triggerul `audit_events_immutable`). Nu apare în paginile brandului. |
+| CD-7 | Între migrare și rescriere | Câteva minute, paginile contului demo au date parțiale | Fluxul `demo-refresh-daily` se pornește imediat după migrare; altfel le-ar scrie rularea de la 00:20. |
+

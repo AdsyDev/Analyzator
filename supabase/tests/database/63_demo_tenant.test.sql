@@ -1,4 +1,4 @@
--- Decizia CA: clientul demonstrativ („Demo”, brandul aspirina.ro), singura excepție de la regula 1.
+-- Decizia CA: clientul demonstrativ („Demo”, brandul „Cont Demo”, decizia CD), singura excepție de la regula 1.
 -- Ce se verifică: marcajul `is_demo` nu se schimbă din aplicație; `demo_setup` și `demo_generate` sunt doar ale workerului;
 -- generatorul scrie DOAR în clientul demonstrativ (niciun rând al altui client nu se schimbă); a doua rulare dă aceleași rânduri;
 -- un utilizator al altui client nu vede nimic din Demo, iar utilizatorul clientului Demo nu vede nimic din ceilalți;
@@ -114,7 +114,7 @@ select is((select r - 'tenant_id' - 'brand_id' from setup1),
 select is((select jsonb_build_object('slug', slug, 'name', name, 'is_demo', is_demo, 'status', status) from public.tenants where id = pg_temp.t()),
   jsonb_build_object('slug', 'demo', 'name', 'Demo', 'is_demo', true, 'status', 'active'), 'S2: clientul „Demo”, marcat demonstrativ');
 select is((select jsonb_build_object('slug', slug, 'name', name, 'domain', domain) from public.brands where tenant_id = pg_temp.t()),
-  jsonb_build_object('slug', 'aspirina-ro', 'name', 'aspirina.ro', 'domain', 'aspirina.ro'), 'S2: un singur brand, aspirina.ro');
+  jsonb_build_object('slug', 'cont-demo', 'name', 'Cont Demo', 'domain', 'cont-demo.example'), 'S2: un singur brand, „Cont Demo”');
 select is((select count(*) from public.tenants where is_demo), 1::bigint, 'S2: un singur client demonstrativ');
 select results_eq(
   $$ select user_id, role::text from public.memberships where tenant_id = pg_temp.t() order by 1 $$,
@@ -168,7 +168,7 @@ select is((select jsonb_build_object('from', min(date), 'to', max(date), 'days',
 select is((select count(*) from public.sync_runs where tenant_id = pg_temp.t() and status <> 'succeeded'), 0::bigint, 'G5: rulările demo sunt reușite');
 select is((select count(*) from public.insights where tenant_id = pg_temp.t() and status = 'published'), 1::bigint, 'G5: o analiză publicată pentru luna trecută, singura lună încheiată cu date');
 select is((select count(*) from public.insights where tenant_id = pg_temp.t() and status <> 'published'), 0::bigint, 'G5: nicio ciornă lăsată în urmă');
-select is((select count(*) from public.ai_citations c where c.tenant_id = pg_temp.t() and c.domain <> 'aspirina.ro' and c.domain not like '%.example'), 0::bigint,
+select is((select count(*) from public.ai_citations c where c.tenant_id = pg_temp.t() and c.domain not like '%.example'), 0::bigint,
   'G6: sursele citate în răspunsurile AI sunt inventate (.example) sau brandul însuși');
 select is((select count(*) from public.competitor_ads a where a.tenant_id = pg_temp.t() and a.source_url is not null), 0::bigint,
   'G6: reclamele competitorilor inventați nu trimit spre pagini reale');
@@ -206,7 +206,7 @@ select throws_ok(format($$ select public.brand_metrics(%L, array['ga4_sessions']
 reset role;
 
 select tests.authenticate_as('30000000-0000-0000-0000-000000000005');
-select results_eq($$ select name from public.brands order by 1 $$, $$ values ('aspirina.ro') $$, 'I2: clientul Demo vede doar brandul demo');
+select results_eq($$ select name from public.brands order by 1 $$, $$ values ('Cont Demo') $$, 'I2: clientul Demo vede doar brandul demo');
 select results_eq($$ select name, is_demo from public.tenants order by 1 $$, $$ values ('Demo', true) $$, 'I2: și doar clientul Demo, cu marcajul lui');
 select is((select count(*) from public.web_daily where tenant_id is distinct from pg_temp.t()), 0::bigint, 'I2: nimic din datele altor clienți');
 select is((select count(*) from public.source_connections), 0::bigint, 'I2: clientul nu vede conexiunile, nici pe cele demo');

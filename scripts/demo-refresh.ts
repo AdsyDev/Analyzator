@@ -1,4 +1,4 @@
-// Contul demonstrativ (decizia CA): pregătește clientul „Demo” (brandul aspirina.ro) și îi aduce datele fictive la zi.
+// Contul demonstrativ (decizia CA): pregătește clientul „Demo” (brandul „Cont Demo”) și îi aduce datele fictive la zi.
 //   npm run demo:refresh
 // Mediu: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY. Prima rulare scrie tot istoricul (câteva minute); următoarele, zilele noi.
 // Nu apelează niciun furnizor și nu scrie în niciun client real.

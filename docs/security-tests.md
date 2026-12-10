@@ -507,8 +507,11 @@ Excepția de la regula 1: un singur client cu date fictive, marcat `tenants.is_d
 | CA3 | Generatorul chemat direct pentru un client real sau pentru un brand care nu e al clientului demonstrativ | `42501` din `private.demo_require` |
 | CA4 | Pregătirea și generarea, apoi compararea tuturor rândurilor celorlalți clienți (toate tabelele din `public`) cu amprenta de dinainte | identice: niciun rând al altui client scris, schimbat sau șters |
 | CA5 | Utilizatorul unui client real citește clienți, branduri, date și analize; cere metricile brandului demo | nu vede nimic din Demo; metricile refuzate |
-| CA6 | Utilizatorul clientului Demo citește brandurile, datele altor clienți, conexiunile; cere metricile unui brand real | vede doar aspirina.ro și cifrele lui; restul gol sau refuzat |
+| CA6 | Utilizatorul clientului Demo citește brandurile, datele altor clienți, conexiunile; cere metricile unui brand real | vede doar „Cont Demo” și cifrele lui; restul gol sau refuzat |
 | CA7 | Aceeași scădere bruscă la un brand real și la brandul demo | alerta apare doar pentru brandul real |
+| CD1 | Trecerea pe numele nou (`private.demo_rename_from_aspirina`) chemată de un administrator sau de worker (`supabase/tests/database/65_demo_rename.test.sql`) | refuzat (`42501`): o rulează doar migrarea |
+| CD2 | Trecerea, apoi compararea tuturor rândurilor celorlalți clienți cu amprenta de dinainte, inclusiv un client real care conține același cuvânt în date | identice; brandul demo păstrează id-ul, membrii și etichetele puse de oameni |
+| CD3 | După trecere și rescriere, căutarea numelui vechi în toate coloanele de text ale clientului demonstrativ | niciun rând (în afara jurnalului de audit, care e istoric) |
 | CA8 | Conexiunile demo | fără credențiale și fără secret; colectorii le sar (teste în `connectors/demo`, `connectors/robots`, `connectors/orchestrator`) |
 
 `demo_setup` și `demo_generate` sunt în lista aprobată a funcțiilor din `public` (`04_security_inventory.test.sql`, A10), executabile doar de `service_role`. Funcțiile `private.demo_*` nu sunt executabile de `authenticated` sau `anon`.

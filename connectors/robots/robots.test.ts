@@ -310,7 +310,7 @@ describe('collectRobots', () => {
   })
 
   test('brandul unui client demonstrativ nu se citește: fără cerere pe internet, fără rulare (decizia CA)', async () => {
-    const { db, f, deps } = setup([brand(B1, T1, 'exemplu.ro'), brand(B3, T2, 'aspirina.ro')], () => ({ status: 200, body: ROBOTS }))
+    const { db, f, deps } = setup([brand(B1, T1, 'exemplu.ro'), brand(B3, T2, 'cont-demo.example')], () => ({ status: 200, body: ROBOTS }))
     db.tables.tenants = [{ id: T2, is_demo: true }, { id: T1, is_demo: false }]
     const outcomes = await collectRobots(deps)
     assert.deepEqual(outcomes.map((o) => [o.brand_id, o.status]), [[B1, 'succeeded'], [B3, 'not_configured']])
