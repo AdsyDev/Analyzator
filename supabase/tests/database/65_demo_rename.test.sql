@@ -54,7 +54,7 @@ select is(private.demo_rename_from_aspirina(), null, 'N0: fără un cont demonst
 
 select tests.authenticate_as_service_role();
 create temporary table setup1 on commit drop as select public.demo_setup() as r;
-select public.demo_generate(current_date - 7, current_date - 1) ->> 'status';
+select is(public.demo_generate(current_date - 7, current_date - 1) ->> 'status', 'ok', 'N1: generarea scrie zilele cerute');
 reset role;
 select set_config('test.demo_tenant', (select r ->> 'tenant_id' from setup1), false);
 select set_config('test.demo_brand', (select r ->> 'brand_id' from setup1), false);
