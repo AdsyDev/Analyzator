@@ -14,10 +14,13 @@ export function createSupabaseBrands(client: DataClient, now: () => Date = () =>
       if (error) return failed(QUERY_FAILED)
       const rows = (data ?? []) as unknown as Array<{ id: string; tenant_id: string; name: string; domain: string | null }>
       // Numele clientului e doar o etichetă în bara de context: dacă nu se poate citi, brandurile rămân utilizabile.
-      const tenants = rows.length === 0 ? { data: [], error: null } : await client.from('tenants').select('id, name').in('id', [...new Set(rows.map((r) => r.tenant_id))])
-      const tenantName = new Map((tenants.error ? [] : ((tenants.data ?? []) as unknown as Array<{ id: string; name: string }>)).map((t) => [t.id, t.name]))
+      const tenants = rows.length === 0 ? { data: [], error: null } : await client.from('tenants').select('id, name, is_demo').in('id', [...new Set(rows.map((r) => r.tenant_id))])
+      const tenantRows = tenants.error ? [] : ((tenants.data ?? []) as unknown as Array<{ id: string; name: string; is_demo: boolean }>)
+      const tenantName = new Map(tenantRows.map((t) => [t.id, t.name]))
+      // Marcajul de client demonstrativ (decizia CA) e adevărat doar când baza îl dă explicit `true`.
+      const demoTenants = new Set(tenantRows.filter((t) => t.is_demo === true).map((t) => t.id))
       // Nu există încă o categorie în schemă: `null`, nu un text presupus.
-      return ready(rows.map((r) => ({ id: r.id, tenant_id: r.tenant_id, tenant_name: tenantName.get(r.tenant_id) ?? null, name: r.name, category: null, domain: r.domain })))
+      return ready(rows.map((r) => ({ id: r.id, tenant_id: r.tenant_id, tenant_name: tenantName.get(r.tenant_id) ?? null, is_demo: demoTenants.has(r.tenant_id), name: r.name, category: null, domain: r.domain })))
     },
 
     async competitorSet(brandId) {

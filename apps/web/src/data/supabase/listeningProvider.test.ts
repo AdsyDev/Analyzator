@@ -254,7 +254,7 @@ describe('createSupabaseInsights', () => {
 })
 
 describe('analize: scrieri (Supabase)', () => {
-  const brand = { id: 'b1', tenant_id: 't1', tenant_name: 'Client', name: 'Brand', category: null, domain: null }
+  const brand = { id: 'b1', tenant_id: 't1', tenant_name: 'Client', is_demo: false, name: 'Brand', category: null, domain: null }
   const draft = { title: '  Trafic în scădere ', period: { from: '2026-10-01', to: '2026-10-07' }, summary: 'Constatare', interpretation: 'Interpretare', limits: 'Limite', evidence_keys: ['ga4_sessions', 'seomonitor_visibility_latest'] }
 
   it('ciornă nouă: tenantul și brandul vin din brand, autorul din sesiune; statusul nu se trimite niciodată', async () => {

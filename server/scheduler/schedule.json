@@ -3,6 +3,7 @@
   "tick_minutes": 5,
   "entries": [
     { "workflow": "clarity-daily.yml", "providers": ["clarity"], "kind": "daily", "hour": 0, "minute": 5 },
+    { "workflow": "demo-refresh-daily.yml", "providers": [], "kind": "daily", "hour": 0, "minute": 20 },
     { "workflow": "planable-daily.yml", "providers": ["planable"], "kind": "daily", "hour": 5, "minute": 15 },
     { "workflow": "google-daily.yml", "providers": ["ga4", "gsc"], "kind": "daily", "hour": 6, "minute": 0 },
     { "workflow": "seomonitor-daily.yml", "providers": ["seomonitor"], "kind": "daily", "hour": 6, "minute": 0 },

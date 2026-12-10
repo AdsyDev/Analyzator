@@ -1,6 +1,7 @@
 // Conexiunile active din source_connections, tokenul din Vault și contorul de apeluri per zi UTC.
 // Doar worker (service role). Tokenul nu se loghează.
 
+import { DEMO_SKIP_REASON, loadDemoTenantIds } from './demo.ts'
 import { assertUuid, type Db } from './supabase-rest.ts'
 
 export type SourceConnection = {
@@ -30,6 +31,7 @@ export type TenantConnection = Omit<SourceConnection, 'brand_id'> & { brand_id: 
 /**
  * Conexiunile de colectat pentru un furnizor: active, cu brand și cu token.
  * Cele fără token sau cu token invalid sunt întoarse separat, ca să fie raportate.
+ * Conexiunile unui client demonstrativ (decizia CA) nu se colectează niciodată, orice stare ar avea tokenul.
  */
 export async function loadActiveConnections(
   db: Db,
@@ -52,13 +54,16 @@ export async function loadActiveConnections(
     'source_connections',
     `select=id,tenant_id,brand_id,provider,external_account_id,status,credential_status&provider=eq.${provider}&status=eq.active`,
   )
+  const demoTenants = rows.length > 0 ? await loadDemoTenantIds(db) : new Set<string>()
   const connections: TenantConnection[] = []
   const skipped: SkippedConnection[] = []
   for (const row of rows) {
     if (row.provider !== provider || row.status !== 'active') {
       throw new Error(`Conexiunea ${row.id} nu corespunde filtrului; opresc rularea.`)
     }
-    if (!row.brand_id && requireBrand) {
+    if (demoTenants.has(row.tenant_id)) {
+      skipped.push({ id: row.id, reason: DEMO_SKIP_REASON })
+    } else if (!row.brand_id && requireBrand) {
       skipped.push({ id: row.id, reason: 'fără brand (colectarea e per brand)' })
     } else if (row.credential_status === 'missing') {
       skipped.push({ id: row.id, reason: 'fără token configurat' })

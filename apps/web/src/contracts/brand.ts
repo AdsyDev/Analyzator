@@ -23,6 +23,8 @@ export interface Brand {
   tenant_id: TenantId
   /** Numele clientului (tenantului), pentru bara de context; `null` dacă nu a putut fi citit. */
   tenant_name: string | null
+  /** Brandul unui client demonstrativ (decizia CA): toate cifrele lui sunt fictive, iar pagina o spune. */
+  is_demo: boolean
   name: string
   category: string | null
   domain: string | null

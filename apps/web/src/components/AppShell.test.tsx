@@ -13,8 +13,8 @@ const strategist: SessionUser = { ...agency, id: 'u3', role: 'strategist' }
 const client: SessionUser = { id: 'u2', name: 'Elena Dobre', email: 'elena@stada.ro', role: 'client_viewer', organization: 'STADA' }
 const brands = (): ProviderResult<Brand[]> =>
   ready([
-    { id: 'b1', tenant_id: 't1', tenant_name: 'STADA România', name: 'Urinal', category: 'Sănătate urinară', domain: 'urinal.ro' },
-    { id: 'b2', tenant_id: 't1', tenant_name: 'STADA România', name: 'Minimartieni', category: 'Vitamine pentru copii', domain: null },
+    { id: 'b1', tenant_id: 't1', tenant_name: 'STADA România', is_demo: false, name: 'Urinal', category: 'Sănătate urinară', domain: 'urinal.ro' },
+    { id: 'b2', tenant_id: 't1', tenant_name: 'STADA România', is_demo: false, name: 'Minimartieni', category: 'Vitamine pentru copii', domain: null },
   ])
 
 function setup(over: Partial<AppShellProps> = {}, route = '/brands/b1/overview?period=7d&device=mobile') {
@@ -54,6 +54,24 @@ describe('AppShell', () => {
     expect(screen.getByText('conținut')).toBeInTheDocument()
     expect(screen.getByText(/Date până la/)).toHaveTextContent(/5 oct\.?\s2026/)
     expect(screen.getByText(/Ultimul refresh/)).toHaveTextContent('acum 2 ore')
+  })
+
+  it('brandul unui client demonstrativ poartă pe fiecare pagină nota „Date demonstrative” (decizia CA), și la tipărire; un brand real nu o are', () => {
+    const demo = (): ProviderResult<Brand[]> =>
+      ready([
+        { id: 'b1', tenant_id: 't1', tenant_name: 'STADA România', is_demo: false, name: 'Urinal', category: null, domain: 'urinal.ro' },
+        { id: 'b9', tenant_id: 't9', tenant_name: 'Demo', is_demo: true, name: 'aspirina.ro', category: null, domain: 'aspirina.ro' },
+      ])
+    setup({ brands: demo(), brandId: 'b9', user: client }, '/brands/b9/overview')
+    const note = screen.getByRole('note')
+    expect(note).toHaveTextContent('Date demonstrative.')
+    expect(note).toHaveTextContent('sunt fictive')
+    // Nota stă în zona de conținut și nu e ascunsă la tipărire: un PDF exportat o poartă și el.
+    expect(screen.getByRole('main')).toContainElement(note)
+    expect(note.closest('.print\\:hidden')).toBeNull()
+    cleanup()
+    setup({ brands: demo(), brandId: 'b1', user: client })
+    expect(screen.queryByRole('note')).not.toBeInTheDocument()
   })
 
   it('clientul nu primește linia de proveniență: nici dată, nici „nicio sursă” (decizia AH)', () => {

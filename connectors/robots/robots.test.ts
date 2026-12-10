@@ -304,8 +304,20 @@ describe('collectRobots', () => {
     const outcomes = await collectRobots(deps, { brandId: B3 })
     assert.deepEqual(outcomes.map((o) => o.brand_id), [B3])
     assert.deepEqual(f.calls.map((c) => c.url), ['https://alt-client.ro/robots.txt'])
+    const readsBefore = db.log.filter((l) => l.op === 'select').length
     await assert.rejects(collectRobots(deps, { brandId: "x' or 1=1" }), /brand invalid/)
-    assert.equal(db.log.filter((l) => l.op === 'select').length, 1)
+    assert.equal(db.log.filter((l) => l.op === 'select').length, readsBefore)
+  })
+
+  test('brandul unui client demonstrativ nu se citește: fără cerere pe internet, fără rulare (decizia CA)', async () => {
+    const { db, f, deps } = setup([brand(B1, T1, 'exemplu.ro'), brand(B3, T2, 'aspirina.ro')], () => ({ status: 200, body: ROBOTS }))
+    db.tables.tenants = [{ id: T2, is_demo: true }, { id: T1, is_demo: false }]
+    const outcomes = await collectRobots(deps)
+    assert.deepEqual(outcomes.map((o) => [o.brand_id, o.status]), [[B1, 'succeeded'], [B3, 'not_configured']])
+    assert.match(outcomes[1]!.reason ?? '', /demonstrativ/)
+    assert.deepEqual(f.calls.map((c) => c.url), ['https://exemplu.ro/robots.txt'])
+    assert.equal(db.tables.sync_runs!.length, 1)
+    for (const r of db.tables.ai_crawler_access!) assert.equal(r.brand_id, B1)
   })
 
   test('brandurile inactive nu se citesc', async () => {

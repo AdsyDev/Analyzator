@@ -250,6 +250,20 @@ describe('izolarea eșecurilor', () => {
     assert.deepEqual(db.rows('sync_runs').map((r) => r.tenant_id), [T2])
   })
 
+  test('recordSourceFailure: un client demonstrativ nu primește rulări eșuate (decizia CA)', async () => {
+    const db = seed({
+      source_connections: [
+        { id: C_SEO, tenant_id: T1, brand_id: null, provider: 'seomonitor', status: 'active' },
+        { id: '50000000-0000-0000-0000-0000000000c9', tenant_id: T2, brand_id: null, provider: 'seomonitor', status: 'active' },
+      ],
+    })
+    db.tables.tenants = [{ id: T2, is_demo: true }, { id: T1, is_demo: false }]
+    const out = await recordSourceFailure(db, 'seomonitor', 'eroare', NOW)
+    assert.ok(out.length > 0)
+    assert.ok(out.every((o) => o.tenant_id === T1))
+    assert.ok(db.rows('sync_runs').every((r) => r.tenant_id === T1))
+  })
+
   test('izolare între tenanți: alerta unui tenant poartă tenant_id-ul lui', async () => {
     const db = seed()
     const out = await recordSourceFailure(db, 'seomonitor', 'eroare', NOW)

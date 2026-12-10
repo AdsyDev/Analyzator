@@ -6,6 +6,7 @@
 // connectors/shared/flags.ts. Statusul surselor, `data_as_of` și acoperirea se calculează în SQL (view-urile source_status
 // și source_freshness); orchestratorul nu le duplică.
 
+import { loadDemoTenantIds } from '../shared/demo.ts'
 import { connectorEnabled } from '../shared/flags.ts'
 import { lookbackWindow } from '../google/dates.ts'
 import { finishSyncRun, startSyncRun, type SyncRunError } from '../shared/sync-runs.ts'
@@ -77,9 +78,12 @@ export async function recordSourceFailure(
 ): Promise<RunnerOutcome[]> {
   const filter = `provider=eq.${source}&status=eq.active${scope ? `&tenant_id=eq.${scope.tenant_id}` : ''}`
   const connections = await db.select<{ id: string; tenant_id: string; brand_id: string | null }>('source_connections', `select=id,tenant_id,brand_id&${filter}`)
+  // Clienții demonstrativi (decizia CA) nu au colectare: un eșec al conectorului nu îi privește.
+  const demoTenants = connections.length > 0 ? await loadDemoTenantIds(db) : new Set<string>()
   const targets = new Map<string, { tenant_id: string; brand_id: string; connection_id: string }>()
   for (const c of connections) {
     assertUuid(c.tenant_id, 'tenant_id')
+    if (demoTenants.has(c.tenant_id)) continue
     if (c.brand_id) {
       targets.set(`${c.tenant_id}/${c.brand_id}`, { tenant_id: c.tenant_id, brand_id: c.brand_id, connection_id: c.id })
     } else {

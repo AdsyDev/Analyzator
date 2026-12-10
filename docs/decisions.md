@@ -1337,3 +1337,20 @@ Hotărârea proprietarului produsului (10 dec. 2026): propunerile 1, 2 și 3 din
 | BZ-9 | „Risc” spune de unde vine scăderea | Sub „Mărime”, rândul „Din care” arată canalul care a pierdut cel mai mult, cu cifrele lui | Contract: `docs/contracts/change-driver.md`. Canalul și cifrele vin de la `brand_metric_change_driver`; interfața doar formatează (regula 4). Azi doar pentru sesiuni; la celelalte metrici rândul lipsește. |
 | BZ-10 | Zero și lipsă la canale | Un canal fără rânduri într-o perioadă cu date înseamnă zero raportat de sursă; o perioadă fără niciun rând nu are răspuns | Sursa nu trimite rânduri cu zero sesiuni. Regula 8 rămâne: fără total nu se deduce nimic. |
 | BZ-11 | Abatere de la tiparul fluxurilor programate | `drop-alerts-daily` e pornit implicit și se oprește cu `DROP_ALERTS_ENABLED = false` | Celelalte fluxuri programate pornesc doar cu o variabilă pusă pe `true`. Alerta nu consumă bugetul niciunui furnizor și scrie doar în coada internă. |
+
+## CA — Clientul demonstrativ „Demo”, cu brandul aspirina.ro (2026-12-10)
+
+Hotărârea proprietarului produsului (10 dec. 2026): „un cont client demo, cu date fictive pentru prezentare”, numit aspirina.ro, cu date la toate capitolele. Dintre variante a ales contul real în aplicație (nu o machetă separată) și numele aspirina.ro, marcat vizibil ca demonstrativ.
+
+| # | Subiect | Hotărâre | Detalii |
+|---|---|---|---|
+| CA-1 | Excepție de la regula 1 | Un singur client cu date fictive, marcat `tenants.is_demo` | Scrisă ca excepție în `CLAUDE.md`. Niciun client real nu primește date fictive. Contract: `docs/contracts/demo-tenant.md`. |
+| CA-2 | Marcaj vizibil | Fiecare pagină a brandului demo spune „Date demonstrative”, și la tipărire | Nota stă în cadrul comun al paginilor (`AppShell`), deci nu poate lipsi de pe o pagină nouă. |
+| CA-3 | Nume inventate | Competitorii (Febrosan, Dolvex, Algonis, Racilin) și sursele citate au domenii `.example` | Niciun brand real nu apare lângă cifre fictive. Mențiunile negative vorbesc doar despre preț, stoc, site și livrare. |
+| CA-4 | Marcajul nu se schimbă din aplicație | Doar `demo_setup` îl pune; un trigger refuză orice altă cale, inclusiv `service_role` | Un client real nu poate fi făcut demonstrativ din greșeală, iar datele fictive nu pot fi „curățate” de marcaj. |
+| CA-5 | Generatorul scrie doar în Demo | `private.demo_require` la începutul fiecărei funcții; `tenant_id` și `brand_id` explicite pe fiecare rând | Testul 63 compară amprenta rândurilor tuturor celorlalți clienți înainte și după generare. |
+| CA-6 | Mereu la zi | Fluxul `demo-refresh-daily` scrie zilnic zilele noi; istoricul are 460 de zile | Perioada implicită (ultimele 28 de zile) și comparațiile, inclusiv cu anul trecut, au mereu date. Valorile depind doar de dată: o rerulare dă aceleași cifre. |
+| CA-7 | Fără colectare, alerte sau e-mailuri | Colectorii sar peste clienții demonstrativi; `metric_drop_candidates` la fel | Conexiunile demo nu au credențiale. Niciun furnizor nu e apelat și niciun buget nu se consumă. |
+| CA-8 | Cine îl vede | Administratorii de agenție activi devin administratori ai clientului Demo la creare; contul de client al prezentării se face din Administrare → Utilizatori | Jobul nu creează conturi și nu manipulează parole (regula 2). Utilizatorii clienților reali nu văd nimic din Demo. |
+| CA-9 | Abatere de la tiparul fluxurilor programate | `demo-refresh-daily` e pornit implicit și se oprește cu `DEMO_REFRESH_ENABLED = false`; ora (00:20, ora României) o dă programatorul colectărilor | Ca `drop-alerts-daily` (BZ-11): nu consumă bugetul niciunui furnizor și scrie doar în clientul demonstrativ. Trece prin programator (BJ) fiindcă perioada implicită se termină ieri, iar cron-ul GitHub întârzie cu ore. |
+| CA-10 | Limită acceptată | În „Starea datelor” (ecran al agenției), sursele prin API ale brandului demo apar neconectate | Conexiunile nu au credențiale, iar ecranul spune adevărul. Paginile brandului au toate cifrele. |

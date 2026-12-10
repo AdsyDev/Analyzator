@@ -8,6 +8,7 @@ import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { z } from 'zod'
 import { calendarDateInBucharest } from '../shared/dates.ts'
+import { DEMO_SKIP_REASON, loadDemoTenantIds } from '../shared/demo.ts'
 import { assertUuid, type Db, type Row } from '../shared/supabase-rest.ts'
 import { finishSyncRun, startSyncRun, type SyncRunError } from '../shared/sync-runs.ts'
 import { upsertScoped } from '../shared/upsert.ts'
@@ -69,10 +70,17 @@ export async function collectRobots(deps: RobotsDeps, options: { brandId?: strin
   if (options.brandId) assertUuid(options.brandId, 'brand')
   const brands = await db.select<BrandRow>('brands', `select=id,tenant_id,domain,status&status=eq.active${options.brandId ? `&id=eq.${options.brandId}` : ''}`)
 
+  // Clienții demonstrativi (decizia CA) au date fictive: fișierul real al domeniului nu se citește.
+  const demoTenants = brands.length > 0 ? await loadDemoTenantIds(db) : new Set<string>()
+
   const outcomes: RobotsOutcome[] = []
   for (const brand of [...brands].sort((a, b) => a.id.localeCompare(b.id))) {
     assertUuid(brand.id, 'brand_id')
     assertUuid(brand.tenant_id, 'tenant_id')
+    if (demoTenants.has(brand.tenant_id)) {
+      outcomes.push({ tenant_id: brand.tenant_id, brand_id: brand.id, status: 'not_configured', reason: DEMO_SKIP_REASON, http_status: null, rows_written: 0, errors: [] })
+      continue
+    }
     if (brand.status !== 'active') throw new Error(`Brandul ${brand.id} nu corespunde filtrului; opresc rularea.`)
     if (options.brandId && brand.id !== options.brandId) throw new Error(`Brandul ${brand.id} nu e cel cerut; opresc rularea.`)
     const domain = brand.domain?.trim() ?? ''

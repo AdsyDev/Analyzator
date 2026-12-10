@@ -42,13 +42,18 @@ describe('programul colectărilor (schedule.json)', () => {
   })
 
   it('fiecare workflow programat există, primește „scheduled” și respectă comutatorul sursei și SCHEDULER_EXTERNAL', () => {
+    // Colectorii pornesc doar cu sursa activată. Singura abatere: datele demonstrative (decizia CA-9), care nu apelează
+    // niciun furnizor; fluxul lor e pornit implicit și se oprește cu DEMO_REFRESH_ENABLED = "false".
+    const OPT_OUT: Record<string, string> = { 'demo-refresh-daily.yml': String.raw`vars\.DEMO_REFRESH_ENABLED != 'false'` }
     for (const e of config.entries) {
       const yml = read(`.github/workflows/${e.workflow}`)
+      const on = OPT_OUT[e.workflow] ?? String.raw`vars\.CONNECTOR_[A-Z_]+_ENABLED == 'true'`
       assert.match(yml, /\n  workflow_dispatch:\n    inputs:\n/, e.workflow)
       assert.match(yml, /\n      scheduled:\n        description: [^\n]+\n        type: boolean\n        default: false\n/, e.workflow)
-      // Pornirea de către programator cere sursa activată; cron-ul de rezervă tace când programatorul extern e pornit.
-      assert.match(yml, /github\.event_name == 'workflow_dispatch' && \(format\('\{0\}', inputs\.scheduled\) != 'true' \|\| vars\.CONNECTOR_[A-Z_]+_ENABLED == 'true'\)/, e.workflow)
-      assert.match(yml, /github\.event_name == 'schedule' && vars\.SCHEDULER_EXTERNAL != 'true' && vars\.CONNECTOR_[A-Z_]+_ENABLED == 'true'/, e.workflow)
+      // Pornirea de către programator cere comutatorul; cron-ul de rezervă tace când programatorul extern e pornit.
+      assert.match(yml, new RegExp(String.raw`github\.event_name == 'workflow_dispatch' && \(format\('\{0\}', inputs\.scheduled\) != 'true' \|\| ${on}\)`), e.workflow)
+      assert.match(yml, new RegExp(String.raw`github\.event_name == 'schedule' && vars\.SCHEDULER_EXTERNAL != 'true' && ${on}`), e.workflow)
+      if (e.workflow in OPT_OUT) assert.doesNotMatch(yml, /CONNECTOR_[A-Z_]+_ENABLED/, e.workflow)
       assert.doesNotMatch(yml, /\n    if: github\.event_name == 'workflow_dispatch' \|\|/, e.workflow)
     }
   })

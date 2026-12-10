@@ -8,7 +8,7 @@ describe('brands (supabase)', () => {
   it('listează doar brandurile active, fără categorie inventată', async () => {
     const { client, calls } = fakeDataClient({ tables: { brands: [{ id: 'b1', tenant_id: 't1', name: 'Urinal', domain: 'urinal.example', status: 'active' }, { id: 'b2', tenant_id: 't1', name: 'Vechi', domain: null, status: 'archived' }] } })
     const r = await createSupabaseBrands(client, NOW).list()
-    expect(r).toEqual({ kind: 'ready', data: [{ id: 'b1', tenant_id: 't1', tenant_name: null, name: 'Urinal', category: null, domain: 'urinal.example' }] })
+    expect(r).toEqual({ kind: 'ready', data: [{ id: 'b1', tenant_id: 't1', tenant_name: null, is_demo: false, name: 'Urinal', category: null, domain: 'urinal.example' }] })
     expect(calls[0]?.filters).toContainEqual(['status', 'eq', 'active'])
   })
 
@@ -20,7 +20,24 @@ describe('brands (supabase)', () => {
     expect(ok.calls.find((c) => c.table === 'tenants')?.filters).toContainEqual(['id', 'in', ['t1']])
     const broken = fakeDataClient({ tables, errors: { tenants: { message: 'boom' } } })
     const r2 = await createSupabaseBrands(broken.client, NOW).list()
-    expect(r2).toEqual({ kind: 'ready', data: [{ id: 'b1', tenant_id: 't1', tenant_name: null, name: 'Urinal', category: null, domain: null }] })
+    expect(r2).toEqual({ kind: 'ready', data: [{ id: 'b1', tenant_id: 't1', tenant_name: null, is_demo: false, name: 'Urinal', category: null, domain: null }] })
+  })
+
+  it('brandul unui client demonstrativ vine marcat (decizia CA); fără marcaj explicit în bază rămâne nemarcat', async () => {
+    const tables = {
+      brands: [
+        { id: 'b1', tenant_id: 't1', name: 'Urinal', domain: null, status: 'active' },
+        { id: 'b9', tenant_id: 't9', name: 'aspirina.ro', domain: 'aspirina.ro', status: 'active' },
+      ],
+      tenants: [{ id: 't1', name: 'STADA România', is_demo: false }, { id: 't9', name: 'Demo', is_demo: true }],
+    }
+    const ok = fakeDataClient({ tables })
+    const r = await createSupabaseBrands(ok.client, NOW).list()
+    expect(r.kind === 'ready' && r.data.map((b) => [b.name, b.is_demo])).toEqual([['Urinal', false], ['aspirina.ro', true]])
+    // O valoare care nu e exact `true` (lipsă, text) nu marchează brandul: marcajul nu se deduce.
+    const odd = fakeDataClient({ tables: { ...tables, tenants: [{ id: 't1', name: 'STADA România' }, { id: 't9', name: 'Demo', is_demo: 'true' }] } })
+    const r2 = await createSupabaseBrands(odd.client, NOW).list()
+    expect(r2.kind === 'ready' && r2.data.map((b) => b.is_demo)).toEqual([false, false])
   })
 
   it('setul de competitori efectiv: ultima versiune cu effective_from <= azi, membrii etichetați C1…', async () => {

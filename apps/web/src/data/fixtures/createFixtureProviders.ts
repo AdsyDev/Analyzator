@@ -872,7 +872,7 @@ export function createFixtureProviders(options: FixtureOptions = {}): DataProvid
   }
 
   const brands: BrandsProvider = {
-    list: async () => ready(brandsFile.brands.map<Brand>((b) => ({ ...b, tenant_id: brandsFile.tenant_id, tenant_name: 'STADA România' }))),
+    list: async () => ready(brandsFile.brands.map<Brand>((b) => ({ ...b, tenant_id: brandsFile.tenant_id, tenant_name: 'STADA România', is_demo: false }))),
     competitorSet: async (brandId) => {
       const denied = guard<never>(brandId)
       if (denied) return denied
@@ -927,7 +927,7 @@ export function createFixtureProviders(options: FixtureOptions = {}): DataProvid
     createDraft: async (ctx, draft) => {
       const found = brandsFile.brands.find((b) => b.id === ctx.brandId)
       if (!found) return null
-      const brand: Brand = { ...found, tenant_id: brandsFile.tenant_id, tenant_name: 'STADA România' }
+      const brand: Brand = { ...found, tenant_id: brandsFile.tenant_id, tenant_name: 'STADA România', is_demo: false }
       const saved = await insights.saveDraft(brand, null, draft)
       if (saved.kind !== 'ready') return null
       const created = edited.get(saved.data.id)
