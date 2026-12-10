@@ -103,20 +103,21 @@ export function SocialPostCard({ platform, author, own, source, publishedAt, tex
   return (
     <article aria-label={`Postare ${label}, ${author}`} className="flex h-full flex-col gap-3 rounded-2xl border border-border bg-surface p-4 shadow-1">
       <header className="flex items-start gap-3">
-        <span className="relative flex-none">
+        <span className="flex-none">
           {own ? (
             <span aria-hidden="true" className="grid size-10 place-items-center rounded-full bg-accent-soft text-[14px] font-semibold text-accent-text">{initials(author)}</span>
           ) : (
             <UserCircleIcon size={40} weight="fill" aria-hidden="true" className="text-text-3" />
           )}
-          <span className="absolute -bottom-0.5 -right-0.5 grid size-[18px] place-items-center rounded-full border-2 border-surface bg-surface">
-            <PlatformGlyph platform={platform} size={12} />
-          </span>
         </span>
         <span className="flex min-w-0 flex-1 flex-col leading-tight">
           <span className="truncate text-[13.5px] font-semibold text-text">{author}</span>
-          <span className="flex flex-wrap items-center gap-x-1.5 text-[12px] text-text-2">
-            <span>{where}</span>
+          <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[12px] text-text-2">
+            {/* Sigla platformei lângă numele ei: se vede dintr-o privire de unde vine postarea. */}
+            <span className="inline-flex items-center gap-1 font-medium text-text" data-platform={platform}>
+              <PlatformGlyph platform={platform} size={15} />
+              {where}
+            </span>
             <span aria-hidden="true">·</span>
             <span className="font-mono text-[11.5px]">{formatDateTime(publishedAt)}</span>
           </span>

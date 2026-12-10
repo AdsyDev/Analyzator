@@ -110,6 +110,8 @@ Perioada se aplică momentului revizuirii, nu datei de publicare a mențiunii. C
 
 Regulile se aplică în ordinea din tabel; prima care se potrivește hotărăște. Numele care își spun singure tipul vin azi din importurile CSV; conectorul trimite rețeaua.
 
+**Platforma în lista de mențiuni (decizia CC).** Platforma unei mențiuni este `source_name` fără spațiile de la capete; lipsa lui e `necunoscută` (aceeași cheie ca în `brand_listening_overview`). `brand_mentions` filtrează cu `p_source` pe această cheie, o trimite ca `source_name` al fiecărei mențiuni și întoarce `platforms: [{platform, total}]`: mențiunile afișabile ale perioadei pe platformă, cu filtrele de sentiment, autor și limbă ale cererii, dar fără filtrul de platformă, cele mai multe întâi. Suma lor este `total`-ul cererii fără `p_source`; nu depind de pagină. **`brand_mention_platforms(p_brand_id)`**: RPC INVOKER (E8) → lista tuturor platformelor brandului, indiferent de perioadă, în ordine alfabetică; e lista de valori permise a filtrului.
+
 **`brand_mention_source_types(p_brand_id, p_start, p_end)`**: RPC INVOKER (E8), perioada de cel mult 401 zile → `{connected, total, without_content, types: [{type, mentions, share_pct, without_content}]}`. Baza e cea a indicatorului „Mențiuni” și a `brand_listening_overview.total` (toate mențiunile perioadei, în afară de cele clar în altă limbă, cu conturile proprii), deci tipurile se adună la `total`. `share_pct` = 100 × mențiunile tipului / `total`. `without_content` = mențiunile fără text și fără link. Tipurile fără mențiuni nu apar; ordinea e după mențiuni, apoi după nume. Fără Listening conectat: `{"connected": false}`.
 
 ## În aplicație: Social media (decizia AQ, migrația `20261203140000_social_followers_timing.sql`)

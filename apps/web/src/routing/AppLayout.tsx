@@ -138,7 +138,7 @@ export function AppLayout() {
   )
   const dynamicOptions = dynamicState.status === 'done' ? dynamicState.value : null
   const dynamicDef = useMemo<FilterDef | null>(
-    () => (dynamic ? { key: dynamic.key, label: dynamic.label, defaultValue: 'all', options: [{ value: 'all', label: dynamic.allLabel }, ...(dynamicOptions ?? []).map((o) => ({ value: o, label: o }))] } : null),
+    () => (dynamic ? { key: dynamic.key, label: dynamic.label, defaultValue: 'all', options: [{ value: 'all', label: dynamic.allLabel }, ...(dynamicOptions ?? []).map((o) => ({ value: o, label: dynamic.optionLabel?.(o) ?? o }))] } : null),
     [dynamic, dynamicOptions],
   )
   // Filtrele doar pentru agenție intră în context numai pentru `agency_admin`; altfel parametrul din URL nu are efect.

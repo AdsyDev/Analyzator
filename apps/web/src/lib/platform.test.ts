@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { platformOf } from './platform'
+import { platformOf, platformLabel, sourceLabel } from './platform'
 
 describe('platformOf: aspectul cardului din adresă, apoi din numele sursei', () => {
   it('domeniul adresei are prioritate față de numele sursei', () => {
@@ -26,5 +26,22 @@ describe('platformOf: aspectul cardului din adresă, apoi din numele sursei', ()
     expect(platformOf('nu e url', 'Blog')).toBe('web')
     // Un domeniu care doar conține numele rețelei nu e rețeaua.
     expect(platformOf('https://notfacebook.com.evil.ro/x', 'blog')).toBe('web')
+  })
+})
+
+describe('numele platformei în lista de mențiuni', () => {
+  it('un identificator dintr-un cuvânt primește numele cunoscut; restul, majusculă', () => {
+    expect(['facebook', ' instagram ', 'tiktok', 'twitter', 'x', 'news', 'web', 'forums', 'youtube'].map(sourceLabel)).toEqual(['Facebook', 'Instagram', 'TikTok', 'X', 'X', 'Știri', 'Web', 'Forum', 'YouTube'])
+    expect(['blogs', 'podcast', 'Pinterest'].map(sourceLabel)).toEqual(['Blogs', 'Podcast', 'Pinterest'])
+  })
+
+  it('un nume liber rămâne cum e, ca două surse diferite să nu ajungă sub aceeași etichetă', () => {
+    expect(['Forum Sănătatea Ta', 'Grup mămici', 'Facebook (public)', 'Știri online'].map(sourceLabel)).toEqual(['Forum Sănătatea Ta', 'Grup mămici', 'Facebook (public)', 'Știri online'])
+    // Graficele din Listening grupează în continuare pe tipul recunoscut.
+    expect(platformLabel('Forum Sănătatea Ta')).toBe('Forum')
+  })
+
+  it('lipsa numelui e spusă ca atare', () => {
+    expect(['necunoscută', '', '  '].map(sourceLabel)).toEqual(['Platformă necunoscută', 'Platformă necunoscută', 'Platformă necunoscută'])
   })
 })

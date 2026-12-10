@@ -38,17 +38,23 @@ export function mentionFiltersFrom(ctx: QueryContext): MentionFilters {
  * Jurnalul PV are submeniul lui (Farmacovigilență, E-2), doar pentru `agency_admin`.
  */
 export function ListeningPage() {
-  const { brand, ctx, user } = useLayout()
+  const { brand, ctx, user, changeFilters } = useLayout()
   if (!brand || !ctx) return null
-  return <ListeningContent brand={brand} ctx={ctx} admin={user.role === 'agency_admin'} agency={isAgencyRole(user.role)} />
+  // Filtrul pe platformă stă în URL, sub cheia `source` (aceeași ca în bara de filtre); „toate” e valoarea implicită.
+  const onPlatform = (platform: string | null) => changeFilters({ filters: { ...ctx.filters, source: platform ?? 'all' } })
+  return <ListeningContent brand={brand} ctx={ctx} admin={user.role === 'agency_admin'} agency={isAgencyRole(user.role)} onPlatform={onPlatform} />
 }
 
-function ListeningContent({ brand, ctx, admin, agency }: { brand: Brand; ctx: QueryContext; admin: boolean; agency: boolean }) {
+function ListeningContent({ brand, ctx: listCtx, admin, agency, onPlatform }: { brand: Brand; ctx: QueryContext; admin: boolean; agency: boolean; onPlatform: (platform: string | null) => void }) {
   const providers = useProviders()
   const [params] = useSearchParams()
   const [target, setTarget] = useState<EvidenceTarget | null>(null)
-  const filters = mentionFiltersFrom(ctx)
+  const filters = mentionFiltersFrom(listCtx)
+  // Filtrele paginii (sentiment, autor, platformă, limbă) sunt ale listei de mențiuni. Indicatorii, graficele și distribuțiile
+  // depind doar de brand și de perioadă, deci nu se recitesc și nu clipesc când se schimbă un filtru al listei (decizia CC).
+  const ctx: QueryContext = { ...listCtx, filters: {} }
   const key = ctxKey(ctx)
+  const listKey = ctxKey(listCtx)
   // Drumul echipei spre mențiunile fără sentiment confirmat: aceeași pagină, cu filtrul din listă pus în URL.
   const review = new URLSearchParams(params)
   review.set('sentiment', 'unreviewed')
@@ -59,7 +65,7 @@ function ListeningContent({ brand, ctx, admin, agency }: { brand: Brand; ctx: Qu
   const { hash } = useLocation()
   useEffect(() => {
     if (hash === '#feed') document.getElementById('feed')?.scrollIntoView?.({ block: 'start' })
-  }, [hash, key])
+  }, [hash, listKey])
 
   const metrics = useMetrics(ctx, LISTENING_KPI_KEYS)
   const { byKey, loaded: registryLoaded } = useDefinitions(LISTENING_KPI_KEYS)
@@ -91,10 +97,12 @@ function ListeningContent({ brand, ctx, admin, agency }: { brand: Brand; ctx: Qu
         <TopicsSection state={overview.state} onRetry={overview.reload} className="az-s6 @container" />
       </div>
       <MentionFeed
+        // Remontată doar la alt brand sau altă perioadă; la un filtru al listei, mențiunile afișate rămân până vin cele noi.
         key={key}
         brand={brand}
-        ctx={ctx}
+        ctx={listCtx}
         filters={filters}
+        onPlatform={onPlatform}
         admin={admin}
         canReview={canReview}
         // O etichetă nouă schimbă distribuția, numărul „De revizuit” și timpul până la revizuire: se recitesc de la server.

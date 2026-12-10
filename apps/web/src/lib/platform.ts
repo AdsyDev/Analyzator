@@ -55,3 +55,22 @@ export function platformOf(url: string | null, sourceName: string): PostPlatform
   for (const [re, p] of NAMES) if (re.test(n)) return p
   return 'web'
 }
+
+/** Numele afișat al unei rețele, cum vine din sursă („instagram” → „Instagram”); ce nu se recunoaște rămâne textul sursei. */
+export function platformLabel(name: string): string {
+  const p = platformOf(null, name)
+  return p === 'web' && name.trim().toLowerCase() !== 'web' ? name : POST_PLATFORM_LABELS[p]
+}
+
+/**
+ * Numele unei platforme în lista de mențiuni (butoanele filtrului și cardul). Un identificator dintr-un singur cuvânt, cum îl
+ * trimite sursa („instagram”, „news”), primește numele cunoscut; un nume liber, din mai multe cuvinte („Forum Sănătatea Ta”),
+ * rămâne cum e, ca două surse diferite să nu ajungă sub aceeași etichetă. Lipsa numelui e spusă ca atare.
+ */
+export function sourceLabel(name: string): string {
+  const n = name.trim()
+  if (n === '' || n.toLowerCase() === 'necunoscută') return 'Platformă necunoscută'
+  if (/\s/.test(n)) return n
+  const label = platformLabel(n)
+  return label === n ? n.charAt(0).toUpperCase() + n.slice(1) : label
+}

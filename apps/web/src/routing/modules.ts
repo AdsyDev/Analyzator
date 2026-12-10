@@ -2,6 +2,7 @@ import type { DataProviders, SourceProviderId } from '../contracts'
 import { AI_ENGINES, SOCIAL_FORMATS, SOCIAL_PLATFORMS } from '../contracts'
 import { AI_ENGINE_LABELS } from '../lib/ai'
 import type { FilterDef } from '../lib/period'
+import { sourceLabel } from '../lib/platform'
 
 /** Filtru ale cărui opțiuni depind de brand (de ex. grupurile de întrebări AI). Opțiunile se încarcă prin provider. */
 export interface DynamicFilter {
@@ -10,6 +11,8 @@ export interface DynamicFilter {
   allLabel: string
   /** `null` când opțiunile nu sunt disponibile (sursă neconectată sau eroare): filtrul nu apare. */
   load: (providers: DataProviders, brandId: string) => Promise<string[] | null>
+  /** Numele afișat al unei opțiuni, când diferă de valoarea din URL (de ex. „instagram” → „Instagram”). */
+  optionLabel?: (value: string) => string
 }
 
 export interface BrandModule {
@@ -163,9 +166,11 @@ export const PV_ITEM_FILTER: FilterDef = {
 
 const MENTION_SOURCES: DynamicFilter = {
   key: 'source',
-  // Unde a apărut mențiunea (rețea, web, presă): pentru utilizator e un canal, nu o sursă de date (decizia AJ-2). Cheia din URL rămâne `source`.
-  label: 'Canal',
-  allLabel: 'Toate canalele',
+  // Unde a apărut mențiunea (rețea, web, presă): pentru utilizator e o platformă, nu o sursă de date (decizia AJ-2). Cheia din URL
+  // rămâne `source`. Aceleași valori le au butoanele cu siglă de deasupra listei de mențiuni (decizia CC).
+  label: 'Platformă',
+  allLabel: 'Toate platformele',
+  optionLabel: sourceLabel,
   load: async (providers, brandId) => {
     const r = await providers.mentions.sources(brandId)
     return r.kind === 'ready' ? r.data : null
