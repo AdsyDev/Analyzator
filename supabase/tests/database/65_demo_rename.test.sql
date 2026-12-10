@@ -89,7 +89,7 @@ update public.mentions set text = 'Am căutat aspirina.ro la trei farmacii și n
 -- Un om a etichetat o mențiune demonstrativă: jurnalul lui ține de mențiune și nu trebuie să blocheze trecerea.
 select tests.authenticate_as('30000000-0000-0000-0000-000000000001');
 insert into public.mention_reviews (brand_id, mention_native_id, sentiment)
-select m.brand_id, m.native_id, 'positive' from public.mentions m where m.brand_id = pg_temp.b() order by m.native_id limit 1;
+select m.brand_id, m.native_id, 'positive' from public.mentions m where m.brand_id = pg_temp.b() and m.sentiment_reviewed_by is null order by m.native_id limit 1;
 reset role;
 -- Un client real cu același cuvânt în date: nu e treaba trecerii.
 update public.brands set domain = 'aspirina-reala.test' where id = '20000000-0000-0000-0000-000000000011';
