@@ -12,7 +12,7 @@ import { cn } from '../../lib/cn'
 import { DATA_CHANNEL_FEEDS, DATA_STATE, ISSUE_KIND, coverageDetail, dataChannelFrequency, dataChannelName, disconnectedReason, formatShare, issueText, lastRunNote } from '../../lib/dataStatus'
 import { formatDate, formatDateTime, formatInteger, formatRange } from '../../lib/format'
 import { needsCompetitorSet, setupGapText } from '../../lib/setupGaps'
-import { BRAND_NAV, brandPath, sitePath } from '../../lib/navigation'
+import { BRAND_NAV, adminPath, brandPath, sitePath } from '../../lib/navigation'
 import { channelName, sourceName } from '../../lib/sources'
 import { useLayout } from '../../routing/AppLayout'
 import { Resolved } from '../shared/Resolved'
@@ -44,7 +44,7 @@ function DataStatusView({ brand, canManage }: { brand: Brand; canManage: boolean
           <Channels status={d} brand={brand} canManage={canManage} />
           <Section id="data-setup" title="De configurat" description="Ce se colectează deja, dar nu ajunge în rapoarte fără o legătură făcută de echipă.">
             <Resolved state={gaps.state} onRetry={gaps.reload} loadingLabel="Se încarcă lista „De configurat”" skeletonClass="h-24">
-              {(g) => <SetupGapsList gaps={g} brand={brand} />}
+              {(g) => <SetupGapsList gaps={g} />}
             </Resolved>
           </Section>
           <div className="az-grid az-pair">
@@ -282,7 +282,7 @@ function Issues({ status: d, className }: { status: DataStatus; className?: stri
  * Lista „De configurat” (decizia BV): elementele vin calculate de `brand_setup_gaps`, în ordinea serverului. Aici sunt
  * doar formulările și legătura spre locul unde se rezolvă.
  */
-function SetupGapsList({ gaps, brand }: { gaps: SetupGaps; brand: Brand }) {
+function SetupGapsList({ gaps }: { gaps: SetupGaps }) {
   const items = gaps.items.map((g, i) => setupGapText(g, gaps, i))
   if (items.length === 0) {
     return <p className="rounded-lg bg-pos-soft px-3.5 py-3 text-[13.5px] leading-snug text-pos-text">Nimic de configurat: tot ce se colectează are unde să apară.</p>
@@ -304,7 +304,7 @@ function SetupGapsList({ gaps, brand }: { gaps: SetupGaps; brand: Brand }) {
       {needsCompetitorSet(gaps) && (
         <p className="text-[13px] leading-snug text-text-2">
           {set ? `Setul în vigoare: versiunea ${formatInteger(set.version)}, din ${formatDate(set.effective_from)}, cu ${formatInteger(set.members)} ${set.members === 1 ? 'competitor' : 'competitori'}. ` : ''}
-          <Link to={`${brandPath(brand.id, 'config')}#competitors`} className="font-semibold underline underline-offset-2">
+          <Link to={`${adminPath('config')}#competitors`} className="font-semibold underline underline-offset-2">
             Deschide setul de competitori
           </Link>
         </p>

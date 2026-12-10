@@ -5,6 +5,7 @@ import { CachedDataProviders } from './data/DataProvidersContext'
 import type { AppEnvironment } from './environment'
 import { BANNER_HEIGHT, PreviewBanner } from './preview/PreviewBanner'
 import { AppRoutes } from './routing/AppRoutes'
+import { ScrollToTop } from './routing/ScrollToTop'
 import { ThemeProvider } from './theme/ThemeProvider'
 
 /** Aplicația fără router (îl pune `main`, sau testele cu MemoryRouter). */
@@ -28,6 +29,7 @@ export function App({ env }: { env: AppEnvironment }) {
                 <PreviewBanner />
               </div>
             )}
+            <ScrollToTop />
             <AppRoutes />
           </ToastProvider>
         </CachedDataProviders>
