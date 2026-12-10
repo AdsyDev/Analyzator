@@ -3,7 +3,8 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { createSupabaseProviders } from '../../data/supabase/providers'
 import { createSupabaseUsers } from '../../data/supabase/adminProviders'
-import { generatePassword } from './UsersPage'
+import { generatePassword, rowBrands } from './UsersPage'
+import { ready, type AccessPerson, type Brand } from '../../contracts'
 import { fakeDataClient } from '../../test/fakeDataClient'
 import { pageReady, renderApp, where } from '../../test/renderApp'
 import { missingWith } from '../../test/missing'
@@ -274,6 +275,102 @@ describe('Administrare → Utilizatori cu providerul real (client fals)', () => 
     renderApp({ route: URL, wrap: (b) => ({ ...b, users: createSupabaseProviders().users }) })
     await pageReady('Utilizatori')
     expect(await missingWith(/./)).toBeInTheDocument()
+  })
+})
+
+describe('Utilizatori: brandurile de pe rând și formularul pentru un cont existent', () => {
+  const brand = (id: string, tenant_id: string, name: string): Brand => ({ id, tenant_id, tenant_name: null, is_demo: false, name, category: null, domain: null })
+  const DEMO = { ...brand('brand-demo', 'tenant-demo', 'Cont Demo'), tenant_name: 'Demo', is_demo: true }
+
+  it('rowBrands: brandurile organizației din rând, plus cele la care persoana are deja un rând de acces', () => {
+    const brands = [brand('a1', 'A', 'A1'), brand('b1', 'B', 'B1'), brand('b2', 'B', 'B2')]
+    const person = { tenant_id: 'A', brands: [{ brand_id: 'b2', active: false }] } as AccessPerson
+    expect(rowBrands(person, brands).map((b) => b.id)).toEqual(['a1', 'b2'])
+    expect(rowBrands({ tenant_id: 'C', brands: [] } as unknown as AccessPerson, brands)).toEqual([])
+  })
+
+  it('pe rândul unei persoane nu apare brandul altei organizații, iar pagina spune de unde se dă accesul la alt client', async () => {
+    renderApp({ route: URL, wrap: (b) => ({ ...b, brands: { ...b.brands, list: async () => { const r = await b.brands.list(); return r.kind === 'ready' ? ready([...r.data, DEMO]) : r } } }) })
+    await pageReady('Utilizatori')
+    const chips = within(await row('Elena Dobre')).getByRole('group', { name: 'Branduri pentru Elena Dobre' })
+    expect(within(chips).getByRole('button', { name: 'Urinal' })).toBeInTheDocument()
+    expect(within(chips).queryByRole('button', { name: 'Cont Demo' })).toBeNull()
+    expect(screen.getByText(/ca să dai cuiva acces la brandurile altui client, adaugă-l la acel client din formularul de mai jos/)).toBeInTheDocument()
+  })
+
+  it('butonul blocat spune ce lipsește', async () => {
+    renderApp({ route: URL })
+    await pageReady('Utilizatori')
+    const form = await screen.findByRole('form', { name: 'Adaugă o persoană' })
+    await userEvent.selectOptions(within(form).getByLabelText('Client'), 'STADA')
+    expect(within(form).getByText('Lipsește: adresa de email, un brand selectat.')).toBeInTheDocument()
+    await userEvent.type(within(form).getByLabelText('Email'), 'ana')
+    expect(within(form).getByText('Lipsește: o adresă de email completă, un brand selectat.')).toBeInTheDocument()
+    await userEvent.type(within(form).getByLabelText('Email'), '@stada.example')
+    expect(within(form).getByText('Lipsește: un brand selectat.')).toBeInTheDocument()
+    await userEvent.click(within(within(form).getByRole('group', { name: 'Branduri pentru invitație' })).getByRole('button', { name: 'Urinal' }))
+    expect(within(form).queryByText(/^Lipsește:/)).toBeNull()
+    expect(within(form).getByRole('button', { name: 'Trimite invitația' })).toBeEnabled()
+  })
+
+  it('un cont existent la alt client: formularul spune că primește doar accesul, butonul devine „Dă acces”, iar persoana apare cu același cont', async () => {
+    renderApp({ route: URL })
+    await pageReady('Utilizatori')
+    const form = await screen.findByRole('form', { name: 'Adaugă o persoană' })
+    await userEvent.selectOptions(within(form).getByLabelText('Client'), 'AdSymphony')
+    await userEvent.selectOptions(within(form).getByLabelText('Rol'), 'agency_admin')
+    await userEvent.type(within(form).getByLabelText('Email'), 'Elena.Dobre@stada.example')
+    const note = within(form).getByRole('status')
+    expect(note).toHaveTextContent('elena.dobre@stada.example are deja cont în Analyzator (STADA).')
+    expect(note).toHaveTextContent('Nu se creează un cont nou și nu pleacă niciun email: același cont, cu aceeași parolă, primește acces și la AdSymphony.')
+    expect(within(form).queryByRole('button', { name: 'Trimite invitația' })).toBeNull()
+    await userEvent.click(within(form).getByRole('button', { name: 'Dă acces' }))
+    expect(await screen.findByText('elena.dobre@stada.example avea deja cont: a primit accesul, fără email nou.')).toBeInTheDocument()
+    await waitFor(() => expect(screen.getAllByText('Elena Dobre').map((e) => e.closest('tr')).filter((r) => r !== null)).toHaveLength(2))
+    expect(screen.queryByText('Invitație neacceptată')).toBeNull()
+  })
+
+  it('adresa unei persoane deja în clientul ales: formularul trimite la tabel', async () => {
+    renderApp({ route: URL })
+    await pageReady('Utilizatori')
+    const form = await screen.findByRole('form', { name: 'Adaugă o persoană' })
+    await userEvent.selectOptions(within(form).getByLabelText('Client'), 'AdSymphony')
+    await userEvent.type(within(form).getByLabelText('Email'), 'maria.ilie@adsymphony.example')
+    expect(within(form).getByRole('status')).toHaveTextContent('maria.ilie@adsymphony.example este deja în lista clientului AdSymphony. Schimbă-i rolul sau brandurile din tabelul de mai sus.')
+    expect(within(form).getByRole('button', { name: 'Trimite invitația' })).toBeInTheDocument()
+  })
+
+  it('clientul cu un singur brand îl are deja selectat; se poate deselecta, iar invitația pleacă cu el', async () => {
+    const tables = {
+      brands: [{ id: 'brand-solo', tenant_id: 't-1', name: 'Cont Demo', domain: 'cont-demo.example', status: 'active' }],
+      memberships: [{ tenant_id: 't-1', user_id: 'u-me', role: 'agency_admin', revoked_at: null, created_at: '2026-09-01T09:00:00Z', tenants: { name: 'Demo' } }],
+      brand_access: [],
+    }
+    const invoke = (name: string, body: unknown) => {
+      const action = name === 'users' ? (body as { action?: string }).action : undefined
+      if (action === 'identities') return { data: { people: [{ tenant_id: 't-1', user_id: 'u-me', email: 'ioana@adsymphony.ro', full_name: 'Ioana Popescu', last_sign_in_at: '2026-10-22T08:00:00Z' }] } }
+      if (action === 'invite') return { data: { status: 'access_granted', user_id: 'u-9' } }
+      return { error: { message: 'necunoscut' } }
+    }
+    const fake = fakeDataClient({ userId: 'u-me', tables, invoke })
+    renderApp({ route: URL, wrap: (b) => ({ ...b, users: createSupabaseUsers(fake.client), brands: { ...b.brands, list: async () => ready([{ ...brand('brand-solo', 't-1', 'Cont Demo'), tenant_name: 'Demo', is_demo: true }]) } }) })
+    await pageReady('Utilizatori')
+    const form = await screen.findByRole('form', { name: 'Adaugă o persoană' })
+    const chip = within(within(form).getByRole('group', { name: 'Branduri pentru invitație' })).getByRole('button', { name: 'Cont Demo' })
+    expect(chip).toHaveAttribute('aria-pressed', 'true')
+    await userEvent.type(within(form).getByLabelText('Email'), 'hi@agentie.example')
+    const send = within(form).getByRole('button', { name: 'Trimite invitația' })
+    expect(send).toBeEnabled()
+    await userEvent.click(chip)
+    expect(chip).toHaveAttribute('aria-pressed', 'false')
+    expect(send).toBeDisabled()
+    expect(within(form).getByText('Lipsește: un brand selectat.')).toBeInTheDocument()
+    await userEvent.click(chip)
+    await userEvent.click(send)
+    expect(await screen.findByText('hi@agentie.example avea deja cont: a primit accesul, fără email nou.')).toBeInTheDocument()
+    expect(fake.invocations.filter((c) => (c.body as { action?: string }).action === 'invite')).toEqual([
+      { name: 'users', body: { action: 'invite', tenant_id: 't-1', email: 'hi@agentie.example', full_name: null, role: 'client_viewer', brand_ids: ['brand-solo'] } },
+    ])
   })
 })
 

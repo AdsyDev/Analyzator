@@ -86,6 +86,24 @@ export function createAdminFixtures({ now, getRole, getUserId, allowed, terms = 
         if (same.last_sign_in_at === null) return ready({ status: 'resent' as const, user_id: same.user_id })
         return failed('Persoana este deja în lista acestui client. Restabilește-i accesul din tabel.')
       }
+      // Ca la server: cine are deja un cont folosit (la alt client) primește doar accesul, pe același cont, fără email.
+      const account = people.find((p) => p.email === email && p.last_sign_in_at !== null)
+      if (account) {
+        people.push({
+          user_id: account.user_id,
+          tenant_id: input.tenant_id,
+          organization,
+          role: input.role,
+          membership_active: true,
+          since: now().toISOString(),
+          name: account.name,
+          email,
+          last_sign_in_at: account.last_sign_in_at,
+          temporary_password: false,
+          brands: input.brand_ids.map((brand_id) => ({ brand_id, active: true })),
+        })
+        return ready({ status: 'access_granted' as const, user_id: account.user_id })
+      }
       invited += 1
       const user_id = `preview-invite-${invited}`
       people.push({

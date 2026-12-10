@@ -1396,3 +1396,16 @@ Cerut de proprietarul produsului (10 dec. 2026): contul demo să nu mai fie „a
 | CD-6 | Limită acceptată | Jurnalul de audit păstrează numele vechi în rândurile de configurare de la creare | Jurnalul e istoric și nu se rescrie (triggerul `audit_events_immutable`). Nu apare în paginile brandului. |
 | CD-7 | Între migrare și rescriere | Câteva minute, paginile contului demo au date parțiale | Fluxul `demo-refresh-daily` se pornește imediat după migrare; altfel le-ar scrie rularea de la 00:20. |
 
+## CE — Utilizatori: brandurile de pe rând și accesul pentru un cont existent (2026-12-10)
+
+Cerut de proprietarul produsului (10 dec. 2026), după ce acordarea accesului la „Cont Demo” pentru un cont de client existent a eșuat de două ori din pagină: bifa unui brand din altă organizație a dat eroare, iar formularul părea că face un cont nou și avea butonul blocat fără explicație.
+
+| # | Subiect | Hotărâre | Detalii |
+|---|---|---|---|
+| CE-1 | Brandurile de pe rând | Doar cele ale organizației din rând, plus cele la care persoana are deja un rând de acces | Accesul la un brand cere rol în organizația lui, deci bifa unui brand străin nu putea reuși. Organizație fără branduri: „Niciun brand în această organizație”. |
+| CE-2 | Alt client | Textul secțiunii trimite la formular | „Ca să dai cuiva acces la brandurile altui client, adaugă-l la acel client din formularul de mai jos.” |
+| CE-3 | Un singur brand | Clientul cu un singur brand îl are deja selectat în formular | Se poate deselecta. La schimbarea clientului, selecția se reia de la zero. |
+| CE-4 | Butonul blocat | Lângă buton scrie ce lipsește | „Lipsește: adresa de email, un brand selectat.” |
+| CE-5 | Cont existent | Dacă adresa are deja un cont folosit la alt client din listă, formularul spune că același cont primește doar accesul, fără email, iar butonul devine „Dă acces” | Hotărârea rămâne a serverului (`users`, acțiunea `invite`); formularul doar o anunță din lista pe care administratorul o vede deja. Pentru adrese pe care lista nu le arată, rămâne textul general. |
+| CE-6 | Deja în clientul ales | Formularul trimite la tabel | Butonul rămâne activ: pentru o invitație neacceptată, serverul o retrimite. |
+
