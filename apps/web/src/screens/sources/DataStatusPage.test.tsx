@@ -243,7 +243,7 @@ describe('Starea datelor (decizia AY)', () => {
       expect(rows[0]).toHaveTextContent(/Competitori$/)
       expect(rows[5]).toHaveTextContent(/Trafic pe site$/)
       expect(setup().getByText(/Setul în vigoare: versiunea 2, din 1 nov\. 2026, cu 3 competitori\./)).toBeInTheDocument()
-      expect(setup().getByRole('link', { name: 'Deschide setul de competitori' })).toHaveAttribute('href', '/brands/brand-urinal/config#competitors')
+      expect(setup().getByRole('link', { name: 'Deschide setul de competitori' })).toHaveAttribute('href', '/admin/config#competitors')
     })
 
     it('brand fără set: un singur element, fără rândul despre setul în vigoare', async () => {

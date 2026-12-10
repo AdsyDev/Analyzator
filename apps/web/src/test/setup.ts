@@ -26,6 +26,8 @@ function memoryStorage(): Storage {
 beforeEach(() => {
   vi.stubGlobal('localStorage', memoryStorage())
   vi.stubGlobal('sessionStorage', memoryStorage())
+  // jsdom nu derulează nimic și scrie „Not implemented: window.scrollTo” la fiecare apel; testele care urmăresc derularea își pun propriul spion.
+  vi.stubGlobal('scrollTo', vi.fn())
 })
 
 afterEach(() => {

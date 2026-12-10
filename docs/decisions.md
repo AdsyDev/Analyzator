@@ -1354,3 +1354,15 @@ Hotărârea proprietarului produsului (10 dec. 2026): „un cont client demo, cu
 | CA-8 | Cine îl vede | Administratorii de agenție activi devin administratori ai clientului Demo la creare; contul de client al prezentării se face din Administrare → Utilizatori | Jobul nu creează conturi și nu manipulează parole (regula 2). Utilizatorii clienților reali nu văd nimic din Demo. |
 | CA-9 | Abatere de la tiparul fluxurilor programate | `demo-refresh-daily` e pornit implicit și se oprește cu `DEMO_REFRESH_ENABLED = false`; ora (00:20, ora României) o dă programatorul colectărilor | Ca `drop-alerts-daily` (BZ-11): nu consumă bugetul niciunui furnizor și scrie doar în clientul demonstrativ. Trece prin programator (BJ) fiindcă perioada implicită se termină ieri, iar cron-ul GitHub întârzie cu ore. |
 | CA-10 | Limită acceptată | În „Starea datelor” (ecran al agenției), sursele prin API ale brandului demo apar neconectate | Conexiunile nu au credențiale, iar ecranul spune adevărul. Paginile brandului au toate cifrele. |
+
+## CB — O pagină nouă începe de sus (2026-12-10)
+
+Semnalat de proprietarul produsului (10 dec. 2026): după un scroll într-o pagină, trecerea din meniu pe altă pagină o arăta pe cea nouă la aceeași poziție, nu de sus. Aplicația nu avea nicio regulă pentru poziția de derulare la schimbarea paginii.
+
+| # | Subiect | Hotărâre | Detalii |
+|---|---|---|---|
+| CB-1 | Altă pagină | La schimbarea adresei paginii, conținutul începe de sus | `apps/web/src/routing/ScrollToTop.tsx`, pus o singură dată, lângă rute: e valabil pentru orice pagină, și pentru cele viitoare. |
+| CB-2 | Filtre și perioadă | Schimbarea parametrilor aceleiași pagini lasă cititorul unde era | Contează doar `pathname`, nu și parametrii din adresă. |
+| CB-3 | Înapoi și Înainte | Poziția o reface browserul | Navigarea prin istoric nu e atinsă. |
+| CB-4 | Ancore | Un link cu `#secțiune` duce la secțiunea lui, dacă e deja pe pagină; altfel, sus | |
+| CB-5 | Link reparat pe drum | „Deschide setul de competitori” din „Starea datelor” ducea la o adresă care nu există | Acum duce la Administrare → Configurare, la setul de competitori. Testul lui verifica adresa greșită și a fost corectat. |
