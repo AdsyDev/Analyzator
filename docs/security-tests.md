@@ -512,9 +512,6 @@ Excepția de la regula 1: un singur client cu date fictive, marcat `tenants.is_d
 | CD1 | Trecerea pe numele nou (`private.demo_rename_from_aspirina`) chemată de un administrator sau de worker (`supabase/tests/database/65_demo_rename.test.sql`) | refuzat (`42501`): o rulează doar migrarea |
 | CD2 | Trecerea, apoi compararea tuturor rândurilor celorlalți clienți cu amprenta de dinainte, inclusiv un client real care conține același cuvânt în date | identice; brandul demo păstrează id-ul, membrii și etichetele puse de oameni |
 | CD3 | După trecere și rescriere, căutarea numelui vechi în toate coloanele de text ale clientului demonstrativ | niciun rând (în afara jurnalului de audit, care e istoric) |
-| CE1 | Acordarea accesului de citire la clientul demonstrativ (`private.demo_grant_viewer`) chemată de un administrator sau de worker (`supabase/tests/database/66_demo_viewer_access.test.sql`) | refuzat (`42501`): o rulează doar migrarea |
-| CE2 | Acordarea pentru o adresă fără cont; pentru un cont existent; a doua oară; pentru o persoană deja membră; pentru un acces revocat | fără cont: nimic, niciun cont creat; cont existent: cititor doar în clientul demonstrativ, doar la brandul demonstrativ; fără rând dublat; rolul existent rămâne; accesul revocat rămâne revocat |
-| CE3 | După acordare, compararea membrilor și a accesului la branduri din toți clienții reali cu amprenta de dinainte | identice |
 | CA8 | Conexiunile demo | fără credențiale și fără secret; colectorii le sar (teste în `connectors/demo`, `connectors/robots`, `connectors/orchestrator`) |
 
 `demo_setup` și `demo_generate` sunt în lista aprobată a funcțiilor din `public` (`04_security_inventory.test.sql`, A10), executabile doar de `service_role`. Funcțiile `private.demo_*` nu sunt executabile de `authenticated` sau `anon`.

@@ -1396,14 +1396,3 @@ Cerut de proprietarul produsului (10 dec. 2026): contul demo să nu mai fie „a
 | CD-6 | Limită acceptată | Jurnalul de audit păstrează numele vechi în rândurile de configurare de la creare | Jurnalul e istoric și nu se rescrie (triggerul `audit_events_immutable`). Nu apare în paginile brandului. |
 | CD-7 | Între migrare și rescriere | Câteva minute, paginile contului demo au date parțiale | Fluxul `demo-refresh-daily` se pornește imediat după migrare; altfel le-ar scrie rularea de la 00:20. |
 
-## CE — Contul de client al agenției vede și clientul demonstrativ (2026-12-10)
-
-Cerut de proprietarul produsului (10 dec. 2026): contul de client al agenției să vadă „Cont Demo”, ca prezentările să se poată face și din perspectiva unui client.
-
-| # | Subiect | Hotărâre | Detalii |
-|---|---|---|---|
-| CE-1 | Ce primește | Rol de cititor (`client_viewer`) în clientul „Demo” și acces la brandul „Cont Demo” | Același cont, aceeași parolă; accesul lui la clienții reali nu se schimbă. |
-| CE-2 | Cum | `private.demo_grant_viewer(email)`, rulată o singură dată de migrare | Calea obișnuită rămâne Administrare → Utilizatori → „Adaugă o persoană”; migrarea e rezerva folosită când formularul nu a putut fi folosit la timp. |
-| CE-3 | Limite | Doar un cont existent și confirmat, doar în clientul marcat `is_demo` | Nu creează conturi, nu trimite emailuri, nu schimbă rolul unei persoane deja membre și nu restabilește un acces revocat. |
-| CE-4 | Jurnal | Rândurile de audit vin din triggerele obișnuite, cu actor „system” | În migrare nu există un om autentificat; `granted_by` rămâne gol. |
-| CE-5 | Cine o poate chema | Nimeni din aplicație sau din worker | Drepturile de execuție sunt retrase tuturor rolurilor. |
