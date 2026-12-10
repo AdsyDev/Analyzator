@@ -1366,3 +1366,19 @@ Semnalat de proprietarul produsului (10 dec. 2026): după un scroll într-o pagi
 | CB-3 | Înapoi și Înainte | Poziția o reface browserul | Navigarea prin istoric nu e atinsă. |
 | CB-4 | Ancore | Un link cu `#secțiune` duce la secțiunea lui, dacă e deja pe pagină; altfel, sus | |
 | CB-5 | Link reparat pe drum | „Deschide setul de competitori” din „Starea datelor” ducea la o adresă care nu există | Acum duce la Administrare → Configurare, la setul de competitori. Testul lui verifica adresa greșită și a fost corectat. |
+
+## CC — Lista de mențiuni: paginare, siglă și filtru pe platformă (2026-12-10)
+
+Cerut de proprietarul produsului (10 dec. 2026): „la social listening, la mențiuni, să avem paginație, să fie logo-ul și filtrare pe platformă”. Lista avea doar „Înapoi” / „Înainte”, sigla era un punct de 12 px pe avatar, iar filtrul era doar în bara de sus, sub numele „Canal”.
+
+| # | Subiect | Hotărâre | Detalii |
+|---|---|---|---|
+| CC-1 | Paginare | Numere de pagină (prima, ultima, vecinele celei curente), „Înapoi”, „Înainte”, „a-b din n”; zece mențiuni pe pagină | `Pager` primește opțiunea `numbers`; celelalte liste rămân cum erau. Pe ecrane înguste, în locul numerelor: „Pagina a din b”. |
+| CC-2 | Fără clipit | La schimbarea paginii sau a unui filtru al listei, mențiunile afișate rămân, estompate, până vin cele noi; apoi lista se citește de sus | La altă perioadă sau alt brand lista se golește întâi, ca până acum: mențiunile vechi nu apar sub o perioadă nouă. |
+| CC-3 | Pagină rămasă dincolo de ultima | Lista se întoarce singură pe ultima pagină | Se întâmplă după o etichetare, când lista filtrată se scurtează. |
+| CC-4 | Sigla | Sigla platformei stă lângă numele ei, pe fiecare card | Punctul de pe avatar a dispărut. Valabil și pentru postările din Social media, care folosesc același card. |
+| CC-5 | Filtrul pe platformă | Butoane cu siglă și număr deasupra listei, plus „Toate”; aceeași cheie din adresă (`source`) ca filtrul din bară, redenumit „Platformă” | Numerele le dă serverul (`brand_mentions.platforms`), cu filtrele listei, dar fără cel de platformă: se adună la „Toate”. Nu apar când perioada are o singură platformă. |
+| CC-6 | Ce e o platformă | Numele rețelei cum vine din sursă, fără spațiile de la capete; lipsa e „necunoscută” | Aceeași cheie ca în `brand_listening_overview`. Numele afișat: identificatorii dintr-un cuvânt primesc numele cunoscut („instagram” → „Instagram”), numele libere rămân cum sunt. |
+| CC-7 | Lista platformelor, completă | `brand_mention_platforms` înlocuiește citirea directă a tabelului | Citirea era tăiată de API la 1000 de rânduri: la un brand cu multe mențiuni filtrul arăta doar o parte din platforme, iar o platformă lipsă din listă nu putea fi aleasă nici din adresă. |
+| CC-8 | Filtrele listei nu mai reîncarcă pagina | Indicatorii, graficele și distribuțiile se cer doar pe brand și perioadă | Sentimentul, autorul, platforma și limba privesc doar lista; restul paginii nu depindea de ele, dar se recitea la fiecare schimbare. |
+

@@ -522,14 +522,17 @@ export function createFixtureProviders(options: FixtureOptions = {}): DataProvid
     list: async (ctx, q) => {
       const denied = guard<never>(ctx.brandId)
       if (denied) return denied
-      const filtered = inPeriod(ctx, ctx.brandId)
+      // Ca pe server (decizia CC): platformele se numără cu filtrele listei, dar fără filtrul de platformă.
+      const anyPlatform = inPeriod(ctx, ctx.brandId)
         .filter((m) => (q.sentiment === 'unreviewed' ? m.sentiment === null : q.sentiment ? m.sentiment === q.sentiment : true))
-        .filter((m) => (q.source ? m.source_name === q.source : true))
         .filter((m) => (q.author === 'owned' ? m.owned_account === true : q.author === 'external' ? m.owned_account !== true : true))
-        .sort((a, b) => b.published_at.localeCompare(a.published_at))
+      const counts = new Map<string, number>()
+      for (const m of anyPlatform) counts.set(m.source_name, (counts.get(m.source_name) ?? 0) + 1)
+      const platforms = [...counts].map(([platform, total]) => ({ platform, total })).sort((a, b) => b.total - a.total || a.platform.localeCompare(b.platform))
+      const filtered = anyPlatform.filter((m) => (q.source ? m.source_name === q.source : true)).sort((a, b) => b.published_at.localeCompare(a.published_at))
       const start = (q.page - 1) * q.page_size
       // Mențiunile fictive au toate text și link, în română: niciuna „fără conținut” sau în altă limbă.
-      return ready({ items: filtered.slice(start, start + q.page_size), total: filtered.length, page: q.page, page_size: q.page_size, without_content: 0, other_language: 0 })
+      return ready({ items: filtered.slice(start, start + q.page_size), total: filtered.length, page: q.page, page_size: q.page_size, without_content: 0, other_language: 0, platforms })
     },
     sources: async (brandId) => {
       const denied = guard<never>(brandId)

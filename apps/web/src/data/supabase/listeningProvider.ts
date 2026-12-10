@@ -9,6 +9,7 @@ import {
   type ListeningOverview,
   type Mention,
   type MentionPage,
+  type MentionPlatformCount,
   type MentionReviewSummary,
   type MentionSourceType,
   type MentionSourceTypes,
@@ -107,6 +108,14 @@ function reviewError(e: { code?: string; message?: string } | null): string {
   return writeError(e, 'Eticheta nu a putut fi salvată. Reîncearcă.')
 }
 
+/** Numărul de mențiuni pe platformă, cum îl trimite `brand_mentions`; un server mai vechi nu îl trimite (listă goală). */
+function parsePlatforms(v: unknown): MentionPlatformCount[] {
+  if (!Array.isArray(v)) return []
+  return (v as Array<{ platform?: unknown; total?: unknown }>).flatMap((p) =>
+    p && typeof p.platform === 'string' && p.platform !== '' && typeof p.total === 'number' ? [{ platform: p.platform, total: p.total }] : [],
+  )
+}
+
 /** Listening (mențiuni și farmacovigilență) prin sesiunea utilizatorului: RPC INVOKER și tabele cu RLS (D-13). */
 export function createSupabaseMentions(client: DataClient): MentionsProvider {
   return {
@@ -118,13 +127,14 @@ export function createSupabaseMentions(client: DataClient): MentionsProvider {
         ...(q.language === 'all' ? { p_language: 'all' } : {}),
       })
       if (error) return failed(rpcError(error))
-      const d = data as (Page<Mention> & { without_content?: unknown; other_language?: unknown }) | null
+      const d = data as (Page<Mention> & { without_content?: unknown; other_language?: unknown; platforms?: unknown }) | null
       if (!d || !Array.isArray(d.items) || typeof d.total !== 'number') return failed(CONTRACT)
       // Un server mai vechi nu trimite câmpurile: atunci nu există mențiuni fără conținut sau în altă limbă de raportat.
       const page: MentionPage = {
         items: d.items, total: d.total, page: d.page, page_size: d.page_size,
         without_content: typeof d.without_content === 'number' ? d.without_content : 0,
         other_language: typeof d.other_language === 'number' ? d.other_language : 0,
+        platforms: parsePlatforms(d.platforms),
       }
       if (d.total === 0 && q.page === 1 && !q.sentiment && !q.source && !q.author && !q.language) {
         const s = await this.sentiment(ctx)
@@ -157,10 +167,13 @@ export function createSupabaseMentions(client: DataClient): MentionsProvider {
       return ready(overview as ListeningOverview)
     },
 
+    // Lista o dă serverul (`brand_mention_platforms`, decizia CC): o citire directă a tabelului e tăiată de API la 1000 de
+    // rânduri, deci la un brand cu multe mențiuni ieșea incompletă.
     async sources(brandId) {
-      const { data, error } = await client.from('mentions').select('source_name').eq('brand_id', brandId).order('source_name').limit(5000)
-      if (error) return failed(QUERY_FAILED)
-      return ready([...new Set(((data ?? []) as Array<{ source_name: string | null }>).map((r) => r.source_name).filter((s): s is string => !!s))])
+      const { data, error } = await client.rpc('brand_mention_platforms', { p_brand_id: brandId })
+      if (error) return failed(rpcError(error))
+      if (!Array.isArray(data)) return failed(CONTRACT)
+      return ready((data as unknown[]).filter((s): s is string => typeof s === 'string' && s !== ''))
     },
 
     async sourceTypes(ctx) {

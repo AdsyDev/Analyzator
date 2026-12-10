@@ -625,3 +625,179 @@ describe('Social listening: „De unde vin mențiunile” (decizia BF)', () => {
     expect(flat(rows[0]!)).toMatch(/^(Rețele sociale|Forumuri|Recenzii|Presă online)\d+\d+(,\d)? %$/)
   })
 })
+
+describe('Listening: paginarea listei, sigla și filtrul pe platformă (decizia CC)', () => {
+  const feed = () => screen.getByRole('region', { name: 'Mențiuni' })
+  const chips = () => within(within(feed()).getByRole('group', { name: 'Filtrează după platformă' })).getAllByRole('button')
+  const chipText = () => chips().map((b) => `${b.textContent}${b.getAttribute('aria-pressed') === 'true' ? '*' : ''}`)
+  const pager = () => within(feed()).getByRole('navigation', { name: 'Paginare mențiuni' })
+  const ids = () => within(feed()).getAllByTestId('mention').map((m) => within(m).getByRole('article').getAttribute('aria-label'))
+
+  /** O listă lungă, sintetică: `total` mențiuni numerotate, ca paginile să se poată deosebi. Reține cererile primite. */
+  function long(total: number, seen: Array<{ page: number; size: number; source: string | null }>, gate?: (page: number) => Promise<void>) {
+    return (b: Parameters<NonNullable<Parameters<typeof renderApp>[0]['wrap']>>[0]) => ({
+      ...b,
+      mentions: {
+        ...b.mentions,
+        list: async (ctx: Parameters<typeof b.mentions.list>[0], q: Parameters<typeof b.mentions.list>[1]) => {
+          seen.push({ page: q.page, size: q.page_size, source: q.source })
+          await gate?.(q.page)
+          const base = await b.mentions.list(ctx, { ...q, source: null, page: 1, page_size: 1 })
+          if (base.kind !== 'ready') return base
+          const one = base.data.items[0]!
+          const n = q.source === 'instagram' ? 3 : total
+          const start = (q.page - 1) * q.page_size
+          const items = Array.from({ length: Math.max(0, Math.min(q.page_size, n - start)) }, (_, i) => ({ ...one, id: `m-${start + i + 1}`, author: `Autor ${start + i + 1}`, source_name: q.source ?? 'facebook', url: null }))
+          return { kind: 'ready' as const, data: { ...base.data, items, total: n, page: q.page, page_size: q.page_size, platforms: [{ platform: 'facebook', total: total - 3 }, { platform: 'instagram', total: 3 }] } }
+        },
+        sources: async () => ({ kind: 'ready' as const, data: ['facebook', 'instagram'] }),
+      },
+    })
+  }
+
+  it('fiecare mențiune își arată platforma cu siglă, lângă nume', async () => {
+    renderApp({ route: URINAL })
+    await pageReady('Social listening')
+    const reddit = (await within(feed()).findAllByTestId('mention')).find((m) => m.querySelector('[data-platform="reddit"]'))!
+    const mark = reddit.querySelector('[data-platform="reddit"]')!
+    expect(mark).toHaveTextContent('Reddit')
+    expect(mark.querySelector('svg')).not.toBeNull()
+    // Un nume liber de sursă rămâne întreg lângă sigla tipului ei.
+    expect(feed().querySelector('[data-platform="forum"]')).toHaveTextContent('Forum Sănătatea Ta')
+  })
+
+  it('butoanele de platformă: numere de la server, adunate la „Toate”; o apăsare filtrează lista și rămâne în adresă', async () => {
+    const { providers } = renderApp({ route: URINAL })
+    const overview = vi.spyOn(providers.mentions, 'overview')
+    await pageReady('Social listening')
+    await within(feed()).findAllByTestId('mention')
+    expect(chipText()).toEqual(['Toate10*', 'Facebook (public)2', 'Forum Sănătatea Ta2', 'Reddit2', 'Review farmacie online2', 'Instagram (public)1', 'Știri online1'])
+    const before = overview.mock.calls.length
+
+    await userEvent.click(within(feed()).getByRole('button', { name: /Reddit/ }))
+    await waitFor(() => expect(within(feed()).getAllByTestId('mention')).toHaveLength(2))
+    expect(where()).toContain('source=Reddit')
+    // Celelalte platforme rămân în rând, cu aceleași numere, ca filtrul să poată fi schimbat.
+    expect(chipText()).toEqual(['Toate10', 'Facebook (public)2', 'Forum Sănătatea Ta2', 'Reddit2*', 'Review farmacie online2', 'Instagram (public)1', 'Știri online1'])
+    for (const m of within(feed()).getAllByTestId('mention')) expect(m.querySelector('[data-platform="reddit"]')).not.toBeNull()
+    // Filtrul e al listei: restul paginii nu se recitește.
+    expect(overview.mock.calls.length).toBe(before)
+    // Același filtru e și în bara de sus, sub același nume.
+    expect(screen.getAllByRole('button', { name: /Platformă:\s*Reddit/ }).length).toBeGreaterThan(0)
+
+    // A doua apăsare pe platforma aleasă o scoate; la fel „Toate”.
+    await userEvent.click(within(feed()).getByRole('button', { name: /Reddit/ }))
+    await waitFor(() => expect(within(feed()).getAllByTestId('mention')).toHaveLength(10))
+    expect(where()).not.toContain('source=')
+  })
+
+  it('filtrul din adresă se aplică la deschidere; cu filtrele celelalte, numerele vin tot de la server', async () => {
+    renderApp({ route: `${URINAL}?source=Reddit&sentiment=unreviewed` })
+    await pageReady('Social listening')
+    expect(await within(feed()).findAllByTestId('mention')).toHaveLength(2)
+    expect(chipText()).toEqual(['Toate2', 'Reddit2*'])
+    await userEvent.click(within(feed()).getByRole('button', { name: /^Toate/ }))
+    await waitFor(() => expect(where()).not.toContain('source='))
+    expect(where()).toContain('sentiment=unreviewed')
+  })
+
+  it('o platformă aleasă fără mențiuni pentru celelalte filtre rămâne în rând, cu zero, ca să poată fi scoasă', async () => {
+    renderApp({ route: `${URINAL}?source=${encodeURIComponent('Știri online')}&sentiment=unreviewed` })
+    await pageReady('Social listening')
+    expect(await within(feed()).findByText('Nicio mențiune pentru filtrele alese')).toBeInTheDocument()
+    expect(chipText()).toEqual(['Toate2', 'Reddit2', 'Știri online0*'])
+  })
+
+  it('o singură platformă în perioadă: nu e nimic de filtrat, deci butoanele nu apar', async () => {
+    renderApp({ route: `${URINAL}?sentiment=unreviewed` })
+    await pageReady('Social listening')
+    await within(feed()).findAllByTestId('mention')
+    expect(within(feed()).queryByRole('group', { name: 'Filtrează după platformă' })).toBeNull()
+  })
+
+  it('zece pe pagină, cu numere de pagină; un număr duce direct la pagina lui și lista se citește de sus', async () => {
+    const seen: Array<{ page: number; size: number; source: string | null }> = []
+    renderApp({ route: URINAL, wrap: long(25, seen) })
+    await pageReady('Social listening')
+    expect(await within(feed()).findAllByTestId('mention')).toHaveLength(10)
+    expect(seen[0]).toEqual({ page: 1, size: 10, source: null })
+    expect(pager()).toHaveTextContent('1-10 din 25')
+    expect(within(pager()).getByRole('button', { name: 'Pagina 1' })).toHaveAttribute('aria-current', 'page')
+    expect(within(pager()).getByRole('button', { name: 'Înapoi' })).toBeDisabled()
+    const top = vi.fn()
+    document.getElementById('feed')!.scrollIntoView = top
+
+    await userEvent.click(within(pager()).getByRole('button', { name: 'Pagina 3' }))
+    await waitFor(() => expect(ids()).toEqual(['Postare Facebook, Autor 21', 'Postare Facebook, Autor 22', 'Postare Facebook, Autor 23', 'Postare Facebook, Autor 24', 'Postare Facebook, Autor 25']))
+    expect(seen[seen.length - 1]).toEqual({ page: 3, size: 10, source: null })
+    expect(pager()).toHaveTextContent('21-25 din 25')
+    expect(within(pager()).getByRole('button', { name: 'Pagina 3' })).toHaveAttribute('aria-current', 'page')
+    expect(within(pager()).getByRole('button', { name: 'Înainte' })).toBeDisabled()
+    expect(top).toHaveBeenCalledTimes(1)
+
+    await userEvent.click(within(pager()).getByRole('button', { name: 'Înapoi' }))
+    await waitFor(() => expect(pager()).toHaveTextContent('11-20 din 25'))
+    expect(ids()[0]).toBe('Postare Facebook, Autor 11')
+  })
+
+  it('cât vine pagina nouă, cea veche rămâne pe ecran (fără „se încarcă”), iar butoanele așteaptă', async () => {
+    const seen: Array<{ page: number; size: number; source: string | null }> = []
+    let release = () => {}
+    const gate = (page: number) => (page === 2 ? new Promise<void>((r) => (release = r)) : Promise.resolve())
+    renderApp({ route: URINAL, wrap: long(25, seen, gate) })
+    await pageReady('Social listening')
+    await within(feed()).findAllByTestId('mention')
+    await userEvent.click(within(pager()).getByRole('button', { name: 'Înainte' }))
+    await waitFor(() => expect(seen.some((s) => s.page === 2)).toBe(true))
+    expect(within(feed()).queryByRole('status', { name: 'Se încarcă mențiunile' })).toBeNull()
+    expect(ids()[0]).toBe('Postare Facebook, Autor 1')
+    expect(feed().querySelector('[aria-busy="true"]')).not.toBeNull()
+    expect(within(pager()).getByRole('button', { name: 'Înainte' })).toBeDisabled()
+    expect(within(pager()).getByRole('button', { name: 'Pagina 2' })).toHaveAttribute('aria-current', 'page')
+    release()
+    await waitFor(() => expect(ids()[0]).toBe('Postare Facebook, Autor 11'))
+    expect(feed().querySelector('[aria-busy="true"]')).toBeNull()
+  })
+
+  it('un filtru nou pornește lista de la prima pagină', async () => {
+    const seen: Array<{ page: number; size: number; source: string | null }> = []
+    renderApp({ route: URINAL, wrap: long(25, seen) })
+    await pageReady('Social listening')
+    await within(feed()).findAllByTestId('mention')
+    await userEvent.click(within(pager()).getByRole('button', { name: 'Pagina 2' }))
+    await waitFor(() => expect(pager()).toHaveTextContent('11-20 din 25'))
+    await userEvent.click(within(feed()).getByRole('button', { name: /Instagram/ }))
+    await waitFor(() => expect(within(feed()).getAllByTestId('mention')).toHaveLength(3))
+    expect(seen[seen.length - 1]).toEqual({ page: 1, size: 10, source: 'instagram' })
+    expect(chipText()).toEqual(['Toate25', 'Facebook22', 'Instagram3*'])
+    // Trei mențiuni încap pe o pagină: paginarea dispare.
+    expect(within(feed()).queryByRole('navigation', { name: 'Paginare mențiuni' })).toBeNull()
+  })
+
+  it('dacă pagina curentă rămâne dincolo de ultima (lista s-a scurtat), lista se întoarce pe ultima pagină', async () => {
+    const seen: Array<{ page: number; size: number; source: string | null }> = []
+    let total = 25
+    renderApp({
+      route: URINAL,
+      wrap: (b) => {
+        const w = long(25, seen)(b)
+        return { ...w, mentions: { ...w.mentions, list: async (ctx, q) => long(total, seen)(b).mentions.list(ctx, q) } }
+      },
+    })
+    await pageReady('Social listening')
+    await within(feed()).findAllByTestId('mention')
+    total = 12
+    await userEvent.click(within(pager()).getByRole('button', { name: 'Pagina 3' }))
+    await waitFor(() => expect(pager()).toHaveTextContent('11-12 din 12'))
+    expect(ids()).toEqual(['Postare Facebook, Autor 11', 'Postare Facebook, Autor 12'])
+    expect(within(feed()).queryByText('Nicio mențiune pentru filtrele alese')).toBeNull()
+  })
+
+  it('clientul vede aceleași butoane și aceeași paginare, fără nume de instrumente', async () => {
+    renderApp({ route: URINAL, role: 'client_viewer' })
+    await pageReady('Social listening')
+    await within(feed()).findAllByTestId('mention')
+    expect(chipText()[0]).toBe('Toate10*')
+    expect(feed()).not.toHaveTextContent(/Planable/i)
+  })
+})

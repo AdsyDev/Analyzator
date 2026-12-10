@@ -62,6 +62,28 @@ describe('createSupabaseMentions', () => {
     expect(rpcs[0]).toMatchObject({ fn: 'brand_mentions', args: { p_sentiment: 'unreviewed', p_source: 'instagram', p_page: 1 } })
   })
 
+  it('platformele perioadei vin numărate de server (decizia CC); un server mai vechi nu le trimite, iar intrările stricate se sar', async () => {
+    const page = { items: [mention], total: 5, page: 1, page_size: 10 }
+    const withPlatforms = fakeDataClient({ rpc: () => ({ data: { ...page, platforms: [{ platform: 'instagram', total: 3 }, { platform: 'necunoscută', total: 2 }, { platform: '', total: 1 }, { platform: 'web' }, null] } }) })
+    const r = await createSupabaseMentions(withPlatforms.client).list(ctx, { sentiment: null, source: 'instagram', author: null, page: 1, page_size: 10 })
+    expect(r.kind === 'ready' && r.data.platforms).toEqual([{ platform: 'instagram', total: 3 }, { platform: 'necunoscută', total: 2 }])
+    const older = fakeDataClient({ rpc: () => ({ data: page }) })
+    const o = await createSupabaseMentions(older.client).list(ctx, { sentiment: null, source: null, author: null, page: 1, page_size: 10 })
+    expect(o.kind === 'ready' && o.data.platforms).toEqual([])
+  })
+
+  it('lista platformelor brandului vine de la server, nu dintr-o citire a tabelului tăiată la 1000 de rânduri', async () => {
+    const fake = fakeDataClient({ rpc: () => ({ data: ['facebook', 'instagram', 'necunoscută', '', 7] }) })
+    const r = await createSupabaseMentions(fake.client).sources('b1')
+    expect(fake.rpcs).toEqual([{ fn: 'brand_mention_platforms', args: { p_brand_id: 'b1' } }])
+    expect(fake.calls.filter((c) => c.table === 'mentions')).toEqual([])
+    expect(r).toEqual({ kind: 'ready', data: ['facebook', 'instagram', 'necunoscută'] })
+    const denied = await createSupabaseMentions(fakeDataClient({ rpc: () => ({ data: null, error: { code: '42501' } }) }).client).sources('b1')
+    expect(denied).toMatchObject({ kind: 'error', message: 'Nu ai acces la acest spațiu de brand.' })
+    const broken = await createSupabaseMentions(fakeDataClient({ rpc: () => ({ data: { nu: 'listă' } }) }).client).sources('b1')
+    expect(broken.kind).toBe('error')
+  })
+
   it('mențiunile fără conținut vin numărate separat; un server mai vechi, care nu trimite câmpul, înseamnă zero', async () => {
     const withCount = fakeDataClient({ rpc: () => ({ data: { items: [mention], total: 1, page: 1, page_size: 20, without_content: 1068 } }) })
     const r = await createSupabaseMentions(withCount.client).list(ctx, { sentiment: null, source: null, author: null, page: 1, page_size: 20 })

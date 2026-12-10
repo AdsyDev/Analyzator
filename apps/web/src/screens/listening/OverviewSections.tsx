@@ -11,7 +11,7 @@ import { InfoTip } from '../../components/ui/InfoTip'
 import { Tabs } from '../../components/ui/Tabs'
 import type { AsyncState } from '../../data/useAsync'
 import { changeDirection, formatAbsoluteChange, formatDayMonth, formatDuration, formatInteger, formatMetricValue, formatRelativeChange } from '../../lib/format'
-import { POST_PLATFORM_LABELS, platformOf } from '../../lib/platform'
+import { platformLabel } from '../../lib/platform'
 import { Resolved } from '../shared/Resolved'
 import { Section } from '../shared/Section'
 import { SENTIMENT_LABELS } from './labels'
@@ -30,11 +30,7 @@ function derive<T>(state: AsyncState<ProviderResult<ListeningOverview>>, pick: (
 const PALETTE = ['var(--accent)', 'var(--lav)', 'var(--s3)', 'var(--s4)', 'var(--c3)', 'var(--c1)']
 const colorAt = (i: number) => PALETTE[i % PALETTE.length] ?? 'var(--accent)'
 
-/** Numele afișat al unei rețele, cum vine din sursă („instagram” → „Instagram”); ce nu se recunoaște rămâne textul sursei. */
-export function platformLabel(name: string): string {
-  const p = platformOf(null, name)
-  return p === 'web' && name.trim().toLowerCase() !== 'web' ? name : POST_PLATFORM_LABELS[p]
-}
+export { platformLabel }
 
 const pct = (v: number | null) => formatMetricValue(v, 'percent')
 /** Net-ul sentimentului, ca diferență în puncte procentuale („+19,0 p.p.”). */

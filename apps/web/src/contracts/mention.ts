@@ -78,9 +78,20 @@ export interface Page<T> {
  * (mențiunile web din Planable). Acestea nu au ce afișa și nu pot fi revizuite, dar sunt numărate la „Mențiuni”.
  * `other_language` numără mențiunile cu conținut lăsate deoparte pentru că sunt în altă limbă decât româna (deciziile AC).
  */
+/** O platformă din lista de mențiuni: numele rețelei cum vine din sursă (cheia filtrului) și câte mențiuni afișabile are. */
+export interface MentionPlatformCount {
+  platform: string
+  total: number
+}
+
 export interface MentionPage extends Page<Mention> {
   without_content: number
   other_language: number
+  /**
+   * Platformele perioadei, numărate de server cu filtrele listei (sentiment, autor, limbă), dar fără filtrul de platformă:
+   * odată aleasă una, celelalte rămân vizibile. Cele mai multe mențiuni întâi. Un server mai vechi nu le trimite: listă goală.
+   */
+  platforms: MentionPlatformCount[]
 }
 
 /**
