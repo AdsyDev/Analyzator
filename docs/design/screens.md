@@ -64,6 +64,7 @@ Fără signup. Cinci stări în același cadru: **autentificare** (email de serv
 - *Vizibilitate pe platforme AI*: sub fiecare platformă, numărul de răspunsuri valide și variația în puncte procentuale, venite de la server („fără comparație” când lipsește); dedesubt, platformele fără răspunsuri colectate în perioadă. Rândurile se împart pe înălțimea cardului.
 - *Competitori*: sub bare, motivul fiecărei valori „N/A”, cu textul celulei din Competiție.
 - *Ce s-a schimbat*: cardul „Decizie” apare doar când ultima analiză publicată are o acțiune deschisă; altfel rămân cele două semnale automate.
+- *Risc, cu sursa scăderii (decizia BZ)*: când indicatorul cu cea mai mare variație nefavorabilă are o defalcare (azi: sesiunile, pe canal), cardul „Risc” arată sub „Mărime” rândul „Din care”, cu canalul care a pierdut cel mai mult și cifrele lui („Paid Search: 4.900 → 380 (−92,2 %)”). Canalul vine de la server (`docs/contracts/change-driver.md`); fără răspuns, rândul lipsește.
 - *Prioritățile următoare*: secțiunea apare doar cu acțiuni deschise.
 - *Interpretarea AdSymphony*: fără nicio analiză publicată, echipa vede o singură casetă cu „Scrie prima analiză” (spre „Analize și acțiuni”); clientul nu vede secțiunea.
 - *Rândul de indicatori*: pe ecran lat, cardurile desenate își împart toată lățimea (un card fără sursă nu lasă o coloană goală). Avertismentul unui card stă pe cel mult două rânduri; întreg se citește în tooltip, după definiție.

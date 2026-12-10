@@ -1,0 +1,61 @@
+# Verificările de la fiecare pull request (decizia BZ): aceleași ca gate-ul din CLAUDE.md, înainte de merge, nu după.
+#
+# Până acum gate-ul complet rula doar în supabase-deploy, adică doar după merge și doar când se schimba supabase/.
+# Un PR care atingea numai interfața sau conectorii ajungea în main fără nicio verificare automată.
+#
+# Ce rulează: typecheck, toate testele (conectori, funcții server, analytics, apps/web), build-ul aplicației și suita de
+# securitate (migrațiile de la zero, pgTAP, atacuri prin API și pe Edge Functions) pe un Supabase LOCAL, pornit în runner.
+#
+# Fără date reale: fluxul nu are `environment`, nu citește niciun secret și nicio variabilă a proiectului. Baza e cea
+# locală, cu datele sintetice din supabase/tests/seed. Nu publică nimic: publicarea rămâne în supabase-deploy și în
+# Workers Builds.
+
+name: ci
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  # O împingere nouă pe același PR oprește verificarea celei vechi.
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            apps/web/package-lock.json
+
+      - name: Dependențe
+        run: npm ci && npm ci --prefix apps/web
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Teste (conectori, funcții server, analytics, apps/web)
+        run: npm run test
+
+      - name: Build
+        run: npm run build
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.120.0
+
+      - name: Supabase local
+        run: supabase start
+
+      - name: Teste de securitate (migrații, pgTAP, atacuri prin API)
+        run: npm run test:security

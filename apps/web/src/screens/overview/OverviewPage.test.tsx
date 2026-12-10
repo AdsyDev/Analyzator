@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { App } from '../../App'
 import { createUnconfiguredAuth } from '../../auth/createAuthSource'
 import type { AuthSource } from '../../auth/types'
-import { failed, notConnected, ready, type DataProviders, type AutoSentiment, type Insight, type MetricItem, type Role, type SentimentDistribution } from '../../contracts'
+import { failed, notConnected, ready, type ChangeDriver, type DataProviders, type AutoSentiment, type EvidenceQuery, type Insight, type MetricItem, type Role, type SentimentDistribution } from '../../contracts'
 import { createFixtureProviders } from '../../data/fixtures/createFixtureProviders'
 import { createSupabaseProviders } from '../../data/supabase/providers'
 import { createPreviewAuth } from '../../preview/previewAuth'
@@ -543,6 +543,61 @@ describe('Overview: „Ce s-a schimbat"', () => {
     expect(list[1]).toHaveTextContent('AI Mention Rate: −3,8 p.p.')
     expect(list[1]).toHaveTextContent('CanalRăspunsuri AI')
     expect(list[1]).not.toHaveTextContent(/SEOmonitor/)
+  })
+
+  describe('de unde vine scăderea (decizia BZ)', () => {
+    const SESSIONS_DOWN = { ga4_sessions: { relative_change: -79.3, status: 'ok' as const }, ai_mention_rate: { relative_change: 20, absolute_change: 6, status: 'ok' as const } }
+    const driver: ChangeDriver = { dimension: 'channel', label: 'Paid Search', value: 380, comparison_value: 4900, absolute_change: -4520, relative_change: -92.2449 }
+    const withDriver = (answer: DataProviders['metrics']['changeDriver']) => (b: DataProviders): DataProviders => {
+      const w = withChanges(SESSIONS_DOWN)(b)
+      return { ...w, metrics: { ...w.metrics, changeDriver: answer } }
+    }
+
+    it('riscul arată canalul venit de la server, cu cifrele lui; se cere o singură dată, pe perioadele metricii', async () => {
+      const asked: Array<[string, EvidenceQuery]> = []
+      setup({ wrap: withDriver(async (id, q) => (asked.push([id, q]), ready(driver))) })
+      await loaded()
+      const s = section('Ce s-a schimbat')
+      const risk = within(s).getByRole('listitem', { name: 'Risc' })
+      expect(risk).toHaveTextContent('Sesiuni: −79,3 %')
+      await waitFor(() => expect(risk).toHaveTextContent('Din carePaid Search: 4.900 → 380 (−92,2 %)'))
+      expect(within(s).getByRole('listitem', { name: 'Oportunitate' })).not.toHaveTextContent('Din care')
+      expect(asked).toHaveLength(1)
+      expect(asked[0]![0]).toBe('brand-urinal')
+      expect(asked[0]![1]).toMatchObject({ metric_key: 'ga4_sessions', brand_id: 'brand-urinal' })
+      expect(asked[0]![1].comparison_period.end < asked[0]![1].period.start).toBe(true)
+    })
+
+    it('un canal nou (bază zero) arată schimbarea absolută, nu un procent inventat', async () => {
+      setup({ wrap: withDriver(async () => ready({ ...driver, value: 0, comparison_value: 120, absolute_change: -120, relative_change: null })) })
+      await loaded()
+      const risk = within(section('Ce s-a schimbat')).getByRole('listitem', { name: 'Risc' })
+      await waitFor(() => expect(risk).toHaveTextContent('Din carePaid Search: 120 → 0 (−120)'))
+    })
+
+    it('fără segment de la server, rândul lipsește', async () => {
+      let n = 0
+      setup({ wrap: withDriver(async () => (n++, ready(null))) })
+      await loaded()
+      await waitFor(() => expect(n).toBe(1))
+      expect(within(section('Ce s-a schimbat')).getByRole('listitem', { name: 'Risc' })).toHaveTextContent('Sesiuni: −79,3 %')
+      expect(within(section('Ce s-a schimbat')).getByRole('listitem', { name: 'Risc' })).not.toHaveTextContent('Din care')
+    })
+
+    it('o eroare la defalcare e spusă, nu ascunsă', async () => {
+      setup({ wrap: withDriver(async () => failed('Timeout.')) })
+      await loaded()
+      const risk = within(section('Ce s-a schimbat')).getByRole('listitem', { name: 'Risc' })
+      await waitFor(() => expect(risk).toHaveTextContent('Din careDefalcarea pe canale nu a putut fi încărcată.'))
+    })
+
+    it('fără niciun risc nu se cere nimic', async () => {
+      let n = 0
+      setup({ wrap: (b) => ({ ...withChanges({})(b), metrics: { ...withChanges({})(b).metrics, changeDriver: async () => (n++, ready(driver)) } }) })
+      await loaded()
+      expect(within(section('Ce s-a schimbat')).getByRole('listitem', { name: 'Risc' })).toHaveTextContent('Niciun indicator principal')
+      expect(n).toBe(0)
+    })
   })
 
   it('un semnal pe date parțiale o spune; „Vezi dovada" deschide dovezile metricii', async () => {

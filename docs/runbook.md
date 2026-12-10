@@ -372,6 +372,25 @@ Marți dimineața (cron 04:00 UTC = 06:00 vara / 05:00 iarna, ora României), wo
 - **Istoric:** Actions → `airbyte-daily` → Run workflow cu `from` (YYYY-MM-DD, cel mult 730 de zile) și opțional `brand`; local `npm run collect:airbyte -- --from … [--brand …]`.
 - `airbyte_stale` în rulare = Airbyte nu mai are date noi pentru cont (mesajul dă ultima zi). Verifică întâi conexiunea în Airbyte (sincronizări eșuate, token Meta/Google/TikTok expirat), nu Analyzator.
 
+## Alerta la scăderi bruște (decizia BZ)
+
+Fluxul `drop-alerts-daily.yml` rulează zilnic la 06:30 UTC (08:30 iarna, 09:30 vara, ora României). Caută indicatorii principali care au scăzut cu cel puțin 30 % în ultima săptămână încheiată față de cea de dinainte, pune câte o alertă în `ops_notifications` (`kind = metric_drop`) și trimite coada către `alert_contacts`. Contract: `docs/contracts/drop-alerts.md`.
+
+- **Pragul:** Settings → Secrets and variables → Actions → Variables → `DROP_ALERT_THRESHOLD_PERCENT` (un număr între 1 și 100). Fără variabilă, 30.
+- **Oprire:** variabila `DROP_ALERTS_ENABLED = false`. Rularea manuală (Actions → `drop-alerts-daily` → Run workflow) merge oricând.
+- **Nu a venit niciun e-mail:** citește jurnalul rulării (pasul „Caută scăderile și trimite alertele”). `candidates: 0` = nicio scădere peste prag pe date complete. `secret_missing` / `sender_missing` = lipsesc `RESEND_API_KEY` sau expeditorul (`OPS_FROM_EMAIL`, altfel `PV_FROM_EMAIL`) din environment-ul `staging`. `waiting_for_contacts` = nu există contacte active în `alert_contacts`. În toate cazurile alertele rămân `pending` și pleacă la rularea următoare.
+- **O săptămână nu a dat alertă deși scăderea se vede pe ecran:** una dintre cele două săptămâni nu are date complete (o zi lipsă, comparație parțială) sau săptămâna de referință are sub 100 de sesiuni ori clickuri. Regula nu alertează pe date incomplete.
+- **Alerta a venit la câteva zile după încheierea săptămânii:** sursa a adus ultimele zile cu întârziere; alerta se dă în ziua în care săptămâna devine completă.
+- Rularea trimite tot ce e `pending` în coadă, deci și alertele de refresh rămase netrimise.
+- Local: `npm run send:drop-alerts` (cu `.env.local`).
+
+## Verificările de la fiecare PR (decizia BZ)
+
+Fluxul `ci.yml` rulează la orice pull request: `npm run typecheck`, `npm run test`, `npm run build` și `npm run test:security` pe un Supabase local din runner. Nu are `environment`, nu citește secrete și nu publică nimic. Un PR se unește doar cu verificarea `ci / checks` verde; `supabase-deploy` rulează în continuare gate-ul înainte de a aplica migrațiile.
+
+- Roșu la „Supabase local” sau la descărcarea imaginilor: problemă de infrastructură a runnerului; se reia jobul (Re-run failed jobs), nu se împinge un commit gol.
+- Roșu la un test: se repară cauza. Un test nu se sare și nu se dezactivează ca să treacă verificarea.
+
 ## Teste de bază de date fără Supabase CLI (decizia AL)
 
 `npm run test:db:local` aplică toate migrațiile și rulează testele pgTAP din `supabase/tests/database` pe un Postgres local simplu, fără Docker. E pentru mediile în care Supabase CLI nu poate porni. **Nu înlocuiește `npm run test:security`**, care resetează un Supabase real și atacă prin API și prin Edge Functions.

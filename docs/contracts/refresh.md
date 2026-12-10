@@ -52,6 +52,7 @@ Prioritatea e cea din tabel (de sus în jos). Toleranța (`grace_days`) vine din
 - Mecanismul e cel de la farmacovigilență: fără `RESEND_API_KEY` / `OPS_FROM_EMAIL` (sau `PV_FROM_EMAIL`) nu se încearcă nimic, iar alertele rămân `pending`; fără contacte active rămân `pending` (`last_error = no_contacts`); erori tranzitorii: reîncercare, apoi `failed` după 5 încercări (vizibil, reluabil). `Idempotency-Key` = `ops-notification-<id>`.
 - Textul (diferit pentru eșec și pentru rulare parțială) conține sursa, brandul, ID-ul rulării și primele 5 coduri de eroare / note (mesaje de maximum 200 de caractere); fără tokenuri sau date de client.
 - Reluare: `npm run send:ops-notifications`.
+- Din 10 dec. 2026 (decizia BZ) aceeași coadă poartă și alertele la scăderi bruște (`kind = metric_drop`): fără `sync_run_id`, cu `brand_id`, `metric_key` și `period_start`, câte una per brand, metrică și săptămână. Contract: `docs/contracts/drop-alerts.md`.
 
 ## De făcut mai târziu
 

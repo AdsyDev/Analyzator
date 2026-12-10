@@ -24,7 +24,7 @@ type Methods = { readonly [K in Namespace]?: { readonly [M in keyof DataProvider
 
 /** Citirile paginilor de analiză: se păstrează. */
 export const CACHED_READS = {
-  metrics: { definitions: true, registry: true, metrics: true, trends: true, evidence: true },
+  metrics: { definitions: true, registry: true, metrics: true, trends: true, evidence: true, changeDriver: true },
   insights: { list: true, summary: true, actionBoard: true, annotations: true },
   mentions: { list: true, sentiment: true, overview: true, sources: true, sourceTypes: true, reviewSummary: true },
   brands: { list: true, competitorSet: true, portfolioStatus: true },

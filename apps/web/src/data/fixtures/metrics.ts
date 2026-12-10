@@ -1,6 +1,7 @@
 import definitionsFile from '../../../../../tests/fixtures/ui/definitions.json'
 import profilesFile from '../../../../../tests/fixtures/ui/metric-profiles.json'
 import type {
+  ChangeDriver,
   Evidence,
   MetricDefinition,
   MetricStatus,
@@ -188,6 +189,29 @@ export function fixtureMetrics(ctx: QueryContext, keys: readonly string[], now: 
     },
   }
   return parseMetricsEnvelope(payload, FIXTURE_DEFINITIONS)
+}
+
+/**
+ * Stand-in pentru `brand_metric_change_driver` (doar fixtures): un canal care poartă cea mai mare parte din variația
+ * sesiunilor. Celelalte metrici nu au defalcare, ca pe server.
+ */
+export function fixtureChangeDriver(ctx: QueryContext, metricKey: string): ChangeDriver | null {
+  if (metricKey !== 'ga4_sessions') return null
+  const item = fixtureMetrics(ctx, [metricKey], new Date(0)).items[0]
+  const value = item?.value ?? null
+  const comparison = item?.comparison_value ?? null
+  if (value === null || comparison === null || value === comparison) return null
+  const before = Math.round(comparison * 0.4)
+  const after = Math.max(0, before + Math.round((value - comparison) * 0.8))
+  if (after === before) return null
+  return {
+    dimension: 'channel',
+    label: value < comparison ? 'Paid Search' : 'Organic Search',
+    value: after,
+    comparison_value: before,
+    absolute_change: after - before,
+    relative_change: before === 0 ? null : Math.round(((100 * (after - before)) / before) * 100) / 100,
+  }
 }
 
 export function fixtureTrends(ctx: QueryContext, keys: readonly string[]): TrendSeries[] {

@@ -1,0 +1,64 @@
+# Alerta la scăderi bruște (decizia BZ): caută indicatorii principali care au scăzut abrupt de la o săptămână la alta,
+# pune câte o alertă în coada ops_notifications și trimite coada către contactele interne ale agenției (alert_contacts).
+# Clientul nu primește nimic.
+#
+# Programare: zilnic la 06:30 UTC = 08:30 ora României iarna (EET), 09:30 vara (EEST), după colectările de dimineață.
+# Se compară ultima săptămână încheiată (luni–duminică) cu cea de dinainte, doar pe date complete în ambele; rularea
+# zilnică prinde săptămâna abia când sursele au adus toate zilele ei și nu repetă o alertă deja scrisă.
+#
+# Pragul: variabila DROP_ALERT_THRESHOLD_PERCENT (Settings → Secrets and variables → Actions → Variables); fără ea,
+# 30 %, valoarea implicită a funcției metric_drop_candidates.
+# Oprire: variabila DROP_ALERTS_ENABLED = "false". workflow_dispatch funcționează oricând.
+#
+# Secrete în environment-ul GitHub ales (implicit „staging”): SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, opțional
+# RESEND_API_KEY și OPS_FROM_EMAIL (sau PV_FROM_EMAIL). Fără cheia de e-mail sau fără contacte, alertele rămân `pending`.
+
+name: drop-alerts-daily
+
+on:
+  schedule:
+    - cron: '30 6 * * *'
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Environment GitHub cu secretele'
+        type: choice
+        options: [staging]
+        default: staging
+
+permissions:
+  contents: read
+
+concurrency:
+  group: drop-alerts-daily
+  cancel-in-progress: false
+
+jobs:
+  alerts:
+    if: github.event_name == 'workflow_dispatch' || vars.DROP_ALERTS_ENABLED != 'false'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: ${{ inputs.environment || 'staging' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Dependențe
+        run: npm ci
+      - name: Caută scăderile și trimite alertele
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          OPS_FROM_EMAIL: ${{ secrets.OPS_FROM_EMAIL }}
+          PV_FROM_EMAIL: ${{ secrets.PV_FROM_EMAIL }}
+          APP_BASE_URL: ${{ vars.APP_BASE_URL }}
+          DROP_ALERT_THRESHOLD_PERCENT: ${{ vars.DROP_ALERT_THRESHOLD_PERCENT }}
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_SERVICE_ROLE_KEY" ]; then
+            echo "::error::Lipsesc secretele SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY în environment-ul ${{ inputs.environment || 'staging' }}."
+            exit 1
+          fi
+          node --experimental-strip-types scripts/send-drop-alerts.ts
