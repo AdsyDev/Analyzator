@@ -47,12 +47,12 @@ export function UsersPage() {
 
   return (
     <div className="flex flex-col gap-5">
-      <Section id="people" title="Persoane cu acces" description="Cititorii văd doar analizele publicate. Accesul la un brand cere rol în organizație; revocarea păstrează istoricul.">
+      <Section id="people" title="Persoane cu acces" description="Cititorii văd doar analizele publicate. Pe fiecare rând apar brandurile organizației din acel rând; ca să dai cuiva acces la brandurile altui client, adaugă-l la acel client din formularul de mai jos. Revocarea păstrează istoricul.">
         <Resolved state={people.state} onRetry={people.reload} loadingLabel="Se încarcă persoanele" skeletonClass="h-56">
           {(list) => <PeopleTable list={list} brands={brands} selfId={user.id} onChanged={people.reload} />}
         </Resolved>
       </Section>
-      <Section id="invite" title="Adaugă o persoană" description="Prin invitație pe email sau direct, cu o parolă temporară pe care persoana o schimbă la prima intrare.">
+      <Section id="invite" title="Adaugă o persoană" description="Prin invitație pe email sau direct, cu o parolă temporară pe care persoana o schimbă la prima intrare. Cine are deja cont primește doar accesul la clientul ales, pe același cont.">
         <Resolved state={people.state} onRetry={people.reload} loadingLabel="Se încarcă formularul" skeletonClass="h-40">
           {(list) => <AddPersonForm list={list} brands={brands} selfId={user.id} onAdded={people.reload} />}
         </Resolved>
@@ -88,7 +88,8 @@ function AddPersonForm({ list, brands, selfId, onAdded }: { list: AccessPerson[]
   const [fullName, setFullName] = useState('')
   const [password, setPassword] = useState('')
   const [role, setRole] = useState<Role>('client_viewer')
-  const [chosen, setChosen] = useState<string[]>([])
+  // `null` = administratorul nu a ales încă nimic pentru clientul curent: un client cu un singur brand îl are deja selectat.
+  const [chosen, setChosen] = useState<string[] | null>(null)
   const [busy, setBusy] = useState(false)
   // Doar până la închiderea ferestrei de confirmare: administratorul transmite parola, apoi ea dispare din pagină.
   const [created, setCreated] = useState<{ email: string; password: string } | null>(null)
@@ -97,16 +98,29 @@ function AddPersonForm({ list, brands, selfId, onAdded }: { list: AccessPerson[]
 
   const tenantBrands = brands.filter((b) => b.tenant_id === tenantId)
   const needsBrand = role !== 'agency_admin'
-  const brandIds = needsBrand ? chosen.filter((id) => tenantBrands.some((b) => b.id === id)) : []
-  const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim())
+  const selected = chosen ?? (tenantBrands.length === 1 ? tenantBrands.map((b) => b.id) : [])
+  const brandIds = needsBrand ? selected.filter((id) => tenantBrands.some((b) => b.id === id)) : []
+  const address = email.trim().toLowerCase()
+  const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(address)
   const passwordOk = mode === 'invite' || password.length >= MIN_PASSWORD_LENGTH
   const ok = emailOk && passwordOk && tenantId !== '' && (!needsBrand || brandIds.length > 0)
+  // Ce lipsește, spus lângă butonul blocat.
+  const missing = [
+    !emailOk && (address === '' ? 'adresa de email' : 'o adresă de email completă'),
+    !passwordOk && `parola temporară (cel puțin ${MIN_PASSWORD_LENGTH} caractere)`,
+    needsBrand && brandIds.length === 0 && (tenantBrands.length === 0 ? 'un brand activ la clientul ales' : 'un brand selectat'),
+  ].filter((x): x is string => typeof x === 'string')
+  // Adresa scrisă e a cuiva din listă: în clientul ales (se schimbă din tabel) sau, cu cont folosit deja, la alt client.
+  const known = emailOk ? list.filter((p) => p.email !== null && p.email.toLowerCase() === address) : []
+  const tenantName = tenants.find((t) => t.id === tenantId)?.name ?? ''
+  const alreadyHere = known.some((p) => p.tenant_id === tenantId)
+  const elsewhere = alreadyHere ? [] : known.filter((p) => p.last_sign_in_at !== null)
+  const accessOnly = mode === 'invite' && elsewhere.length > 0
 
   async function submit(e: FormEvent) {
     e.preventDefault()
     if (!ok || busy) return
     setBusy(true)
-    const address = email.trim().toLowerCase()
     const input = { tenant_id: tenantId, email: address, full_name: fullName.trim() || null, role, brand_ids: brandIds }
     const r = mode === 'invite' ? await providers.users.invite(input) : await providers.users.createAccount({ ...input, password })
     setBusy(false)
@@ -119,7 +133,7 @@ function AddPersonForm({ list, brands, selfId, onAdded }: { list: AccessPerson[]
     setEmail('')
     setFullName('')
     setPassword('')
-    setChosen([])
+    setChosen(null)
     onAdded()
   }
 
@@ -155,7 +169,7 @@ function AddPersonForm({ list, brands, selfId, onAdded }: { list: AccessPerson[]
       {tenants.length > 1 && (
         <div className="flex flex-col gap-1.5">
           <label htmlFor={ids[0]} className="text-[12.5px] font-semibold">Client</label>
-          <select id={ids[0]} value={tenantId} onChange={(e) => setTenantId(e.target.value)} className={field}>
+          <select id={ids[0]} value={tenantId} onChange={(e) => { setTenantId(e.target.value); setChosen(null) }} className={field}>
             {tenants.map((t) => (
               <option key={t.id} value={t.id}>{t.name}</option>
             ))}
@@ -188,16 +202,16 @@ function AddPersonForm({ list, brands, selfId, onAdded }: { list: AccessPerson[]
           ) : (
             <span className="flex flex-wrap gap-1.5" role="group" aria-label="Branduri pentru invitație">
               {tenantBrands.map((b) => {
-                const on = chosen.includes(b.id)
+                const on = selected.includes(b.id)
                 return (
-                  <FilterChip key={b.id} active={on} onClick={() => setChosen((c) => (on ? c.filter((x) => x !== b.id) : [...c, b.id]))}>
+                  <FilterChip key={b.id} active={on} onClick={() => setChosen(on ? selected.filter((x) => x !== b.id) : [...selected, b.id])}>
                     {b.name}
                   </FilterChip>
                 )
               })}
             </span>
           )}
-          {tenantBrands.length > 0 && brandIds.length === 0 && <p className="text-[12px] text-text-2">Alege cel puțin un brand: fără acces la un brand, persoana nu vede nimic.</p>}
+          {tenantBrands.length > 0 && brandIds.length === 0 && <p className="text-[12px] text-warn-text">Alege cel puțin un brand, apăsând pe numele lui: fără acces la un brand, persoana nu vede nimic.</p>}
         </fieldset>
       ) : (
         <p className="text-[12.5px] text-text-2">Administratorul agenției vede toate brandurile clientului și poate gestiona accesul celorlalți.</p>
@@ -227,8 +241,21 @@ function AddPersonForm({ list, brands, selfId, onAdded }: { list: AccessPerson[]
           ? 'Dacă persoana are deja cont în Analyzator, primește doar accesul, fără email nou. Linkul din invitație expiră; dacă persoana nu l-a folosit la timp, apasă „Retrimite invitația” în tabel.'
           : 'Doar pentru adrese fără cont în Analyzator: pentru un cont existent folosește invitația, care acordă doar accesul. Transmite parola pe un canal sigur; după prima intrare, persoana își alege alta, pe care n-o mai știe nimeni.'}
       </p>
-      <div>
-        <Button variant="primary" type="submit" loading={busy} disabled={!ok}>{mode === 'invite' ? 'Trimite invitația' : 'Creează contul'}</Button>
+      {alreadyHere && (
+        <p role="status" className="rounded-lg bg-warn-soft px-3 py-2 text-[12.5px] leading-snug text-warn-text">
+          {address} este deja în lista clientului {tenantName}. Schimbă-i rolul sau brandurile din tabelul de mai sus.
+        </p>
+      )}
+      {elsewhere.length > 0 && (
+        <p role="status" className="rounded-lg bg-surface-2 px-3 py-2 text-[12.5px] leading-snug text-text-2">
+          {mode === 'invite'
+            ? `${address} are deja cont în Analyzator (${[...new Set(elsewhere.map((p) => p.organization))].join(', ')}). Nu se creează un cont nou și nu pleacă niciun email: același cont, cu aceeași parolă, primește acces și la ${tenantName}.`
+            : `${address} are deja cont în Analyzator (${[...new Set(elsewhere.map((p) => p.organization))].join(', ')}). Alege „Trimite invitație pe email”: pentru un cont existent ea acordă doar accesul, fără email.`}
+        </p>
+      )}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+        <Button variant="primary" type="submit" loading={busy} disabled={!ok}>{mode === 'account' ? 'Creează contul' : accessOnly ? 'Dă acces' : 'Trimite invitația'}</Button>
+        {missing.length > 0 && <span className="text-[12.5px] text-text-2">Lipsește: {missing.join(', ')}.</span>}
       </div>
       <Dialog
         open={created !== null}
@@ -257,6 +284,12 @@ function AddPersonForm({ list, brands, selfId, onAdded }: { list: AccessPerson[]
     </form>
   )
 }
+
+/**
+ * Brandurile de pe rândul unei persoane: cele ale organizației din rând, plus cele la care persoana are deja un rând de
+ * acces (ca să poată fi revocat). Brandurile altor organizații nu apar: accesul la ele cere întâi rol acolo.
+ */
+export const rowBrands = (p: AccessPerson, brands: Brand[]): Brand[] => brands.filter((b) => b.tenant_id === p.tenant_id || p.brands.some((x) => x.brand_id === b.id))
 
 function PeopleTable({ list, brands, selfId, onChanged }: { list: AccessPerson[]; brands: Brand[]; selfId: string; onChanged: () => void }) {
   const providers = useProviders()
@@ -329,7 +362,8 @@ function PeopleTable({ list, brands, selfId, onChanged }: { list: AccessPerson[]
       header: 'Acces la branduri',
       render: (p) => (
         <span className="flex flex-wrap gap-1.5 max-sm:justify-end sm:min-w-60" role="group" aria-label={`Branduri pentru ${personLabel(p)}`}>
-          {brands.map((b) => {
+          {rowBrands(p, brands).length === 0 && <span className="text-[12.5px] text-text-2">Niciun brand în această organizație</span>}
+          {rowBrands(p, brands).map((b) => {
             const on = p.brands.some((x) => x.brand_id === b.id && x.active)
             return (
               <FilterChip
