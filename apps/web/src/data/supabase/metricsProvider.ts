@@ -1,4 +1,4 @@
-import { METRIC_STATUSES, METRIC_UNITS, failed, notConnected, ready, type Evidence, type EvidenceRecord, type MetricDefinition, type MetricsProvider, type MetricStatus, type MetricUnit, type TrendSeries } from '../../contracts'
+import { METRIC_STATUSES, METRIC_UNITS, failed, notConnected, ready, type ChangeDriver, type Evidence, type EvidenceRecord, type MetricDefinition, type MetricsProvider, type MetricStatus, type MetricUnit, type TrendSeries } from '../../contracts'
 import { comparisonRange, serverPeriodKind } from '../../lib/period'
 import type { DataClient } from './dataClient'
 import { MetricContractError, parseDefinitions, parseMetricsEnvelope } from './mapMetrics'
@@ -142,5 +142,51 @@ export function createSupabaseMetrics(client: DataClient): MetricsProvider {
       }))
       return ready<Evidence>({ evidence_query: q, metric_key: q.metric_key, total_records: r.total_records, records, columns, imported_at: null, payload_hash: null })
     },
+
+    // De unde vine schimbarea (decizia BZ): segmentul ales și cifrele lui vin de la `brand_metric_change_driver` (INVOKER,
+    // E8). Perioada de comparație e cea a metricii (`evidence_query.comparison_period`), deci explică variația afișată.
+    async changeDriver(brandId, q) {
+      if (!q.comparison_period) return ready(null)
+      const { data, error } = await client.rpc('brand_metric_change_driver', {
+        p_brand_id: brandId,
+        p_metric_key: q.metric_key,
+        p_start: q.period.start,
+        p_end: q.period.end,
+        p_cmp_start: q.comparison_period.start,
+        p_cmp_end: q.comparison_period.end,
+      })
+      if (error) return failed(error.code === '42501' ? 'Nu ai acces la acest spațiu de brand.' : 'Defalcarea schimbării nu a putut fi încărcată. Reîncearcă.')
+      try {
+        return ready(parseChangeDriver(data))
+      } catch {
+        return failed('Răspunsul serverului nu respectă contractul defalcării.')
+      }
+    },
+  }
+}
+
+/**
+ * Validează răspunsul lui `brand_metric_change_driver`. `driver: null` e un răspuns valid (fără defalcare sau fără un
+ * segment în sensul schimbării); orice altă abatere e eroare de contract, nu o valoare de completat (regula 8).
+ */
+export function parseChangeDriver(raw: unknown): ChangeDriver | null {
+  const r = raw as { driver?: unknown } | null
+  if (!r || typeof r !== 'object' || !('driver' in r)) throw new MetricContractError('defalcarea trebuie să aibă câmpul driver')
+  if (r.driver === null) return null
+  const d = r.driver as Record<string, unknown>
+  const num = (k: string): number => {
+    const v = d[k]
+    if (typeof v !== 'number' || !Number.isFinite(v)) throw new MetricContractError(`driver.${k} invalid`)
+    return v
+  }
+  if (typeof d !== 'object' || d.dimension !== 'channel') throw new MetricContractError('driver.dimension necunoscută')
+  if (typeof d.label !== 'string' || d.label.trim() === '') throw new MetricContractError('driver.label invalid')
+  return {
+    dimension: 'channel',
+    label: d.label,
+    value: num('value'),
+    comparison_value: num('comparison_value'),
+    absolute_change: num('absolute_change'),
+    relative_change: d.relative_change === null ? null : num('relative_change'),
   }
 }

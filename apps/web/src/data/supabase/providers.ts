@@ -79,6 +79,7 @@ const metrics: MetricsProvider = {
       status: 'not_connected' as const,
     })),
   evidence: async () => notConnected(NO_SOURCE),
+  changeDriver: async () => notConnected(NO_SOURCE),
 }
 
 const INSIGHTS_OFF = 'Analizele nu sunt încă disponibile pentru acest brand.'

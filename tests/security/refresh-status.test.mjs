@@ -94,3 +94,53 @@ describe('G3. Contacte și alerte', () => {
     assert.ok(denied(patch) || patch.json.length === 0, `coada nu se modifică de utilizatori: ${patch.status}`)
   })
 })
+
+// Decizia BZ: alerta la scăderi bruște și defalcarea schimbării, prin API-ul real.
+describe('G4. Scăderi bruște și defalcarea schimbării (BZ)', () => {
+  const driver = (user, brand) =>
+    rest('rpc/brand_metric_change_driver', {
+      method: 'POST', token: user ? userToken(user) : undefined,
+      body: { p_brand_id: brand, p_metric_key: 'ga4_sessions', p_start: '2026-11-01', p_end: '2026-11-07', p_cmp_start: '2026-10-25', p_cmp_end: '2026-10-31' },
+    })
+
+  test('candidații alertelor: doar service_role, nici măcar agency_admin', async () => {
+    for (const user of [U.admin1, U.strat1, U.client1, U.admin2]) {
+      assert.ok(denied(await rest('rpc/metric_drop_candidates', { method: 'POST', token: userToken(user), body: {} })), `utilizator ${user}`)
+    }
+    assert.ok(denied(await rest('rpc/metric_drop_candidates', { method: 'POST', body: {} })), 'anon')
+    const ok = await asService('rpc/metric_drop_candidates', { method: 'POST', body: {} })
+    assert.equal(ok.status, 200, JSON.stringify(ok.json))
+    assert.equal(ok.json.threshold_percent, 30)
+    assert.ok(Array.isArray(ok.json.candidates))
+  })
+
+  test('defalcarea schimbării: doar pentru brandurile la care cititorul are acces', async () => {
+    for (const user of [U.strat1, U.client1]) {
+      const mine = await driver(user, B1A)
+      assert.equal(mine.status, 200, JSON.stringify(mine.json))
+      assert.equal(mine.json.metric_key, 'ga4_sessions')
+      assert.ok('driver' in mine.json)
+    }
+    for (const [user, brand] of [[U.strat1, B1B], [U.strat1, B2A], [U.client1, B2A], [U.admin2, B1A]]) {
+      assert.ok(denied(await driver(user, brand)), `${user} → ${brand}`)
+    }
+    assert.ok(denied(await driver(null, B1A)), 'anon')
+  })
+
+  test('alerta de scădere în coadă: scrie doar service_role, o singură dată; vede doar agency_admin', async () => {
+    const body = { tenant_id: T1, brand_id: B1A, kind: 'metric_drop', source: 'ga4', metric_key: 'ga4_sessions', period_start: '2026-11-30', subject: 's', body: 'b' }
+    for (const user of [U.admin1, U.strat1, U.client1]) {
+      assert.ok(denied(await rest('ops_notifications', { method: 'POST', token: userToken(user), body })), `scriere ${user}`)
+    }
+    const first = await asService('ops_notifications', { method: 'POST', headers: { Prefer: 'return=representation' }, body })
+    assert.equal(first.status, 201, JSON.stringify(first.json))
+    const again = await asService('ops_notifications', { method: 'POST', body })
+    assert.equal(again.status, 409, `a doua alertă pentru aceeași săptămână: ${again.status}`)
+    const foreign = await asService('ops_notifications', { method: 'POST', body: { ...body, brand_id: B2A, period_start: '2026-11-23' } })
+    assert.equal(foreign.status, 409, `brandul altui client: ${foreign.status}`)
+    assert.equal((await get('ops_notifications?select=id&kind=eq.metric_drop', U.admin1)).json.length, 1)
+    for (const user of [U.strat1, U.client1, U.admin2]) {
+      assert.deepEqual((await get('ops_notifications?select=id&kind=eq.metric_drop', user)).json, [], `coadă ${user}`)
+    }
+  })
+})

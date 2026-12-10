@@ -114,6 +114,21 @@ export interface EvidenceRecord {
   fields: Record<string, string | number | null>
 }
 
+/**
+ * De unde vine o schimbare (decizia BZ): segmentul care a contribuit cel mai mult la variația unei metrici între perioada
+ * ei și perioada de comparație. Calculat de server (`brand_metric_change_driver`); contract: `docs/contracts/change-driver.md`.
+ */
+export interface ChangeDriver {
+  /** După ce e împărțită metrica; azi doar canalul de trafic. */
+  dimension: 'channel'
+  label: string
+  value: number
+  comparison_value: number
+  absolute_change: number
+  /** `null` pe bază zero (segment nou). */
+  relative_change: number | null
+}
+
 export interface Evidence {
   evidence_query: EvidenceQuery
   metric_key: string

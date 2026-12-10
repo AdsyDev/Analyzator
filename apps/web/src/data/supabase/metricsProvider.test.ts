@@ -113,6 +113,39 @@ describe('createSupabaseMetrics', () => {
     })
   })
 
+  describe('de unde vine schimbarea (brand_metric_change_driver)', () => {
+    const q = { metric_key: 'ga4_sessions', version: 1, brand_id: 'b1', period: { start: '2026-11-08', end: '2026-12-05' }, comparison_period: { start: '2026-10-11', end: '2026-11-07' } }
+    const driver = { dimension: 'channel', label: 'Paid Search', value: 380, comparison_value: 4900, absolute_change: -4520, relative_change: -92.244898 }
+    const envelope = (d: unknown) => ({ metric_key: 'ga4_sessions', period: q.period, comparison_period: q.comparison_period, driver: d })
+
+    it('cere segmentul pe perioada metricii și pe perioada ei de comparație; cifrele vin neschimbate de la server', async () => {
+      const { client, rpcs } = fakeDataClient({ rpc: () => ({ data: envelope(driver) }) })
+      const r = await createSupabaseMetrics(client).changeDriver('b1', q)
+      expect(rpcs).toEqual([{ fn: 'brand_metric_change_driver', args: { p_brand_id: 'b1', p_metric_key: 'ga4_sessions', p_start: '2026-11-08', p_end: '2026-12-05', p_cmp_start: '2026-10-11', p_cmp_end: '2026-11-07' } }])
+      expect(r).toEqual({ kind: 'ready', data: driver })
+    })
+
+    it('fără segment (metrică fără defalcare sau fără schimbare) răspunsul e null, nu o eroare; un segment nou are variația relativă null', async () => {
+      const ask = async (d: unknown) => createSupabaseMetrics(fakeDataClient({ rpc: () => ({ data: envelope(d) }) }).client).changeDriver('b1', q)
+      expect(await ask(null)).toEqual({ kind: 'ready', data: null })
+      expect(await ask({ ...driver, comparison_value: 0, absolute_change: 380, relative_change: null })).toMatchObject({ kind: 'ready', data: { relative_change: null, absolute_change: 380 } })
+    })
+
+    it('eroarea de acces și eroarea de server sunt mesaje, nu „fără segment”', async () => {
+      const denied = fakeDataClient({ rpc: () => ({ error: { code: '42501', message: 'x' } }) })
+      expect(await createSupabaseMetrics(denied.client).changeDriver('b1', q)).toEqual({ kind: 'error', message: 'Nu ai acces la acest spațiu de brand.' })
+      const broken = fakeDataClient({ rpc: () => ({ error: { code: 'XX000', message: 'x' } }) })
+      expect(await createSupabaseMetrics(broken.client).changeDriver('b1', q)).toEqual({ kind: 'error', message: 'Defalcarea schimbării nu a putut fi încărcată. Reîncearcă.' })
+    })
+
+    it('un răspuns în afara contractului e eroare, nu un segment completat', async () => {
+      const ask = async (data: unknown) => createSupabaseMetrics(fakeDataClient({ rpc: () => ({ data }) }).client).changeDriver('b1', q)
+      for (const bad of [null, {}, envelope({ ...driver, dimension: 'altceva' }), envelope({ ...driver, label: '' }), envelope({ ...driver, value: '380' }), envelope({ ...driver, absolute_change: undefined })]) {
+        expect((await ask(bad)).kind).toBe('error')
+      }
+    })
+  })
+
   it('definițiile vin din registru, filtrate pe chei', async () => {
     const { client } = fakeDataClient({ tables: { metric_definitions_current: [def, { ...def, metric_key: 'altceva' }] } })
     const r = await createSupabaseMetrics(client).definitions(['meta_ads_spend'])

@@ -1319,3 +1319,21 @@ Hotărârea proprietarului produsului (9 dec. 2026), cu pragul ales de el. Corec
 | BY-3 | De la prag în sus | Sentimentul revizuit, ca înainte | Sentimentul automat nu se mai cere de la server. |
 | BY-4 | Sub prag, fără sentiment automat | Procentul revizuit rămâne, cu rezerva „Eșantion mic: sub 20 de mențiuni revizuite.” | Nu se ascunde o valoare reală; cu zero mențiuni revizuite rămâne „Fără mențiuni revizuite”. |
 | BY-5 | Unde se aplică | Doar în „Imagine de ansamblu” | Pagina Social listening arată în continuare cele două sentimente separat, fiecare cu numărul lui de mențiuni. |
+
+## BZ — Verificări la fiecare PR, alertă la scăderi bruște, „Risc” cu sursa scăderii (2026-12-10)
+
+Hotărârea proprietarului produsului (10 dec. 2026): propunerile 1, 2 și 3 din lista de îmbunătățiri. Pragul alertei a fost lăsat la alegerea implementării; e 30 % și se schimbă dintr-o variabilă.
+
+| # | Subiect | Hotărâre | Detalii |
+|---|---|---|---|
+| BZ-1 | Verificări la fiecare PR | Fluxul `ci` rulează la orice pull request: typecheck, toate testele, build și suita de securitate pe un Supabase local | `.github/workflows/ci.yml`. Până acum gate-ul complet rula doar în `supabase-deploy`, după merge și doar când se schimba `supabase/`; un PR numai cu interfață sau conectori intra în main neverificat automat (PR-urile 64, 65, 68). |
+| BZ-2 | Fără date reale în verificări | Fluxul nu are `environment`, nu citește secrete sau variabile | Baza e cea locală din runner, cu datele sintetice din `supabase/tests/seed`. Nu publică nimic. |
+| BZ-3 | Alerta la scăderi bruște | Un e-mail către contactele interne ale agenției când un indicator principal scade cu cel puțin 30 % de la o săptămână la alta | Contract: `docs/contracts/drop-alerts.md`. Săptămâna e luni–duminică, la București; indicatorii sunt cei din „Imagine de ansamblu” la care scăderea e nefavorabilă. |
+| BZ-4 | Pragul | 30 %, schimbabil dintr-un singur loc: variabila GitHub `DROP_ALERT_THRESHOLD_PERCENT` | Fără variabilă rămâne valoarea implicită a funcției `metric_drop_candidates`. O valoare greșită oprește rularea, nu devine prag implicit. |
+| BZ-5 | Doar pe date complete | Alerta se dă numai când ambele săptămâni au date complete (status `ok`, comparație completă) | O colectare lipsă nu trebuie să arate ca o scădere. Rularea e zilnică: săptămâna e prinsă în ziua în care sursele au adus toate zilele ei. |
+| BZ-6 | Baza minimă | La sesiuni și clickuri, săptămâna de referință trebuie să aibă cel puțin 100 | Al doilea parametru al regulii (`p_min_base`), tehnic: o scădere de la 6 la 3 nu e un semnal. Nu se aplică ratelor și poziționărilor. |
+| BZ-7 | Cine primește | Doar `alert_contacts` (liste interne); clientul nu primește nimic | Aceeași coadă ca alertele de refresh (`ops_notifications`, tipul `metric_drop`), vizibilă doar pentru `agency_admin`. O alertă per brand, metrică și săptămână. |
+| BZ-8 | Același calcul ca pe ecrane | Regula folosește `metrics.compute`, prin `private.compute_metric_snapshot_for` | Miezul lui `compute_metric_snapshot`, cu starea conexiunii primită de la apelant; funcția ecranelor îl cheamă și răspunde la fel ca înainte. Workerul nu are utilizator, deci declară conexiunea activă și filtrează pe statusul `ok`. |
+| BZ-9 | „Risc” spune de unde vine scăderea | Sub „Mărime”, rândul „Din care” arată canalul care a pierdut cel mai mult, cu cifrele lui | Contract: `docs/contracts/change-driver.md`. Canalul și cifrele vin de la `brand_metric_change_driver`; interfața doar formatează (regula 4). Azi doar pentru sesiuni; la celelalte metrici rândul lipsește. |
+| BZ-10 | Zero și lipsă la canale | Un canal fără rânduri într-o perioadă cu date înseamnă zero raportat de sursă; o perioadă fără niciun rând nu are răspuns | Sursa nu trimite rânduri cu zero sesiuni. Regula 8 rămâne: fără total nu se deduce nimic. |
+| BZ-11 | Abatere de la tiparul fluxurilor programate | `drop-alerts-daily` e pornit implicit și se oprește cu `DROP_ALERTS_ENABLED = false` | Celelalte fluxuri programate pornesc doar cu o variabilă pusă pe `true`. Alerta nu consumă bugetul niciunui furnizor și scrie doar în coada internă. |

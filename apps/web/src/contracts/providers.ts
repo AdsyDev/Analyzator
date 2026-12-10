@@ -5,7 +5,7 @@ import type { CompetitionChannels, CompetitionGap, CompetitionMatrix, Competitor
 import type { BrandId, ProviderResult, TenantId } from './common'
 import type { ActionBoard, ActionTransition, AnnotationList, Insight, InsightDraft, InsightTransition, NewAction, NewAnnotation, NewRecommendation, ClientResponseKind } from './insight'
 import type { ListeningOverview, MentionPage, MentionQuery, MentionReviewSummary, MentionSourceTypes, Page, PvFlag, PvItemRef, PvLogEntry, PvSnapshot, Sentiment, SentimentDistribution } from './mention'
-import type { Evidence, EvidenceQuery, MetricDefinition, MetricsBundle, TrendOptions, TrendSeries } from './metric'
+import type { ChangeDriver, Evidence, EvidenceQuery, MetricDefinition, MetricsBundle, TrendOptions, TrendSeries } from './metric'
 import type { QueryContext } from './period'
 import type { InsightsSummary, PortfolioStatus } from './portfolio'
 import type { NewPaidBudget, PaidBreakdown, PaidBudget, PaidFilters, PaidRow, PaidSeries, PaidSummary } from './paid'
@@ -30,6 +30,11 @@ export interface MetricsProvider {
   /** Cu `comparison: true`, fiecare serie vine și cu punctele perioadei de comparație (`comparison_points`). */
   trends(ctx: QueryContext, keys: readonly string[], opts?: TrendOptions): Promise<TrendSeries[]>
   evidence(brandId: BrandId, evidenceQuery: EvidenceQuery): Promise<ProviderResult<Evidence>>
+  /**
+   * Segmentul care explică cel mai mult variația metricii între cele două perioade din `evidenceQuery` (decizia BZ).
+   * `null` când metrica nu are defalcare, nu are perioadă de comparație sau schimbarea nu are un segment în sensul ei.
+   */
+  changeDriver(brandId: BrandId, evidenceQuery: EvidenceQuery): Promise<ProviderResult<ChangeDriver | null>>
 }
 
 export interface InsightsProvider {

@@ -62,7 +62,7 @@ import { platformOf } from '../../lib/platform'
 import { fixtureListeningOverview, type FixtureSet } from './listening'
 import { fixtureDataStatus } from './dataStatus'
 import { fixtureSetupGaps } from './setupGaps'
-import { FIXTURE_DEFINITIONS, fixtureEvidence, fixtureMetrics, fixtureTrends } from './metrics'
+import { FIXTURE_DEFINITIONS, fixtureChangeDriver, fixtureEvidence, fixtureMetrics, fixtureTrends } from './metrics'
 
 export interface FixtureOptions {
   /** Rolul curent al utilizatorului din previzualizare; decide ce vede clientul (ca RLS pe server). */
@@ -108,6 +108,11 @@ export function createFixtureProviders(options: FixtureOptions = {}): DataProvid
       }
       const ev = fixtureEvidence(ctx, q.metric_key)
       return ev ? ready({ ...ev, evidence_query: q }) : notConnected('Indicatorul nu are încă o colectare activă pentru acest brand.')
+    },
+    changeDriver: async (brandId, q) => {
+      const denied = guard<never>(brandId)
+      if (denied) return denied
+      return ready(fixtureChangeDriver({ brandId, period: { preset: 'custom', from: q.period.start, to: q.period.end }, comparison: 'previous', filters: {} }, q.metric_key))
     },
   }
 
