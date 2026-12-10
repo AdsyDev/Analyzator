@@ -39,7 +39,8 @@
     "send:notifications": "node --experimental-strip-types --env-file-if-exists=.env.local scripts/send-notifications.ts",
     "refresh:weekly": "node --experimental-strip-types --env-file-if-exists=.env.local connectors/orchestrator/run.ts",
     "send:ops-notifications": "node --experimental-strip-types --env-file-if-exists=.env.local scripts/send-ops-notifications.ts",
-    "send:drop-alerts": "node --experimental-strip-types --env-file-if-exists=.env.local scripts/send-drop-alerts.ts"
+    "send:drop-alerts": "node --experimental-strip-types --env-file-if-exists=.env.local scripts/send-drop-alerts.ts",
+    "demo:refresh": "node --experimental-strip-types --env-file-if-exists=.env.local scripts/demo-refresh.ts"
   },
   "devDependencies": {
     "@types/node": "^22.20.5",

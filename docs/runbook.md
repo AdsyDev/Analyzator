@@ -55,6 +55,7 @@ Rulările programate de GitHub pornesc cu ore întregi întârziere (8 până la
   | Colectare | Când (ora României) |
   |---|---|
   | `clarity-daily` | zilnic, 00:05 |
+  | `demo-refresh-daily` (datele demonstrative, decizia CA) | zilnic, 00:20 |
   | `planable-daily` | zilnic, 05:15 |
   | `google-daily`, `seomonitor-daily` | zilnic, 06:00 |
   | `gsc-index-daily` | zilnic, 07:30 |
@@ -383,6 +384,18 @@ Fluxul `drop-alerts-daily.yml` rulează zilnic la 06:30 UTC (08:30 iarna, 09:30 
 - **Alerta a venit la câteva zile după încheierea săptămânii:** sursa a adus ultimele zile cu întârziere; alerta se dă în ziua în care săptămâna devine completă.
 - Rularea trimite tot ce e `pending` în coadă, deci și alertele de refresh rămase netrimise.
 - Local: `npm run send:drop-alerts` (cu `.env.local`).
+
+## Clientul demonstrativ „Demo” (decizia CA)
+
+Clientul „Demo”, cu brandul aspirina.ro, are date fictive la toate capitolele, pentru prezentări. Fiecare pagină a lui spune „Date demonstrative”. Contract: `docs/contracts/demo-tenant.md`.
+
+- **Cum apare:** fluxul `demo-refresh-daily.yml` (zilnic la 00:20, ora României, pornit de programatorul colectărilor; cron-urile GitHub rămân ca rezervă) îl creează la prima rulare și scrie 460 de zile de istoric (câteva minute); apoi scrie zilnic zilele noi. Pornire manuală: Actions → `demo-refresh-daily` → Run workflow. Local: `npm run demo:refresh` (cu `.env.local`).
+- **Cine îl vede:** administratorii de agenție activi din momentul creării devin administratori ai clientului Demo și găsesc aspirina.ro în lista de branduri. Un administrator venit ulterior se adaugă din Administrare → Utilizatori, pe clientul „Demo”.
+- **Contul de client pentru prezentare:** Administrare → Utilizatori → „Adaugă o persoană” → Client „Demo”, rolul „Client (doar citire)”, brandul aspirina.ro, varianta „Creează contul cu parolă temporară”, pe o adresă de e-mail a agenției care nu are deja cont. Intră o dată cu contul nou și schimbă parola temporară înainte de prezentare. Jobul nu creează conturi și nu ține parole.
+- **Jurnalul rulării** arată `status`, intervalul scris, numărul de apeluri și rândurile pe capitol. `has_author: false` = clientul Demo nu are niciun administrator sau strategist activ, deci analizele lipsesc; adaugă unul și rulează din nou. `archived` = site-ul aspirina.ro e arhivat.
+- **Oprire:** variabila `DEMO_REFRESH_ENABLED = false` oprește scrierea zilnică, inclusiv pornirile programatorului (datele rămân, dar perioada implicită se golește în timp). Ca brandul să dispară din liste: Administrare → Clienți și site-uri → arhivează site-ul aspirina.ro; reactivarea lui reia scrierea. Clientul nu se șterge (jurnalul `audit_events`).
+- **„Starea datelor” arată surse neconectate la aspirina.ro:** e așteptat; conexiunile demo nu au credențiale și nu se colectează nimic pentru ele.
+- **Nu marca manual un client drept demonstrativ** și nu scoate marcajul: baza refuză (`42501`). Datele fictive nu se scriu niciodată într-un client real.
 
 ## Verificările de la fiecare PR (decizia BZ)
 

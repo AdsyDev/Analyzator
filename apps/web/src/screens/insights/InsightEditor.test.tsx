@@ -264,7 +264,7 @@ describe('clientul nu are editor', () => {
   it('chiar apelat direct, providerul refuză scrierea pentru client', async () => {
     const { providers } = renderApp({ route: URINAL, role: 'client_viewer' })
     await pageReady('Analize și acțiuni')
-    const brand = { id: 'brand-urinal', tenant_id: 't', tenant_name: null, name: 'Urinal', category: null, domain: null }
+    const brand = { id: 'brand-urinal', tenant_id: 't', tenant_name: null, is_demo: false, name: 'Urinal', category: null, domain: null }
     const r = await providers.insights.saveDraft(brand, null, { title: 'x', period: { from: '2026-10-01', to: '2026-10-07' }, summary: '', interpretation: '', limits: '', evidence_keys: [] })
     expect(r.kind).toBe('error')
   })

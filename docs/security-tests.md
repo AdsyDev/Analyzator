@@ -494,3 +494,22 @@ Verificat cap-coadă pe edge runtime-ul local (26 oct. 2026), cu `postgres.js` 3
 **Colectorul (E-8, `connectors/airbyte`, `npm run test:connectors`):** aceleași verificări de adresă (`dsn.ts`) înainte de conexiune: un nume rezolvat într-o adresă privată e refuzat fără conexiune, iar destinația devine `invalid`. Conturile și fereastra merg ca parametri, identificatorii din catalog, doar SELECT-uri. Un cont legat și prin API nu se citește. Verificat cap-coadă pe un Postgres 16 local cu TLS și CA propriu (23 nov. 2026), cu `postgres.js` 3.4.5 în Node: conexiune la IP cu certificatul verificat pe nume; alt nume sau CA lipsă → `tls`; parolă greșită → `auth`; `create table` → 25006 (`not_read_only`); dintre duplicatele „append” ale aceleiași zile rămâne rândul extras ultimul. Constatare: fără `fetch_types`, `postgres.js` nu trimite corect un `text[]` ca parametru (22P02); lista de conturi (doar cifre) merge ca text separat prin virgulă.
 
 **Neverificat (E-6):** egress-ul funcțiilor server din producție spre portul 5432 al serverului Airbyte; rezolvarea DNS în producție (`Deno.resolveDns`, testată local doar pe nume inexistente și interne); un server doar IPv6; comportamentul cu PgBouncer în față (parametrii de pornire ar putea fi ignorați: atunci inspecția se oprește cu `not_read_only`, nu citește); tabelele Airbyte reale ale agenției (testat pe structura documentată a fluxurilor, nu pe baza lor).
+
+## CA. Clientul demonstrativ (`supabase/tests/database/63_demo_tenant.test.sql`, `tests/security/demo-tenant.test.mjs`)
+
+Excepția de la regula 1: un singur client cu date fictive, marcat `tenants.is_demo`. Contract: `docs/contracts/demo-tenant.md`.
+
+| ID | Vector | Rezultat așteptat |
+|---|---|---|
+| CA1 | Un utilizator (orice rol, inclusiv `agency_admin`) sau `anon` cheamă `demo_setup` / `demo_generate`, prin SQL și prin API | refuzat (`42501`, 401/403) |
+| CA2 | Crearea unui client cu `is_demo = true` sau marcarea unui client existent, de către un administrator și cu `service_role`, prin SQL și prin API | refuzat de triggerul `tenants_demo_flag`; niciun client marcat |
+| CA3 | Generatorul chemat direct pentru un client real sau pentru un brand care nu e al clientului demonstrativ | `42501` din `private.demo_require` |
+| CA4 | Pregătirea și generarea, apoi compararea tuturor rândurilor celorlalți clienți (toate tabelele din `public`) cu amprenta de dinainte | identice: niciun rând al altui client scris, schimbat sau șters |
+| CA5 | Utilizatorul unui client real citește clienți, branduri, date și analize; cere metricile brandului demo | nu vede nimic din Demo; metricile refuzate |
+| CA6 | Utilizatorul clientului Demo citește brandurile, datele altor clienți, conexiunile; cere metricile unui brand real | vede doar aspirina.ro și cifrele lui; restul gol sau refuzat |
+| CA7 | Aceeași scădere bruscă la un brand real și la brandul demo | alerta apare doar pentru brandul real |
+| CA8 | Conexiunile demo | fără credențiale și fără secret; colectorii le sar (teste în `connectors/demo`, `connectors/robots`, `connectors/orchestrator`) |
+
+`demo_setup` și `demo_generate` sunt în lista aprobată a funcțiilor din `public` (`04_security_inventory.test.sql`, A10), executabile doar de `service_role`. Funcțiile `private.demo_*` nu sunt executabile de `authenticated` sau `anon`.
+
+**Neverificat:** rularea pe baza din staging (prima umplere, limita de timp a interogărilor); testul prin API nu pregătește clientul demonstrativ, ca să nu schimbe baza comună celorlalte fișiere.

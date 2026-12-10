@@ -1,0 +1,68 @@
+# Contul demonstrativ (decizia CA): pregătește clientul „Demo” (brandul aspirina.ro) și îi aduce datele fictive la zi,
+# ca perioada implicită (ultimele 28 de zile, până ieri) să nu rămână niciodată goală.
+#
+# Nu apelează niciun furnizor și nu scrie în niciun client real: funcțiile SQL scriu doar într-un client marcat `is_demo`.
+# Prima rulare creează clientul și scrie tot istoricul (câteva minute); următoarele scriu zilele noi.
+#
+# Programare: zilnic la 00:20, ora României, imediat după ce ziua de ieri s-a încheiat. Cu SCHEDULER_EXTERNAL = "true",
+# rularea e pornită de programatorul extern (server/scheduler, decizia BJ), fiindcă cron-ul GitHub întârzie cu ore
+# întregi, iar perioada implicită a paginilor se termină ieri. Cron-urile de mai jos rămân ca rezervă: 22:20 UTC
+# (00:20 iarna, 01:20 vara) și încă o dată la 03:40 UTC (scrierea e upsert, o a doua rulare nu strică nimic).
+# Oprire: variabila DEMO_REFRESH_ENABLED = "false" (Settings → Secrets and variables → Actions → Variables); oprește
+# și pornirile programatorului. Spre deosebire de colectori, fluxul e pornit implicit (decizia CA-9).
+# workflow_dispatch funcționează oricând. Arhivarea site-ului aspirina.ro din Administrare → Clienți și site-uri oprește și ea scrierea.
+#
+# Secrete în environment-ul GitHub ales (implicit „staging”): SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY.
+
+name: demo-refresh-daily
+
+on:
+  schedule:
+    - cron: '20 22 * * *'
+    - cron: '40 3 * * *'
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Environment GitHub cu secretele'
+        type: choice
+        options: [staging]
+        default: staging
+      scheduled:
+        description: 'Pornită de programatorul extern (analyzator-scheduler); respectă comutatorul. La o rulare manuală rămâne nebifat.'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: demo-refresh-daily
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    # Rulare manuală: oricând. Programatorul extern (scheduled) și cron-ul de rezervă: doar dacă fluxul nu e oprit.
+    if: >-
+      (github.event_name == 'workflow_dispatch' && (format('{0}', inputs.scheduled) != 'true' || vars.DEMO_REFRESH_ENABLED != 'false'))
+      || (github.event_name == 'schedule' && vars.SCHEDULER_EXTERNAL != 'true' && vars.DEMO_REFRESH_ENABLED != 'false')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: ${{ inputs.environment || 'staging' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Dependențe
+        run: npm ci
+      - name: Aduce datele demonstrative la zi
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_SERVICE_ROLE_KEY" ]; then
+            echo "::error::Lipsesc secretele SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY în environment-ul ${{ inputs.environment || 'staging' }}."
+            exit 1
+          fi
+          node --experimental-strip-types scripts/demo-refresh.ts

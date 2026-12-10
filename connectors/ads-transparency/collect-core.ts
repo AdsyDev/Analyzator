@@ -8,6 +8,7 @@
 import { calendarDateIn, addDaysIso } from '../google/dates.ts'
 import { loadCredentials } from '../google/collect-core.ts'
 import { loadActiveConnections, recordProviderCalls, utcDay } from '../shared/connections.ts'
+import { loadDemoTenantIds } from '../shared/demo.ts'
 import { finishSyncRun, startSyncRun, type SyncRunError, type SyncRunHandle, type SyncRunResult } from '../shared/sync-runs.ts'
 import { assertUuid, type Db, type Row } from '../shared/supabase-rest.ts'
 import { upsertScoped } from '../shared/upsert.ts'
@@ -76,6 +77,9 @@ export async function collectAdsTransparency(deps: AdsDeps): Promise<AdsOutcome[
   const sets = await db.select<SetRow>('competitor_sets', 'select=id,tenant_id,brand_id,effective_from')
   const members = await db.select<MemberRow>('competitor_set_members', 'select=competitor_set_id,tenant_id,brand_id,ads_advertiser_ids')
   const wanted = advertisersByBrand(sets, members, today)
+  // Clienții demonstrativi (decizia CA) au competitori inventați: nu se caută reclame pentru ei.
+  const demoTenants = wanted.size > 0 ? await loadDemoTenantIds(db) : new Set<string>()
+  for (const [brand, w] of wanted) if (demoTenants.has(w.tenant_id)) wanted.delete(brand)
 
   const credentials = await loadActiveConnections(db, CREDENTIAL_PROVIDER, { requireBrand: false })
   const credentialByTenant = new Map(credentials.connections.map((c) => [c.tenant_id, c.id]))

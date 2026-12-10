@@ -222,6 +222,18 @@ function UserMenu({ user, roleSwitcher, onSignOut }: Pick<AppShellProps, 'user' 
   )
 }
 
+/**
+ * Marcajul clientului demonstrativ (decizia CA, excepția de la regula 1): pe fiecare pagină a unui brand demo, deasupra
+ * conținutului și la tipărire. Cifrele sunt fictive; nimeni nu trebuie să le poată lua drept reale.
+ */
+function DemoDataNote() {
+  return (
+    <p role="note" data-testid="demo-data-note" className="rounded-lg border border-warn/40 bg-warn-soft px-3.5 py-2.5 text-[13px] leading-snug text-warn-text">
+      <strong className="font-semibold">Date demonstrative.</strong> Brandul, competitorii și toate cifrele de pe această pagină sunt fictive și servesc doar la prezentarea aplicației.
+    </p>
+  )
+}
+
 export function AppShell({ user, brands, brandId, onBrandChange, title, eyebrow, actions, rightPanel, subtitle, dataAsOf, lastRefreshAt, onSignOut, roleSwitcher, filterBar, now, children }: AppShellProps) {
   const [collapsed, setCollapsed] = useState(readCollapsed)
   // Sertarul de navigare de pe ecranele sub `lg` (telefon, tabletă). Pe desktop bara laterală e mereu vizibilă.
@@ -427,6 +439,7 @@ export function AppShell({ user, brands, brandId, onBrandChange, title, eyebrow,
             {actions}
           </div>
           {filterBar && <div className="print:hidden">{filterBar}</div>}
+          {current?.is_demo && <DemoDataNote />}
           <AudienceProvider agency={isAgencyRole(user.role)}>
             <MissingDataProvider showReason={isAgencyRole(user.role)}>{children}</MissingDataProvider>
           </AudienceProvider>
