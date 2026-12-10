@@ -60,7 +60,7 @@ describe('AppShell', () => {
     const demo = (): ProviderResult<Brand[]> =>
       ready([
         { id: 'b1', tenant_id: 't1', tenant_name: 'STADA România', is_demo: false, name: 'Urinal', category: null, domain: 'urinal.ro' },
-        { id: 'b9', tenant_id: 't9', tenant_name: 'Demo', is_demo: true, name: 'aspirina.ro', category: null, domain: 'aspirina.ro' },
+        { id: 'b9', tenant_id: 't9', tenant_name: 'Demo', is_demo: true, name: 'Cont Demo', category: null, domain: 'cont-demo.example' },
       ])
     setup({ brands: demo(), brandId: 'b9', user: client }, '/brands/b9/overview')
     const note = screen.getByRole('note')

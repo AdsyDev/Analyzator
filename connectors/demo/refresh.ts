@@ -1,4 +1,4 @@
-// Contul demonstrativ (decizia CA): clientul „Demo” cu brandul aspirina.ro și date fictive la toate capitolele.
+// Contul demonstrativ (decizia CA): clientul „Demo” cu brandul „Cont Demo” și date fictive la toate capitolele.
 // Datele le scrie baza (`public.demo_generate`); aici e doar mersul: pregătirea contului, apoi intervalul de scris,
 // în ferestre scurte, de la vechi spre nou. Doar worker (service role). Nu atinge niciun client real: funcțiile SQL
 // scriu numai într-un client marcat `is_demo`.

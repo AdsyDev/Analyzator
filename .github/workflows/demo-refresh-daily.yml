@@ -1,4 +1,4 @@
-# Contul demonstrativ (decizia CA): pregătește clientul „Demo” (brandul aspirina.ro) și îi aduce datele fictive la zi,
+# Contul demonstrativ (decizia CA): pregătește clientul „Demo” (brandul „Cont Demo”) și îi aduce datele fictive la zi,
 # ca perioada implicită (ultimele 28 de zile, până ieri) să nu rămână niciodată goală.
 #
 # Nu apelează niciun furnizor și nu scrie în niciun client real: funcțiile SQL scriu doar într-un client marcat `is_demo`.
@@ -10,7 +10,7 @@
 # (00:20 iarna, 01:20 vara) și încă o dată la 03:40 UTC (scrierea e upsert, o a doua rulare nu strică nimic).
 # Oprire: variabila DEMO_REFRESH_ENABLED = "false" (Settings → Secrets and variables → Actions → Variables); oprește
 # și pornirile programatorului. Spre deosebire de colectori, fluxul e pornit implicit (decizia CA-9).
-# workflow_dispatch funcționează oricând. Arhivarea site-ului aspirina.ro din Administrare → Clienți și site-uri oprește și ea scrierea.
+# workflow_dispatch funcționează oricând. Arhivarea site-ului „Cont Demo” din Administrare → Clienți și site-uri oprește și ea scrierea.
 #
 # Secrete în environment-ul GitHub ales (implicit „staging”): SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY.
 
