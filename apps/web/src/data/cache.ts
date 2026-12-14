@@ -46,7 +46,7 @@ export const LIVE_READS = {
   ai: { domainTypes: true },
   assistant: { settings: true, serverStatus: true, ask: true, documents: true },
   users: { people: true },
-  config: { brandTerms: true, competitorVersions: true, competitorSuggestions: true, aliases: true, seomonitorMappings: true },
+  config: { brandTerms: true, competitorVersions: true, competitorSuggestions: true, aliases: true },
   clients: { list: true },
 } as const satisfies Methods
 

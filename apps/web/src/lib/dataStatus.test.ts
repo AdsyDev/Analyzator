@@ -39,9 +39,9 @@ describe('cuvintele ecranului „Starea datelor”', () => {
   })
 
   it('frecvența vine din programul colectărilor; un canal încărcat din fișier nu are program', () => {
-    // Zilnic de la decizia BK; răspunsurile AI rămân măsurate săptămânal, iar frecvența o spune.
-    expect(dataChannelFrequency(byKey('ai'))).toBe('Zilnic (măsurare săptămânală)')
-    expect(dataChannelFrequency(byKey('rank'))).toBe('Zilnic')
+    // Sursele care au înlocuit SEOmonitor (decizia CF) nu au încă o colectare programată: frecvența o spune, nu „La încărcare”.
+    expect(dataChannelFrequency(byKey('ai'))).toBe('Încă neprogramată')
+    expect(dataChannelFrequency(byKey('rank'))).toBe('Încă neprogramată')
     expect(dataChannelFrequency(byKey('ga4'))).toBe('Zilnic')
     expect(dataChannelFrequency(byKey('gsc'))).toBe('Zilnic')
     expect(dataChannelFrequency({ source: 'google_ads', last_import_method: 'api' })).toBe('Săptămânal, marțea')

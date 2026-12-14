@@ -197,63 +197,6 @@
   ],
   "brand-proenzi": []
  },
- "seomonitor_mappings": [
-  {
-   "campaign_id": "101",
-   "group_id": "2001",
-   "version": 2,
-   "effective_days_ago": 30,
-   "kind": "brand",
-   "brand_id": "brand-urinal",
-   "brand_type": "branded",
-   "is_primary_visibility": true,
-   "note": null
-  },
-  {
-   "campaign_id": "101",
-   "group_id": "2002",
-   "version": 1,
-   "effective_days_ago": 90,
-   "kind": "brand",
-   "brand_id": "brand-urinal",
-   "brand_type": "nonbranded",
-   "is_primary_visibility": false,
-   "note": null
-  },
-  {
-   "campaign_id": "101",
-   "group_id": "2010",
-   "version": 1,
-   "effective_days_ago": 90,
-   "kind": "brand",
-   "brand_id": "brand-minimartieni",
-   "brand_type": "branded",
-   "is_primary_visibility": true,
-   "note": null
-  },
-  {
-   "campaign_id": "101",
-   "group_id": "2020",
-   "version": 1,
-   "effective_days_ago": 60,
-   "kind": "multi_brand",
-   "brand_id": null,
-   "brand_type": null,
-   "is_primary_visibility": false,
-   "note": "Cuvinte comune mai multor branduri; nu se atribuie automat."
-  },
-  {
-   "campaign_id": "102",
-   "group_id": "3001",
-   "version": 1,
-   "effective_days_ago": 45,
-   "kind": "excluded",
-   "brand_id": null,
-   "brand_type": null,
-   "is_primary_visibility": false,
-   "note": "Grup de test, ignorat intenționat."
-  }
- ],
  "competitor_suggestions": {
   "brand-proenzi": {
    "planable": [
@@ -290,7 +233,7 @@
      ]
     }
    ],
-   "seomonitor": [
+   "ai_domains": [
     {
      "domain": "digestil.example",
      "keywords": 41
@@ -324,7 +267,7 @@
      ]
     }
    ],
-   "seomonitor": [
+   "ai_domains": [
     {
      "domain": "uronova.example",
      "keywords": 58

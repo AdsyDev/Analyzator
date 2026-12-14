@@ -109,20 +109,22 @@ describe('fixtures ↔ registrul de metrici', () => {
     expect(FIXTURE_DEFINITIONS).toEqual(parseDefinitions(fixtureRegistry()))
   })
 
-  it('parserul citește și rândurile cu etichetă tehnică și explicație (decizia AL): cele 41 de versiuni noi, plus rata de implicare (decizia AN) și numele „Share of voice în AI” (decizia BQ) și „AI Mention Rate” (decizia BR), „AI Recommendation Rate” (decizia BS)', () => {
+  it('parserul citește și rândurile cu etichetă tehnică și explicație (decizia AL): cele 41 de versiuni noi, plus rata de implicare (decizia AN) și numele „Share of voice în AI” (decizia BQ) și „AI Mention Rate” (decizia BR), „AI Recommendation Rate” (decizia BS), și sursele noi ale pozițiilor și răspunsurilor AI (decizia CF)', () => {
     const al = readdirSync(migrations).filter((f) => f.endsWith('.sql')).flatMap((f) => [...readFileSync(join(migrations, f), 'utf8').matchAll(ROW_AL)].map(toRowAl))
-    expect(al).toHaveLength(46)
+    expect(al).toHaveLength(56)
     expect(al.filter((r) => r.version === 1).map((r) => r.metric_key)).toEqual(['ga4_engagement_rate'])
     expect(currentRow('ga4_engagement_rate')).toMatchObject({ version: 1, name_ro: 'Rata de implicare', tech_label: 'Engagement rate', unit: 'percent', lifecycle: 'active' })
     expect(currentRow('gsc_clicks')).toMatchObject({ version: 3, name_ro: 'Clickuri', tech_label: 'Clicks' })
-    expect(currentRow('ai_mention_rate')).toMatchObject({ version: 4, name_ro: 'AI Mention Rate', tech_label: null, unit: 'percent', lifecycle: 'draft' })
-    expect(currentRow('ai_overviews_mention_rate')).toMatchObject({ version: 3, name_ro: 'AI Overviews: Mention Rate', tech_label: null })
-    expect(currentRow('ai_recommendation_rate')).toMatchObject({ version: 3, name_ro: 'AI Recommendation Rate', tech_label: null, unit: 'percent', lifecycle: 'draft' })
-    expect(currentRow('ai_sov')).toMatchObject({ version: 4, name_ro: 'Share of voice în AI', tech_label: 'AI SoV în setul urmărit', unit: 'percent', lifecycle: 'draft' })
+    expect(currentRow('ai_mention_rate')).toMatchObject({ version: 5, name_ro: 'AI Mention Rate', tech_label: null, unit: 'percent', lifecycle: 'draft', primary_source: 'sevisible' })
+    expect(currentRow('ai_overviews_mention_rate')).toMatchObject({ version: 4, name_ro: 'AI Overviews: Mention Rate', tech_label: null })
+    expect(currentRow('ai_recommendation_rate')).toMatchObject({ version: 4, name_ro: 'AI Recommendation Rate', tech_label: null, unit: 'percent', lifecycle: 'draft' })
+    // Decizia CF (14 dec. 2026): pozițiile și răspunsurile AI au versiuni noi, cu sursele care au înlocuit SEOmonitor.
+    expect(currentRow('seomonitor_visibility_latest')).toMatchObject({ version: 3, name_ro: 'Vizibilitate în căutări', primary_source: 'seranking' })
+    expect(currentRow('ai_sov')).toMatchObject({ version: 5, name_ro: 'Share of voice în AI', tech_label: 'AI SoV în setul urmărit', unit: 'percent', lifecycle: 'draft' })
   })
 
   it('niciun text al definițiilor din fixtures nu numește un instrument de colectare (decizia AJ-2)', () => {
-    const tool = /seomonitor|search console|gsc|ga4|google analytics|clarity|planable|airbyte/i
+    const tool = /seomonitor|se ranking|se visible|search console|gsc|ga4|google analytics|clarity|planable|airbyte/i
     for (const d of FIXTURE_DEFINITIONS) {
       expect([d.label, d.tech_label, d.help, d.formula, d.aggregation_label, d.lifecycle_note].filter(Boolean).join(' '), d.metric_key).not.toMatch(tool)
     }

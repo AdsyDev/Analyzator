@@ -181,7 +181,7 @@ describe('fetchWithRetry: răspuns prea mare (4 dec. 2026)', () => {
   })
 })
 
-describe('fetchWithRetry cu program explicit (SEOmonitor: 1, 5, 15 minute)', () => {
+describe('fetchWithRetry cu program explicit (1, 5, 15 minute)', () => {
   const delaysMs = [60_000, 300_000, 900_000]
 
   test('patru încercări, așteptări 1/5/15 minute cu jitter, apoi eșec', async () => {

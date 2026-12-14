@@ -22,7 +22,6 @@
     "build:staging": "npm --prefix apps/web run build:staging",
     "build:preview": "npm --prefix apps/web run build:preview",
     "test:integration": "scripts/test-integration.sh",
-    "collect:seomonitor": "node --experimental-strip-types --env-file-if-exists=.env.local connectors/seomonitor/collect.ts",
     "collect:google": "node --experimental-strip-types --env-file-if-exists=.env.local connectors/google/collect.ts",
     "collect:index": "node --experimental-strip-types --env-file-if-exists=.env.local connectors/google/index-collect.ts",
     "gsc:properties": "node --experimental-strip-types --env-file-if-exists=.env.local connectors/google/gsc-properties.ts",

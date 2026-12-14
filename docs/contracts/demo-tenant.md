@@ -30,7 +30,7 @@ Răspuns: `{ status: 'ok', created, tenant_id, brand_id, admins, data_from, data
 - La rularea „la zi” (`p_to` = ieri) scrie și câte o analiză publicată pentru fiecare dintre ultimele trei luni încheiate care au date, cu recomandări și acțiuni. Autorul e primul `agency_admin` sau `strategist` al clientului Demo; fără un asemenea membru, analizele lipsesc (`has_author: false`).
 - **Valorile sunt o funcție de dată**, nu de hazard: aceeași zi dă aceleași cifre la orice rulare. Seriile au creștere lentă, sezon rece, zile de săptămână și un zgomot mic reproductibil.
 
-Răspuns: `{ status: 'ok', tenant_id, brand_id, from, to, has_author, rows: { ga4, gsc, clarity, seomonitor, paid, planable_analytics, planable_listening, insights? } }`.
+Răspuns: `{ status: 'ok', tenant_id, brand_id, from, to, has_author, rows: { ga4, gsc, clarity, seranking, sevisible, paid, planable_analytics, planable_listening, insights? } }`.
 
 ### Ce e inventat
 

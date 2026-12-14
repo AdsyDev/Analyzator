@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import { COLLECTION_SCHEDULE, nextScheduledRun, nextScheduledRunFor, type Schedule } from './schedule'
+import { COLLECTION_SCHEDULE, NOT_YET_SCHEDULED, nextScheduledRun, nextScheduledRunFor, type Schedule } from './schedule'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../../..')
 
@@ -29,13 +29,21 @@ describe('programarea colectării', () => {
     expect(nextScheduledRun('meta_ads', new Date('2026-11-13T12:00:00Z'))?.toISOString()).toBe('2026-11-17T04:00:00.000Z')
   })
 
-  it('Google Analytics, Search Console și pozițiile se colectează zilnic la 06:00, ora României (decizia BK): azi sau mâine', () => {
-    for (const provider of ['ga4', 'gsc', 'seomonitor'] as const) {
+  it('Google Analytics și Search Console se colectează zilnic la 06:00, ora României (decizia BK): azi sau mâine', () => {
+    for (const provider of ['ga4', 'gsc'] as const) {
       expect(COLLECTION_SCHEDULE[provider]).toEqual({ kind: 'daily', hour: 6, minute: 0 })
       expect(nextScheduledRun(provider, new Date('2026-11-13T03:59:00Z'))?.toISOString()).toBe('2026-11-13T04:00:00.000Z')
       expect(nextScheduledRun(provider, new Date('2026-11-13T04:00:00Z'))?.toISOString()).toBe('2026-11-14T04:00:00.000Z')
     }
-    expect(nextScheduledRunFor(['gsc', 'seomonitor'], new Date('2026-11-13T12:00:00Z'))?.toISOString()).toBe('2026-11-14T04:00:00.000Z')
+    expect(nextScheduledRunFor(['gsc', 'ga4'], new Date('2026-11-13T12:00:00Z'))?.toISOString()).toBe('2026-11-14T04:00:00.000Z')
+  })
+
+  it('sursele care au înlocuit SEOmonitor nu au încă program (decizia CF): fără „următoarea actualizare”', () => {
+    for (const provider of NOT_YET_SCHEDULED) {
+      expect(COLLECTION_SCHEDULE[provider]).toBeUndefined()
+      expect(nextScheduledRun(provider, new Date('2026-12-14T12:00:00Z'))).toBeNull()
+    }
+    expect(NOT_YET_SCHEDULED).toEqual(['seranking', 'sevisible'])
   })
 
   it('zilnic (Clarity): la 00:05, ora României (22:05 UTC iarna), azi sau mâine', () => {

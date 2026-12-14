@@ -2,11 +2,10 @@
 // În GitHub se setează ca Variables (Settings → Secrets and variables → Actions → Variables); workflow-urile le pasează ca
 // variabile de mediu. Doar valoarea „true” (fără diferență de majuscule) activează; orice altceva = dezactivat.
 
-export type ConnectorSource = 'seomonitor' | 'ga4' | 'gsc' | 'clarity' | 'planable' | 'meta_ads' | 'google_ads' | 'tiktok_ads' | 'airbyte' | 'ads_transparency'
+export type ConnectorSource = 'ga4' | 'gsc' | 'clarity' | 'planable' | 'meta_ads' | 'google_ads' | 'tiktok_ads' | 'airbyte' | 'ads_transparency'
 
 /** ga4 și gsc împart un singur flag (B5): aceeași conexiune de service account, același workflow. */
 export const CONNECTOR_FLAGS: Record<ConnectorSource, string> = {
-  seomonitor: 'CONNECTOR_SEOMONITOR_ENABLED',
   ga4: 'CONNECTOR_GOOGLE_ENABLED',
   gsc: 'CONNECTOR_GOOGLE_ENABLED',
   clarity: 'CONNECTOR_CLARITY_ENABLED',

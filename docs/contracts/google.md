@@ -57,7 +57,7 @@ Fixtures: `tests/fixtures/google/docs-derived/` (**derivate din documentație, n
 - Datele sunt interpretate și întoarse în **PT** (`America/Los_Angeles`); `source_timezone` pe fiecare rând.
 - `dataState = final`; `type = web`; `rowLimit` 25.000, paginare `startRow` până la o pagină incompletă; plafon 40 de pagini (`gsc_truncated`).
 - Zilele fără date lipsesc din răspuns: sunt **neconfirmate**, nu zero.
-- Poziția medie GSC ≠ rankul SEOmonitor; păstrează numele complet.
+- Poziția medie GSC ≠ poziția urmărită pe cuvinte (SE Ranking; până la decizia CF, SEOmonitor); păstrează numele complet.
 
 ## Reimportul istoricului (Search Console și GA4)
 

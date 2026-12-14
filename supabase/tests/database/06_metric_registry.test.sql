@@ -647,25 +647,25 @@ select is(
 
 select is((select count(*)::int from public.metric_definitions where primary_source in ('ga4', 'gsc', 'seomonitor', 'clarity') and metric_key not like 'ai\_%' and version = 1), 17, 'D1: 16 definiții de nivel A din prima migrație, plus rata de implicare din decizia AN (nivelul B, import CSV, are propriile teste în 08)');
 select is((select count(*)::int from public.metric_definitions where primary_source in ('ga4', 'gsc', 'seomonitor', 'clarity') and metric_key not like 'ai\_%' and version = 2), 17, 'D1: 17 au versiunea 2, cu rata de implicare din decizia BK (GA4 și GSC din decizia AA; SEOmonitor și Clarity din decizia AL)');
-select is((select count(*)::int from public.metric_definitions_current where primary_source in ('ga4', 'gsc', 'seomonitor', 'clarity') and metric_key not like 'ai\_%'), 17, 'D1: câte o versiune curentă per metrică (nivel A, cu rata de implicare)');
+select is((select count(*)::int from public.metric_definitions_current where primary_source in ('ga4', 'gsc', 'seranking', 'clarity') and metric_key not like 'ai\_%'), 17, 'D1: câte o versiune curentă per metrică (nivel A, cu rata de implicare)');
 select is_empty(
   $$ select metric_key from public.metric_definitions where primary_source = 'clarity' and lifecycle <> 'draft' $$,
   'D1: toate metricile Clarity sunt draft până la fixtures'
 );
 select results_eq(
   $$ select primary_source::text collate "C", min(freshness_grace_days), max(freshness_grace_days)
-     from public.metric_definitions_current where primary_source in ('ga4', 'gsc', 'seomonitor', 'clarity') group by 1 order by 1 $$,
-  $$ values ('clarity'::text collate "C", 1, 1), ('ga4', 2, 2), ('gsc', 4, 4), ('seomonitor', 7, 7) $$,
-  'D1: toleranța stale per sursă (versiunile curente): GA4 2, GSC 4 (colectare zilnică, decizia BK), SEOmonitor 7, Clarity 1'
+     from public.metric_definitions_current where primary_source in ('ga4', 'gsc', 'seranking', 'sevisible', 'seomonitor', 'clarity') group by 1 order by 1 $$,
+  $$ values ('clarity'::text collate "C", 1, 1), ('ga4', 2, 2), ('gsc', 4, 4), ('seranking', 7, 7), ('sevisible', 7, 7) $$,
+  'D1: toleranța stale per sursă (versiunile curente): GA4 2, GSC 4 (colectare zilnică, decizia BK), pozițiile și răspunsurile AI 7, Clarity 1; nicio definiție curentă pe sursa oprită (decizia CF)'
 );
-select is_empty($$ select metric_key from public.metric_definitions where min_sample is not null and primary_source in ('ga4', 'gsc', 'seomonitor', 'clarity') and metric_key not like 'ai\_%' $$,
+select is_empty($$ select metric_key from public.metric_definitions where min_sample is not null and primary_source in ('ga4', 'gsc', 'seomonitor', 'seranking', 'clarity') and metric_key not like 'ai\_%' $$,
   'D1: nivelul A (fără AI) nu are prag de eșantion');
 -- Metricile AI (D-15): cinci definiții draft; ratele au pragul de 50 de răspunsuri valide (spec cap. 10).
 -- H-2 (10 nov 2026): a șasea, pentru Google AI Overviews; patru dintre cele cinci au versiunea 2 (doar asistenții AI).
 select is((select count(*)::int from public.metric_definitions_current where metric_key like 'ai\_%'), 6, 'D1: 6 metrici AI în registru');
 select results_eq(
   $$ select metric_key::text collate "C", version from public.metric_definitions_current where metric_key like 'ai\_%' order by 1 $$,
-  $$ values ('ai_mention_rate'::text collate "C", 4), ('ai_overviews_mention_rate', 3), ('ai_owned_citation_rate', 3), ('ai_recommendation_rate', 3), ('ai_sov', 4), ('ai_valid_answers', 3) $$,
+  $$ values ('ai_mention_rate'::text collate "C", 5), ('ai_overviews_mention_rate', 4), ('ai_owned_citation_rate', 4), ('ai_recommendation_rate', 4), ('ai_sov', 5), ('ai_valid_answers', 4) $$,
   'D1: versiunile curente ale metricilor AI');
 select is_empty($$ select metric_key from public.metric_definitions where metric_key like 'ai\_%' and lifecycle <> 'draft' $$, 'D1: metricile AI sunt draft până la prima rulare reală');
 select is_empty($$ select metric_key from public.metric_definitions where metric_key like 'ai\_%' and aggregation = 'ratio' and min_sample is distinct from 50 $$,

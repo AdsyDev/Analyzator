@@ -379,9 +379,10 @@ describe('Administrare: acces pe roluri', () => {
     await waitFor(() => expect(where()).toBe('/brands/brand-urinal/overview'))
   })
 
-  it('Configurare are conținutul real: competitori, aliasuri, maparea SEOmonitor', async () => {
+  it('Configurare are conținutul real: competitori și aliasuri; maparea grupurilor SEOmonitor nu mai există (decizia CF)', async () => {
     setup('/admin/config')
-    for (const h of ['Competitori', 'Aliasuri', 'Grupuri SEOmonitor → brand']) expect(await screen.findByRole('heading', { level: 2, name: h })).toBeInTheDocument()
+    for (const h of ['Competitori', 'Aliasuri']) expect(await screen.findByRole('heading', { level: 2, name: h })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: /SEOmonitor/ })).not.toBeInTheDocument()
   })
 
   it('FilterBar lipsește pe paginile de administrare', async () => {

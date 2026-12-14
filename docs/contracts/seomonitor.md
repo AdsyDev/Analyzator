@@ -1,5 +1,8 @@
 # Contract SEOmonitor (API 3.0)
 
+> **Arhivă (decizia CF, 14 dec. 2026).** Integrarea cu SEOmonitor a fost scoasă din produs: colectorul, fluxul zilnic, cardul de conectare și maparea grupurilor nu mai există. Documentul rămâne doar ca să explice datele adunate până la acea dată (tabelele `seomonitor_*`, rulările vechi din `sync_runs`). Pozițiile vin de acum din SE Ranking, iar răspunsurile AI din SE Visible; vezi `docs/decisions.md`, CF.
+
+
 Sursa: [SEOmonitor API 3.0](https://api-docs.seomonitor.com), paginile markdown din [`llms.txt`](https://api-docs.seomonitor.com/llms.txt) (schemele OpenAPI ale fiecărei rute), citite 2026-10-08. Fixtures: `tests/fixtures/seomonitor/docs-derived/` („derivat din documentație, neconfirmat"). **Nicio rulare reală încă.**
 
 ## Din documentație

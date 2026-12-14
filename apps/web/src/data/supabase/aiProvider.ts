@@ -86,7 +86,7 @@ export function parseDomainTypes(d: Record<string, unknown>): AiDomainTypes | nu
 }
 
 /**
- * AI Visibility din SQL (D-15): RPC INVOKER pe răspunsurile AI SEOmonitor. Ratele, numărătorii și numitorii vin de la
+ * AI Visibility din SQL (D-15): RPC INVOKER pe răspunsurile AI colectate. Ratele, numărătorii și numitorii vin de la
  * server, ca rata să se poată reface din răspunsurile afișate (spec cap. 13).
  */
 export function createSupabaseAi(client: DataClient): AiVisibilityProvider {

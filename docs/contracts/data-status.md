@@ -18,8 +18,8 @@ Zece rânduri, mereu în ordinea aceasta. „Publicitate” are câte un rând p
 
 | `key` | Canal | `source` | Unitatea acoperirii | Ziua cu date se citește din |
 |---|---|---|---|---|
-| `ai` | Răspunsuri AI | `seomonitor` | `week` | `ai_answers.crawl_at`, fără răspunsurile cu `status = 'technical_error'` |
-| `rank` | Poziții în căutări | `seomonitor` | `day` | `source_dataset_days` |
+| `ai` | Răspunsuri AI | `sevisible` | `week` | `ai_answers.crawl_at`, fără răspunsurile cu `status = 'technical_error'` |
+| `rank` | Poziții în căutări | `seranking` | `day` | `source_dataset_days` |
 | `gsc` | Căutări Google | `gsc` | `day` | `source_dataset_days` |
 | `ga4` | Trafic pe site | `ga4` | `day` | `source_dataset_days` |
 | `clarity` | Comportament pe site | `clarity` | `day` | `source_dataset_days` |

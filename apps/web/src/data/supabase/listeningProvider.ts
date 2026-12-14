@@ -283,7 +283,7 @@ function writeError(e: { code?: string; message?: string } | null, fallback: str
   return e?.code === '42501' ? 'Nu ai dreptul să faci această modificare.' : fallback
 }
 
-/** Metricile SEOmonitor cer un device la îngheț (B7-5); ca pe carduri, implicit desktop. */
+/** Metricile de poziții (chei `seomonitor_*`, păstrate din istoric) cer un device la îngheț (B7-5); ca pe carduri, implicit desktop. */
 const evidenceOptions = (key: string) => (key.startsWith('seomonitor_') ? { device: 'desktop' } : {})
 
 /**

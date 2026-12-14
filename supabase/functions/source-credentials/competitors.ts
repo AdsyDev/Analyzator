@@ -121,13 +121,13 @@ export async function planableCompetitors(token: string, workspaceId: string, fe
   return { ok: true, competitors, pages_checked: checked, notes, requests }
 }
 
-export type SeomonitorDomain = { domain: string; keywords: number }
+export type AiDomain = { domain: string; keywords: number }
 
 /**
- * Domeniile pe care SEOmonitor le raportează drept concurenți în răspunsurile AI ale brandului, cu numărul de
+ * Domeniile care apar drept concurenți în răspunsurile AI ale brandului, cu numărul de
  * cuvinte cheie distincte în care apar. Domeniul brandului nu se propune.
  */
-export function rankDomains(rows: Array<{ observed_domain: string; keyword_id: string }>, ownDomain: string | null, limit = 20): SeomonitorDomain[] {
+export function rankDomains(rows: Array<{ observed_domain: string; keyword_id: string }>, ownDomain: string | null, limit = 20): AiDomain[] {
   const own = ownDomain?.toLowerCase().replace(/^www\./, '') ?? null
   const byDomain = new Map<string, Set<string>>()
   for (const r of rows) {

@@ -1,7 +1,13 @@
 import type { BrandId, IsoDate, IsoDateTime, TenantId } from './common'
 
+/**
+ * Sursele cu card în pagina site-ului. `seranking` = pozițiile în Google (SE Ranking), `sevisible` = răspunsurile AI
+ * (SE Visible); din 14 dec. 2026 înlocuiesc SEOmonitor (decizia CF). Cheia veche `seomonitor` rămâne doar în istoricul
+ * rulărilor, ca etichetă de arhivă (`sourceName`).
+ */
 export const SOURCE_PROVIDERS = [
-  'seomonitor',
+  'seranking',
+  'sevisible',
   'ga4',
   'gsc',
   'clarity',
@@ -38,6 +44,11 @@ export interface SourceFreshness {
   /** Ultima zi cu date reale; `null` = nicio zi (sursă neconectată sau fără date). */
   data_as_of: IsoDate | null
   freshness: FreshnessState
+  /**
+   * `true` = sursa are doar istoric păstrat (decizia CF): date adunate de sursa veche, fără o conexiune activă care să
+   * aducă zile noi. Nu e o întârziere a colectării.
+   */
+  archive_only: boolean
 }
 
 /** Valorile din `source_connections.credential_status`. */
@@ -68,7 +79,7 @@ export interface SyncRun {
   brand_id: BrandId
   /** Cheia din `sync_runs.source`; poate fi o sursă încă fără etichetă în `PROVIDER_LABELS`. */
   provider: string
-  /** Conexiunea site-ului folosită la rulare; `null` la sursele la nivel de client (SEOmonitor) sau la rulări vechi. */
+  /** Conexiunea site-ului folosită la rulare; `null` la rulările vechi, făcute pe contul clientului. */
   connection_id: string | null
   range_from: IsoDate
   range_to: IsoDate
@@ -93,14 +104,13 @@ export interface NewConnection {
 /**
  * Conturi la nivel de client (`source_connections.brand_id` NULL): un cont de furnizor pentru toate brandurile
  * clientului. `google_service_account` = cheia Google pentru GA4 și Search Console (docs/contracts/google.md);
- * `seomonitor` = contul SEOmonitor, cu grupurile mapate pe branduri (docs/contracts/seomonitor.md);
  * `planable_account` = tokenul Planable, cu workspace-ul pe fiecare brand (docs/contracts/planable.md);
  * `meta_account` = tokenul system user Meta, cu contul de ads pe fiecare brand (docs/contracts/meta-ads.md);
  * `google_ads_account` și `tiktok_account` = conectate prin OAuth (docs/contracts/oauth.md);
  * `airbyte_postgres` = destinația Postgres a Airbyte-ului agenției, cu conturile de ads pe fiecare brand
  * (sursa `airbyte`, `external_account_id` = `<platformă>:<ID cont>`; docs/contracts/airbyte.md).
  */
-export const TENANT_PROVIDERS = ['google_service_account', 'seomonitor', 'planable_account', 'meta_account', 'google_ads_account', 'tiktok_account', 'airbyte_postgres'] as const
+export const TENANT_PROVIDERS = ['google_service_account', 'planable_account', 'meta_account', 'google_ads_account', 'tiktok_account', 'airbyte_postgres'] as const
 
 /** Conturile care se conectează prin OAuth (funcția server `oauth`, D-8): provider-ul fluxului → contul creat. */
 export type OAuthProvider = 'google_ads' | 'tiktok_ads'
@@ -143,7 +153,7 @@ export interface ValidationOutcome {
  * Sursele cu selector de cont: lista vine din cheia clientului (funcția server `source-credentials`, `list_accounts`;
  * la `airbyte`, funcția server `airbyte`, `inspect`).
  */
-export type DiscoverKind = 'ga4' | 'gsc' | 'planable' | 'meta_ads' | 'seomonitor' | 'seomonitor_groups' | 'airbyte'
+export type DiscoverKind = 'ga4' | 'gsc' | 'planable' | 'meta_ads' | 'airbyte'
 
 /** Un cont văzut de cheia clientului: doar ID-ul, numele și un detaliu (contul GA4, fusul orar, moneda, domeniul). */
 export interface DiscoveredAccount {
@@ -242,10 +252,10 @@ export type DataChannelState = (typeof DATA_CHANNEL_STATES)[number]
 
 export interface DataChannel {
   key: DataChannelKey
-  /** Cheia sursei din `source_status` (`seomonitor`, `planable_analytics`…); identificator intern. */
+  /** Cheia sursei din `source_status` (`seranking`, `sevisible`, `planable_analytics`…); identificator intern. */
   source: string
   state: DataChannelState
-  /** De ce e neconectat sau de ce nu răspunde (`no_connection`, `credential_missing`, `credential_invalid`, `no_mapping`, `no_import`); altfel `null`. */
+  /** De ce e neconectat sau de ce nu răspunde (`no_connection`, `credential_missing`, `credential_invalid`, `no_import`); altfel `null`. */
   reason: string | null
   /** Ultima zi cu date; `null` = nicio zi. */
   data_as_of: IsoDate | null

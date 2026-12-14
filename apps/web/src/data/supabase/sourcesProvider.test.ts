@@ -81,7 +81,7 @@ describe('sources.statuses (supabase)', () => {
     expect(s.clarity).toMatchObject({ state: 'connected', data_as_of: '2026-10-06', imported_at: '2026-10-07T03:01:10Z' })
     expect(s.ga4).toMatchObject({ state: 'not_connected', data_as_of: null })
     expect(s.csv_import?.state).toBe('not_connected')
-    expect(Object.keys(s)).toEqual(['seomonitor', 'ga4', 'gsc', 'clarity', 'planable', 'google_ads', 'meta_ads', 'tiktok_ads', 'airbyte', 'csv_import'])
+    expect(Object.keys(s)).toEqual(['seranking', 'sevisible', 'ga4', 'gsc', 'clarity', 'planable', 'google_ads', 'meta_ads', 'tiktok_ads', 'airbyte', 'csv_import'])
   })
 
   it('token refuzat → eroare; ultima sincronizare eșuată → eroare cu ultimele date păstrate; parțial → parțial', async () => {
@@ -100,14 +100,14 @@ describe('sources.statuses (supabase)', () => {
     })
     expect(partial.ga4).toMatchObject({ state: 'partial', note: 'Ultima sincronizare a adus date parțiale: 5 din 35 de zile fără sesiuni.' })
     const seo = await get({
-      source_connections: [],
+      source_connections: [conn({ id: 'c-s', provider: 'gsc', credential_status: 'missing' })],
       sync_runs: [
-        run({ id: 'r-ok', source: 'seomonitor', created_at: '2026-10-13T12:00:00Z', period_end: '2026-10-12' }),
-        run({ id: 'r-x', source: 'seomonitor', status: 'failed', rows_written: 0, created_at: '2026-10-20T09:00:00Z', errors: [{ code: 'exception', message: 'POST ai_answer_originals: HTTP 500 57014 canceling statement due to statement timeout' }] }),
+        run({ id: 'r-ok', source: 'gsc', created_at: '2026-10-13T12:00:00Z', period_end: '2026-10-12' }),
+        run({ id: 'r-x', source: 'gsc', status: 'failed', rows_written: 0, created_at: '2026-10-20T09:00:00Z', errors: [{ code: 'exception', message: 'POST ai_answer_originals: HTTP 500 57014 canceling statement due to statement timeout' }] }),
       ],
       import_batches: [],
     })
-    expect(seo.seomonitor).toMatchObject({ state: 'error', data_as_of: '2026-10-12', note: 'Ultima sincronizare a eșuat: baza de date nu a răspuns la timp. Afișăm ultimele date importate.' })
+    expect(seo.gsc).toMatchObject({ state: 'error', data_as_of: '2026-10-12', note: 'Ultima sincronizare a eșuat: baza de date nu a răspuns la timp. Afișăm ultimele date importate.' })
     // Fără explicație salvată: fraza de bază, fără „:”.
     expect((await get({ source_connections: [conn()], sync_runs: [run({ status: 'partial' })], import_batches: [] })).clarity?.note).toBe('Ultima sincronizare a adus date parțiale.')
   })
@@ -129,11 +129,15 @@ describe('sources.statuses (supabase)', () => {
     expect(api.airbyte?.state).toBe('not_connected')
   })
 
-  it('SEOmonitor: contul e al clientului; site-ul cu rulări e conectat fără conexiune proprie, fără rulări rămâne neconectat', async () => {
-    const withRuns = await get({ source_connections: [], sync_runs: [run({ source: 'seomonitor', period_end: '2026-10-11' })], import_batches: [] })
-    expect(withRuns.seomonitor).toMatchObject({ state: 'connected', data_as_of: '2026-10-11' })
-    expect((await get({ source_connections: [], sync_runs: [], import_batches: [] })).seomonitor).toMatchObject({ state: 'not_connected' })
-    // Doar SEOmonitor: o sursă pe site fără conexiune nu devine conectată din rulări rămase.
+  it('SEOmonitor e oprit (decizia CF): rulările lui vechi nu fac conectată nicio sursă; SE Ranking și SE Visible cer conexiunea site-ului', async () => {
+    const old = await get({ source_connections: [], sync_runs: [run({ source: 'seomonitor', period_end: '2026-10-11' })], import_batches: [] })
+    expect(old.seomonitor).toBeUndefined()
+    expect(old.seranking).toMatchObject({ state: 'not_connected', data_as_of: null })
+    expect(old.sevisible).toMatchObject({ state: 'not_connected', data_as_of: null })
+    const linked = await get({ source_connections: [conn({ id: 'c-sr', provider: 'seranking', credential_status: 'missing' })], sync_runs: [run({ source: 'seranking', source_connection_id: 'c-sr', period_end: '2026-12-20' })], import_batches: [] })
+    expect(linked.seranking).toMatchObject({ state: 'connected', data_as_of: '2026-12-20' })
+    expect(linked.sevisible?.state).toBe('not_connected')
+    // Nicio sursă fără conexiune nu devine conectată din rulări rămase.
     expect((await get({ source_connections: [], sync_runs: [run({ source: 'gsc' })], import_batches: [] })).gsc?.state).toBe('not_connected')
   })
 
@@ -246,7 +250,9 @@ describe('conturile la nivel de client', () => {
       tables: {
         source_connections: [
           tenantRow(),
-          tenantRow({ id: 'tc-2', provider: 'seomonitor', external_account_id: '4821' }),
+          tenantRow({ id: 'tc-2', provider: 'planable_account', external_account_id: 'STADA România' }),
+          // Un cont SEOmonitor rămas (arhivat de decizia CF) nu mai e un cont de client al aplicației.
+          tenantRow({ id: 'tc-6', provider: 'seomonitor', external_account_id: '4821' }),
           tenantRow({ id: 'tc-3', brand_id: BRAND, provider: 'clarity' }),
           tenantRow({ id: 'tc-4', tenant_id: 't-2' }),
           tenantRow({ id: 'tc-5', provider: 'altceva' }),
@@ -261,9 +267,10 @@ describe('conturile la nivel de client', () => {
   it('creează conexiunea fără brand; refuză furnizorii care nu sunt la nivel de client', async () => {
     const { client, calls } = fakeDataClient()
     const p = createSupabaseSources(client, NOW)
-    const r = await p.createTenantConnection('t-1', { provider: 'seomonitor', external_account_id: '4821', display_name: 'SEOmonitor' })
+    const r = await p.createTenantConnection('t-1', { provider: 'planable_account', external_account_id: 'STADA România', display_name: 'Planable' })
     expect(r.kind).toBe('ready')
-    expect(calls.find((c) => c.op === 'insert')?.payload).toEqual({ tenant_id: 't-1', brand_id: null, provider: 'seomonitor', external_account_id: '4821', display_name: 'SEOmonitor' })
+    expect(calls.find((c) => c.op === 'insert')?.payload).toEqual({ tenant_id: 't-1', brand_id: null, provider: 'planable_account', external_account_id: 'STADA România', display_name: 'Planable' })
+    expect((await p.createTenantConnection('t-1', { provider: 'seomonitor' as never, external_account_id: '4821', display_name: null })).kind).toBe('error')
     expect((await p.createTenantConnection('t-1', { provider: 'clarity' as never, external_account_id: 'x', display_name: null })).kind).toBe('error')
   })
 })

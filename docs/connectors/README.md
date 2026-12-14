@@ -5,7 +5,7 @@ Ghiduri pas cu pas pentru agenție (rolul `agency_admin`): de unde obții cheia,
 | Sursă | Ghid | Ce date aduce | Cât de simplu e azi |
 |---|---|---|---|
 | Microsoft Clarity | [clarity.md](clarity.md) | comportament pe site (sesiuni, rage clicks, scroll) | Complet din aplicație, cu buton de test |
-| SEOmonitor | [seomonitor.md](seomonitor.md) | rankuri, visibility, AI Search, AI Overview | Contul din aplicație; maparea grupurilor pe branduri încă din SQL |
+| SE Ranking, SE Visible | în pregătire (decizia CF) | poziții în Google, vizibilitate; răspunsurile asistenților AI | Colectorii și conectarea din aplicație urmează. SEOmonitor a fost scos pe 14 dec. 2026; ghidul lui vechi: [seomonitor.md](seomonitor.md) (arhivă). |
 | Google Analytics 4 și Search Console | [google.md](google.md) | sesiuni, key events, clicks și impresii din căutare | Din aplicație: cheia clientului (fișier JSON) și proprietățile pe brand |
 | Planable | [planable.md](planable.md) | social propriu (pagini, postări), Listening pe brand și pe competitori, Planable Competitors | Din aplicație: tokenul clientului, cu test, și workspace-ul pe brand |
 | Google Ads Transparency | [ads-transparency.md](ads-transparency.md) | reclamele competitorilor afișate în România | Proiectul Google Cloud o dată, apoi ID-urile de advertiser în setul de competitori |
@@ -22,7 +22,7 @@ Ghiduri pas cu pas pentru agenție (rolul `agency_admin`): de unde obții cheia,
 3. **Aplicația are voie să vorbească cu funcțiile server.** Salvarea tokenului din aplicație trece prin funcția `source-credentials`, care acceptă doar domeniul aplicației. În Supabase → Edge Functions → Secrets trebuie setat `ANALYZATOR_APP_ORIGIN` = adresa exactă a aplicației (de ex. `https://analyzator.exemplu.ro`, fără `/` la final). Fără ea, butonul „Salvează tokenul” dă eroare de rețea.
 4. **Colectarea automată e pornită.** Conectorii rulează din GitHub Actions. În repo → Settings → Secrets and variables → Actions:
    - **Secrets** (environment `staging`): `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`;
-   - **Variables:** `CONNECTOR_CLARITY_ENABLED`, `CONNECTOR_SEOMONITOR_ENABLED`, `CONNECTOR_GOOGLE_ENABLED`, `CONNECTOR_PLANABLE_ENABLED`, `CONNECTOR_ADS_TRANSPARENCY_ENABLED`, `CONNECTOR_META_ENABLED`, `CONNECTOR_GOOGLE_ADS_ENABLED`, `CONNECTOR_TIKTOK_ENABLED`, `REFRESH_ENABLED` = `true` pentru sursele pe care le folosești.
+   - **Variables:** `CONNECTOR_CLARITY_ENABLED`, `CONNECTOR_GOOGLE_ENABLED`, `CONNECTOR_PLANABLE_ENABLED`, `CONNECTOR_ADS_TRANSPARENCY_ENABLED`, `CONNECTOR_META_ENABLED`, `CONNECTOR_GOOGLE_ADS_ENABLED`, `CONNECTOR_TIKTOK_ENABLED`, `REFRESH_ENABLED` = `true` pentru sursele pe care le folosești.
 
    Fără variabile, programarea pornește, dar jobul e sărit. Rularea manuală (Actions → workflow → Run workflow) merge oricând.
 
@@ -31,7 +31,7 @@ Ghiduri pas cu pas pentru agenție (rolul `agency_admin`): de unde obții cheia,
 1. **Obții cheia** de la furnizor (fiecare ghid spune unde).
 2. **Creezi conexiunea:** în pagina site-ului, cardul sursei → **Conectează**. Pasul 1 e cheia clientului (doar dacă sursa o folosește; o salvezi o dată, celelalte site-uri ale clientului o refolosesc), pasul 2 e contul sau proiectul site-ului.
 3. **Salvezi tokenul** pe cardul conexiunii. Tokenul intră în seiful serverului (Supabase Vault) și **nu se mai poate citi** din aplicație; dacă îl pierzi, generezi unul nou.
-4. **Testezi** cu „Testează conexiunea” (Clarity, SEOmonitor, Planable, Meta), altfel rulezi manual workflow-ul sursei.
+4. **Testezi** cu „Testează conexiunea” (Clarity, Planable, Meta), altfel rulezi manual workflow-ul sursei.
 5. **Verifici rezultatul** în pagina site-ului → „Istoricul sincronizărilor”.
 
 ## Ce înseamnă stările

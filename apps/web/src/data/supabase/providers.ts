@@ -219,8 +219,6 @@ const config: ConfigProvider = {
   brandTerms: async () => notConnected('Termenii de brand nu sunt încă disponibili.'),
   addBrandTerm: async () => notConnected('Termenii de brand nu sunt încă disponibili.'),
   removeBrandTerm: async () => notConnected('Termenii de brand nu sunt încă disponibili.'),
-  seomonitorMappings: async () => notConnected('Maparea grupurilor nu este încă disponibilă.'),
-  saveSeomonitorMappings: async () => notConnected('Maparea grupurilor nu este încă disponibilă.'),
 }
 
 const CLIENTS_UNAVAILABLE = 'Administrarea clienților nu este încă disponibilă.'

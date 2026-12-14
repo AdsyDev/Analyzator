@@ -248,7 +248,7 @@ function Channels({ status: d, brand, canManage }: { status: DataStatus; brand: 
       <p className="text-[12.5px] leading-snug text-text-2">
         {tracked === 0 ? 'Niciun canal urmărit încă.' : tracked === 1 ? 'Un canal urmărit' : `${formatInteger(tracked)} canale urmărite`}
         {tracked > 0 && ` din ${formatInteger(d.channels.length)}. `}
-        {`Acoperirea se numără pe ultimele ${d.window.days} de zile, încheiate ieri (${formatDate(d.window.to)}); la ${channelName('seomonitor', 'ai_') ?? 'răspunsurile AI'}, măsurate săptămânal, în săptămâni.`}
+        {`Acoperirea se numără pe ultimele ${d.window.days} de zile, încheiate ieri (${formatDate(d.window.to)}); la ${channelName('sevisible') ?? 'răspunsurile AI'}, măsurate săptămânal, în săptămâni.`}
       </p>
     </Section>
   )

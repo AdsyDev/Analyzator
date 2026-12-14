@@ -120,13 +120,13 @@ export interface SourcesProvider {
    * Funcția server `source-credentials`, `list_accounts`: conturile pe care le vede cheia clientului (conexiunea de
    * client dată), pentru selectorul din pagina site-ului. Doar `agency_admin`; cheia nu ajunge în browser.
    */
-  listAccounts(tenantConnectionId: string, kind: DiscoverKind, campaignId?: string): Promise<ProviderResult<AccountList>>
+  listAccounts(tenantConnectionId: string, kind: DiscoverKind): Promise<ProviderResult<AccountList>>
   /**
    * Funcția server `airbyte`, `inspect`: tabelele, conturile și metricile din destinația Postgres Airbyte a clientului.
    * Doar `agency_admin`; consumă din limita zilnică de inspecții. Connection string-ul nu ajunge în browser.
    */
   inspectAirbyte(tenantConnectionId: string): Promise<ProviderResult<AirbyteInspection>>
-  /** Conturile la nivel de client (Google, SEOmonitor); doar agenția (RLS). */
+  /** Conturile la nivel de client (Google, Planable, Meta…); doar agenția (RLS). */
   tenantConnections(tenantId: TenantId): Promise<ProviderResult<TenantConnection[]>>
   /** Doar `agency_admin` (RLS). Tokenul se setează apoi cu `setToken`. */
   createTenantConnection(tenantId: TenantId, input: NewTenantConnection): Promise<ProviderResult<TenantConnection>>

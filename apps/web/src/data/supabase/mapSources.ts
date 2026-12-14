@@ -107,8 +107,6 @@ function withReason(head: string, run: SyncRunRow, tail: string): string {
   return reason ? `${head}: ${reason}${tail}` : `${head}${tail}`
 }
 
-/** Contul e al clientului, nu al site-ului: site-ul primește date prin mapare (campanii SEOmonitor), fără conexiune proprie. */
-const CLIENT_LEVEL: readonly SourceProviderId[] = ['seomonitor']
 /** Sursele cu token pe conexiunea site-ului; celelalte folosesc cheia clientului. */
 const OWN_TOKEN: readonly SourceProviderId[] = ['clarity']
 
@@ -130,7 +128,7 @@ export function deriveStatuses(connections: ConnectionRow[], runs: SyncRunRow[],
     }
     const conns = connections.filter((c) => c.provider === provider)
     const own = runs.filter((r) => runBelongsTo(provider, r.source, r.source_connection_id, providerOf)).sort((a, b) => b.created_at.localeCompare(a.created_at))
-    if (conns.length === 0 && !(CLIENT_LEVEL.includes(provider) && own.length > 0)) return { ...base, state: 'not_connected' as SourceState, data_as_of: null, imported_at: null, note: NO_CONNECTION }
+    if (conns.length === 0) return { ...base, state: 'not_connected' as SourceState, data_as_of: null, imported_at: null, note: NO_CONNECTION }
     if (conns.some((c) => c.credential_status === 'invalid')) {
       return { ...base, state: 'error' as SourceState, data_as_of: null, imported_at: null, note: 'Tokenul a fost refuzat de furnizor. Setează un token nou.' }
     }

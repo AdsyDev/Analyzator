@@ -31,7 +31,7 @@ function fakeFetch(): HandlerDeps['fetch'] {
     state.calls.push({ url, method, body, headers })
     const ok = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status })
 
-    if (url.startsWith('https://apigw.seomonitor.com/') || url.startsWith('https://api.planable.io/') || url.startsWith('https://graph.facebook.com/')) {
+    if (url.startsWith('https://api.planable.io/') || url.startsWith('https://graph.facebook.com/')) {
       return new Response('[]', { status: state.clarityStatus as number })
     }
     if (url.startsWith('https://www.clarity.ms/')) {
@@ -240,18 +240,15 @@ describe('validate', () => {
   })
 })
 
-describe('validate: SEOmonitor și Planable', () => {
-  test('SEOmonitor: tokenul brut, fără Bearer, pe campaniile urmărite; mesajul spune de unde se ia un token nou', async () => {
+describe('validate: Planable și furnizorii scoși', () => {
+  test('SEOmonitor nu mai e un furnizor testabil (decizia CF): nicio cerere nu pleacă spre el, nici cu o conexiune rămasă', async () => {
     state.connection = { ...state.connection, provider: 'seomonitor', brand_id: null }
-    state.clarityStatus = 401
     const r = await call({ action: 'validate', connection_id: CONN })
-    assert.equal(r.status, 200)
-    assert.equal(r.body.outcome, 'invalid')
-    assert.equal(r.body.daily_limit, 20)
-    assert.match(String(r.body.message), /SEOmonitor a refuzat tokenul \(401\).*Edit Profile → API Token/)
-    const provider = state.calls.find((c) => c.url.startsWith('https://apigw.seomonitor.com/'))!
-    assert.equal(provider.url, 'https://apigw.seomonitor.com/v3/dashboard/v3.0/campaigns/tracked?limit=1')
-    assert.equal(provider.headers.Authorization, SECRET)
+    assert.equal(r.status, 422, 'furnizor fără test: refuz, ca pentru orice furnizor necunoscut')
+    assert.equal(state.calls.filter((c) => c.url.includes('seomonitor')).length, 0)
+    assert.equal((await call({ action: 'list_accounts', connection_id: CONN, kind: 'seomonitor' })).status, 400)
+    assert.equal((await call({ action: 'list_accounts', connection_id: CONN, kind: 'seomonitor_groups', campaign_id: '501' })).status, 400)
+    assert.equal(state.calls.filter((c) => c.url.includes('seomonitor')).length, 0)
     assert.ok(!r.text.includes(SECRET))
   })
 
@@ -335,15 +332,6 @@ describe('list_accounts (selectorul din pagina site-ului)', () => {
     const r = await call({ action: 'list_accounts', connection_id: CONN, kind: 'planable' })
     assert.equal(r.body.outcome, 'invalid')
     assert.equal(r.body.credential_status, 'invalid')
-  })
-
-  test('grupurile SEOmonitor cer campaign_id numeric', async () => {
-    state.connection = { id: CONN, tenant_id: T1, brand_id: null, provider: 'seomonitor', status: 'active', credential_status: 'valid' }
-    assert.equal((await call({ action: 'list_accounts', connection_id: CONN, kind: 'seomonitor_groups' })).status, 400)
-    assert.equal((await call({ action: 'list_accounts', connection_id: CONN, kind: 'seomonitor_groups', campaign_id: '1;drop' })).status, 400)
-    const r = await call({ action: 'list_accounts', connection_id: CONN, kind: 'seomonitor_groups', campaign_id: '501' })
-    assert.equal(r.status, 200)
-    assert.ok(state.calls.some((c) => c.url.includes('/rank-tracker/v3.0/groups?campaign_id=501')))
   })
 
   test('cheie lipsă: 409', async () => {

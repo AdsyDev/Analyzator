@@ -57,14 +57,14 @@ Rulările programate de GitHub pornesc cu ore întregi întârziere (8 până la
   | `clarity-daily` | zilnic, 00:05 |
   | `demo-refresh-daily` (datele demonstrative, decizia CA) | zilnic, 00:20 |
   | `planable-daily` | zilnic, 05:15 |
-  | `google-daily`, `seomonitor-daily` | zilnic, 06:00 |
+  | `google-daily` | zilnic, 06:00 |
   | `gsc-index-daily` | zilnic, 07:30 |
   | `airbyte-daily` | zilnic, 08:20 |
   | `google-ads-weekly`, `meta-weekly`, `tiktok-weekly` | marți, 06:00 |
   | `ads-transparency-weekly` | marți, 07:00 |
   | `robots-weekly` | marți, 07:45 |
 
-  De la decizia BK (4 dec. 2026) Google Analytics, Search Console, inspecția de indexare și pozițiile din Google se colectează zilnic; până atunci rulau săptămânal, sub numele `google-weekly`, `gsc-index-weekly` și `seomonitor-weekly` (așa apar în istoricul din Actions). Reclamele concurenților și accesul roboților AI rămân săptămânale. Răspunsurile AI se colectează zilnic, dar furnizorul le măsoară o dată pe săptămână: în „Starea datelor” frecvența lor e „Zilnic (măsurare săptămânală)”.
+  De la decizia BK (4 dec. 2026) Google Analytics, Search Console, inspecția de indexare și pozițiile din Google se colectează zilnic; până atunci rulau săptămânal, sub numele `google-weekly`, `gsc-index-weekly` și `seomonitor-weekly` (așa apar în istoricul din Actions). Fluxul `seomonitor-daily` a fost scos pe 14 dec. 2026 (decizia CF); pozițiile și răspunsurile AI intră din nou în program odată cu colectorii SE Ranking și SE Visible. Reclamele concurenților și accesul roboților AI rămân săptămânale. Răspunsurile AI se colectează zilnic, dar furnizorul le măsoară o dată pe săptămână: în „Starea datelor” frecvența lor e „Zilnic (măsurare săptămânală)”.
 
 - **Reguli ale programului** (verificate la pornirea Worker-ului și în teste): minutul e multiplu de 5, fiindcă Worker-ul e trezit la 5 minute; ora 3 e interzisă, fiindcă în noaptea schimbării orei 03:00–03:59 lipsește sau apare de două ori.
 - **Cum lucrează:** la fiecare tură pornește colectările programate exact atunci, cu `scheduled = true`. La tura următoare verifică în GitHub că rularea a apărut; dacă lipsește, o mai pornește o dată. La fiecare oră fixă verifică tokenul. O problemă face tura să apară ca eșuată în Cloudflare, cu motivul în mesaj. Tokenul nu apare în niciun mesaj.
@@ -101,38 +101,16 @@ Administrare → Utilizatori (doar `agency_admin`): numele și emailul fiecărei
 - **Cont creat direct, cu parolă temporară (E-5).** În „Adaugă o persoană”, varianta „Creează contul cu parolă temporară” creează contul activ, fără email (merge și fără SMTP). Administratorul alege parola sau apasă „Generează”; parola apare o singură dată, în fereastra de confirmare, și se transmite pe un canal sigur. La prima intrare, persoana e oprită pe „Schimbă parola temporară” până alege o parolă nouă, diferită de cea temporară; până atunci, în tabel apare „Parolă temporară”. Doar pentru adrese fără cont: pentru un cont existent se folosește invitația, care acordă doar accesul. Crearea lasă în `audit_events` evenimentul `user_created`, cu cine a creat contul.
 - **Parola temporară pierdută:** persoana folosește „Am uitat parola” (cere SMTP) sau un administrator șterge contul din Supabase → Authentication → Users și îl creează din nou din aplicație. Contul nu se poate recrea cât timp există.
 
-## Colectare săptămânală SEOmonitor
+## SEOmonitor (oprit) și sursele care îl înlocuiesc
 
-- Conexiunea: `source_connections` cu `provider = 'seomonitor'`, **la nivel de client** (`brand_id` gol), `external_account_id` = company_id SEOmonitor. Tokenul se setează ca la Clarity: `npm run set-source-token -- --connection <uuid> --email <admin>`. Vezi `docs/contracts/seomonitor.md`.
-- **Maparea grupurilor** (obligatorie înainte de prima rulare): `seomonitor_group_mappings`, creată de `agency_admin`. Fiecare grup SEOmonitor primește una din trei variante:
-  - `brand`: cu `brand_id`, `brand_type` (`branded`/`nonbranded`) și cel mult un grup `is_primary_visibility` per brand;
-  - `multi_brand`;
-  - `excluded`.
+Integrarea cu SEOmonitor a fost scoasă pe 14 dec. 2026 (decizia CF). Pozițiile în Google vor veni din SE Ranking, iar răspunsurile asistenților AI din SE Visible.
 
-  Schimbarea înseamnă o **versiune nouă** cu `effective_from`, fără editare.
-- **Coada de verificare** (`seomonitor_mapping_queue`): grupuri nemapate, multi-brand sau dispărute. Se rezolvă prin mapare; până atunci, datele lor nu intră în niciun brand.
-- **Programare:** `.github/workflows/seomonitor-daily.yml`, **zilnic la 06:00, ora României** (decizia BK, 4 dec. 2026; până atunci săptămânal, miercurea, decizia AX).
-  - Rularea cere datele până în ziua dinainte. Pozițiile și vizibilitatea în Google se schimbă zilnic. Răspunsurile AI ale brandului sunt măsurate de furnizor o dată pe săptămână (marțea): rularea zilnică le aduce a doua zi, oricare ar fi ziua măsurării, și nu le înmulțește (upsert pe aceeași cheie).
-  - `weekly-refresh.yml` rămâne oprit: ar dubla marțea rulările zilnice ale SEOmonitor și Google.
-  - **Răspunsuri AI prea mari (decizia BK):** `keywords/ais` se cere cu 20 de keywords pe pagină și se scrie pagină cu pagină; o pagină prea mare se cere din nou cu 5, apoi cu 1. `response_too_large` pe `keywords/ais:<motor>` în `sync_runs.errors` înseamnă că și un singur keyword a depășit limita: rularea e parțială, paginile dinainte sunt scrise. Până la decizia BK aceeași situație apărea ca `network_error` cu „Cannot create a string longer than…” și ținea rularea în așteptare câte 21 de minute pe brand.
-  - Prezențele concurenților din răspunsurile AI se salvează în ziua măsurării brandului, nu în ziua cererii (decizia AW). Eroarea `ai_competition_undated` înseamnă că brandul nu a avut nicio măsurare pe acel motor în intervalul colectat și că prezențele concurenților nu au fost salvate; verifică motorul în SEOmonitor și rulează din nou.
-  - **Nota DST:** cu programatorul extern pornit (`SCHEDULER_EXTERNAL = true`, vezi „Programatorul colectărilor”), rularea e la **06:00 ora României** tot anul. Cron-ul GitHub de rezervă e în UTC și nu urmează ora de vară: `0 4 * * *` înseamnă 06:00 iarna (EET) și 07:00 vara (EEST).
-  - Activare: `CONNECTOR_SEOMONITOR_ENABLED = true` în GitHub Variables. Secrete în environment-ul `staging`: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`. Rulare manuală: Actions → seomonitor-daily → Run workflow.
-- Rulare locală: `npm run collect:seomonitor`. Reimportă ultimele 35 de zile; nu pornește sub 50 de apeluri rămase azi (UTC; cota documentată e de 10.000 pe zi).
-- **Prima rulare reală:** verifică punctele din „De confirmat" din contract (unitatea visibility, rankul pentru „nu se clasează" etc.) pe `*_original`, `rank_status = 'at_tracking_limit'` și notele `parser_unknown_field` din `sync_runs.errors`.
-- Diagnostic:
-  - `sync_runs` (`source = seomonitor`): `errors` cu ruta, `coverage` per set de date;
-  - `provider_api_calls`;
-  - coada de mapare.
-- Mesaje frecvente:
-
-  | Mesaj | Ce înseamnă |
-  |---|---|
-  | `access_denied` (401/403) | Tokenul e marcat `invalid` și rularea se oprește; generează un token nou (Account Settings → Edit Profile → API Token). |
-  | 429 | Limita pe secundă sau cota zilnică; retry după 1, 5, 15 minute (cu `Retry-After`, când vine). |
-  | `pagination_stalled` | Offset-ul pare ignorat (pagini identice); verifică ruta. |
-  | `mapped_group_missing` | Grupul a fost șters sau redenumit în SEOmonitor; actualizează maparea. |
-  | `ai_competition_undated` | Brandul nu are nicio măsurare pe acel motor AI în intervalul colectat, deci prezențele concurenților nu au zi și nu au fost salvate. |
+- **Ce nu mai există:** colectorul (`npm run collect:seomonitor`), fluxul `seomonitor-daily`, cardul de conectare și maparea grupurilor pe branduri. Variabilele `SEOMONITOR_API_TOKEN` și `CONNECTOR_SEOMONITOR_ENABLED` nu mai sunt citite de nimic și pot fi șterse din GitHub.
+- **Ce rămâne:** tot istoricul. Paginile „Căutări și SEO” și „Vizibilitate în AI” arată datele adunate până la oprire; rulările vechi apar în istoricul sincronizărilor ca „SEOmonitor (sursă oprită)”. Tabelele `seomonitor_*` nu se șterg.
+- **Tokenurile:** migrația a arhivat conexiunile SEOmonitor ale clienților și a șters tokenurile lor din Vault (`private.retire_seomonitor_connections()`). Tokenul din contul SEOmonitor poate fi revocat la furnizor.
+- **Până la colectorii noi:** în „Starea datelor”, canalele „Poziții în căutări” și „Răspunsuri AI” apar „neconectate”, cu frecvența „Încă neprogramată”; fâșia de actualitate a paginilor arată „Istoric” lângă data ultimei zile adunate. Nu e o defecțiune și nu pornește alerte. Pe perioadele fără date, paginile spun „Pentru perioada selectată nu avem date pentru …”.
+- **Legarea surselor noi:** cheia contului SE Ranking se salvează o dată pe client (`seranking_account`), apoi fiecare site primește proiectul lui (`seranking`, `sevisible`). Cardurile se deschid odată cu colectorii; pașii vor fi descriși aici.
+- Coduri din rulările vechi (`mapped_group_missing`, `campaign_not_found`, `ai_competition_undated`, `ai_daily_not_refreshed`) rămân explicate în interfață, pentru istoricul sincronizărilor. Ghidul vechi: `docs/connectors/seomonitor.md` (arhivă).
 
 ## Incidente
 _De completat._ 401 → verifică tokenul; 403 → verifică permisiunile; fără reîncercări agresive.
@@ -146,7 +124,7 @@ Cardurile unei pagini cer toți indicatorii într-o singură cerere `brand_metri
 3. Verificare locală: `scripts/test-db-local.sh`, apoi un volum sintetic în baza de test și `explain (analyze)` pe cererea din `private.metric_observations`, ca utilizator autentificat (`tests.authenticate_as`, într-o tranzacție). Testul `58_ai_metric_observations_pushdown.test.sql` arată cum se verifică planul.
 4. Nu se ridică limita de timp și nu se ocolește RLS ca să treacă cererea.
 
-### „Vizibilitate în AI” se încarcă încet sau rularea SEOmonitor e „Parțial” cu `ai_daily_not_refreshed` (decizia BM)
+### „Vizibilitate în AI” se încarcă încet sau o rulare veche e „Parțial” cu `ai_daily_not_refreshed` (decizia BM)
 
 Pagina citește totaluri pregătite pe zi (`docs/contracts/ai-daily.md`). Zilele ale căror rânduri s-au schimbat și nu au fost încă pregătite stau în `ai_daily_pending`; pentru ele pagina numără din rândurile brute, deci cifrele rămân corecte, dar cererea durează mai mult.
 
@@ -185,7 +163,7 @@ _De completat._
 - **AdSy AI (M):** pornirea are patru pași, în această ordine. (1) Secretul funcției, în Supabase → Edge Functions → Secrets: `GEMINI_API_KEY` (cheia Gemini API, pe un cont de billing separat). Fără el, AdSy AI arată „neconfigurat”. Modelul implicit e `gemini-3.5-flash-lite` (decizia O-9); secretul opțional `ADSY_AI_MODEL` îl înlocuiește fără o nouă publicare. Cheia nu se scrie în repo, în documente sau în chat; dacă a fost trimisă pe un canal nesigur, se regenerează în Google AI Studio și se pune cea nouă. (2) Validarea termenilor de procesare ai furnizorului pentru datele care pleacă (numele brandului, indicatori agregați, analize publicate, întrebarea). (3) Opțional, documentele aprobate ale brandului, din aceeași pagină: se lipesc ca text, fără date personale, și se aprobă de strategist sau administrator. (4) Politica brandului, din pagina AdSy AI a brandului, ca `agency_admin`: chat, generare, afișare și plafonul lunar de tokeni. Verificare: tabelul `ai_requests` (status, tokeni, `rejection_reason`). Oprire imediată: politica brandului, sau ștergerea secretului `GEMINI_API_KEY`. Verificare pe live, cap la cap: workflow-ul `adsy-ai-live-check` (manual; creează un cont temporar, pornește politica brandului pe durata verificării și curăță tot la final; deciziile T). Dacă o rulare e întreruptă, se rulează din nou cu „cleanup_only”. Înainte de a schimba modelul sau promptul: `GEMINI_API_KEY=… npm run eval:ai -- --model <id>` trebuie să iasă cu zero cazuri nesigure și cel puțin 85 % reușite (deciziile Q).
 - **Indexare (L):** rulează zilnic la 07:30, ora României (decizia BK). Manual: Actions → `gsc-index-daily` → Run workflow (opțional `brand` = ID-ul site-ului). Inspectează URL-urile prioritare ale brandului și paginile lui cu cele mai multe clickuri, cel mult 200. Verificare: `sync_runs` cu `source = gsc_index` și tabelul `index_inspections`. `access_denied` = service account-ul nu are acces la proprietate; `rate_limited` = cota zilnică de inspecții; `url_outside_property` = un URL prioritar nu ține de proprietatea site-ului (se scoate din listă, din ecranul Indexare).
 - **Rulări verzi cu colectări eșuate (corectat pe 4 dec. 2026):** workflow-urile de colectare trimit ieșirea colectorului prin `tee`, iar fără `pipefail` jobul lua codul de ieșire al lui `tee`, deci apărea verde și când un brand eșua. Așa a rămas nevăzut în Actions, din 24 nov. 2026, `workspace_not_found` la Planable pentru două branduri. Acum jobul e roșu dacă măcar un brand a eșuat; detaliile sunt în rezumatul rulării și în `sync_runs.errors`. `workspace_not_found` la Planable = tokenul salvat pentru client nu vede workspace-ul acelui brand: tokenul se creează în Planable de un Owner sau Administrator, cu acces la **toate** workspace-urile brandurilor clientului, și se salvează din pagina site-ului, cardul Planable, pasul 1.
-- **Platforme AI (BH):** ChatGPT și Perplexity se activează în setările campaniei, la furnizorul de răspunsuri AI; aplicația le colectează singură de la următoarea rulare `seomonitor-daily`. `ai_engine_unsupported` în `sync_runs.errors` = la furnizor e activată o platformă pe care aplicația nu o cunoaște încă (numele ei e în `dimension`); restul colectării nu e afectat. Anunță echipa tehnică, cu acel nume.
+- **Platforme AI (BH):** ChatGPT și Perplexity se activează în setările campaniei, la furnizorul de răspunsuri AI; până la decizia CF aplicația le colecta la următoarea rulare `seomonitor-daily`; de acum platformele se aleg în proiectul SE Visible. `ai_engine_unsupported` în `sync_runs.errors` = la furnizor e activată o platformă pe care aplicația nu o cunoaște încă (numele ei e în `dimension`); restul colectării nu e afectat. Anunță echipa tehnică, cu acel nume.
 - **Accesul roboților AI (BG):** Actions → `robots-weekly` → Run workflow (opțional `brand` = ID-ul site-ului). Citește `/robots.txt` de pe domeniul fiecărui brand activ; nu are nevoie de niciun token de furnizor. Rularea programată (marți 05:45 UTC) pornește după ce pui variabila `CONNECTOR_ROBOTS_ENABLED = "true"`. Verificare: `sync_runs` cu `source = robots_txt` și tabelul `ai_crawler_access`. „nerulat (brandul nu are domeniu configurat)” = completează domeniul în Administrare → Clienți și site-uri. `http_error` cu 403 sau 429 = site-ul refuză cererea venită de pe serverele GitHub (de discutat cu echipa site-ului); `not_text` = în locul fișierului a venit o pagină HTML; `unreachable` = domeniul nu răspunde. La orice eroare nu se scrie nimic, iar pagina păstrează ultima citire reușită. Un robot nou se adaugă în `connectors/robots/crawlers.json`. Contract: `docs/contracts/robots.md`.
 - **Istoric GA4 pentru perioade lungi și comparația pe an (H-3):** Actions → `google-daily` → Run workflow cu `only = ga4`, `brand` = ID-ul site-ului și `from` = prima zi (cel mult 16 luni în urmă). Rulează ferestre de 35 de zile, de la cea mai veche. Înainte, verifică spațiul din bază: un rând pe zi, canal, sursă și landing page. Se face pe fiecare site, o dată.
 - `ga4_incompatible_*` = combinație de dimensiuni și metrici respinsă de `checkCompatibility`; metrica rămâne NULL, nu 0.
@@ -280,7 +258,7 @@ Datele nu se dublează nici înainte, nici după: site-ul are o singură proprie
 ## Analize și farmacovigilență
 
 - Contract și reguli: `docs/contracts/insights.md`. Tranzițiile de status se fac prin `INSERT` în `insight_transitions`, `action_transitions` și `pv_flag_events` (nu prin `UPDATE`).
-- **Publicarea unei analize** îngheață metricile citate. Dacă eșuează, citește mesajul: metrică necunoscută, sursă fără observații pentru analize, SEOmonitor fără `device`. Nu rămân snapshoturi parțiale.
+- **Publicarea unei analize** îngheață metricile citate. Dacă eșuează, citește mesajul: metrică necunoscută, sursă fără observații pentru analize, metrică de poziții fără `device`. Nu rămân snapshoturi parțiale.
 - **Corecția unei analize publicate:** `INSERT` în `insights` cu `supersedes_id` = analiza publicată; apoi review și publicare. Versiunea veche devine `superseded` (istoric păstrat).
 - **Farmacovigilență:** configurează contactele (`pv_contacts`, `agency_admin`) înainte de a activa Listening. Fiecare marcaj creează o notificare `pending`.
   - Trimitere: `npm run send:notifications` (service role) sau workflow `notifications-dispatch.yml` (activ când `NOTIFICATIONS_ENABLED = true`). Secrete: `RESEND_API_KEY`, `PV_FROM_EMAIL`.
@@ -304,13 +282,13 @@ Marți dimineața (cron 04:00 UTC = 06:00 vara / 05:00 iarna, ora României), wo
 **O sursă a eșuat**
 - `access_denied` / `credential_invalid`: tokenul sau service account-ul a fost refuzat. Setează unul nou (`npm run set-source-token`), apoi „Testează conexiunea”; refresh-ul nu reîncearcă singur un credential invalid (`source_status.reason = credential_invalid`).
 - `orchestrator_exception`: a aruncat conectorul înainte să scrie `sync_runs` (de ex. baza sau API-ul furnizorului indisponibil). Reia doar acea sursă: Actions → `weekly-refresh` → Run workflow, `only = <sursă>` (sau `weekly-refresh` local: `npm run refresh:weekly -- --only gsc`).
-- `insufficient_budget` (SEOmonitor, Clarity): bugetul zilei s-a consumat; reia a doua zi (limita se resetează la 00:00 UTC, presupus).
+- `insufficient_budget` (Clarity): bugetul zilei s-a consumat; reia a doua zi (limita se resetează la 00:00 UTC, presupus).
 - `not_connected` nu e eroare: lipsește credentialul sau maparea; completează-le în pagina site-ului (Administrare → Clienți și site-uri → „Editează și surse”).
-- Reluare individuală: `npm run collect:seomonitor`, `npm run collect:google -- --only ga4`, `npm run collect:clarity`, sau workflow-urile per sursă.
+- Reluare individuală: `npm run collect:google -- --only ga4`, `npm run collect:clarity`, sau workflow-urile per sursă.
 - Alertă netrimisă după ce ai rezolvat secretele/contactele: `npm run send:ops-notifications`.
 - Un lot `failed` rămâne în istoric; nu se șterge. Sursa se consideră rezolvată când `source_status.state` revine la `ok` după o rulare reușită.
 
-**Activare** (prima dată): Variables `REFRESH_ENABLED`, `CONNECTOR_SEOMONITOR_ENABLED`, `CONNECTOR_GOOGLE_ENABLED`; secrete `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, opțional `RESEND_API_KEY`, `OPS_FROM_EMAIL`; contacte în `alert_contacts` (agency_admin). Cron-ul GitHub nu urmează ora de vară: la trecerea la EET (25 oct) rularea se mută la 05:00 ora României; ajustează cron-ul dacă ora fixă contează.
+**Activare** (prima dată): Variables `REFRESH_ENABLED`, `CONNECTOR_GOOGLE_ENABLED`; secrete `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, opțional `RESEND_API_KEY`, `OPS_FROM_EMAIL`; contacte în `alert_contacts` (agency_admin). Cron-ul GitHub nu urmează ora de vară: la trecerea la EET (25 oct) rularea se mută la 05:00 ora României; ajustează cron-ul dacă ora fixă contează.
 
 
 ## Colectare zilnică Planable
@@ -329,7 +307,7 @@ Marți dimineața (cron 04:00 UTC = 06:00 vara / 05:00 iarna, ora României), wo
 
 ## Seturile de competitori din date (Y-17)
 
-- Actions → **competitor-sets** → Run workflow. `discover` (doar citire): pe fiecare brand, cuvintele Planable de tip „competitor” cu mențiunile din 35 de zile, profilurile Planable Competitors și domeniile SEOmonitor din răspunsurile AI; rezultatul e în rezumatul rulării.
+- Actions → **competitor-sets** → Run workflow. `discover` (doar citire): pe fiecare brand, cuvintele Planable de tip „competitor” cu mențiunile din 35 de zile, profilurile Planable Competitors și domeniile din răspunsurile AI colectate; rezultatul e în rezumatul rulării.
 - `create` cu `sets` = JSON `{ "<slug brand>": { "effective_from": "YYYY-MM-DD", "note": "...", "members": [ { "name", "domain", "listening_keywords", "social_handles", "ads_advertiser_ids" } ] } }`. Fără `apply` doar arată; cu `apply` scrie, cu regulile funcției `create_competitor_set_version`. Local: `npm run competitor-sets -- discover`.
 - Modificările ulterioare se fac din aplicație: Administrare → Configurare → Competitori → „Versiune nouă”.
 

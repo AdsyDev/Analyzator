@@ -2,7 +2,7 @@
 // Independent de runtime: doar fetch și WebCrypto (Deno și Node). Cheia nu iese de aici: rezultatul are doar
 // ID-ul, numele și un detaliu al fiecărui cont.
 
-export type DiscoverKind = 'ga4' | 'gsc' | 'planable' | 'meta_ads' | 'seomonitor' | 'seomonitor_groups'
+export type DiscoverKind = 'ga4' | 'gsc' | 'planable' | 'meta_ads'
 
 export type DiscoveredAccount = { id: string; name: string; detail: string | null }
 
@@ -18,8 +18,6 @@ export const DISCOVER: Record<DiscoverKind, { tenantProvider: string; label: str
   gsc: { tenantProvider: 'google_service_account', label: 'Search Console' },
   planable: { tenantProvider: 'planable_account', label: 'Planable' },
   meta_ads: { tenantProvider: 'meta_account', label: 'Meta' },
-  seomonitor: { tenantProvider: 'seomonitor', label: 'SEOmonitor' },
-  seomonitor_groups: { tenantProvider: 'seomonitor', label: 'SEOmonitor' },
 }
 export const DISCOVER_DAILY_LIMIT = 30
 
@@ -32,13 +30,10 @@ export const GSC_SITES_URL = 'https://www.googleapis.com/webmasters/v3/sites'
 const GA4_SCOPE = 'https://www.googleapis.com/auth/analytics.readonly'
 const GSC_SCOPE = 'https://www.googleapis.com/auth/webmasters.readonly'
 
-/** `campaignId`: doar pentru `seomonitor_groups` (grupurile unei campanii). */
-export async function discover(kind: DiscoverKind, token: string, fetch: Fetch, now: Date, campaignId?: string): Promise<DiscoverOutcome> {
+export async function discover(kind: DiscoverKind, token: string, fetch: Fetch, now: Date): Promise<DiscoverOutcome> {
   if (kind === 'ga4' || kind === 'gsc') return discoverGoogle(kind, token, fetch, now)
   if (kind === 'planable') return discoverPlanable(token, fetch)
-  if (kind === 'meta_ads') return discoverMeta(token, fetch)
-  if (kind === 'seomonitor_groups') return discoverSeomonitorGroups(token, fetch, campaignId ?? '')
-  return discoverSeomonitor(token, fetch)
+  return discoverMeta(token, fetch)
 }
 
 // --- Google (service account → token de acces, apoi Admin API / Search Console) ------------------
@@ -153,7 +148,7 @@ async function listGsc(auth: Record<string, string>, fetch: Fetch): Promise<Disc
   return { ok: true, accounts, truncated: false }
 }
 
-// --- Planable, Meta, SEOmonitor (tokenul clientului direct) ----------------------------------------
+// --- Planable, Meta (tokenul clientului direct) ----------- ----------------------------------------
 
 async function discoverPlanable(token: string, fetch: Fetch): Promise<DiscoverOutcome> {
   const res = await safeFetch(fetch, 'https://api.planable.io/api/v1/workspaces', { headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' } })
@@ -188,55 +183,6 @@ async function discoverMeta(token: string, fetch: Fetch): Promise<DiscoverOutcom
     url = typeof body.paging?.next === 'string' && body.paging.next.startsWith(META_GRAPH) ? body.paging.next : null
   }
   return { ok: true, accounts, truncated: url !== null }
-}
-
-async function discoverSeomonitor(token: string, fetch: Fetch): Promise<DiscoverOutcome> {
-  const res = await safeFetch(fetch, 'https://apigw.seomonitor.com/v3/dashboard/v3.0/campaigns/tracked?limit=100', { headers: { Authorization: token, Accept: 'application/json' } })
-  if (!res) return networkError('SEOmonitor')
-  if (res.status === 401 || res.status === 403) return refused('SEOmonitor', res.status, 'Generează un token nou din Account Settings → Edit Profile → API Token.')
-  if (res.status === 429) return { ok: false, reason: 'rate_limited', status: 429, message: 'SEOmonitor a limitat cererile (429). Reîncearcă peste un minut.' }
-  if (!res.ok) return providerError('SEOmonitor', res.status)
-  const body = (await res.json()) as unknown
-  const rows = Array.isArray(body) ? body : Array.isArray((body as { data?: unknown })?.data) ? ((body as { data: unknown[] }).data) : []
-  const accounts: DiscoveredAccount[] = []
-  for (const r of rows as Array<{ campaign_info?: { id?: unknown; name?: unknown; domain?: unknown } }>) {
-    const info = r.campaign_info
-    const id = typeof info?.id === 'number' || typeof info?.id === 'string' ? String(info.id) : null
-    if (!id) continue
-    const domain = typeof info?.domain === 'string' ? info.domain : null
-    accounts.push({ id, name: typeof info?.name === 'string' && info.name.trim() ? info.name.trim() : (domain ?? id), detail: domain })
-  }
-  return { ok: true, accounts, truncated: rows.length >= 100 }
-}
-
-type SeoGroup = { group_id?: unknown; name?: unknown; type?: unknown; subgroups?: SeoGroup[] }
-
-/**
- * Grupurile unei campanii SEOmonitor, aplatizate: `detail` = tipul (group / folder / smart) și, pentru un subgrup,
- * `în <părinte>`. Ordinea din SEOmonitor se păstrează, ca ierarhia să se poată citi.
- */
-async function discoverSeomonitorGroups(token: string, fetch: Fetch, campaignId: string): Promise<DiscoverOutcome> {
-  if (!/^\d+$/.test(campaignId)) return { ok: false, reason: 'provider_error', status: null, message: 'Campanie SEOmonitor invalidă.' }
-  const res = await safeFetch(fetch, `https://apigw.seomonitor.com/v3/rank-tracker/v3.0/groups?campaign_id=${campaignId}`, { headers: { Authorization: token, Accept: 'application/json' } })
-  if (!res) return networkError('SEOmonitor')
-  if (res.status === 401 || res.status === 403) return refused('SEOmonitor', res.status, 'Generează un token nou din Account Settings → Edit Profile → API Token.')
-  if (res.status === 429) return { ok: false, reason: 'rate_limited', status: 429, message: 'SEOmonitor a limitat cererile (429). Reîncearcă peste un minut.' }
-  if (!res.ok) return providerError('SEOmonitor', res.status)
-  const body = (await res.json()) as unknown
-  const roots = (Array.isArray(body) ? body : Array.isArray((body as { data?: unknown })?.data) ? (body as { data: unknown[] }).data : []) as SeoGroup[]
-  const accounts: DiscoveredAccount[] = []
-  const walk = (groups: SeoGroup[], parent: string | null) => {
-    for (const g of groups) {
-      const id = typeof g.group_id === 'number' || typeof g.group_id === 'string' ? String(g.group_id) : null
-      if (id === null || !/^-?\d+$/.test(id)) continue
-      const name = typeof g.name === 'string' && g.name.trim() ? g.name.trim() : id
-      const type = typeof g.type === 'string' ? g.type : 'group'
-      accounts.push({ id, name, detail: parent ? `${type} în ${parent}` : type })
-      if (Array.isArray(g.subgroups) && g.subgroups.length) walk(g.subgroups, name)
-    }
-  }
-  walk(roots, null)
-  return { ok: true, accounts, truncated: false }
 }
 
 // --- Comun ------------------------------------------------------------------------------------------

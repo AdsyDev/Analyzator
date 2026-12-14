@@ -1,13 +1,13 @@
-# Refresh-ul săptămânal: rulează conectorii activi (SEOmonitor → GA4 → Search Console), în ordine, cu sync_runs.
+# Refresh-ul săptămânal: rulează conectorii activi (GA4 → Search Console), în ordine, cu sync_runs.
 #
 # Programare: marți la 04:00 UTC = 06:00 ora României vara (EEST), 05:00 iarna (EET). Cron-ul GitHub e în UTC și nu
 # urmează ora de vară: vezi nota DST din docs/runbook.md. Reimportă ultimele 35 de zile (până ieri).
 #
 # Rularea programată e DEZACTIVATĂ până când variabila REFRESH_ENABLED = "true" (Settings → Secrets and variables → Actions →
 # Variables). workflow_dispatch funcționează oricând. Fiecare conector se activează separat prin CONNECTOR_*_ENABLED; unul
-# dezactivat e sărit. Workflow-urile per sursă (seomonitor-daily, google-daily, clarity-daily) rămân pentru rulări individuale.
+# dezactivat e sărit. Workflow-urile per sursă (google-daily, clarity-daily) rămân pentru rulări individuale.
 #
-# Atenție (decizia BK): seomonitor-daily și google-daily rulează zilnic, pe aceleași surse. Refresh-ul acesta le-ar dubla
+# Atenție (decizia BK): google-daily rulează zilnic, pe aceleași surse. Refresh-ul acesta l-ar dubla
 # marțea; rămâne oprit (REFRESH_ENABLED nesetat) și e păstrat doar pentru o rulare manuală a tuturor surselor la rând.
 #
 # Eșecul unei surse nu le oprește pe celelalte. Jobul eșuează (cod 1) dacă o sursă a eșuat; rulările parțiale apar ca avertismente.
@@ -29,7 +29,7 @@ on:
         options: [staging]
         default: staging
       only:
-        description: 'Doar anumite surse, separate prin virgulă (seomonitor, ga4, gsc); gol = toate cele active'
+        description: 'Doar anumite surse, separate prin virgulă (ga4, gsc); gol = toate cele active'
         type: string
         default: ''
 
@@ -37,7 +37,7 @@ permissions:
   contents: read
 
 concurrency:
-  # O singură colectare odată: bugetele furnizorilor (SEOmonitor, Google) se consumă împreună.
+  # O singură colectare odată: bugetele furnizorilor (Google) se consumă împreună.
   group: weekly-refresh
   cancel-in-progress: false
 
@@ -68,7 +68,6 @@ jobs:
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
           OPS_FROM_EMAIL: ${{ secrets.OPS_FROM_EMAIL }}
           APP_BASE_URL: ${{ vars.APP_BASE_URL }}
-          CONNECTOR_SEOMONITOR_ENABLED: ${{ vars.CONNECTOR_SEOMONITOR_ENABLED }}
           CONNECTOR_GOOGLE_ENABLED: ${{ vars.CONNECTOR_GOOGLE_ENABLED }}
           CONNECTOR_CLARITY_ENABLED: ${{ vars.CONNECTOR_CLARITY_ENABLED }}
           ONLY: ${{ inputs.only }}

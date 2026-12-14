@@ -15,7 +15,7 @@ care verifică rolul, legalitatea și aplică efectele. Tabelele de tranziție s
 | `version`, `supersedes_id`, `superseded_by_id` | versiunea nouă se creează cu `INSERT` cu `supersedes_id`; versiunea se calculează |
 
 Dovezi: `evidence_links` (`kind = metric` cu `metric_key` și `options`, sau `kind = record` cu `record_table` + `record_id`). Opțiunea permisă: `device`
-(`desktop` / `mobile`), obligatorie pentru metricile SEOmonitor. Recomandări: `recommendations` (problemă, acțiune, beneficiu, metrică de verificare, prioritate 1–3).
+(`desktop` / `mobile`), obligatorie pentru metricile de poziții (cheile `seomonitor_*`). Recomandări: `recommendations` (problemă, acțiune, beneficiu, metrică de verificare, prioritate 1–3).
 Dovezile și recomandările se modifică doar cât analiza e în `draft`.
 
 ### Tranziții (`insight_transitions`: `insight_id`, `to_status`, `reason`)
@@ -38,7 +38,7 @@ Orice altă tranziție e respinsă (`23514`). Fără rol/acces: `42501` cu acela
   de aceeași lungime), conexiunea sursei și acoperirea. Imutabil. O metrică fără sursă conectată rămâne `not_connected`; una conectată, dar fără observații, `unavailable`;
   nu se inventează valori. Sursele de observații: `web_metric_observations`, `web_active_users_observations`, `search_metric_observations`, `clarity_metric_observations`,
   `seomonitor_metric_observations`, `paid_metric_observations`, `mentions_metric_observations`.
-- Publicarea eșuează întreagă (fără snapshoturi parțiale) dacă o metrică e necunoscută, nu are încă sursă de observații sau SEOmonitor nu are `device`.
+- Publicarea eșuează întreagă (fără snapshoturi parțiale) dacă o metrică e necunoscută, nu are încă sursă de observații sau o metrică de poziții nu are `device`.
 
 ## Acțiuni (`actions`) și `action_transitions`
 
@@ -98,7 +98,7 @@ Din 4 dec. 2026 (decizia BB), `actions` are și `priority` (`null` sau 1–3), i
 Clientul primește în continuare doar ce permite RLS: analize publicate și acțiuni agreate sau mai departe.
 
 **Editorul** (`apps/web/src/screens/insights`) scrie prin sesiunea utilizatorului, direct în tabele: `insights` (ciornă), `evidence_links`
-(metricile citate; SEOmonitor primește `options.device = desktop`), `insight_transitions`, `actions` (responsabilul e utilizatorul
+(metricile citate; metricile de poziții (cheile `seomonitor_*`) primesc `options.device = desktop`), `insight_transitions`, `actions` (responsabilul e utilizatorul
 curent) și `action_transitions`. Nu apare nicio funcție nouă în `public`. Mesajele triggerelor (de ex. ce lipsește la trimiterea în
 review) ajung la utilizator; erorile de schemă rămân generice. Recomandările și înlocuirea unei analize publicate nu au încă formular.
 

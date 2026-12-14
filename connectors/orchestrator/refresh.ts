@@ -1,7 +1,7 @@
 // Orchestratorul refreshului săptămânal. Rulează conectorii activi, în ordine, per sursă (și per brand, în interiorul
 // conectorilor), cu sync_runs. Eșecul unei surse nu le oprește pe celelalte; un eșec sau o rulare parțială rămâne în sync_runs și intră în coada de alerte.
 //
-// Ordinea (prioritate, și de rulare): seomonitor → ga4 → gsc. Clarity are colectare zilnică proprie (clarity-daily.yml,
+// Ordinea (prioritate, și de rulare): ga4 → gsc. Clarity are colectare zilnică proprie (clarity-daily.yml,
 // buget de 10 apeluri/zi) și nu intră în refresh-ul săptămânal. Flag-urile CONNECTOR_*_ENABLED se citesc doar prin
 // connectors/shared/flags.ts. Statusul surselor, `data_as_of` și acoperirea se calculează în SQL (view-urile source_status
 // și source_freshness); orchestratorul nu le duplică.
@@ -14,8 +14,8 @@ import type { Db } from '../shared/supabase-rest.ts'
 import { assertUuid } from '../shared/supabase-rest.ts'
 import { enqueueAlert } from './ops-notifications.ts'
 
-export type RefreshSource = 'seomonitor' | 'ga4' | 'gsc'
-export const REFRESH_ORDER: readonly RefreshSource[] = ['seomonitor', 'ga4', 'gsc']
+export type RefreshSource = 'ga4' | 'gsc'
+export const REFRESH_ORDER: readonly RefreshSource[] = ['ga4', 'gsc']
 export const REFRESH_LOOKBACK_DAYS = 35
 
 export type RunnerOutcome = {
@@ -67,7 +67,7 @@ const emptyCounts = (): Counts => ({ succeeded: 0, partial: 0, failed: 0, not_co
 
 /**
  * O excepție a unui conector (înainte să-și fi scris sync_runs) se înregistrează pentru fiecare brand afectat: conexiunile
- * active ale sursei; o conexiune la nivel de client (SEOmonitor) afectează toate brandurile active ale clientului.
+ * active ale sursei; o conexiune la nivel de client (fără brand) afectează toate brandurile active ale clientului.
  */
 export async function recordSourceFailure(
   db: Db,

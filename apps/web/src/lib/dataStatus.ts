@@ -3,7 +3,7 @@ import type { ChipTone } from '../components/ui/Chip'
 import { AI_ENGINE_LABELS } from './ai'
 import { formatDate, formatDateTime } from './format'
 import { runReason } from './runReason'
-import { COLLECTION_SCHEDULE } from './schedule'
+import { COLLECTION_SCHEDULE, NOT_YET_SCHEDULED } from './schedule'
 import { channelName } from './sources'
 
 /**
@@ -59,7 +59,7 @@ const WEEKDAY = ['duminica', 'lunea', 'marțea', 'miercurea', 'joia', 'vinerea',
 export function dataChannelFrequency(c: Pick<DataChannel, 'source' | 'last_import_method'> & { key?: DataChannel['key'] }): string {
   if (c.last_import_method === 'csv') return 'La încărcare'
   const s = COLLECTION_SCHEDULE[SCHEDULE_OF[c.source] ?? (c.source as SourceProviderId)]
-  if (!s) return 'La încărcare'
+  if (!s) return (NOT_YET_SCHEDULED as readonly string[]).includes(c.source) ? 'Încă neprogramată' : 'La încărcare'
   if (s.kind === 'weekly') return `Săptămânal, ${WEEKDAY[s.weekday]}`
   return c.key === 'ai' ? 'Zilnic (măsurare săptămânală)' : 'Zilnic'
 }
@@ -86,7 +86,6 @@ const REASON: Record<string, string> = {
   no_connection: 'fără conexiune',
   credential_missing: 'cheia de acces lipsește',
   credential_invalid: 'cheia de acces a fost refuzată',
-  no_mapping: 'campania nu e legată de acest brand',
   no_import: 'niciun import încă',
 }
 /** Motivul pentru care un canal e neconectat, pe scurt; un cod necunoscut nu se traduce prin ghicit. */

@@ -103,32 +103,7 @@ export interface BrandAlias {
   used_in: string
 }
 
-export type MappingKind = 'brand' | 'multi_brand' | 'excluded'
-
-/** Maparea unui grup SEOmonitor la un brand (cea mai recentă versiune a grupului). */
-export interface SeomonitorMapping {
-  campaign_id: string
-  group_id: string
-  version: number
-  effective_from: IsoDate
-  kind: MappingKind
-  brand_id: BrandId | null
-  brand_type: 'branded' | 'nonbranded' | null
-  is_primary_visibility: boolean
-  note: string | null
-}
-
-/** O versiune nouă de mapare pentru un grup (`brand` cere `brand_id` și `brand_type`; `excluded` le are null). */
-export interface NewSeomonitorMapping {
-  campaign_id: string
-  group_id: string
-  kind: 'brand' | 'excluded'
-  brand_id: BrandId | null
-  brand_type: 'branded' | 'nonbranded' | null
-  is_primary_visibility: boolean
-}
-
-/** Un competitor dintr-o versiune nouă. Domeniul leagă competitorul de observațiile SEOmonitor (comparația AI). */
+/** Un competitor dintr-o versiune nouă. Domeniul leagă competitorul de prezențele din răspunsurile AI (comparația AI). */
 export interface NewCompetitorMember {
   name: string
   domain: string | null
@@ -159,10 +134,10 @@ export interface PlanableCompetitorSuggestion {
   tracked_from: string[]
 }
 
-/** Un domeniu raportat de SEOmonitor drept concurent în răspunsurile AI ale brandului. */
-export interface SeomonitorDomainSuggestion {
+/** Un domeniu care apare lângă brand în răspunsurile AI colectate (tabela `ai_brand_observations`). */
+export interface AiDomainSuggestion {
   domain: string
-  /** Cuvinte cheie distincte în care apare. */
+  /** Întrebări distincte în care apare. */
   keywords: number
 }
 
@@ -174,7 +149,7 @@ export type SuggestionOutcome = 'ok' | 'not_connected' | 'invalid' | 'rate_limit
 
 export interface CompetitorSuggestions {
   planable: { outcome: SuggestionOutcome; message: string | null; competitors: PlanableCompetitorSuggestion[]; notes: string[] }
-  seomonitor: { outcome: 'ok' | 'not_connected'; message: string | null; since: IsoDate; domains: SeomonitorDomainSuggestion[] }
+  ai_domains: { outcome: 'ok' | 'not_connected'; message: string | null; since: IsoDate; domains: AiDomainSuggestion[] }
 }
 
 /** Un termen de brand, cu volumul lui lunar de căutare. `tracked: false` = nu e printre cuvintele urmărite, deci nu are volum. */
@@ -213,16 +188,9 @@ export interface ConfigProvider {
   competitorVersions(brandId: BrandId): Promise<ProviderResult<CompetitorSetVersion[]>>
   /** Doar agency_admin / strategist cu acces la brand (funcția SQL `create_competitor_set_version`, E4). */
   createCompetitorSetVersion(brandId: BrandId, input: NewCompetitorSetVersion): Promise<ProviderResult<CreatedCompetitorSetVersion>>
-  /** Propuneri din Planable și SEOmonitor (funcția server `source-credentials`); nu scrie nimic în set. */
+  /** Propuneri din Planable și din răspunsurile AI colectate (funcția server `source-credentials`); nu scrie nimic în set. */
   competitorSuggestions(brandId: BrandId): Promise<ProviderResult<CompetitorSuggestions>>
   aliases(brandId: BrandId): Promise<ProviderResult<BrandAlias[]>>
-  seomonitorMappings(): Promise<ProviderResult<SeomonitorMapping[]>>
-  /**
-   * Doar `agency_admin` (RLS). Fiecare grup primește o versiune nouă (cea mai mare + 1), în vigoare de ieri
-   * (Europe/Bucharest), ca prima colectare să o aplice; versiunile vechi rămân, nimic nu se modifică.
-   * `sourceId` = conexiunea SEOmonitor a clientului.
-   */
-  saveSeomonitorMappings(tenantId: TenantId, sourceId: string, rows: NewSeomonitorMapping[]): Promise<ProviderResult<{ effective_from: IsoDate }>>
 }
 
 export type RecordStatus = 'active' | 'archived'

@@ -10,7 +10,7 @@ Surse: propunerea din 10 nov. 2026 („din fiecare indicator, clientul ajunge la
 - **SECURITY INVOKER**, executabilă de `authenticated`; aceeași poartă ca `brand_metrics` (excepția E8). Verifică în corp `has_brand_access`:
   brand străin, brand inexistent și lipsa sesiunii dau același răspuns (`42501`, „Nu ai acces la acest spațiu de brand”).
 - `p_metric_key` trebuie să respecte `^[a-z][a-z0-9_]{0,63}$` (altfel `22023`). Perioada: `p_end >= p_start`, cel mult 400 de zile.
-- `p_limit` se aduce în intervalul 1–100. `p_device` contează doar pentru metricile SEOmonitor (`desktop` implicit, ca pe carduri).
+- `p_limit` se aduce în intervalul 1–100. `p_device` contează doar pentru metricile de poziții (cheile `seomonitor_*`) (`desktop` implicit, ca pe carduri).
 
 ## Răspunsul
 

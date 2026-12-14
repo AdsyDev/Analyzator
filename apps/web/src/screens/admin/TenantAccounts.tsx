@@ -12,7 +12,7 @@ const field = 'h-9 rounded-[10px] border border-border-strong bg-surface px-3 te
 
 /**
  * Conturile la nivel de client (un cont pentru toate site-urile clientului): cheia Google pentru GA4 și Search
- * Console, contul SEOmonitor, tokenul Planable și Meta Ads, plus conturile Google Ads și TikTok conectate prin OAuth.
+ * Console, tokenul Planable și Meta Ads, plus conturile Google Ads și TikTok conectate prin OAuth.
  * Apar în pagina fiecărui site, la sursa care le folosește. Cheia și tokenul pleacă o singură dată spre funcția
  * server `source-credentials`; nu se afișează și nu rămân în interfață.
  */
@@ -22,7 +22,7 @@ export function TenantAccountCard({ tenantId, provider, connection, onChanged }:
   if (provider === 'google_ads_account') return <OAuthAccountCard spec={GOOGLE_ADS} tenantId={tenantId} connection={connection} onChanged={onChanged} />
   if (provider === 'tiktok_account') return <OAuthAccountCard spec={TIKTOK} tenantId={tenantId} connection={connection} onChanged={onChanged} />
   if (provider === 'airbyte_postgres') return <AirbyteKeyCard tenantId={tenantId} connection={connection} onChanged={onChanged} />
-  const spec = provider === 'seomonitor' ? SEOMONITOR : provider === 'planable_account' ? PLANABLE : META
+  const spec = provider === 'planable_account' ? PLANABLE : META
   return <TokenAccountCard spec={spec} tenantId={tenantId} connection={connection} onChanged={onChanged} />
 }
 
@@ -144,7 +144,7 @@ function GoogleKeyCard({ tenantId, connection, onChanged }: { tenantId: TenantId
 }
 
 interface TokenAccountSpec {
-  provider: 'seomonitor' | 'planable_account' | 'meta_account'
+  provider: 'planable_account' | 'meta_account'
   aria: string
   title: string
   subtitle: string
@@ -155,20 +155,6 @@ interface TokenAccountSpec {
   tokenPlaceholder: string
   footnote: string
   savedNote: string
-}
-
-const SEOMONITOR: TokenAccountSpec = {
-  provider: 'seomonitor',
-  aria: 'Contul SEOmonitor al clientului',
-  title: 'SEOmonitor',
-  subtitle: 'Un cont pentru toate site-urile clientului; site-urile se despart prin grupurile de keywords.',
-  idLabel: 'Numele contului SEOmonitor',
-  idPlaceholder: 'de ex. STADA România',
-  idPattern: /^.{1,120}$/,
-  idHint: 'O etichetă, ca să recunoști contul; nu e folosită la colectare.',
-  tokenPlaceholder: 'Account Settings → Edit Profile → API Token',
-  footnote: 'Datele intră pe site doar după maparea grupurilor SEOmonitor (Configurare → Grupuri SEOmonitor → brand). Ghid: docs/connectors/seomonitor.md.',
-  savedNote: 'Token salvat. Testează conexiunea sau așteaptă prima rulare SEOmonitor.',
 }
 
 const PLANABLE: TokenAccountSpec = {
@@ -199,7 +185,7 @@ const META: TokenAccountSpec = {
   savedNote: 'Token salvat. Testează conexiunea pentru a confirma că funcționează.',
 }
 
-/** Un cont cu token (SEOmonitor, Planable, Meta): creare, rotirea tokenului și testul într-un singur apel de citire. */
+/** Un cont cu token (Planable, Meta): creare, rotirea tokenului și testul într-un singur apel de citire. */
 function TokenAccountCard({ spec, tenantId, connection, onChanged }: { spec: TokenAccountSpec; tenantId: TenantId; connection: TenantConnection | null; onChanged: () => void }) {
   const providers = useProviders()
   const ids = [useId(), useId()] as const

@@ -1,6 +1,6 @@
 import { PlusIcon } from '@phosphor-icons/react'
 import { useState } from 'react'
-import type { Brand, CompetitorSetVersion, SeomonitorMapping } from '../../contracts'
+import type { Brand, CompetitorSetVersion } from '../../contracts'
 import { EmptyState } from '../../components/EmptyState'
 import { Button } from '../../components/ui/Button'
 import { StatusChip } from '../../components/ui/Chip'
@@ -13,8 +13,6 @@ import { Resolved } from '../shared/Resolved'
 import { Section } from '../shared/Section'
 import { BrandTermsSection } from './BrandTerms'
 import { CompetitorSetDialog } from './CompetitorSetDialog'
-
-const KIND_LABELS = { brand: 'Brand', multi_brand: 'Multi-brand', excluded: 'Exclus' } as const
 
 const versionColumns: Column<CompetitorSetVersion>[] = [
   {
@@ -52,13 +50,12 @@ const versionColumns: Column<CompetitorSetVersion>[] = [
   { key: 'note', header: 'Notă', render: (v) => v.note ?? <span className="text-text-3">—</span> },
 ]
 
-/** Administrare → Configurare (doar `agency_admin`): competitori cu versiune, termeni de brand, aliasuri, grupuri SEOmonitor → brand. */
+/** Administrare → Configurare (doar `agency_admin`): competitori cu versiune, termeni de brand și aliasuri. */
 export function ConfigPage() {
-  const { activeBrand, brands } = useLayout()
+  const { activeBrand } = useLayout()
   return (
     <div className="flex flex-col gap-5">
       {activeBrand ? <BrandConfig key={activeBrand.id} brand={activeBrand} /> : <EmptyState title="Niciun spațiu de brand" text="Nu există niciun spațiu de brand la care să ai acces; nu avem ce configurare să afișăm." />}
-      <Mappings brands={brands} />
     </div>
   )
 }
@@ -84,7 +81,7 @@ function BrandConfig({ brand }: { brand: Brand }) {
               <EmptyState
                 compact
                 title="Niciun set de competitori"
-                text={`${brand.name} nu are încă un set de competitori, așa că Imagine de ansamblu și Competiție nu au încă comparația cu competitorii. Configurează-l: poți porni de la propunerile din Planable și SEOmonitor.`}
+                text={`${brand.name} nu are încă un set de competitori, așa că Imagine de ansamblu și Competiție nu au încă comparația cu competitorii. Configurează-l: poți porni de la propunerile din Planable și din răspunsurile AI.`}
                 action={{ label: 'Configurează competitorii', onClick: open, icon: <PlusIcon size={14} weight="bold" /> }}
               />
             ) : (
@@ -114,44 +111,5 @@ function BrandConfig({ brand }: { brand: Brand }) {
         </Resolved>
       </Section>
     </>
-  )
-}
-
-function Mappings({ brands }: { brands: Brand[] }) {
-  const providers = useProviders()
-  const mappings = useAsync(() => providers.config.seomonitorMappings(), [providers])
-  const brandName = (id: string | null) => (id === null ? '—' : (brands.find((b) => b.id === id)?.name ?? 'Alt spațiu'))
-
-  const columns: Column<SeomonitorMapping>[] = [
-    { key: 'campaign', header: 'Campanie', sortValue: (m) => m.campaign_id, render: (m) => <span className="font-mono text-[12px]">{m.campaign_id}</span> },
-    { key: 'group', header: 'Grup', sortValue: (m) => m.group_id, render: (m) => <span className="font-mono text-[12px]">{m.group_id}</span> },
-    { key: 'kind', header: 'Tip', sortValue: (m) => m.kind, render: (m) => <StatusChip tone={m.kind === 'brand' ? 'accent' : m.kind === 'multi_brand' ? 'warn' : 'neutral'}>{KIND_LABELS[m.kind]}</StatusChip> },
-    { key: 'brand', header: 'Brand', sortValue: (m) => brandName(m.brand_id), render: (m) => brandName(m.brand_id) },
-    {
-      key: 'brand_type',
-      header: 'Branded / nonbranded',
-      render: (m) => (m.brand_type === null ? <span className="text-text-3">—</span> : m.brand_type === 'branded' ? 'Branded' : 'Nonbranded'),
-    },
-    { key: 'primary', header: 'Vizibilitate principală', render: (m) => (m.is_primary_visibility ? 'Da' : 'Nu') },
-    { key: 'version', header: 'Versiune', sortValue: (m) => m.version, render: (m) => <span className="font-mono text-[12px]">v{m.version} · {formatDate(m.effective_from)}</span> },
-    { key: 'note', header: 'Notă', render: (m) => m.note ?? <span className="text-text-3">—</span> },
-  ]
-
-  return (
-    <Section
-      id="seomonitor-mappings"
-      title="Grupuri SEOmonitor → brand"
-      description="Un grup nemapat nu se atribuie niciunui brand, iar unul multi-brand nu se atribuie automat. Versiunea în vigoare pentru fiecare grup."
-    >
-      <Resolved state={mappings.state} onRetry={mappings.reload} loadingLabel="Se încarcă maparea" skeletonClass="h-40">
-        {(list) =>
-          list.length === 0 ? (
-            <EmptyState compact title="Nicio mapare" text="Niciun grup SEOmonitor nu este mapat încă la un brand; datele de SEOmonitor nu se atribuie până la mapare." />
-          ) : (
-            <SortableTable caption="Maparea grupurilor SEOmonitor" columns={columns} rows={list} rowKey={(m) => `${m.campaign_id}:${m.group_id}`} pageSize={10} emptyText="Nicio mapare." />
-          )
-        }
-      </Resolved>
-    </Section>
   )
 }

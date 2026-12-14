@@ -110,7 +110,7 @@ Ordinea verificărilor:
 2. Configurarea, apoi contextul: aceiași 18 indicatori ca la chat, **fără** analizele anterioare. Fără niciun indicator cu valoare: `insufficient_evidence`, fără apel.
 3. Cache pe `tenant_id`, `brand_id`, date, model și `insight-v5`: ciorna existentă se întoarce (`existing: true`); una ștearsă se reface din răspunsul salvat, cu o cerere nouă în jurnal, fără tokeni.
 4. Plafoanele, apelul către model, verificarea (`verifyDraft`): contractul JSON, cele patru texte completate, dovezi care sunt indicatori din context, cel mult trei recomandări cu prioritate 1–3 și **fiecare cifră din orice text** regăsită în indicatorii citați, cu aceeași regulă de unitate ca la chat (o variație în puncte procentuale scrisă ca procent oprește ciorna, `points_as_percent`). Dovezile ciornei sunt indicatorii cu valoare ale căror cifre apar în text; fără niciunul, ciorna nu se salvează.
-5. Jurnalul (`ai_requests`, `task = generate_insight`), apoi scrierea, **cu sesiunea utilizatorului**: `insights` (ciornă, `origin = adsy_ai`, `ai_request_id`), `evidence_links` (SEOmonitor cu `device = desktop`), `recommendations`. Dacă dovezile sau recomandările nu se pot scrie, ciorna se șterge.
+5. Jurnalul (`ai_requests`, `task = generate_insight`), apoi scrierea, **cu sesiunea utilizatorului**: `insights` (ciornă, `origin = adsy_ai`, `ai_request_id`), `evidence_links` (metricile de poziții (cheile `seomonitor_*`) cu `device = desktop`), `recommendations`. Dacă dovezile sau recomandările nu se pot scrie, ciorna se șterge.
 
 Funcția nu trimite nimic la review și nu publică nimic. Fluxul de după e cel din `docs/contracts/insights.md`.
 

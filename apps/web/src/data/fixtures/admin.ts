@@ -1,6 +1,6 @@
 import adminFile from '../../../../../tests/fixtures/ui/admin.json'
 import { createBrandTermsStore, type BrandTermsStore } from './brandTerms'
-import { failed, ready, type AccessPerson, type BrandAlias, type CompetitorSetVersion, type CompetitorSuggestions, type ConfigProvider, type MappingKind, type Role, type SeomonitorMapping, type UsersProvider } from '../../contracts'
+import { failed, ready, type AccessPerson, type BrandAlias, type CompetitorSetVersion, type CompetitorSuggestions, type ConfigProvider, type Role, type UsersProvider } from '../../contracts'
 import { addDays, todayBucharest } from '../../lib/period'
 
 interface Options {
@@ -152,20 +152,9 @@ export function createAdminFixtures({ now, getRole, getUserId, allowed, terms = 
   }
 
   const versions = adminFile.competitor_versions as Record<string, Array<{ version: number; effective_from_days_ago: number; note: string | null; members: Array<{ id: string; name: string; domain: string | null }> }>>
-  const mappings: SeomonitorMapping[] = adminFile.seomonitor_mappings.map<SeomonitorMapping>((m) => ({
-    campaign_id: m.campaign_id,
-    group_id: m.group_id,
-    version: m.version,
-    effective_from: addDays(today(), -m.effective_days_ago),
-    kind: m.kind as MappingKind,
-    brand_id: m.brand_id,
-    brand_type: m.brand_type as SeomonitorMapping['brand_type'],
-    is_primary_visibility: m.is_primary_visibility,
-    note: m.note,
-  }))
   const aliases = adminFile.aliases as Record<string, Array<{ id: string; alias: string; used_in: string }>>
 
-  const suggestions = adminFile.competitor_suggestions as Record<string, { planable: CompetitorSuggestions['planable']['competitors']; seomonitor: CompetitorSuggestions['seomonitor']['domains'] }>
+  const suggestions = adminFile.competitor_suggestions as Record<string, { planable: CompetitorSuggestions['planable']['competitors']; ai_domains: CompetitorSuggestions['ai_domains']['domains'] }>
   // Versiunile create în previzualizare rămân în memorie cât ține sesiunea.
   const created: Record<string, CompetitorSetVersion[]> = {}
   const listVersions = (brandId: string): CompetitorSetVersion[] => {
@@ -252,37 +241,17 @@ export function createAdminFixtures({ now, getRole, getUserId, allowed, terms = 
       if (!s) {
         return ready<CompetitorSuggestions>({
           planable: { outcome: 'not_connected', message: 'Brandul nu are un workspace Planable ales în pagina site-ului.', competitors: [], notes: [] },
-          seomonitor: { outcome: 'not_connected', message: 'Clientul nu are SEOmonitor conectat.', since: addDays(today(), -120), domains: [] },
+          ai_domains: { outcome: 'not_connected', message: 'Brandul nu are urmărirea răspunsurilor AI conectată.', since: addDays(today(), -120), domains: [] },
         })
       }
       return ready<CompetitorSuggestions>({
         planable: { outcome: 'ok', message: s.planable.length === 0 ? 'Paginile brandului din Planable nu urmăresc niciun competitor (Analytics → Competitors).' : null, competitors: s.planable, notes: [] },
-        seomonitor: { outcome: 'ok', message: null, since: addDays(today(), -120), domains: s.seomonitor },
+        ai_domains: { outcome: 'ok', message: null, since: addDays(today(), -120), domains: s.ai_domains },
       })
     },
     aliases: async (brandId) => {
       if (!allowed.has(brandId)) return failed('Acces refuzat la acest spațiu de brand.')
       return ready<BrandAlias[]>(aliases[brandId] ?? [])
-    },
-    seomonitorMappings: async () => {
-      if (getRole() === 'client_viewer') return failed('Maparea grupurilor este vizibilă doar echipei AdSymphony.')
-      // Versiunea cea mai mare per grup, ca în providerul real.
-      const latest = new Map<string, SeomonitorMapping>()
-      for (const m of mappings) {
-        const k = `${m.campaign_id}:${m.group_id}`
-        if ((latest.get(k)?.version ?? 0) < m.version) latest.set(k, m)
-      }
-      return ready([...latest.values()])
-    },
-    saveSeomonitorMappings: async (_tenantId, _sourceId, rows) => {
-      if (getRole() !== 'agency_admin') return failed('Doar administratorii agenției pot mapa grupurile.')
-      if (rows.length === 0) return failed('Nicio schimbare de salvat.')
-      const effective = addDays(today(), -1)
-      for (const r of rows) {
-        const version = Math.max(0, ...mappings.filter((m) => m.campaign_id === r.campaign_id && m.group_id === r.group_id).map((m) => m.version)) + 1
-        mappings.push({ campaign_id: r.campaign_id, group_id: r.group_id, version, effective_from: effective, kind: r.kind, brand_id: r.brand_id, brand_type: r.brand_type, is_primary_visibility: r.is_primary_visibility, note: 'Din pagina site-ului' })
-      }
-      return ready({ effective_from: effective })
     },
   }
   return { users, config }

@@ -1,5 +1,5 @@
 import { useEffect, useId, useState, type FormEvent } from 'react'
-import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom'
 import { ArrowLeftIcon, CaretDownIcon, CaretUpIcon, CheckCircleIcon, CircleHalfIcon, ClockIcon, PlugsIcon, WarningCircleIcon } from '@phosphor-icons/react'
 import type { ReactNode } from 'react'
 import type { Client, ClientSpace, DiscoverKind, SourceConnection, SourceProviderId, SourceState, SourceStatusInfo, SyncRun, TenantConnection, TenantProviderId } from '../../contracts'
@@ -20,7 +20,6 @@ import { Section } from '../shared/Section'
 import { AddConnection } from './AddConnection'
 import { AirbyteBulkMapping } from './AirbyteBulkMapping'
 import { AirbyteInspect } from './AirbyteKeyCard'
-import { SeomonitorCampaigns } from './SeomonitorCampaigns'
 import { ConnectionCard } from './ConnectionCard'
 import { CREDENTIAL_LABELS, SYNC_LABELS } from './labels'
 import { TenantAccountCard } from './TenantAccounts'
@@ -30,7 +29,8 @@ const field = 'h-9 w-full rounded-[10px] border border-border-strong bg-surface 
 /**
  * Sursele unui site, în ordinea din spec. `tenant` = cheia de client de care are nevoie sursa (salvată o dată,
  * refolosită de toate site-urile clientului); `brand` = sursa are o conexiune proprie a site-ului (proprietate,
- * workspace, cont de ads). SEOmonitor nu are conexiune pe site: datele se despart prin maparea grupurilor.
+ * workspace, cont de ads). SE Ranking și SE Visible au înlocuit SEOmonitor (decizia CF); conectarea lor se deschide
+ * odată cu colectorii, până atunci cardul arată doar starea și istoricul păstrat.
  */
 interface SiteSource {
   provider: SourceProviderId
@@ -42,7 +42,8 @@ export const SITE_SOURCES: readonly SiteSource[] = [
   { provider: 'ga4', tenant: 'google_service_account', brand: true },
   { provider: 'gsc', tenant: 'google_service_account', brand: true },
   { provider: 'clarity', tenant: null, brand: true },
-  { provider: 'seomonitor', tenant: 'seomonitor', brand: false },
+  { provider: 'seranking', tenant: null, brand: false },
+  { provider: 'sevisible', tenant: null, brand: false },
   { provider: 'planable', tenant: 'planable_account', brand: true },
   { provider: 'meta_ads', tenant: 'meta_account', brand: true },
   { provider: 'google_ads', tenant: 'google_ads_account', brand: true },
@@ -53,6 +54,11 @@ export const SITE_SOURCES: readonly SiteSource[] = [
 
 /** Sursele cu selector: contul site-ului se alege din lista văzută de cheia clientului. */
 const DISCOVER_KIND: Partial<Record<SourceProviderId, DiscoverKind>> = { ga4: 'ga4', gsc: 'gsc', planable: 'planable', meta_ads: 'meta_ads', airbyte: 'airbyte' }
+/** Sursele noi, a căror conectare nu e încă deschisă (decizia CF): cardul nu are pași, doar explicația. */
+const CONNECT_PENDING: Partial<Record<SourceProviderId, string>> = {
+  seranking: 'Pozițiile în Google vin de acum din SE Ranking. Conectarea din aplicație se deschide după ce colectorul e gata; până atunci, istoricul adunat din sursa veche rămâne în pagini, iar zile noi nu apar.',
+  sevisible: 'Răspunsurile asistenților AI vin de acum din SE Visible. Conectarea din aplicație se deschide după ce colectorul e gata; până atunci, istoricul adunat din sursa veche rămâne în pagini, iar măsurători noi nu apar.',
+}
 /** Sursele cu mai multe conturi pe același site (Airbyte: câte un cont de ads pe platformă). */
 const MULTI_ACCOUNT: readonly SourceProviderId[] = ['airbyte']
 
@@ -67,7 +73,6 @@ const STATE: Record<SourceState, { label: string; tone: ChipTone; icon: ReactNod
 /** Ce conține pasul „cheia clientului”, per cont. */
 const TENANT_STEP: Record<TenantProviderId, string> = {
   google_service_account: 'Cheia Google (service account) a clientului',
-  seomonitor: 'Contul SEOmonitor al clientului',
   planable_account: 'Tokenul Planable al clientului',
   meta_account: 'Tokenul Meta (system user) al clientului',
   google_ads_account: 'Contul Google Ads (MCC) al clientului',
@@ -220,7 +225,7 @@ function SiteContent({ client, space, onChanged }: { client: Client; space: Clie
       <Section
         id="sources"
         title="Surse"
-        description={`Fiecare sursă se conectează aici, pentru ${space.name}. O cheie a clientului (Google, SEOmonitor, Planable, Meta, Google Ads, TikTok, Airbyte) se salvează o singură dată și e refolosită automat de celelalte site-uri ale lui ${client.name}.`}
+        description={`Fiecare sursă se conectează aici, pentru ${space.name}. O cheie a clientului (Google, Planable, Meta, Google Ads, TikTok, Airbyte) se salvează o singură dată și e refolosită automat de celelalte site-uri ale lui ${client.name}.`}
       >
         <Resolved state={connections.state} onRetry={connections.reload} loadingLabel="Se încarcă sursele" skeletonClass="h-48">
           {(connList) => (
@@ -272,7 +277,6 @@ interface CardProps {
 /** O sursă a site-ului: starea ei și, la deschidere, pașii de conectare (cheia clientului, apoi contul site-ului). */
 function SiteSourceCard({ source, space, client, status, connections, runs, tenantConnection, onChanged }: CardProps) {
   const [params, setParams] = useSearchParams()
-  const navigate = useNavigate()
   const bodyId = useId()
   const { provider } = source
   const { name, mono } = PROVIDER_LABELS[provider]
@@ -281,6 +285,7 @@ function SiteSourceCard({ source, space, client, status, connections, runs, tena
   const open = params.get('source') === provider
   const keySaved = tenantConnection !== null && tenantConnection.credential_status !== 'missing'
   const [changingKey, setChangingKey] = useState(false)
+  const pending = CONNECT_PENDING[provider] ?? null
 
   function toggle() {
     const next = new URLSearchParams(params)
@@ -289,7 +294,7 @@ function SiteSourceCard({ source, space, client, status, connections, runs, tena
     setParams(next, { replace: true })
   }
 
-  const steps = (source.tenant ? 1 : 0) + (source.brand || provider === 'seomonitor' ? 1 : 0) + (provider === 'airbyte' ? 1 : 0)
+  const steps = (source.tenant ? 1 : 0) + (source.brand ? 1 : 0) + (provider === 'airbyte' ? 1 : 0)
   let n = 0
 
   return (
@@ -311,13 +316,13 @@ function SiteSourceCard({ source, space, client, status, connections, runs, tena
         <div className="flex flex-none items-center gap-2">
           <StatusChip tone={st.tone} icon={st.icon}>{st.label}</StatusChip>
           <Button
-            variant={open ? 'ghost' : state === 'not_connected' ? 'primary' : 'secondary'}
+            variant={open ? 'ghost' : state === 'not_connected' && !pending ? 'primary' : 'secondary'}
             aria-expanded={open}
             aria-controls={bodyId}
             icon={open ? <CaretUpIcon size={12} aria-hidden="true" /> : <CaretDownIcon size={12} aria-hidden="true" />}
             onClick={toggle}
           >
-            {open ? 'Închide' : state === 'not_connected' && connections.length === 0 ? 'Conectează' : 'Gestionează'}
+            {open ? 'Închide' : pending ? 'Detalii' : state === 'not_connected' && connections.length === 0 ? 'Conectează' : 'Gestionează'}
           </Button>
         </div>
       </div>
@@ -381,18 +386,7 @@ function SiteSourceCard({ source, space, client, status, connections, runs, tena
             </Step>
           )}
 
-          {provider === 'seomonitor' && (
-            <Step n={++n} total={steps} title={`Grupurile de keywords ale ${space.name}`} done={false}>
-              <div className="flex flex-col items-start gap-2">
-                {keySaved ? (
-                  <SeomonitorCampaigns tenantId={client.id} tenantConnectionId={tenantConnection.id} site={space} spaces={client.spaces} />
-                ) : (
-                  <p className="text-[12.5px] leading-snug text-text-2">După ce salvezi tokenul la pasul 1, alegi aici campania lui {space.name} și grupurile ei de keywords.</p>
-                )}
-                <Button variant="ghost" onClick={() => navigate(adminPath('config'))}>Toate mapările, în Configurare</Button>
-              </div>
-            </Step>
-          )}
+          {pending && <p className="text-[12.5px] leading-snug text-text-2">{pending}</p>}
 
           {provider === 'csv_import' && (
             <p className="text-[12.5px] leading-snug text-text-2">

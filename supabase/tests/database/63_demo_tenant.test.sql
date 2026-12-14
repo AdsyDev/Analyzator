@@ -166,6 +166,13 @@ select is((select count(*) from public.web_daily where tenant_id = pg_temp.t() a
 select is((select jsonb_build_object('from', min(date), 'to', max(date), 'days', count(distinct date)) from public.web_daily where tenant_id = pg_temp.t()),
   jsonb_build_object('from', (date_trunc('month', current_date - 1) - interval '1 month')::date, 'to', current_date - 1, 'days', 8), 'G5: câte o zi de trafic pentru fiecare zi cerută');
 select is((select count(*) from public.sync_runs where tenant_id = pg_temp.t() and status <> 'succeeded'), 0::bigint, 'G5: rulările demo sunt reușite');
+-- Decizia CF: contul demo poartă numele surselor noi; pozițiile și răspunsurile AI se raportează separat.
+select ok((select (r -> 'rows') ?& array['seranking', 'sevisible'] and not (r -> 'rows') ? 'seomonitor' from gen1),
+  'G5: raportul numără separat pozițiile (seranking) și răspunsurile AI (sevisible), fără sursa oprită');
+select is((select count(*) from public.source_connections where tenant_id = pg_temp.t() and provider = 'seomonitor'), 0::bigint, 'G5: contul demo nu are conexiune la sursa oprită');
+select is((select count(*) from public.source_connections where tenant_id = pg_temp.t() and provider = 'seranking' and status = 'active'), 1::bigint, 'G5: conexiunea demo de poziții poartă numele sursei noi');
+select is((select array_agg(distinct source order by source) from public.sync_runs where tenant_id = pg_temp.t() and source in ('seomonitor', 'seranking', 'sevisible')),
+  array['seranking', 'sevisible'], 'G5: rulările demo de poziții și de AI sunt separate; niciuna pe sursa oprită');
 select is((select count(*) from public.insights where tenant_id = pg_temp.t() and status = 'published'), 1::bigint, 'G5: o analiză publicată pentru luna trecută, singura lună încheiată cu date');
 select is((select count(*) from public.insights where tenant_id = pg_temp.t() and status <> 'published'), 0::bigint, 'G5: nicio ciornă lăsată în urmă');
 select is((select count(*) from public.ai_citations c where c.tenant_id = pg_temp.t() and c.domain not like '%.example'), 0::bigint,

@@ -363,7 +363,7 @@ function indexWriteError(e: { code?: string; message?: string }, fallback: strin
   return fallback
 }
 
-/** SEO din SQL (D-14): keywords SEOmonitor și landing pages Search Console. */
+/** SEO din SQL (D-14): cuvintele urmărite (poziții în Google) și landing pages Search Console. */
 /** Câte interogări cere tabelul „Ce caută oamenii”; serverul spune câte sunt în total. */
 const QUERY_LIMIT = 50
 const RANK_KEYS = ['top3', 'top10', 'top20', 'beyond', 'unranked', 'unreadable', 'total'] as const satisfies ReadonlyArray<keyof RankCounts>
@@ -472,7 +472,7 @@ export function createSupabaseSearch(client: DataClient): SearchProvider {
       return ready({ device: d.device, weeks })
     },
 
-    // SEOmonitor nu dă pozițiile organice ale concurenților (doar în AI Search): golurile nu se pot calcula încă.
+    // Pozițiile organice ale concurenților nu sunt colectate încă: golurile nu se pot calcula.
     contentGaps: async () => notConnected('Pozițiile organice ale competitorilor nu sunt colectate; golurile de conținut apar după adăugarea lor.'),
 
     // Indexare (L): starea și numărul de URL-uri vin clasificate de `brand_index_status`.

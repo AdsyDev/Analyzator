@@ -14,8 +14,6 @@ const WEEKLY: Schedule = { kind: 'weekly', weekday: 2, hour: 6, minute: 0 }
 const DAILY_MORNING: Schedule = { kind: 'daily', hour: 6, minute: 0 }
 
 export const COLLECTION_SCHEDULE: Partial<Record<SourceProviderId, Schedule>> = {
-  // Colectarea e zilnică, dar răspunsurile AI sunt măsurate de furnizor o dată pe săptămână: vezi `dataChannelFrequency`.
-  seomonitor: DAILY_MORNING,
   ga4: DAILY_MORNING,
   gsc: DAILY_MORNING,
   // Zilnic din 4 dec. 2026 (decizia BI); fereastra reimportată rămâne de 35 de zile.
@@ -27,6 +25,12 @@ export const COLLECTION_SCHEDULE: Partial<Record<SourceProviderId, Schedule>> = 
   clarity: { kind: 'daily', hour: 0, minute: 5 },
   airbyte: { kind: 'daily', hour: 8, minute: 20 },
 }
+
+/**
+ * Sursele care au înlocuit SEOmonitor (decizia CF) și nu au încă o colectare programată: intră în `COLLECTION_SCHEDULE`
+ * odată cu colectorii lor. Până atunci nu au „următoarea actualizare”, iar frecvența lor spune că programul lipsește.
+ */
+export const NOT_YET_SCHEDULED: readonly SourceProviderId[] = ['seranking', 'sevisible']
 
 const PARTS = new Intl.DateTimeFormat('en-GB', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
 

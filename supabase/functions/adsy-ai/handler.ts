@@ -288,7 +288,7 @@ async function chat(deps: HandlerDeps, actor: Actor, input: ChatInput): Promise<
   return { status: answer.status, answer: publicAnswer(answer), cached: false, model_id: modelId, prompt_version: PROMPT_VERSION, request_id: requestId }
 }
 
-/** SEOmonitor cere dispozitivul pe fiecare dovadă; ciorna folosește desktop, ca editorul din interfață. */
+/** Metricile de poziții (chei `seomonitor_*`, păstrate din istoric) cer dispozitivul pe fiecare dovadă; ciorna folosește desktop, ca editorul din interfață. */
 const evidenceOptions = (metricKey: string) => (metricKey.startsWith('seomonitor_') ? { device: 'desktop' } : {})
 
 /**

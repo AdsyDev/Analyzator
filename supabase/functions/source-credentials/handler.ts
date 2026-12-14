@@ -3,7 +3,7 @@
 // POST { action: "set_token", connection_id, token }  → scrie tokenul în Vault (doar agency_admin)
 // POST { action: "validate", connection_id }           → un singur apel la furnizor; consumă din bugetul zilnic
 // POST { action: "list_accounts", connection_id, kind } → conturile pe care le vede cheia clientului (doar ID și nume)
-// POST { action: "competitor_suggestions", brand_id }   → propuneri pentru setul de competitori (Planable, SEOmonitor)
+// POST { action: "competitor_suggestions", brand_id }   → propuneri pentru setul de competitori (Planable, răspunsurile AI)
 //
 // Tokenul nu apare niciodată în răspuns sau în loguri.
 
@@ -44,11 +44,6 @@ export const VALIDATORS: Record<string, Validator> = {
   clarity: {
     label: 'Clarity', limit: 10, url: `${CLARITY_ENDPOINT}?numOfDays=1`,
     headers: (t) => ({ Authorization: `Bearer ${t}` }), renew: 'Generează un token nou din Settings → Data Export.',
-  },
-  seomonitor: {
-    label: 'SEOmonitor', limit: 20, url: 'https://apigw.seomonitor.com/v3/dashboard/v3.0/campaigns/tracked?limit=1',
-    // SEOmonitor: tokenul brut, fără „Bearer” (docs/contracts/seomonitor.md).
-    headers: (t) => ({ Authorization: t, Accept: 'application/json' }), renew: 'Generează un token nou din Account Settings → Edit Profile → API Token.',
   },
   meta_account: {
     label: 'Meta', limit: 20, url: 'https://graph.facebook.com/v26.0/me?fields=id',
@@ -106,7 +101,7 @@ export async function handle(req: Request, deps: HandlerDeps): Promise<Response>
   try {
     const userId = await authenticate(req, deps)
 
-    let body: { action?: unknown; connection_id?: unknown; token?: unknown; kind?: unknown; campaign_id?: unknown; brand_id?: unknown }
+    let body: { action?: unknown; connection_id?: unknown; token?: unknown; kind?: unknown; brand_id?: unknown }
     try {
       body = (await req.json()) as typeof body
     } catch {
@@ -129,12 +124,7 @@ export async function handle(req: Request, deps: HandlerDeps): Promise<Response>
     }
     if (body.action === 'list_accounts') {
       if (typeof body.kind !== 'string' || !(body.kind in DISCOVER)) throw new HttpError(400, 'Tip de cont necunoscut.')
-      let campaignId: string | undefined
-      if (body.kind === 'seomonitor_groups') {
-        if (typeof body.campaign_id !== 'string' || !/^\d+$/.test(body.campaign_id)) throw new HttpError(400, 'campaign_id invalid.')
-        campaignId = body.campaign_id
-      }
-      return json(env, 200, await listAccounts(deps, userId, body.connection_id, body.kind as DiscoverKind, campaignId))
+      return json(env, 200, await listAccounts(deps, userId, body.connection_id, body.kind as DiscoverKind))
     }
     throw new HttpError(400, 'Acțiune necunoscută.')
   } catch (err) {
@@ -348,7 +338,7 @@ async function validate(deps: HandlerDeps, userId: string, connectionId: string)
  * (`brand_id` NULL) ale furnizorului potrivit; rezultatul are doar ID-ul, numele și un detaliu, niciodată cheia.
  * O listare reușită confirmă cheia (`valid`); un refuz al furnizorului o marchează `invalid`.
  */
-async function listAccounts(deps: HandlerDeps, userId: string, connectionId: string, kind: DiscoverKind, campaignId?: string) {
+async function listAccounts(deps: HandlerDeps, userId: string, connectionId: string, kind: DiscoverKind) {
   const conn = await loadConnection(deps, connectionId)
   await assertAgencyAdmin(deps, userId, conn.tenant_id)
   if (conn.brand_id !== null || conn.provider !== DISCOVER[kind].tenantProvider) {
@@ -385,7 +375,7 @@ async function listAccounts(deps: HandlerDeps, userId: string, connectionId: str
     body: JSON.stringify({ tenant_id: conn.tenant_id, brand_id: null, source_connection_id: connectionId, call_date_utc: day, purpose: 'discover', calls: 1, actor_user_id: userId }),
   })
 
-  const result = await discover(kind, token, deps.fetch, deps.now(), campaignId)
+  const result = await discover(kind, token, deps.fetch, deps.now())
 
   let credentialStatus = conn.credential_status
   if (result.ok || result.reason === 'invalid') {
@@ -421,15 +411,17 @@ async function listAccounts(deps: HandlerDeps, userId: string, connectionId: str
   }
 }
 
-/** Fereastra în care se caută domeniile concurenților în observațiile SEOmonitor. */
-export const SEOMONITOR_LOOKBACK_DAYS = 120
+/** Fereastra în care se caută domeniile concurenților în răspunsurile AI colectate. */
+export const AI_DOMAINS_LOOKBACK_DAYS = 120
 /** Plafon de rânduri citite din observații pentru o propunere. */
-const SEOMONITOR_ROW_LIMIT = 10000
+const AI_DOMAINS_ROW_LIMIT = 10000
 
 /**
  * Propuneri pentru setul de competitori al unui brand (Configurare → Competitori). Nu scrie nimic în set:
  * adminul alege și confirmă, iar versiunea se creează prin `create_competitor_set_version` (E4).
- * - SEOmonitor: domeniile concurenților din `ai_brand_observations` (deja colectate), fără apel la furnizor.
+ * - Răspunsurile AI: domeniile concurenților din `ai_brand_observations` (deja colectate, inclusiv arhiva dinaintea
+ *   schimbării sursei, decizia CF), fără apel la furnizor. „Neconectată” doar când brandul nu are nici observații în
+ *   fereastră, nici o conexiune activă pentru răspunsurile AI.
  * - Planable: profilurile urmărite drept competitori pe paginile workspace-ului brandului (cheia clientului, din Vault).
  * Fiecare sursă are starea ei: „neconectată”, eroare și listă goală sunt distincte.
  */
@@ -443,26 +435,25 @@ async function competitorSuggestions(deps: HandlerDeps, userId: string, brandId:
   const tenantId = brand.tenant_id
   await assertAgencyAdmin(deps, userId, tenantId, 'Spațiu de brand inexistent sau arhivat.')
 
-  // SEOmonitor --------------------------------------------------------------------------------
+  // Răspunsurile AI ---------------------------------------------------------------------------
   const now = deps.now()
-  const since = utcDay(new Date(now.getTime() - SEOMONITOR_LOOKBACK_DAYS * 86_400_000))
-  const seoConn = await rest<Array<{ id: string }>>(
+  const since = utcDay(new Date(now.getTime() - AI_DOMAINS_LOOKBACK_DAYS * 86_400_000))
+  const rows = await rest<Array<{ observed_domain: string; keyword_id: string }>>(
     deps,
-    `source_connections?select=id&tenant_id=eq.${tenantId}&provider=eq.seomonitor&status=eq.active&limit=1`,
+    `ai_brand_observations?select=observed_domain,keyword_id&tenant_id=eq.${tenantId}&brand_id=eq.${brandId}` +
+      `&is_own_brand=is.false&crawl_at=gte.${since}&order=crawl_at.desc&limit=${AI_DOMAINS_ROW_LIMIT}`,
   )
-  let seomonitor: { outcome: 'ok' | 'not_connected'; message: string | null; since: string; domains: Array<{ domain: string; keywords: number }> }
-  if (seoConn.length === 0) {
-    seomonitor = { outcome: 'not_connected', message: 'Clientul nu are SEOmonitor conectat.', since, domains: [] }
+  let aiDomains: { outcome: 'ok' | 'not_connected'; message: string | null; since: string; domains: Array<{ domain: string; keywords: number }> }
+  const domains = rankDomains(rows, brand.domain)
+  if (rows.length === 0 && (await rest<Array<{ id: string }>>(
+    deps,
+    `source_connections?select=id&tenant_id=eq.${tenantId}&provider=eq.sevisible&status=eq.active&limit=1`,
+  )).length === 0) {
+    aiDomains = { outcome: 'not_connected', message: 'Brandul nu are urmărirea răspunsurilor AI conectată.', since, domains: [] }
   } else {
-    const rows = await rest<Array<{ observed_domain: string; keyword_id: string }>>(
-      deps,
-      `ai_brand_observations?select=observed_domain,keyword_id&tenant_id=eq.${tenantId}&brand_id=eq.${brandId}` +
-        `&is_own_brand=is.false&crawl_at=gte.${since}&order=crawl_at.desc&limit=${SEOMONITOR_ROW_LIMIT}`,
-    )
-    const domains = rankDomains(rows, brand.domain)
-    seomonitor = {
+    aiDomains = {
       outcome: 'ok',
-      message: domains.length === 0 ? 'SEOmonitor nu a raportat competitori în răspunsurile AI ale brandului în ultimele 120 de zile.' : null,
+      message: domains.length === 0 ? 'Nu au apărut competitori în răspunsurile AI ale brandului în ultimele 120 de zile.' : null,
       since,
       domains,
     }
@@ -545,5 +536,5 @@ async function competitorSuggestions(deps: HandlerDeps, userId: string, brandId:
     }
   }
 
-  return { brand_id: brandId, planable, seomonitor }
+  return { brand_id: brandId, planable, ai_domains: aiDomains }
 }

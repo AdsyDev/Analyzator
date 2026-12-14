@@ -56,14 +56,14 @@ Marcajul îl pun triggere pe `ai_answers` și `ai_citations` (INSERT, UPDATE, DE
 
 ## `refresh_ai_daily(p_tenant_id uuid, p_brand_id uuid, p_max_days integer default 14) returns jsonb`
 
-Pregătește zilele marcate ale unui brand. **Doar `service_role`**; o cheamă workerul SEOmonitor după colectarea fiecărui site.
+Pregătește zilele marcate ale unui brand. **Doar `service_role`**; o chema workerul SEOmonitor după colectarea fiecărui site; de la decizia CF o va chema colectorul SE Visible.
 
 - `p_max_days` între 1 și 5000; brandul trebuie să aparțină clientului. Altfel eroare `22023`.
 - Ia cel mult `p_max_days` zile marcate, cele mai noi întâi, și le blochează; pentru fiecare înlocuiește rândurile din ambele tabele cu numărătoarea din rândurile brute, apoi șterge marcajul. Totul într-o singură tranzacție: o zi nu rămâne niciodată fără totaluri și fără marcaj.
 - Răspuns: `{"refreshed": n, "remaining": m}`, unde `m` sunt zilele încă marcate ale brandului.
 - Este idempotentă: chemată fără zile marcate, întoarce `{"refreshed": 0, "remaining": 0}`.
 
-Workerul (`refreshAiDaily`, `connectors/seomonitor/write.ts`) cere câte 7 zile pe apel până când `remaining` e 0. La limita de timp a bazei înjumătățește pasul, până la o zi. Dacă pregătirea nu se termină, rularea e „Parțial”, cu eroarea `ai_daily_not_refreshed`; răspunsurile colectate rămân scrise, iar rularea următoare reia zilele rămase.
+Workerul (până la decizia CF, `refreshAiDaily` din colectorul SEOmonitor, scos din repo) cere câte 7 zile pe apel până când `remaining` e 0. La limita de timp a bazei înjumătățește pasul, până la o zi. Dacă pregătirea nu se termină, rularea e „Parțial”, cu eroarea `ai_daily_not_refreshed`; răspunsurile colectate rămân scrise, iar rularea următoare reia zilele rămase.
 
 ## Vederile `*_current`
 
@@ -98,7 +98,7 @@ Coloană generată, stocată: `metrics.citation_domain(url)`. O calculează baza
 
 ## Teste
 
-`supabase/tests/database/59_ai_daily_totals.test.sql`: marcarea (BM1, BM4), pregătirea și refuzul altui client (BM2), pagina identică din totaluri și din rânduri brute (BM3), izolarea (BM5), structura (BM6). `connectors/seomonitor/seomonitor.test.ts`: pașii workerului, înjumătățirea la limita de timp, eroarea `ai_daily_not_refreshed`. `supabase/tests/database/60_competition_ai_speed.test.sql`: matricea paginii Concurență din totaluri și prin `ai_citations.domain`, egală cu regula veche de potrivire pe cazurile-limită (BP1–BP3), lista de diferențe (BP4), indexul folosit sub RLS (BP5), izolarea (BP6), structura (BP7).
+`supabase/tests/database/59_ai_daily_totals.test.sql`: marcarea (BM1, BM4), pregătirea și refuzul altui client (BM2), pagina identică din totaluri și din rânduri brute (BM3), izolarea (BM5), structura (BM6). Testele workerului (pașii, înjumătățirea la limita de timp, eroarea `ai_daily_not_refreshed`) au plecat odată cu colectorul SEOmonitor (decizia CF) și revin cu colectorul SE Visible. `supabase/tests/database/60_competition_ai_speed.test.sql`: matricea paginii Concurență din totaluri și prin `ai_citations.domain`, egală cu regula veche de potrivire pe cazurile-limită (BP1–BP3), lista de diferențe (BP4), indexul folosit sub RLS (BP5), izolarea (BP6), structura (BP7).
 
 ## Verificare manuală
 

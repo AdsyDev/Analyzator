@@ -92,7 +92,7 @@ Răspunsul metricii nu poartă nume și explicații: interfața le citește din 
 | `formula_ro` | Regula de calcul, în cuvinte | Apare în tooltip, sub explicație, și în sertarul de dovezi. Fără numele sursei. |
 | `lifecycle_note` | Ce rămâne de confirmat la o definiție `draft` | Fără numele sursei. |
 
-`primary_source` din registru și câmpul `source` din răspuns rămân identificatori interni (`gsc`, `ga4`, `seomonitor`): interfața nu îi afișează ca nume în modulele de brand, ci îi traduce în canal („Căutări Google”, „Trafic pe site”) cu `channelName` din `apps/web/src/lib/sources.ts`. Numele instrumentului apare doar în paginile de administrare și în fâșia de actualitate, pentru rolurile de agenție. Un test (`supabase/tests/database/39_registry_channel_names.test.sql`) pică dacă o definiție curentă numește un instrument.
+`primary_source` din registru și câmpul `source` din răspuns rămân identificatori interni (`gsc`, `ga4`, `seranking`, `sevisible`; `seomonitor` doar în versiunile vechi din registru și în analizele înghețate înainte de decizia CF): interfața nu îi afișează ca nume în modulele de brand, ci îi traduce în canal („Căutări Google”, „Trafic pe site”) cu `channelName` din `apps/web/src/lib/sources.ts`. Numele instrumentului apare doar în paginile de administrare și în fâșia de actualitate, pentru rolurile de agenție. Un test (`supabase/tests/database/39_registry_channel_names.test.sql`) pică dacă o definiție curentă numește un instrument.
 
 ## Tipul de perioadă (`p_kind`)
 

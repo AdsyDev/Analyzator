@@ -10,7 +10,10 @@ create extension if not exists pgtap with schema extensions;
 select * from no_plan();
 
 insert into public.source_connections (id, tenant_id, brand_id, provider, external_account_id)
-values ('50000000-0000-0000-0000-0000000000a2', '10000000-0000-0000-0000-000000000002', null, 'seomonitor', 'acc-t2-aw');
+values ('50000000-0000-0000-0000-0000000000a2', '10000000-0000-0000-0000-000000000002', null, 'seomonitor', 'acc-t2-aw'),
+       -- De la decizia CF, răspunsurile AI ale unui brand sunt conectate prin proiectul lui SE Visible (sau prin date deja
+       -- colectate); conexiunea de mai sus rămâne doar proveniența observațiilor lui 2A.
+       ('50000000-0000-0000-0000-0000000000a3', '10000000-0000-0000-0000-000000000002', '20000000-0000-0000-0000-000000000021', 'sevisible', 'project-2a-aw');
 
 create temporary table d (k text primary key, day date) on commit drop;
 grant all on d to public;

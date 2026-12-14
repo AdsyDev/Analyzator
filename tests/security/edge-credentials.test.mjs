@@ -211,10 +211,12 @@ describe('D6. Propuneri de competitori (competitor_suggestions, 23 nov. 2026)', 
     const res = await ask(B1A, U.admin1)
     assert.equal(res.status, 200)
     assertNoSecret(res)
-    // Seed: brandul 1A nu are workspace Planable; tenantul T1 are SEOmonitor.
+    // Seed: brandul 1A nu are workspace Planable, dar are urmărirea răspunsurilor AI conectată (SE Visible, decizia CF).
     assert.equal(res.json.planable.outcome, 'not_connected')
-    assert.equal(res.json.seomonitor.outcome, 'ok')
-    assert.ok(Array.isArray(res.json.seomonitor.domains))
+    assert.equal(res.json.ai_domains.outcome, 'ok')
+    assert.ok(Array.isArray(res.json.ai_domains.domains))
+    // Câmpul vechi nu mai există în răspuns.
+    assert.equal(res.json.seomonitor, undefined)
     assert.equal((await asService(`competitor_sets?select=id&brand_id=eq.${B1A}`)).json.length, sets)
   })
 })

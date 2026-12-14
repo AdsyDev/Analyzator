@@ -1,6 +1,6 @@
 // Upsert idempotent generic, cu verificarea explicită a tenantului și brandului (înainte și după scriere).
 // Rândurile duplicate în același lot se comasează (ultimul câștigă): Postgres refuză un upsert care atinge
-// de două ori același rând. Folosit de conectorii noi (Google, CSV); SEOmonitor și Clarity au scriitorii lor.
+// de două ori același rând. Folosit de conectorii noi (Google, CSV); Clarity are scriitorul lui.
 
 import { assertUuid, type Db, type Row } from './supabase-rest.ts'
 

@@ -58,8 +58,8 @@ describe('Starea datelor (decizia AY)', () => {
     const rows = channelRows()
     expect(rows).toHaveLength(10)
     expect(rows.map((r) => within(r).getAllByRole('cell')[0]!.textContent)).toEqual([
-      'Răspunsuri AISEOmonitor',
-      'Poziții în căutăriSEOmonitor',
+      'Răspunsuri AISE Visible',
+      'Poziții în căutăriSE Ranking',
       'Căutări GoogleSearch Console',
       'Trafic pe siteGoogle Analytics 4',
       'Comportament pe siteMicrosoft Clarity',
@@ -90,7 +90,7 @@ describe('Starea datelor (decizia AY)', () => {
       ['Imagine de ansamblu', '/brands/brand-urinal/overview'],
     ])
     const cells = (name: string) => within(rowOf(name)).getAllByRole('cell').map((c) => c.textContent)
-    expect(cells('Răspunsuri AI').slice(3)).toEqual(['1 dec. 2026', '50 %', 'Zilnic (măsurare săptămânală)', '2 dec. 2026, 08:10'])
+    expect(cells('Răspunsuri AI').slice(3)).toEqual(['1 dec. 2026', '50 %', 'Încă neprogramată', '2 dec. 2026, 08:10'])
     expect(cells('Meta Ads').slice(3)).toEqual(['29 nov. 2026', '25 %', 'La încărcare', '2 dec. 2026, 12:00'])
     expect(cells('Google Ads').slice(3)).toEqual(['Fără date', 'Fără date', 'Săptămânal, marțea', 'Niciun import'])
   })
