@@ -31,7 +31,7 @@ function fakeFetch(): HandlerDeps['fetch'] {
     state.calls.push({ url, method, body, headers })
     const ok = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status })
 
-    if (url.startsWith('https://api.planable.io/') || url.startsWith('https://graph.facebook.com/')) {
+    if (url.startsWith('https://api.planable.io/') || url.startsWith('https://graph.facebook.com/') || url.startsWith('https://api.seranking.com/')) {
       return new Response('[]', { status: state.clarityStatus as number })
     }
     if (url.startsWith('https://www.clarity.ms/')) {
@@ -277,6 +277,66 @@ describe('validate: Planable și furnizorii scoși', () => {
     const provider = state.calls.find((c) => c.url.startsWith('https://graph.facebook.com/'))!
     assert.equal(provider.url, 'https://graph.facebook.com/v26.0/me?fields=id')
     assert.equal(provider.headers.Authorization, `Bearer ${SECRET}`)
+  })
+})
+
+describe('SE Ranking și SE Visible: cheia clientului (decizia CF, etapa 4)', () => {
+  const key = () => ({ id: CONN, tenant_id: T1, brand_id: null, provider: 'seranking_account', status: 'active', credential_status: 'unverified' })
+  const provider = () => state.calls.filter((c) => c.url.startsWith('https://api.seranking.com/'))
+
+  test('testul cheii: o singură cerere la lista proiectelor, cu antetul „Token”; 200 o confirmă', async () => {
+    state.connection = key()
+    const r = await call({ action: 'validate', connection_id: CONN })
+    assert.equal(r.body.outcome, 'valid')
+    assert.equal(r.body.credential_status, 'valid')
+    assert.equal(r.body.daily_limit, 20)
+    assert.equal(provider().length, 1)
+    assert.equal(provider()[0]!.url, 'https://api.seranking.com/v1/project-management/sites')
+    assert.equal(provider()[0]!.headers.Authorization, `Token ${SECRET}`)
+    assert.ok(!r.text.includes(SECRET))
+  })
+
+  test('testul cheii: 403 (cheie greșită, documentat) o marchează invalidă, cu pasul de urmat', async () => {
+    state.connection = key()
+    state.clarityStatus = 403
+    const r = await call({ action: 'validate', connection_id: CONN })
+    assert.equal(r.body.outcome, 'invalid')
+    assert.equal(r.body.credential_status, 'invalid')
+    assert.match(String(r.body.message), /SE Ranking a refuzat cheia \(403\).*API → Dashboard/)
+  })
+
+  test('aceeași cheie listează proiectele de poziții și proiectele AI', async () => {
+    state.connection = key()
+    assert.equal((await call({ action: 'list_accounts', connection_id: CONN, kind: 'seranking' })).body.outcome, 'ok')
+    assert.equal((await call({ action: 'list_accounts', connection_id: CONN, kind: 'sevisible' })).body.outcome, 'ok')
+    assert.deepEqual(provider().map((c) => c.url), ['https://api.seranking.com/v1/project-management/sites', 'https://api.seranking.com/v1/se-visible/projects'])
+    assert.ok(provider().every((c) => c.headers.Authorization === `Token ${SECRET}`))
+  })
+
+  test('SE Visible refuzat cu 403: cheia nu se marchează invalidă (servește și pozițiile)', async () => {
+    state.connection = { ...key(), credential_status: 'valid' }
+    state.clarityStatus = 403
+    const r = await call({ action: 'list_accounts', connection_id: CONN, kind: 'sevisible' })
+    assert.equal(r.body.outcome, 'api_disabled')
+    assert.equal(r.body.credential_status, 'valid')
+    assert.equal(restCalls('rpc/record_source_validation').length, 0)
+  })
+
+  test('proiectele se listează doar cu cheia SE Ranking a clientului: o conexiune de brand sau cheia altui furnizor → 422, fără cerere', async () => {
+    state.connection = { ...key(), brand_id: B1, provider: 'seranking' }
+    assert.equal((await call({ action: 'list_accounts', connection_id: CONN, kind: 'seranking' })).status, 422)
+    state.connection = { ...key(), provider: 'planable_account' }
+    assert.equal((await call({ action: 'list_accounts', connection_id: CONN, kind: 'sevisible' })).status, 422)
+    assert.equal(provider().length, 0)
+    assert.equal(restCalls('rpc/get_source_token').length, 0)
+  })
+
+  test('strategist: nici testul, nici listarea (403); cheia nu e citită', async () => {
+    state.connection = key()
+    assert.equal((await call({ action: 'validate', connection_id: CONN }, 'jwt-strategist')).status, 403)
+    assert.equal((await call({ action: 'list_accounts', connection_id: CONN, kind: 'seranking' }, 'jwt-strategist')).status, 403)
+    assert.equal(restCalls('rpc/get_source_token').length, 0)
+    assert.equal(provider().length, 0)
   })
 })
 

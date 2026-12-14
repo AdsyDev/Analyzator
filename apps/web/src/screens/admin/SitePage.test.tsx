@@ -197,24 +197,66 @@ describe('pagina site-ului: sursele, fiecare conectată pe site (fixtures de pre
     expect(within(form).getByLabelText('Property ID GA4')).toBeInTheDocument()
   })
 
-  it('SE Ranking și SE Visible (decizia CF): cardurile există, fără pași de conectare încă; SEOmonitor nu mai apare', async () => {
-    renderApp({ route: site('brand-urinal') })
+  it('SE Ranking și SE Visible (decizia CF): o singură cheie a clientului, apoi proiectul site-ului din fiecare; SEOmonitor nu mai apare', async () => {
+    renderApp({ route: site('brand-proenzi') })
     await pageReady('Site și surse')
-    await article('SE Ranking')
+    const ranking = await open('SE Ranking')
     expect(screen.queryByRole('article', { name: 'SEOmonitor' })).toBeNull()
-    const cards = [
-      ['SE Ranking', /Pozițiile în Google vin de acum din SE Ranking/],
-      ['SE Visible', /Răspunsurile asistenților AI vin de acum din SE Visible/],
+    expect(within(ranking).getByRole('heading', { name: 'Cheia API SE Ranking a clientului (aceeași pentru SE Visible)' })).toBeInTheDocument()
+    expect(within(ranking).getByText(/Istoricul adunat din sursa veche rămâne în pagini/)).toBeInTheDocument()
+
+    // Pasul 1: cheia, în câmp parolă, golit după salvare.
+    const account = within(ranking).getByRole('article', { name: 'Contul SE Ranking al clientului' })
+    await userEvent.type(within(account).getByLabelText('Numele contului SE Ranking'), 'AdSymphony')
+    const key = within(account).getByLabelText('Cheia API')
+    expect(key).toHaveAttribute('type', 'password')
+    await userEvent.type(key, 'cheie-sr-secreta')
+    await userEvent.click(within(account).getByRole('button', { name: 'Salvează' }))
+
+    // Pasul 2: proiectul de poziții, propus după domeniul site-ului.
+    const project = await within(ranking).findByRole('combobox', { name: 'Proiectul SE Ranking' })
+    expect((project as HTMLSelectElement).value).toMatch(/^\d+$/)
+    expect(within(ranking).getByText(/Propus după numele sau domeniul site-ului/)).toBeInTheDocument()
+    const rankingId = (project as HTMLSelectElement).value
+    await userEvent.click(within(within(ranking).getByRole('form', { name: 'Adaugă conexiunea SE Ranking' })).getByRole('button', { name: 'Adaugă conexiunea' }))
+    expect(await within(ranking).findByText(rankingId)).toBeInTheDocument()
+    expect(within(ranking).getByText('Accesul se confirmă la prima colectare, după ce cheia clientului e salvată.')).toBeInTheDocument()
+    await userEvent.click(within(ranking).getByRole('button', { name: 'Închide' }))
+
+    // SE Visible refolosește cheia: nu o mai cere, doar proiectul (UUID).
+    const visible = await open('SE Visible')
+    expect(await within(visible).findByText(/Folosește cheia clientului/)).toBeInTheDocument()
+    expect(within(visible).queryByLabelText('Cheia API')).toBeNull()
+    expect(within(visible).getByText(/Competitorii apar în pagini dacă domeniul lor din SE Visible e același/)).toBeInTheDocument()
+    const aiProject = await within(visible).findByRole('combobox', { name: 'Proiectul SE Visible' })
+    expect((aiProject as HTMLSelectElement).value).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/)
+    await userEvent.click(within(within(visible).getByRole('form', { name: 'Adaugă conexiunea SE Visible' })).getByRole('button', { name: 'Adaugă conexiunea' }))
+    expect(await within(visible).findByRole('article', { name: /^Conexiune SE Visible/ })).toBeInTheDocument()
+    expect(document.body.textContent).not.toContain('cheie-sr-secreta')
+  })
+
+  it('SE Ranking și SE Visible: proiectul introdus manual trebuie să aibă forma cerută de colector (cifre, respectiv UUID)', async () => {
+    renderApp({ route: site('brand-proenzi') })
+    await pageReady('Site și surse')
+    const cases = [
+      ['SE Ranking', 'Proiectul SE Ranking', 'proiect-12', '1201'],
+      ['SE Visible', 'Proiectul SE Visible', '1201', '550E8400-E29B-41D4-A716-446655440000'],
     ] as const
-    for (const [name, text] of cards) {
-      const card = await article(name)
-      // Fără „Conectează”: conectarea se deschide odată cu colectorul.
-      expect(within(card).queryByRole('button', { name: /^(Conectează|Gestionează)$/ })).toBeNull()
-      await userEvent.click(within(card).getByRole('button', { name: 'Detalii' }))
-      expect(within(card).getByText(text)).toHaveTextContent('istoricul adunat din sursa veche rămâne în pagini')
-      expect(within(card).queryByRole('form')).toBeNull()
-      expect(within(card).queryByRole('region')).toBeNull()
-      expect(within(card).queryByLabelText(/token/i)).toBeNull()
+    for (const [name, label, bad, good] of cases) {
+      const card = await open(name)
+      // Fără cheie, contul se poate adăuga, cu avertismentul că nu pornește colectarea.
+      expect(within(card).getByText(/Fără cheia clientului de la pasul 1/)).toBeInTheDocument()
+      const form = within(card).getByRole('form', { name: `Adaugă conexiunea ${name}` })
+      const input = within(form).getByLabelText(label)
+      const add = within(form).getByRole('button', { name: 'Adaugă conexiunea' })
+      await userEvent.type(input, bad)
+      expect(add).toBeDisabled()
+      await userEvent.clear(input)
+      await userEvent.type(input, good)
+      expect(add).toBeEnabled()
+      await userEvent.click(add)
+      // UUID-ul se păstrează în litere mici, cum îl compară colectorul.
+      expect(await within(card).findByText(good.toLowerCase())).toBeInTheDocument()
       await userEvent.click(within(card).getByRole('button', { name: 'Închide' }))
     }
   })

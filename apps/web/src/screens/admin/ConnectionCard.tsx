@@ -19,6 +19,8 @@ const ACCESS_FIX: Record<string, string> = {
   google_ads: 'Contul trebuie să fie sub MCC-ul conectat la pasul 1.',
   tiktok_ads: 'Advertiserul trebuie să fie printre cele autorizate la pasul 1.',
   airbyte: 'Contul trebuie să apară în tabelele Airbyte văzute de utilizatorul read-only de la pasul 1.',
+  seranking: 'Cheia SE Ranking de la pasul 1 trebuie să fie a contului în care e acest proiect.',
+  sevisible: 'Cheia SE Ranking de la pasul 1 trebuie să fie a contului în care e acest proiect, iar contul să aibă acces la SE Visible prin API.',
 }
 
 export const USES_TENANT_KEY: readonly string[] = Object.keys(ACCESS_FIX)

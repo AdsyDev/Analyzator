@@ -19,6 +19,8 @@ const ACCOUNT_LABEL: Partial<Record<SourceProviderId, string>> = {
   google_ads: 'Customer ID Google Ads',
   tiktok_ads: 'Advertiser ID TikTok',
   airbyte: 'Contul din Airbyte',
+  seranking: 'Proiectul SE Ranking',
+  sevisible: 'Proiectul SE Visible',
 }
 
 /** Eticheta selectorului, per sursă. */
@@ -28,6 +30,8 @@ const PICK_LABEL: Partial<Record<SourceProviderId, string>> = {
   planable: 'Workspace-ul Planable',
   meta_ads: 'Contul de ads Meta',
   airbyte: 'Contul de ads din Airbyte',
+  seranking: 'Proiectul SE Ranking',
+  sevisible: 'Proiectul SE Visible',
 }
 
 /** Ce se completează la „Cont sau proiect”, per sursă (docs/connectors). */
@@ -40,11 +44,16 @@ const ACCOUNT_HINT: Partial<Record<SourceProviderId, string>> = {
   google_ads: 'Customer ID Google Ads: 123-456-7890',
   tiktok_ads: 'Advertiser ID TikTok (cifre)',
   airbyte: 'meta_ads:1234567890, google_ads:1234567890 sau tiktok_ads:7000…',
+  seranking: 'ID-ul proiectului din SE Ranking (doar cifre)',
+  sevisible: 'ID-ul proiectului din SE Visible: 550e8400-e29b-41d4-a716-446655440000',
 }
 
 /** Formatul contului introdus manual, unde există unul fix. */
 const ACCOUNT_PATTERN: Partial<Record<SourceProviderId, RegExp>> = {
   airbyte: /^(meta_ads|google_ads|tiktok_ads):[A-Za-z0-9_-]{1,64}$/,
+  // Colectorii cer exact aceste forme (docs/contracts/seranking.md, sevisible.md): altfel conexiunea nu se colectează.
+  seranking: /^\d{1,18}$/,
+  sevisible: /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/,
 }
 
 /** Ce faci când lista e goală: cheia funcționează, dar nu vede niciun cont. */
@@ -54,6 +63,8 @@ const EMPTY_HINT: Partial<Record<DiscoverKind, string>> = {
   planable: 'Tokenul Planable nu vede niciun workspace. Verifică workspace-urile alese la crearea tokenului.',
   meta_ads: 'System user-ul nu are niciun cont de ads atribuit. Atribuie-l în Business Settings → System users → Assign assets.',
   airbyte: 'Utilizatorul read-only nu vede niciun tabel Meta, Google Ads sau TikTok cu conturi. Verifică GRANT SELECT pe schemele Airbyte (pasul 1, Inspectează datele).',
+  seranking: 'Cheia nu vede niciun proiect în SE Ranking. Creează proiectul site-ului în SE Ranking (cu motorul Google România și cuvintele urmărite), apoi reîncarcă lista.',
+  sevisible: 'Cheia nu vede niciun proiect în SE Visible. Creează proiectul brandului în SE Visible (cu întrebările urmărite), apoi reîncarcă lista.',
 }
 
 /** Selectorul: cheia clientului de folosit și ce fel de conturi se listează. */
@@ -76,8 +87,17 @@ interface Props {
 
 const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
 
-/** Contul propus pentru site: domeniul la Search Console, numele site-ului la celelalte. Doar o propunere. */
+/** Domeniul unui proiect, fără protocol, `www.` și cale: `https://www.exemplu.ro/` → `exemplu.ro`. */
+const bareDomain = (s: string) => norm(s).replace(/^https?:\/\//, '').replace(/^www\./, '').replace(/\/.*$/, '')
+
+/** Contul propus pentru site: domeniul la Search Console și la proiectele SE Ranking / SE Visible, numele site-ului la celelalte. Doar o propunere. */
 export function suggestAccount(accounts: DiscoveredAccount[], kind: DiscoverKind, siteName: string, siteDomain: string | null): DiscoveredAccount | null {
+  if ((kind === 'seranking' || kind === 'sevisible') && siteDomain) {
+    // Proiectele poartă domeniul urmărit: potrivirea exactă a domeniului are prioritate față de nume.
+    const d = bareDomain(siteDomain)
+    const byDomain = accounts.find((a) => bareDomain(a.name) === d)
+    if (byDomain) return byDomain
+  }
   if (kind === 'gsc' && siteDomain) {
     const d = norm(siteDomain)
     return accounts.find((a) => norm(a.id) === `sc-domain:${d}`) ?? accounts.find((a) => norm(a.id).includes(d)) ?? null
@@ -110,7 +130,7 @@ export function AddConnection({ brandId, provider, discovery, onCreated }: Props
   const selected = accounts.find((a) => a.id === selectedId) ?? null
   const usingList = !!discovery && !manual && accounts.length > 0
   const value = usingList ? selectedId : account.trim()
-  const valueOk = value !== '' && (usingList || !ACCOUNT_PATTERN[provider] || ACCOUNT_PATTERN[provider].test(value))
+  const valueOk = value !== '' && (usingList || !ACCOUNT_PATTERN[provider] || ACCOUNT_PATTERN[provider].test(provider === 'sevisible' ? value.toLowerCase() : value))
   // Numele afișat: cel din cont, până când utilizatorul îl schimbă.
   const displayName = name ?? (usingList ? (selected?.name ?? '') : '')
 
@@ -120,7 +140,8 @@ export function AddConnection({ brandId, provider, discovery, onCreated }: Props
     setBusy(true)
     setError(null)
     setDone(false)
-    const r = await providers.sources.createConnection(brandId, { provider, external_account_id: value, display_name: displayName.trim() || null })
+    // UUID-ul proiectului SE Visible se păstrează în litere mici (așa îl compară colectorul).
+    const r = await providers.sources.createConnection(brandId, { provider, external_account_id: provider === 'sevisible' ? value.toLowerCase() : value, display_name: displayName.trim() || null })
     setBusy(false)
     if (r.kind === 'ready') {
       setAccount('')

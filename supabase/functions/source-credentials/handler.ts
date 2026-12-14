@@ -9,7 +9,7 @@
 
 import { ALLOWED_HEADERS } from '../_shared/cors.ts'
 import { planableCompetitors, rankDomains } from './competitors.ts'
-import { DISCOVER, DISCOVER_DAILY_LIMIT, discover, type DiscoverKind } from './discover.ts'
+import { DISCOVER, DISCOVER_DAILY_LIMIT, SERANKING_KEY_RENEW, SERANKING_SITES_URL, discover, type DiscoverKind } from './discover.ts'
 
 export type HandlerEnv = {
   supabaseUrl: string
@@ -37,6 +37,8 @@ type Validator = {
   url: string
   headers: (token: string) => Record<string, string>
   renew: string
+  /** Cum se numește credențialul în mesaje (implicit „tokenul”). */
+  what?: string
   /** Coduri HTTP care înseamnă „token refuzat” (implicit 401 și 403; Meta răspunde 400 cu cod 190). */
   invalidStatuses?: number[]
 }
@@ -53,6 +55,11 @@ export const VALIDATORS: Record<string, Validator> = {
   planable_account: {
     label: 'Planable', limit: 20, url: 'https://api.planable.io/api/v1/workspaces',
     headers: (t) => ({ Authorization: `Bearer ${t}`, Accept: 'application/json' }), renew: 'Creează un token nou (scope Read) din Company settings → API tokens.',
+  },
+  // Cheia API a contului SE Ranking, folosită și de SE Visible. Testul citește lista proiectelor (o cerere, fără cost).
+  seranking_account: {
+    label: 'SE Ranking', limit: 20, url: SERANKING_SITES_URL,
+    headers: (t) => ({ Authorization: `Token ${t}`, Accept: 'application/json' }), renew: SERANKING_KEY_RENEW, what: 'cheia',
   },
 }
 export const DAILY_LIMIT: Record<string, number> = Object.fromEntries(Object.entries(VALIDATORS).map(([k, v]) => [k, v.limit]))
@@ -288,13 +295,13 @@ async function validate(deps: HandlerDeps, userId: string, connectionId: string)
     message = 'Conexiunea funcționează.'
   } else if (httpStatus !== null && (validator.invalidStatuses ?? [401, 403]).includes(httpStatus)) {
     outcome = 'invalid'
-    message = `${validator.label} a refuzat tokenul (${httpStatus}). ${validator.renew}`
+    message = `${validator.label} a refuzat ${validator.what ?? 'tokenul'} (${httpStatus}). ${validator.renew}`
   } else if (httpStatus === 429) {
     outcome = 'rate_limited'
-    message = `${validator.label} a răspuns 429: limita de apeluri e atinsă. Starea tokenului nu s-a schimbat.`
+    message = `${validator.label} a răspuns 429: limita de apeluri e atinsă. Starea ${validator.what === 'cheia' ? 'cheii' : 'tokenului'} nu s-a schimbat.`
   } else {
     outcome = 'provider_error'
-    message = `${validator.label} nu a răspuns corect (${httpStatus ?? 'eroare de rețea'}). Starea tokenului nu s-a schimbat.`
+    message = `${validator.label} nu a răspuns corect (${httpStatus ?? 'eroare de rețea'}). Starea ${validator.what === 'cheia' ? 'cheii' : 'tokenului'} nu s-a schimbat.`
   }
 
   if (outcome === 'valid' || outcome === 'invalid') {

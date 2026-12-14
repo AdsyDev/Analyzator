@@ -807,6 +807,8 @@ export function createFixtureProviders(options: FixtureOptions = {}): DataProvid
         if (kind === 'planable') return { id: `ws-${b.id}`, name: b.name, detail: 'Europe/Bucharest' }
         if (kind === 'meta_ads') return { id: `act_${1000 + i}`, name: `${b.name} RO`, detail: 'RON' }
         if (kind === 'airbyte') return { id: `meta_ads:${1000000000 + i}`, name: `${b.name} RO`, detail: 'Meta Ads · ID ' + String(1000000000 + i) }
+        if (kind === 'seranking') return { id: String(12000 + i), name: domain, detail: b.name }
+        if (kind === 'sevisible') return { id: `550e8400-e29b-41d4-a716-${String(446655440000 + i)}`, name: domain, detail: b.name }
         return { id: String(500 + i), name: b.name, detail: domain }
       })
       return ready({ outcome: 'ok' as const, credential_status: 'valid' as CredentialStatus, accounts, truncated: false, message: null })

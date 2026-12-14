@@ -24,7 +24,7 @@ Sursa: documentația publică SE Ranking, „Project API” (https://seranking.c
 - Fără cheie (lipsă sau marcată invalidă), conexiunile `seranking` ale clientului raportează `not_connected`: fără `sync_run`, fără cereri.
 - Un brand are un singur proiect colectat. A doua conexiune `seranking` activă a aceluiași brand nu se colectează și se raportează.
 - Clientul demonstrativ (decizia CA) nu se colectează niciodată.
-- Conectarea din aplicație (cardul, testul cheii, alegerea proiectului) vine cu etapa 4.
+- Conectarea se face din aplicație, în pagina site-ului (decizia CF-25): cheia clientului, cu test (`GET /sites`, cel mult 20 de teste pe zi), apoi proiectul ales din lista văzută de cheie (funcția server `source-credentials`, `list_accounts`, tipul `seranking`) sau introdus manual (doar cifre). Ghid: `docs/connectors/seranking.md`.
 
 ## Rute folosite
 

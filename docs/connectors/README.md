@@ -5,7 +5,7 @@ Ghiduri pas cu pas pentru agenție (rolul `agency_admin`): de unde obții cheia,
 | Sursă | Ghid | Ce date aduce | Cât de simplu e azi |
 |---|---|---|---|
 | Microsoft Clarity | [clarity.md](clarity.md) | comportament pe site (sesiuni, rage clicks, scroll) | Complet din aplicație, cu buton de test |
-| SE Ranking, SE Visible | în pregătire (decizia CF) | poziții în Google, vizibilitate; răspunsurile asistenților AI | Colectorii există: SE Ranking (`seranking-daily`, contract: [../contracts/seranking.md](../contracts/seranking.md)) și SE Visible (`sevisible-daily`, contract: [../contracts/sevisible.md](../contracts/sevisible.md)); conectarea din aplicație urmează. SEOmonitor a fost scos pe 14 dec. 2026; ghidul lui vechi: [seomonitor.md](seomonitor.md) (arhivă). |
+| SE Ranking, SE Visible | [seranking.md](seranking.md) | poziții în Google, vizibilitate; răspunsurile asistenților AI | Din aplicație: cheia API a clientului (una pentru amândouă), cu test, și proiectul pe brand |
 | Google Analytics 4 și Search Console | [google.md](google.md) | sesiuni, key events, clicks și impresii din căutare | Din aplicație: cheia clientului (fișier JSON) și proprietățile pe brand |
 | Planable | [planable.md](planable.md) | social propriu (pagini, postări), Listening pe brand și pe competitori, Planable Competitors | Din aplicație: tokenul clientului, cu test, și workspace-ul pe brand |
 | Google Ads Transparency | [ads-transparency.md](ads-transparency.md) | reclamele competitorilor afișate în România | Proiectul Google Cloud o dată, apoi ID-urile de advertiser în setul de competitori |
@@ -31,7 +31,7 @@ Ghiduri pas cu pas pentru agenție (rolul `agency_admin`): de unde obții cheia,
 1. **Obții cheia** de la furnizor (fiecare ghid spune unde).
 2. **Creezi conexiunea:** în pagina site-ului, cardul sursei → **Conectează**. Pasul 1 e cheia clientului (doar dacă sursa o folosește; o salvezi o dată, celelalte site-uri ale clientului o refolosesc), pasul 2 e contul sau proiectul site-ului.
 3. **Salvezi tokenul** pe cardul conexiunii. Tokenul intră în seiful serverului (Supabase Vault) și **nu se mai poate citi** din aplicație; dacă îl pierzi, generezi unul nou.
-4. **Testezi** cu „Testează conexiunea” (Clarity, Planable, Meta), altfel rulezi manual workflow-ul sursei.
+4. **Testezi** cu „Testează conexiunea” (Clarity, Planable, Meta, SE Ranking), altfel rulezi manual workflow-ul sursei.
 5. **Verifici rezultatul** în pagina site-ului → „Istoricul sincronizărilor”.
 
 ## Ce înseamnă stările

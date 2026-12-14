@@ -2,7 +2,7 @@
 // Independent de runtime: doar fetch și WebCrypto (Deno și Node). Cheia nu iese de aici: rezultatul are doar
 // ID-ul, numele și un detaliu al fiecărui cont.
 
-export type DiscoverKind = 'ga4' | 'gsc' | 'planable' | 'meta_ads'
+export type DiscoverKind = 'ga4' | 'gsc' | 'planable' | 'meta_ads' | 'seranking' | 'sevisible'
 
 export type DiscoveredAccount = { id: string; name: string; detail: string | null }
 
@@ -18,6 +18,9 @@ export const DISCOVER: Record<DiscoverKind, { tenantProvider: string; label: str
   gsc: { tenantProvider: 'google_service_account', label: 'Search Console' },
   planable: { tenantProvider: 'planable_account', label: 'Planable' },
   meta_ads: { tenantProvider: 'meta_account', label: 'Meta' },
+  // O singură cheie de client pentru amândouă: proiectele de poziții (SE Ranking) și proiectele AI (SE Visible).
+  seranking: { tenantProvider: 'seranking_account', label: 'SE Ranking' },
+  sevisible: { tenantProvider: 'seranking_account', label: 'SE Visible' },
 }
 export const DISCOVER_DAILY_LIMIT = 30
 
@@ -33,6 +36,8 @@ const GSC_SCOPE = 'https://www.googleapis.com/auth/webmasters.readonly'
 export async function discover(kind: DiscoverKind, token: string, fetch: Fetch, now: Date): Promise<DiscoverOutcome> {
   if (kind === 'ga4' || kind === 'gsc') return discoverGoogle(kind, token, fetch, now)
   if (kind === 'planable') return discoverPlanable(token, fetch)
+  if (kind === 'seranking') return discoverSeranking(token, fetch)
+  if (kind === 'sevisible') return discoverSevisible(token, fetch)
   return discoverMeta(token, fetch)
 }
 
@@ -185,6 +190,64 @@ async function discoverMeta(token: string, fetch: Fetch): Promise<DiscoverOutcom
   return { ok: true, accounts, truncated: url !== null }
 }
 
+// --- SE Ranking și SE Visible (cheia API a clientului, aceeași pentru amândouă) -------------------------------
+// Rutele și forma răspunsurilor sunt cele din documentația publică (docs/contracts/seranking.md, sevisible.md).
+
+export const SERANKING_SITES_URL = 'https://api.seranking.com/v1/project-management/sites'
+export const SEVISIBLE_PROJECTS_URL = 'https://api.seranking.com/v1/se-visible/projects'
+export const SERANKING_KEY_RENEW = 'Copiază din nou cheia din contul SE Ranking (API → Dashboard) și salveaz-o la pasul 1.'
+const SERANKING_MAX_ACCOUNTS = 2000
+const UUID_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+const serankingAuth = (token: string) => ({ Authorization: `Token ${token}`, Accept: 'application/json' })
+const str = (v: unknown): string | null => (typeof v === 'string' && v.trim() ? v.trim() : null)
+const host = (v: string | null): string | null => (v === null ? null : v.replace(/^https?:\/\//i, '').replace(/\/+$/, '') || null)
+
+/** Proiectele de poziții ale contului: ID-ul numeric, domeniul și titlul dat de utilizator. */
+async function discoverSeranking(token: string, fetch: Fetch): Promise<DiscoverOutcome> {
+  const res = await safeFetch(fetch, SERANKING_SITES_URL, { headers: serankingAuth(token) })
+  if (!res) return networkError('SE Ranking')
+  // Documentat: fără cheie sau cu o cheie greșită, răspunsul e 403 („No token”, „Incorrect token”).
+  if (res.status === 401 || res.status === 403) return refused('SE Ranking', res.status, SERANKING_KEY_RENEW, 'cheia')
+  if (res.status === 429) return { ok: false, reason: 'rate_limited', status: 429, message: 'SE Ranking a limitat cererile (429). Reîncearcă peste un minut.' }
+  if (!res.ok) return providerError('SE Ranking', res.status)
+  const body = (await res.json().catch(() => null)) as unknown
+  if (!Array.isArray(body)) return providerError('SE Ranking', res.status)
+  const accounts: DiscoveredAccount[] = []
+  for (const raw of body as Array<{ id?: unknown; name?: unknown; title?: unknown }>) {
+    const id = typeof raw?.id === 'number' || typeof raw?.id === 'string' ? String(raw.id) : ''
+    if (!/^\d{1,18}$/.test(id)) continue
+    const name = host(str(raw.name))
+    const title = str(raw.title)
+    accounts.push({ id, name: name ?? title ?? id, detail: name && title && title !== name ? title : null })
+  }
+  return { ok: true, accounts: accounts.slice(0, SERANKING_MAX_ACCOUNTS), truncated: accounts.length > SERANKING_MAX_ACCOUNTS }
+}
+
+/** Proiectele SE Visible ale contului: UUID-ul, domeniul și numele brandului urmărit. */
+async function discoverSevisible(token: string, fetch: Fetch): Promise<DiscoverOutcome> {
+  const res = await safeFetch(fetch, SEVISIBLE_PROJECTS_URL, { headers: serankingAuth(token) })
+  if (!res) return networkError('SE Visible')
+  if (res.status === 401) return refused('SE Visible', 401, SERANKING_KEY_RENEW, 'cheia')
+  // 403 = cheia e bună, dar contul nu are acces la SE Visible prin API: cheia nu se marchează invalidă (servește și SE Ranking).
+  if (res.status === 403) return { ok: false, reason: 'api_disabled', status: 403, message: 'Cheia e recunoscută, dar contul nu are acces la SE Visible prin API (403). Verifică abonamentul SE Visible al contului; cheia rămâne valabilă pentru SE Ranking.' }
+  if (res.status === 429) return { ok: false, reason: 'rate_limited', status: 429, message: 'SE Visible a limitat cererile (429). Reîncearcă peste un minut.' }
+  if (!res.ok) return providerError('SE Visible', res.status)
+  const body = (await res.json().catch(() => null)) as unknown
+  // Documentat ca listă simplă; o listă paginată (`items`) e acceptată la fel.
+  const list = Array.isArray(body) ? body : Array.isArray((body as { items?: unknown } | null)?.items) ? ((body as { items: unknown[] }).items) : null
+  if (list === null) return providerError('SE Visible', res.status)
+  const accounts: DiscoveredAccount[] = []
+  for (const raw of list as Array<{ id?: unknown; domain?: unknown; brand_names?: unknown }>) {
+    if (typeof raw?.id !== 'string' || !UUID_ID.test(raw.id)) continue
+    const id = raw.id.toLowerCase()
+    const domain = host(str(raw.domain))
+    const brands = Array.isArray(raw.brand_names) ? raw.brand_names.map(str).filter((b): b is string => b !== null).slice(0, 3).join(', ') : ''
+    accounts.push({ id, name: domain ?? (brands || id), detail: domain && brands ? brands : null })
+  }
+  return { ok: true, accounts: accounts.slice(0, SERANKING_MAX_ACCOUNTS), truncated: accounts.length > SERANKING_MAX_ACCOUNTS }
+}
+
 // --- Comun ------------------------------------------------------------------------------------------
 
 async function safeFetch(fetch: Fetch, url: string, init: RequestInit): Promise<Response | null> {
@@ -197,4 +260,4 @@ async function safeFetch(fetch: Fetch, url: string, init: RequestInit): Promise<
 
 const networkError = (label: string): DiscoverOutcome => ({ ok: false, reason: 'provider_error', status: null, message: `${label} nu a răspuns (eroare de rețea). Reîncearcă.` })
 const providerError = (label: string, status: number): DiscoverOutcome => ({ ok: false, reason: 'provider_error', status, message: `${label} nu a răspuns corect (${status}). Reîncearcă mai târziu.` })
-const refused = (label: string, status: number, renew: string): DiscoverOutcome => ({ ok: false, reason: 'invalid', status, message: `${label} a refuzat tokenul (${status}). ${renew}` })
+const refused = (label: string, status: number, renew: string, what = 'tokenul'): DiscoverOutcome => ({ ok: false, reason: 'invalid', status, message: `${label} a refuzat ${what} (${status}). ${renew}` })

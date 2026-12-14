@@ -12,7 +12,8 @@ const field = 'h-9 rounded-[10px] border border-border-strong bg-surface px-3 te
 
 /**
  * Conturile la nivel de client (un cont pentru toate site-urile clientului): cheia Google pentru GA4 și Search
- * Console, tokenul Planable și Meta Ads, plus conturile Google Ads și TikTok conectate prin OAuth.
+ * Console, tokenul Planable și Meta Ads, cheia API SE Ranking (și pentru SE Visible), plus conturile Google Ads și
+ * TikTok conectate prin OAuth.
  * Apar în pagina fiecărui site, la sursa care le folosește. Cheia și tokenul pleacă o singură dată spre funcția
  * server `source-credentials`; nu se afișează și nu rămân în interfață.
  */
@@ -22,7 +23,7 @@ export function TenantAccountCard({ tenantId, provider, connection, onChanged }:
   if (provider === 'google_ads_account') return <OAuthAccountCard spec={GOOGLE_ADS} tenantId={tenantId} connection={connection} onChanged={onChanged} />
   if (provider === 'tiktok_account') return <OAuthAccountCard spec={TIKTOK} tenantId={tenantId} connection={connection} onChanged={onChanged} />
   if (provider === 'airbyte_postgres') return <AirbyteKeyCard tenantId={tenantId} connection={connection} onChanged={onChanged} />
-  const spec = provider === 'planable_account' ? PLANABLE : META
+  const spec = provider === 'planable_account' ? PLANABLE : provider === 'seranking_account' ? SERANKING : META
   return <TokenAccountCard spec={spec} tenantId={tenantId} connection={connection} onChanged={onChanged} />
 }
 
@@ -144,7 +145,7 @@ function GoogleKeyCard({ tenantId, connection, onChanged }: { tenantId: TenantId
 }
 
 interface TokenAccountSpec {
-  provider: 'planable_account' | 'meta_account'
+  provider: 'planable_account' | 'meta_account' | 'seranking_account'
   aria: string
   title: string
   subtitle: string
@@ -153,6 +154,9 @@ interface TokenAccountSpec {
   idPattern: RegExp
   idHint: string
   tokenPlaceholder: string
+  /** Cum se numește credențialul în formular; implicit „Token API” și „Rotește tokenul”. */
+  tokenLabel?: string
+  rotateLabel?: string
   footnote: string
   savedNote: string
 }
@@ -185,7 +189,23 @@ const META: TokenAccountSpec = {
   savedNote: 'Token salvat. Testează conexiunea pentru a confirma că funcționează.',
 }
 
-/** Un cont cu token (Planable, Meta): creare, rotirea tokenului și testul într-un singur apel de citire. */
+const SERANKING: TokenAccountSpec = {
+  provider: 'seranking_account',
+  aria: 'Contul SE Ranking al clientului',
+  title: 'SE Ranking și SE Visible',
+  subtitle: 'O cheie API pentru pozițiile în Google (SE Ranking) și pentru răspunsurile AI (SE Visible); proiectul site-ului se alege la pasul 2, în fiecare card.',
+  idLabel: 'Numele contului SE Ranking',
+  idPlaceholder: 'de ex. AdSymphony',
+  idPattern: /^.{2,120}$/,
+  idHint: 'O etichetă, ca să recunoști contul.',
+  tokenPlaceholder: 'Cheia din contul SE Ranking (API → Dashboard)',
+  tokenLabel: 'Cheia API',
+  rotateLabel: 'Înlocuiește cheia',
+  footnote: 'Cheia e aceeași pentru SE Ranking și SE Visible: o salvezi o dată și apare în ambele carduri. Ghid: docs/connectors/seranking.md.',
+  savedNote: 'Cheie salvată. Testează conexiunea pentru a confirma că funcționează.',
+}
+
+/** Un cont cu token (Planable, Meta, SE Ranking): creare, rotirea tokenului și testul într-un singur apel de citire. */
 function TokenAccountCard({ spec, tenantId, connection, onChanged }: { spec: TokenAccountSpec; tenantId: TenantId; connection: TenantConnection | null; onChanged: () => void }) {
   const providers = useProviders()
   const ids = [useId(), useId()] as const
@@ -244,7 +264,7 @@ function TokenAccountCard({ spec, tenantId, connection, onChanged }: { spec: Tok
       {connection && (
         <p className="text-[12.5px] text-text-2">
           <span className="font-mono text-[12px]">{connection.external_account_id}</span>
-          {connection.credential_updated_at && <span className="font-mono text-[11.5px] text-text-3"> · token salvat {formatDateTime(connection.credential_updated_at)}</span>}
+          {connection.credential_updated_at && <span className="font-mono text-[11.5px] text-text-3"> · {spec.tokenLabel ? 'cheie salvată' : 'token salvat'} {formatDateTime(connection.credential_updated_at)}</span>}
         </p>
       )}
       <form onSubmit={save} className="flex flex-col gap-3">
@@ -256,7 +276,7 @@ function TokenAccountCard({ spec, tenantId, connection, onChanged }: { spec: Tok
           </div>
         )}
         <div className="flex flex-col gap-1">
-          <label htmlFor={ids[1]} className="text-[12.5px] font-semibold">{connection && connection.credential_status !== 'missing' ? 'Rotește tokenul' : 'Token API'}</label>
+          <label htmlFor={ids[1]} className="text-[12.5px] font-semibold">{connection && connection.credential_status !== 'missing' ? (spec.rotateLabel ?? 'Rotește tokenul') : (spec.tokenLabel ?? 'Token API')}</label>
           <div className="flex flex-wrap gap-2">
             <input id={ids[1]} type="password" autoComplete="off" spellCheck={false} value={token} onChange={(e) => setToken(e.target.value)} placeholder={spec.tokenPlaceholder} className={`${field} min-w-[16rem] flex-1 font-mono`} />
             <Button type="submit" variant="primary" loading={busy} disabled={!ok}>Salvează</Button>

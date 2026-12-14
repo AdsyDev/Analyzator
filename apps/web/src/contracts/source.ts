@@ -108,9 +108,11 @@ export interface NewConnection {
  * `meta_account` = tokenul system user Meta, cu contul de ads pe fiecare brand (docs/contracts/meta-ads.md);
  * `google_ads_account` și `tiktok_account` = conectate prin OAuth (docs/contracts/oauth.md);
  * `airbyte_postgres` = destinația Postgres a Airbyte-ului agenției, cu conturile de ads pe fiecare brand
- * (sursa `airbyte`, `external_account_id` = `<platformă>:<ID cont>`; docs/contracts/airbyte.md).
+ * (sursa `airbyte`, `external_account_id` = `<platformă>:<ID cont>`; docs/contracts/airbyte.md);
+ * `seranking_account` = cheia API a contului SE Ranking, aceeași pentru pozițiile în Google (`seranking`) și pentru
+ * răspunsurile AI (`sevisible`), cu proiectul pe fiecare brand (docs/contracts/seranking.md, sevisible.md).
  */
-export const TENANT_PROVIDERS = ['google_service_account', 'planable_account', 'meta_account', 'google_ads_account', 'tiktok_account', 'airbyte_postgres'] as const
+export const TENANT_PROVIDERS = ['google_service_account', 'planable_account', 'meta_account', 'google_ads_account', 'tiktok_account', 'airbyte_postgres', 'seranking_account'] as const
 
 /** Conturile care se conectează prin OAuth (funcția server `oauth`, D-8): provider-ul fluxului → contul creat. */
 export type OAuthProvider = 'google_ads' | 'tiktok_ads'
@@ -153,9 +155,9 @@ export interface ValidationOutcome {
  * Sursele cu selector de cont: lista vine din cheia clientului (funcția server `source-credentials`, `list_accounts`;
  * la `airbyte`, funcția server `airbyte`, `inspect`).
  */
-export type DiscoverKind = 'ga4' | 'gsc' | 'planable' | 'meta_ads' | 'airbyte'
+export type DiscoverKind = 'ga4' | 'gsc' | 'planable' | 'meta_ads' | 'airbyte' | 'seranking' | 'sevisible'
 
-/** Un cont văzut de cheia clientului: doar ID-ul, numele și un detaliu (contul GA4, fusul orar, moneda, domeniul). */
+/** Un cont văzut de cheia clientului: doar ID-ul, numele și un detaliu (contul GA4, fusul orar, moneda, domeniul, titlul proiectului). */
 export interface DiscoveredAccount {
   id: string
   name: string

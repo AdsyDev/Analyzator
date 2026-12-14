@@ -26,7 +26,7 @@ Sursa: documentația publică „SE Visible API” (https://seranking.com/api/se
 - Un brand are un singur proiect colectat. A doua conexiune `sevisible` activă a aceluiași brand nu se colectează și se raportează.
 - Clientul demonstrativ (decizia CA) nu se colectează niciodată.
 - `401` la lista proiectelor marchează cheia invalidă. `403` nu: cheia poate fi bună pentru SE Ranking și fără drept pe SE Visible.
-- Conectarea din aplicație (alegerea proiectului) vine cu etapa 4.
+- Conectarea se face din aplicație, în pagina site-ului (decizia CF-25): cardul SE Visible refolosește cheia salvată pentru SE Ranking, apoi proiectul se alege din lista văzută de cheie (funcția server `source-credentials`, `list_accounts`, tipul `sevisible`) sau se introduce manual (UUID, păstrat în litere mici). Un `403` la listare nu marchează cheia invalidă. Ghid: `docs/connectors/seranking.md`.
 
 ## Rute folosite
 
