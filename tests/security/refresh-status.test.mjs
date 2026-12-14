@@ -22,10 +22,12 @@ before(async () => {
 })
 
 describe('G1. source_status și sync_history (agenția)', () => {
-  test('strategist (acces 1A): doar brandul lui, 9 surse; vede eșecul și codurile', async () => {
+  // 10 surse de la decizia CF: pozițiile (seranking) și răspunsurile AI (sevisible) sunt două surse, în locul uneia.
+  test('strategist (acces 1A): doar brandul lui, 10 surse; vede eșecul și codurile', async () => {
     const rows = (await get('source_status?select=brand_id,source,state,last_run_status,last_run_error_count', U.strat1)).json
     assert.deepEqual([...new Set(rows.map((r) => r.brand_id))], [B1A])
-    assert.equal(rows.length, 9)
+    assert.equal(rows.length, 10)
+    assert.deepEqual(rows.map((r) => r.source).filter((x) => /seo|seranking|sevisible/.test(x)).sort(), ['seranking', 'sevisible'])
     const gsc = rows.find((r) => r.source === 'gsc')
     assert.equal(gsc.last_run_status, 'failed')
     const hist = (await get(`sync_history?select=id,status,error_codes,duration_seconds&id=eq.${RUN}`, U.strat1)).json
@@ -55,7 +57,9 @@ describe('G1. source_status și sync_history (agenția)', () => {
     }
     const fresh = (await get('source_freshness?select=*', U.strat1)).json
     assert.ok(fresh.length > 0)
-    assert.deepEqual(Object.keys(fresh[0]).sort(), ['brand_id', 'data_as_of', 'freshness', 'grace_days', 'source', 'tenant_id'])
+    // `archive_only` (decizia CF): doar un semn că sursa are numai istoric păstrat; nicio coloană de conexiune sau credențial.
+    assert.deepEqual(Object.keys(fresh[0]).sort(), ['archive_only', 'brand_id', 'data_as_of', 'freshness', 'grace_days', 'source', 'tenant_id'])
+    assert.ok(fresh.every((f) => typeof f.archive_only === 'boolean'))
   })
 })
 
