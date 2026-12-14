@@ -13,7 +13,7 @@ import type { SyncRunStatus } from '../contracts'
 const NOTES = new Set(['unknown_field', 'unknown_block', 'unknown_block_key', 'ignored_breakdown_block', 'parser_note', 'behavior_unverified', 'call_count_not_recorded', 'normalize_empty_report'])
 /**
  * La Clarity, tot ce începe cu `parser_` e o observație care nu schimbă starea rulării (câmpuri nemapate, valori
- * lipsă păstrate ca NULL). La SEOmonitor, doar `parser_unknown_field`; `parser_invalid_item` e o respingere reală.
+ * lipsă păstrate ca NULL). La celelalte surse, doar `parser_unknown_field`; `parser_invalid_item` e o respingere reală.
  */
 const isNote = (code: string, source?: string) =>
   NOTES.has(code) || code.startsWith('parser_unknown_field') || (source === 'clarity' && code.startsWith('parser_'))
@@ -60,6 +60,7 @@ const LABELS: Record<string, string> = {
   invalid_property_id: 'ID-ul din conexiune nu e valid',
   invalid_site_url: 'ID-ul din conexiune nu e valid',
   invalid_account_id: 'ID-ul din conexiune nu e valid',
+  // Coduri ale colectorului SEOmonitor, oprit pe 14 dec. 2026 (decizia CF): rămân pentru rulările vechi din istoric.
   mapped_group_missing: 'un grup SEOmonitor mapat nu mai există',
   campaign_not_found: 'campania SEOmonitor nu mai e urmărită',
   ai_engines_unknown: 'motoarele AI din SEOmonitor nu au putut fi citite',
@@ -67,6 +68,11 @@ const LABELS: Record<string, string> = {
   ai_daily_not_refreshed: 'totalurile zilnice ale răspunsurilor AI nu au fost pregătite; cifrele rămân corecte, dar pagina se încarcă mai încet',
   ai_competition_undated: 'prezențele concurenților din răspunsurile AI nu au fost salvate, fiindcă brandul nu a fost măsurat pe acel motor',
   workspace_not_found: 'workspace-ul Planable nu a fost găsit',
+  site_not_found: 'proiectul SE Ranking nu a fost găsit în cont',
+  invalid_domain: 'adresa site-ului din proiectul sursei nu e validă',
+  no_google_engine: 'proiectul SE Ranking nu are niciun motor Google',
+  project_not_found: 'proiectul SE Visible nu a fost găsit în cont',
+  no_supported_engine: 'proiectul SE Visible nu urmărește nicio platformă a produsului',
   invalid_payload: 'răspuns neașteptat de la furnizor',
   invalid_json: 'răspuns neașteptat de la furnizor',
   unexpected_rows: 'răspuns neașteptat de la furnizor',

@@ -19,7 +19,7 @@ describe('createSupabaseAi', () => {
     expect((await createSupabaseAi(client).engines(ctx, { engine: null, group: null })).kind).toBe('error')
   })
 
-  it('fără SEOmonitor: „Sursă neconectată” pe fiecare secțiune', async () => {
+  it('fără urmărirea răspunsurilor AI: „Sursă neconectată” pe fiecare secțiune', async () => {
     const { client } = fakeDataClient({ rpc: () => ({ data: { connected: false } }) })
     const p = createSupabaseAi(client)
     for (const r of await Promise.all([p.trends(ctx, { engine: null, group: null }), p.topicMatrix(ctx, { engine: null, group: null }), p.citedSources(ctx, { engine: null, group: null }), p.answers(ctx, { engine: null, group: null }, { page: 1, page_size: 20 })])) {

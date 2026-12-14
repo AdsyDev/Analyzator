@@ -2,7 +2,8 @@
 -- T1 = 1000…0001 · brand 1A = 2000…0011 · 1B = …0012 · T2 = 1000…0002 · brand 2A = 2000…0021
 -- admin T1 = 3000…01 · strategist T1 (acces 1A) = …02 · account T1 (acces 1B) = …03 · client T1 (acces 1A) = …04
 -- client fără acces = …05 · admin T2 = …11
--- Seed: seomonitor T1 = 5000…0010 (la nivel de client), ga4 1A = …0011, clarity 1A = …0031; fără token și fără date.
+-- Seed: ga4 1A = 5000…0011, clarity 1A = …0031, seranking 1A = …0061, sevisible 1A = …0071; fără cheie și fără date.
+-- 5000…0010 e conexiunea veche (SEOmonitor, oprit prin decizia CF): doar proveniența rândurilor de poziții și AI de mai jos.
 begin;
 create extension if not exists pgtap with schema extensions;
 select * from no_plan();
@@ -49,11 +50,11 @@ reset role;
 -- ===== Date sintetice pe 1A ==========================================================================================================
 
 insert into public.source_connections (id, tenant_id, brand_id, provider, external_account_id, credential_status, vault_secret_id) values
-  ('50000000-0000-0000-0000-0000000000e9', '10000000-0000-0000-0000-000000000001', null, 'google_service_account', 'sa-ay', 'valid', gen_random_uuid());
+  ('50000000-0000-0000-0000-0000000000e9', '10000000-0000-0000-0000-000000000001', null, 'google_service_account', 'sa-ay', 'valid', gen_random_uuid()),
+  -- Cheia SE Ranking a clientului: una singură, pentru poziții și pentru răspunsurile AI (SE Visible).
+  ('50000000-0000-0000-0000-0000000000ea', '10000000-0000-0000-0000-000000000001', null, 'seranking_account', 'sr-ay', 'valid', gen_random_uuid());
 update public.source_connections set credential_status = 'valid', vault_secret_id = gen_random_uuid()
-where id in ('50000000-0000-0000-0000-000000000031', '50000000-0000-0000-0000-000000000010');
-insert into public.seomonitor_group_mappings (tenant_id, source_id, campaign_id, group_id, version, effective_from, mapping_kind, brand_id, brand_type)
-values ('10000000-0000-0000-0000-000000000001', '50000000-0000-0000-0000-000000000010', '1', '7', 1, pg_temp.t(60), 'brand', '20000000-0000-0000-0000-000000000011', 'nonbranded');
+where id = '50000000-0000-0000-0000-000000000031';
 
 -- Trafic pe site: zilele −20 … −1, fără două. 18 zile din 28; o rulare reușită acum două ore.
 insert into public.web_daily (tenant_id, brand_id, date, channel_group, source_medium, landing_page, landing_page_md5, sessions, source_id, collected_at, payload_hash, source_timezone, schema_version)
@@ -84,7 +85,9 @@ values
   ('10000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000011', '50000000-0000-0000-0000-000000000010', '1', 'gemini', 'ai_search', 'k1', pg_temp.t(2), false, 'brand_absent', '7', 1, now(), repeat('c', 64), 't'),
   ('10000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000011', '50000000-0000-0000-0000-000000000010', '1', 'perplexity', 'ai_search', 'k1', pg_temp.t(16), null, 'technical_error', '7', 1, now(), repeat('c', 64), 't');
 -- Ultima rulare a colectării: parțială, cu un cod de eroare și un mesaj al furnizorului care nu are voie să iasă.
-select pg_temp.run('seomonitor', 'partial', 30, '[{"code":"ai_engines_unknown","dimension":"ais","message":"text de la furnizor"},{"code":"parser_unknown_field"}]');
+select pg_temp.run('sevisible', 'partial', 30, '[{"code":"ai_engines_unknown","dimension":"ais","message":"text de la furnizor"},{"code":"parser_unknown_field"}]');
+-- Pozițiile au colectarea lor, separată (decizia CF): și ea parțială.
+select pg_temp.run('seranking', 'partial', 31, '[{"code":"keywords_truncated"}]');
 
 -- Publicitate, Meta Ads: fișier importat ieri, zilele −10 … −4. 7 zile din 28, toleranță 14 → la zi.
 insert into public.import_batches (id, tenant_id, brand_id, source, file_sha256, status, rows_accepted, uploaded_by, confirmed_by, confirmed_at, currency, timezone) values
@@ -125,7 +128,8 @@ select is((pg_temp.issue('delayed', 'clarity') ->> 'grace_days')::int, 1, 'C2: p
 
 select is(pg_temp.ch('rank') ->> 'state', 'current', 'C3: poziții la zi');
 select is((pg_temp.ch('rank') ->> 'covered')::int, 3, 'C3: 3 zile cu poziții');
-select is(pg_temp.ch('rank') ->> 'source', 'seomonitor', 'C3: aceeași sursă ca răspunsurile AI');
+select is(pg_temp.ch('rank') ->> 'source', 'seranking', 'C3: sursa pozițiilor e SE Ranking');
+select is(pg_temp.ch('ai') ->> 'source', 'sevisible', 'C4: sursa răspunsurilor AI e SE Visible');
 
 select is(pg_temp.ch('ai') ->> 'state', 'current', 'C4: răspunsuri AI măsurate acum două zile → la zi');
 select is((pg_temp.ch('ai') ->> 'data_as_of')::date, pg_temp.t(2), 'C4: date până la = ultima măsurare validă, nu ultima zi cu poziții');
@@ -140,7 +144,7 @@ select is(pg_temp.ch('ai') ->> 'last_run_status', 'partial', 'C5: ultima rulare 
 select is(pg_temp.ch('ai') -> 'last_run_errors', '[{"code": "ai_engines_unknown", "dimension": "ais"}, {"code": "parser_unknown_field", "dimension": null}]'::jsonb,
   'C5: codurile de eroare, fără mesajul furnizorului');
 select isnt(pg_temp.issue('last_run_partial', 'ai'), null, 'C5: și apare ca problemă deschisă pe răspunsurile AI');
-select isnt(pg_temp.issue('last_run_partial', 'rank'), null, 'C5: și pe poziții (aceeași colectare)');
+select isnt(pg_temp.issue('last_run_partial', 'rank'), null, 'C5: și pe poziții, din colectarea lor');
 
 select is(pg_temp.ch('meta_ads') ->> 'state', 'current', 'C6: fișier importat, date în toleranță → la zi');
 select is(pg_temp.ch('meta_ads') ->> 'last_import_method', 'csv', 'C6: ultimul import a fost un fișier');
@@ -209,7 +213,9 @@ select tests.authenticate_as('30000000-0000-0000-0000-000000000003');
 select lives_ok($$ select public.brand_data_status('20000000-0000-0000-0000-000000000012') $$, 'A2: account-ul cu acces la 1B o vede pe a lui 1B');
 -- Cheia Google a clientului e acum validă, deci și GA4 al lui 1B e conectat; date nu are.
 select is((select jsonb_agg(c ->> 'key') from jsonb_array_elements(public.brand_data_status('20000000-0000-0000-0000-000000000012') -> 'channels') c where c ->> 'state' <> 'not_connected'),
-  '["ga4"]'::jsonb, 'A2: 1B are urmărit doar ce e al lui');
+  '["ai", "rank", "ga4"]'::jsonb, 'A2: 1B are urmărit doar ce e al lui: traficul și, prin cheia clientului, proiectele lui de poziții și de răspunsuri AI');
+select is((select jsonb_agg(c ->> 'state' order by c ->> 'key') from jsonb_array_elements(public.brand_data_status('20000000-0000-0000-0000-000000000012') -> 'channels') c where c ->> 'key' in ('ai', 'rank')),
+  '["no_data", "no_data"]'::jsonb, 'A2: pozițiile și răspunsurile AI ale lui 1A (același client) nu sunt ale lui 1B');
 select is((select c ->> 'state' from jsonb_array_elements(public.brand_data_status('20000000-0000-0000-0000-000000000012') -> 'channels') c where c ->> 'key' = 'ga4'), 'no_data',
   'A2: conectat, fără nicio zi cu date → fără date; zilele lui 1A (același client) nu sunt ale lui');
 select ok((public.brand_data_status('20000000-0000-0000-0000-000000000012') -> 'summary' ->> 'last_import_at')::timestamptz < now() - interval '30 days',

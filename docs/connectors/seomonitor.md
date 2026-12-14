@@ -1,5 +1,8 @@
 # SEOmonitor
 
+> **Arhivă (decizia CF, 14 dec. 2026).** Integrarea cu SEOmonitor a fost scoasă din produs: colectorul, fluxul zilnic, cardul de conectare și maparea grupurilor nu mai există. Documentul rămâne doar ca să explice datele adunate până la acea dată (tabelele `seomonitor_*`, rulările vechi din `sync_runs`). Pozițiile vin de acum din SE Ranking, iar răspunsurile AI din SE Visible; vezi `docs/decisions.md`, CF.
+
+
 **Ce aduce:** pentru fiecare brand: rankuri zilnice desktop și mobile, visibility, prezența brandului în răspunsurile AI (ChatGPT, Gemini, Perplexity) și în Google AI Overview, citări și concurenți. Ultimele 35 de zile se reimportă la fiecare rulare.
 
 **Timp:** ~20 de minute per client, plus maparea grupurilor.

@@ -1,6 +1,6 @@
 import { test, describe, before } from 'node:test'
 import assert from 'node:assert/strict'
-import { discover, GA4_ACCOUNTS_URL, GOOGLE_TOKEN_URL, GSC_SITES_URL } from './discover.ts'
+import { discover, GA4_ACCOUNTS_URL, GOOGLE_TOKEN_URL, GSC_SITES_URL, SERANKING_SITES_URL, SEVISIBLE_PROJECTS_URL } from './discover.ts'
 
 // Răspunsurile de test sunt construite după documentația fiecărui API („derivat din documentație, neconfirmat”).
 const NOW = new Date('2026-10-12T10:00:00Z')
@@ -95,7 +95,7 @@ describe('Google: proprietăți GA4 și site-uri Search Console', () => {
   })
 })
 
-describe('Planable, Meta, SEOmonitor', () => {
+describe('Planable, Meta', () => {
   test('Planable: workspace-urile tokenului', async () => {
     const { fetch } = fakeFetch({ 'https://api.planable.io/api/v1/workspaces': () => json({ data: [{ id: 'ws1', name: 'Minimartieni', timezone: 'Europe/Bucharest' }, { name: 'fără id' }] }) })
     assert.deepEqual(await discover('planable', 'pln_x', fetch, NOW), { ok: true, truncated: false, accounts: [{ id: 'ws1', name: 'Minimartieni', detail: 'Europe/Bucharest' }] })
@@ -126,39 +126,80 @@ describe('Planable, Meta, SEOmonitor', () => {
     assert.equal(calls.length, 1)
   })
 
-  test('SEOmonitor: campaniile cu domeniul; tokenul brut în Authorization', async () => {
-    const { fetch, calls } = fakeFetch({
-      'https://apigw.seomonitor.com/v3/dashboard/v3.0/campaigns/tracked': () => json([{ campaign_info: { id: 501, name: 'Minimartieni', domain: 'minimartieni.ro' } }, { campaign_info: {} }]),
-    })
-    assert.deepEqual(await discover('seomonitor', 'jwt', fetch, NOW), { ok: true, truncated: false, accounts: [{ id: '501', name: 'Minimartieni', detail: 'minimartieni.ro' }] })
-    assert.equal((calls[0]!.init?.headers as Record<string, string>).Authorization, 'jwt')
+  test('eroare de rețea → provider_error, nu invalid', async () => {
+    const r = await discover('planable', 'jwt', async () => { throw new Error('ECONNRESET') }, NOW)
+    assert.ok(!r.ok && r.reason === 'provider_error')
   })
+})
 
-  test('SEOmonitor: grupurile campaniei, aplatizate, cu tipul și părintele', async () => {
+describe('SE Ranking și SE Visible: proiectele văzute de cheia clientului', () => {
+  const header = (calls: Call[]) => (calls[0]!.init?.headers as Record<string, string>).Authorization
+
+  test('SE Ranking: proiectele de poziții, cu ID numeric, domeniu și titlu; cheia doar în antet', async () => {
     const { fetch, calls } = fakeFetch({
-      'https://apigw.seomonitor.com/v3/rank-tracker/v3.0/groups': () => json([{ group_id: -1, name: 'Brand', type: 'folder', subgroups: [{ group_id: 12, name: 'Minimartieni brand', type: 'group' }] }, { group_id: 13, name: 'Vitamine copii', type: 'group' }, { name: 'fără id' }]),
+      [SERANKING_SITES_URL]: () => json([
+        { id: 1201, title: 'Proenzi RO', name: 'https://proenzi.ro/' },
+        { id: '1202', title: 'minimartieni.ro', name: 'minimartieni.ro' },
+        { id: 'abc', name: 'gresit.ro' },
+        { id: 1203 },
+      ]),
     })
-    assert.deepEqual(await discover('seomonitor_groups', 'jwt', fetch, NOW, '501'), {
+    const r = await discover('seranking', 'cheie-sr', fetch, NOW)
+    assert.deepEqual(r, {
       ok: true,
       truncated: false,
       accounts: [
-        { id: '-1', name: 'Brand', detail: 'folder' },
-        { id: '12', name: 'Minimartieni brand', detail: 'group în Brand' },
-        { id: '13', name: 'Vitamine copii', detail: 'group' },
+        { id: '1201', name: 'proenzi.ro', detail: 'Proenzi RO' },
+        { id: '1202', name: 'minimartieni.ro', detail: null },
+        { id: '1203', name: '1203', detail: null },
       ],
     })
-    assert.ok(calls[0]!.url.endsWith('groups?campaign_id=501'))
+    assert.equal(calls.length, 1)
+    assert.equal(calls[0]!.url, SERANKING_SITES_URL, 'cheia nu ajunge în adresă')
+    assert.equal(header(calls), 'Token cheie-sr')
   })
 
-  test('SEOmonitor: o campanie invalidă nu pleacă spre furnizor', async () => {
-    const { fetch, calls } = fakeFetch({})
-    const r = await discover('seomonitor_groups', 'jwt', fetch, NOW, '501&x=1')
-    assert.ok(!r.ok)
-    assert.equal(calls.length, 0)
+  test('SE Ranking: 403 (cheie lipsă sau greșită, documentat) și 401 → cheie refuzată; 429 și un răspuns care nu e listă nu o invalidează', async () => {
+    for (const status of [401, 403]) {
+      const r = await discover('seranking', 'x', fakeFetch({ [SERANKING_SITES_URL]: () => json({ message: 'Incorrect token' }, status) }).fetch, NOW)
+      assert.ok(!r.ok && r.reason === 'invalid' && r.status === status && /a refuzat cheia/.test(r.message) && /API → Dashboard/.test(r.message))
+    }
+    const limited = await discover('seranking', 'x', fakeFetch({ [SERANKING_SITES_URL]: () => json({}, 429) }).fetch, NOW)
+    assert.ok(!limited.ok && limited.reason === 'rate_limited')
+    const odd = await discover('seranking', 'x', fakeFetch({ [SERANKING_SITES_URL]: () => json({ sites: [] }) }).fetch, NOW)
+    assert.ok(!odd.ok && odd.reason === 'provider_error')
   })
 
-  test('eroare de rețea → provider_error, nu invalid', async () => {
-    const r = await discover('seomonitor', 'jwt', async () => { throw new Error('ECONNRESET') }, NOW)
-    assert.ok(!r.ok && r.reason === 'provider_error')
+  test('SE Visible: proiectele AI, cu UUID (în litere mici), domeniu și brand; un id care nu e UUID e sărit', async () => {
+    const { fetch, calls } = fakeFetch({
+      [SEVISIBLE_PROJECTS_URL]: () => json([
+        { id: '550E8400-E29B-41D4-A716-446655440000', domain: 'https://lavazza.com', brand_names: ['Lavazza', 'Lavazza Blue'], status: 'success' },
+        { id: '660e8400-e29b-41d4-a716-446655440001', brand_names: ['Fără domeniu'] },
+        { id: '../subscription', domain: 'gresit.ro' },
+      ]),
+    })
+    const r = await discover('sevisible', 'cheie-sr', fetch, NOW)
+    assert.deepEqual(r, {
+      ok: true,
+      truncated: false,
+      accounts: [
+        { id: '550e8400-e29b-41d4-a716-446655440000', name: 'lavazza.com', detail: 'Lavazza, Lavazza Blue' },
+        { id: '660e8400-e29b-41d4-a716-446655440001', name: 'Fără domeniu', detail: null },
+      ],
+    })
+    assert.equal(calls[0]!.url, SEVISIBLE_PROJECTS_URL)
+    assert.equal(header(calls), 'Token cheie-sr')
+  })
+
+  test('SE Visible: 401 → cheie refuzată; 403 → contul nu are SE Visible prin API, cheia nu e invalidă', async () => {
+    const refused = await discover('sevisible', 'x', fakeFetch({ [SEVISIBLE_PROJECTS_URL]: () => json({ code: 'unauthenticated' }, 401) }).fetch, NOW)
+    assert.ok(!refused.ok && refused.reason === 'invalid')
+    const noAccess = await discover('sevisible', 'x', fakeFetch({ [SEVISIBLE_PROJECTS_URL]: () => json({}, 403) }).fetch, NOW)
+    assert.ok(!noAccess.ok && noAccess.reason === 'api_disabled' && /rămâne valabilă pentru SE Ranking/.test(noAccess.message))
+  })
+
+  test('SE Visible: și o listă paginată (`items`) e acceptată', async () => {
+    const r = await discover('sevisible', 'x', fakeFetch({ [SEVISIBLE_PROJECTS_URL]: () => json({ items: [{ id: '550e8400-e29b-41d4-a716-446655440000', domain: 'exemplu.ro' }], total: 1 }) }).fetch, NOW)
+    assert.deepEqual(r.ok && r.accounts, [{ id: '550e8400-e29b-41d4-a716-446655440000', name: 'exemplu.ro', detail: null }])
   })
 })

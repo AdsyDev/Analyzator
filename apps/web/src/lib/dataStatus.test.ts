@@ -39,8 +39,9 @@ describe('cuvintele ecranului „Starea datelor”', () => {
   })
 
   it('frecvența vine din programul colectărilor; un canal încărcat din fișier nu are program', () => {
-    // Zilnic de la decizia BK; răspunsurile AI rămân măsurate săptămânal, iar frecvența o spune.
+    // SE Visible se colectează zilnic din etapa 3 a deciziei CF; ritmul paginii rămâne săptămânal (BK-3, CF-24).
     expect(dataChannelFrequency(byKey('ai'))).toBe('Zilnic (măsurare săptămânală)')
+    // SE Ranking se colectează zilnic din etapa 2 a deciziei CF.
     expect(dataChannelFrequency(byKey('rank'))).toBe('Zilnic')
     expect(dataChannelFrequency(byKey('ga4'))).toBe('Zilnic')
     expect(dataChannelFrequency(byKey('gsc'))).toBe('Zilnic')

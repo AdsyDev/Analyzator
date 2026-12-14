@@ -2,7 +2,8 @@ import type { SourceProviderId } from '../contracts'
 
 /** Numele și monograma surselor. Cheile sunt `provider` din conexiuni și `primary_source` din registru. */
 export const PROVIDER_LABELS: Record<SourceProviderId, { name: string; mono: string }> = {
-  seomonitor: { name: 'SEOmonitor', mono: 'SM' },
+  seranking: { name: 'SE Ranking', mono: 'SR' },
+  sevisible: { name: 'SE Visible', mono: 'SV' },
   ga4: { name: 'Google Analytics 4', mono: 'GA' },
   gsc: { name: 'Search Console', mono: 'SC' },
   clarity: { name: 'Microsoft Clarity', mono: 'CL' },
@@ -16,6 +17,8 @@ export const PROVIDER_LABELS: Record<SourceProviderId, { name: string; mono: str
 
 /** `primary_source` din registru care nu e un card de conexiune: Planable scrie separat Analytics și Listening. */
 const REGISTRY_SOURCE_NAMES: Record<string, string> = {
+  // Arhivă (decizia CF): rulările vechi și versiunile vechi din registru păstrează cheia sursei oprite pe 14 dec. 2026.
+  seomonitor: 'SEOmonitor (sursă oprită)',
   planable_listening: 'Planable Listening',
   planable_analytics: 'Planable Analytics',
   planable_listening_competitors: 'Planable Listening (competitori)',
@@ -35,6 +38,9 @@ export function sourceName(key: string): string {
  * de administrare și pentru fâșia de actualitate, vizibile doar rolurilor de agenție.
  */
 const CHANNELS: Record<string, string> = {
+  seranking: 'Poziții în căutări',
+  sevisible: 'Răspunsuri AI',
+  // Arhivă: analizele și dovezile înghețate înainte de 14 dec. 2026 poartă cheia sursei vechi.
   seomonitor: 'Poziții în căutări',
   gsc: 'Căutări Google',
   ga4: 'Trafic pe site',
@@ -53,7 +59,7 @@ const CHANNELS: Record<string, string> = {
 }
 
 /**
- * Canalul unei surse. Metricile AI vin din aceeași sursă ca pozițiile, dar sunt alt canal: de aceea contează și cheia metricii.
+ * Canalul unei surse. În arhivă, metricile AI poartă aceeași cheie de sursă ca pozițiile, dar sunt alt canal: de aceea contează și cheia metricii.
  * O cheie necunoscută nu are canal (`null`): nu afișăm identificatorul intern și nu ghicim.
  */
 export function channelName(sourceKey: string, metricKey?: string): string | null {
@@ -63,7 +69,8 @@ export function channelName(sourceKey: string, metricKey?: string): string | nul
 
 /** Ce aduce fiecare sursă, în română; folosit în pagina de status și în sursele fiecărui site. */
 export const PROVIDER_DESCRIPTIONS: Record<SourceProviderId, string> = {
-  seomonitor: 'Vizibilitate SEO, poziții în Google și prezența în răspunsurile AI.',
+  seranking: 'Vizibilitate SEO și poziții în Google.',
+  sevisible: 'Prezența brandului în răspunsurile asistenților AI.',
   ga4: 'Sesiuni, utilizatori și evenimente cheie din site.',
   gsc: 'Clickuri, afișări, CTR și poziție medie din Google Search.',
   clarity: 'Comportament pe site: rage clicks, dead clicks, quick backs, scroll depth.',

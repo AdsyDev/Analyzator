@@ -194,13 +194,13 @@ export const BRAND_MODULES: Record<string, BrandModule> = {
     title: 'Imagine de ansamblu',
     headline: 'Imaginea completă a brandului',
     subtitle: () => 'Vizibilitate, reputație și oportunități într-un singur loc. Apasă pe orice indicator ca să vezi înregistrările din spatele lui.',
-    sources: ['seomonitor', 'gsc', 'ga4', 'planable'],
+    sources: ['seranking', 'sevisible', 'gsc', 'ga4', 'planable'],
     filters: [],
     exportReport: true,
     assistantPanel: true,
   },
-  ai: { segment: 'ai', title: 'Vizibilitate în AI', subtitle: () => 'Cum apare brandul în răspunsurile asistenților AI, pe aceleași întrebări rulate repetat.', sources: ['seomonitor'], filters: [ENGINE_FILTER], dynamicFilter: AI_GROUPS },
-  seo: { segment: 'seo', title: 'Căutări și SEO', subtitle: () => 'Prezența în Google: cât de căutat este brandul, pe ce poziții apare și ce subiecte acoperă competitorii înaintea lui.', sources: ['seomonitor', 'gsc'], filters: [KEYWORD_TYPE_FILTER] },
+  ai: { segment: 'ai', title: 'Vizibilitate în AI', subtitle: () => 'Cum apare brandul în răspunsurile asistenților AI, pe aceleași întrebări rulate repetat.', sources: ['sevisible'], filters: [ENGINE_FILTER], dynamicFilter: AI_GROUPS },
+  seo: { segment: 'seo', title: 'Căutări și SEO', subtitle: () => 'Prezența în Google: cât de căutat este brandul, pe ce poziții apare și ce subiecte acoperă competitorii înaintea lui.', sources: ['seranking', 'gsc'], filters: [KEYWORD_TYPE_FILTER] },
   // Fără `sources`: fâșia „Starea datelor” ar arăta actualitatea Search Analytics, nu ziua inspecției (pe care pagina o spune singură).
   indexing: { segment: 'indexing', title: 'Indexare și crawling', subtitle: () => 'Ce pagini poate citi și arăta Google, după ultima inspecție.', sources: [], filters: [], noPeriod: true },
   traffic: { segment: 'traffic', title: 'Trafic și conversii', subtitle: () => 'Ce se întâmplă după click: vizite, acțiuni importante și calitatea măsurării.', sources: ['ga4'], filters: [DEVICE_FILTER] },
@@ -236,7 +236,7 @@ export const BRAND_MODULES: Record<string, BrandModule> = {
   // Starea datelor arată ultima stare cunoscută pe o fereastră fixă de 28 de zile: fără perioadă și fără fâșia de actualitate (pagina e detaliul ei).
   sources: { segment: 'sources', title: 'Starea datelor', subtitle: () => 'Cât de proaspete și cât de complete sunt datele, pe fiecare canal. Aici vezi dacă te poți baza pe un indicator.', sources: [], filters: [], noPeriod: true },
   domains: { segment: 'domains', title: 'Domenii citate', subtitle: () => 'Ce fel de sursă este fiecare domeniu citat în răspunsurile AI. Clasificarea hrănește blocul „Cine este citat în răspunsuri”.', sources: [], filters: [], noPeriod: true },
-  reports: { segment: 'reports', title: 'Rapoarte', subtitle: () => 'Raportul perioadei alese: indicatorii și analizele publicate, gata de tipărit, de salvat ca PDF sau de exportat în CSV.', sources: ['seomonitor', 'gsc', 'ga4', 'planable'], filters: [] },
+  reports: { segment: 'reports', title: 'Rapoarte', subtitle: () => 'Raportul perioadei alese: indicatorii și analizele publicate, gata de tipărit, de salvat ca PDF sau de exportat în CSV.', sources: ['seranking', 'sevisible', 'gsc', 'ga4', 'planable'], filters: [] },
 }
 
 export interface AdminModule {
@@ -248,5 +248,5 @@ export interface AdminModule {
 export const ADMIN_MODULES: Record<string, AdminModule> = {
   clients: { segment: 'clients', title: 'Clienți și site-uri', subtitle: () => 'Fiecare client are unul sau mai multe spații de brand. Un spațiu înseamnă un site, setul lui de competitori și sursele de date; sursele se conectează din pagina site-ului.' },
   users: { segment: 'users', title: 'Utilizatori', subtitle: () => 'Persoanele cu acces la spațiile de brand.' },
-  config: { segment: 'config', title: 'Configurare', subtitle: () => 'Competitori cu versiune și dată efectivă, aliasuri și maparea grupurilor SEOmonitor la branduri.' },
+  config: { segment: 'config', title: 'Configurare', subtitle: () => 'Competitori cu versiune și dată efectivă, termeni de brand și aliasuri.' },
 }

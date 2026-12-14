@@ -66,17 +66,17 @@ describe('validateSet: aceleași reguli ca create_competitor_set_version', () =>
 })
 
 describe('discover: ce există deja în date, fără scriere', () => {
-  test('cuvinte cu mențiuni, profiluri cu urmăritori, domenii SEOmonitor fără domeniul propriu; nimic scris', async () => {
+  test('cuvinte cu mențiuni, profiluri cu urmăritori, domenii din răspunsurile AI fără domeniul propriu; nimic scris', async () => {
     const d = db()
     const out = await discover(d, TODAY)
     const p = out.find((b) => b.brand.slug === 'proenzi')!
     assert.deepEqual(p.planable_keywords, [{ keyword: 'Artrostop', mentions_35d: 2, covered_to: '2026-11-23' }])
     assert.deepEqual(p.planable_profiles, [{ handle: 'flexamin.ro', name: 'Flexamin', followers: 1210, posts_35d: 3 }])
-    assert.deepEqual(p.seomonitor_domains, [{ domain: 'flexamin.ro', keywords: 2 }], 'www. unificat, domeniul propriu exclus')
+    assert.deepEqual(p.ai_domains, [{ domain: 'flexamin.ro', keywords: 2 }], 'www. unificat, domeniul propriu exclus')
     assert.ok(!d.log.some((l) => l.op !== 'select'), 'doar citiri')
     assert.match(discoveryReport(out), /Artrostop \(2\)/)
     const other = out.find((b) => b.brand.slug === 'alt-brand')!
-    assert.deepEqual([other.planable_keywords, other.planable_profiles, other.seomonitor_domains], [[], [], []], 'datele unui client nu ajung la altul')
+    assert.deepEqual([other.planable_keywords, other.planable_profiles, other.ai_domains], [[], [], []], 'datele unui client nu ajung la altul')
   })
 })
 

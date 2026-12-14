@@ -1,7 +1,7 @@
 import type { KpiSlot } from '../shared/slots'
 
 /**
- * KPI-urile din spec cap. 13, din registrul de metrici (D-15). Din versiunea 2 (H-2) numără doar asistenții AI. Recommendation Rate nu are observații (SEOmonitor nu dă
+ * KPI-urile din spec cap. 13, din registrul de metrici (D-15). Din versiunea 2 (H-2) numără doar asistenții AI. Recommendation Rate nu are observații (sursa veche nu dădea
  * recomandarea explicită) și apare indisponibil, fără valoare estimată.
  */
 export const AI_KPI_SLOTS: readonly KpiSlot[] = [

@@ -14,12 +14,14 @@ const WEEKLY: Schedule = { kind: 'weekly', weekday: 2, hour: 6, minute: 0 }
 const DAILY_MORNING: Schedule = { kind: 'daily', hour: 6, minute: 0 }
 
 export const COLLECTION_SCHEDULE: Partial<Record<SourceProviderId, Schedule>> = {
-  // Colectarea e zilnică, dar răspunsurile AI sunt măsurate de furnizor o dată pe săptămână: vezi `dataChannelFrequency`.
-  seomonitor: DAILY_MORNING,
   ga4: DAILY_MORNING,
   gsc: DAILY_MORNING,
   // Zilnic din 4 dec. 2026 (decizia BI); fereastra reimportată rămâne de 35 de zile.
   planable: { kind: 'daily', hour: 5, minute: 15 },
+  // Pozițiile în Google, din SE Ranking (decizia CF): zilnic, până la ziua de ieri.
+  seranking: { kind: 'daily', hour: 6, minute: 30 },
+  // Răspunsurile asistenților AI, din SE Visible (decizia CF): zilnic, până la ziua de ieri.
+  sevisible: { kind: 'daily', hour: 7, minute: 0 },
   google_ads: WEEKLY,
   meta_ads: WEEKLY,
   tiktok_ads: WEEKLY,
@@ -27,6 +29,13 @@ export const COLLECTION_SCHEDULE: Partial<Record<SourceProviderId, Schedule>> = 
   clarity: { kind: 'daily', hour: 0, minute: 5 },
   airbyte: { kind: 'daily', hour: 8, minute: 20 },
 }
+
+/**
+ * Sursele fără o colectare programată încă. Lista e goală de când SE Ranking (etapa 2) și SE Visible (etapa 3 a deciziei
+ * CF) au colectorii lor; rămâne pentru o sursă nouă care apare în produs înaintea colectorului ei: fără „următoarea
+ * actualizare”, cu frecvența „Încă neprogramată”.
+ */
+export const NOT_YET_SCHEDULED: readonly SourceProviderId[] = []
 
 const PARTS = new Intl.DateTimeFormat('en-GB', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
 

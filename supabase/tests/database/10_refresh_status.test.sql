@@ -19,11 +19,14 @@ end $$;
 select tests.authenticate_as('30000000-0000-0000-0000-000000000001');
 select is(pg_temp.st('20000000-0000-0000-0000-000000000011', 'meta_ads', 'state'), 'not_connected', 'S1: CSV fără import → not_connected');
 select is(pg_temp.st('20000000-0000-0000-0000-000000000011', 'meta_ads', 'reason'), 'no_import', 'S1: motivul: no_import');
-select is(pg_temp.st('20000000-0000-0000-0000-000000000011', 'seomonitor', 'state'), 'not_connected', 'S1: SEOmonitor fără mapare → not_connected');
+select is(pg_temp.st('20000000-0000-0000-0000-000000000011', 'seranking', 'reason'), 'credential_missing', 'S1: pozițiile au proiectul legat, dar clientul nu are cheia SE Ranking → credential_missing');
+select is(pg_temp.st('20000000-0000-0000-0000-000000000011', 'sevisible', 'state'), 'not_connected', 'S1: la fel răspunsurile AI → not_connected');
+select is(pg_temp.st('20000000-0000-0000-0000-000000000021', 'seranking', 'reason'), null, 'S1: alt client nu vede sursa (fără acces la brand)');
+select is_empty($$ select 1 from public.source_status where source = 'seomonitor' $$, 'S1: sursa oprită nu mai are rând de stare (decizia CF)');
 select is(pg_temp.st('20000000-0000-0000-0000-000000000011', 'gsc', 'state'), 'not_connected', 'S1: GSC fără conexiune → not_connected');
 select is(pg_temp.st('20000000-0000-0000-0000-000000000011', 'ga4', 'reason'), 'credential_missing', 'S1: GA4 există, dar credentialul Google lipsește → credential_missing');
 select is(pg_temp.st('20000000-0000-0000-0000-000000000011', 'clarity', 'reason'), 'credential_missing', 'S1: Clarity fără token → credential_missing');
-select is((select count(*)::int from public.source_status where brand_id = '20000000-0000-0000-0000-000000000011'), 9, 'S1: fiecare brand are un rând pentru fiecare dintre cele 9 surse');
+select is((select count(*)::int from public.source_status where brand_id = '20000000-0000-0000-0000-000000000011'), 10, 'S1: fiecare brand are un rând pentru fiecare dintre cele 10 surse');
 select is((select coverage from public.source_status where brand_id = '20000000-0000-0000-0000-000000000011' and source = 'ga4'), 0::numeric, 'S1: acoperire 0, nu null, pentru o sursă API fără date');
 select is((select data_as_of from public.source_status where brand_id = '20000000-0000-0000-0000-000000000011' and source = 'ga4'), null, 'S1: data_as_of null fără date');
 select is((select coverage from public.source_status where brand_id = '20000000-0000-0000-0000-000000000011' and source = 'planable_listening'), null,
@@ -139,7 +142,7 @@ reset role;
 -- ===== Statusul per rol ==========================================================================================================================
 
 select tests.authenticate_as('30000000-0000-0000-0000-000000000002');
-select is((select count(*)::int from public.source_status), 9, 'R1: strategistul cu acces vede statusul brandului lui (9 surse), nu al altora');
+select is((select count(*)::int from public.source_status), 10, 'R1: strategistul cu acces vede statusul brandului lui (10 surse), nu al altora');
 select is((select count(distinct brand_id)::int from public.source_status), 1, 'R1: doar brandul la care are acces');
 reset role;
 select tests.authenticate_as('30000000-0000-0000-0000-000000000003');

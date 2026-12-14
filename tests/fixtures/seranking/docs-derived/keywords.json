@@ -1,0 +1,17 @@
+[
+  {
+    "id": "1",
+    "name": "key1",
+    "group_id": "2",
+    "link": null,
+    "first_check_date": "2015-02-17"
+  },
+  {
+    "id": "2",
+    "name": "key2",
+    "group_id": "2",
+    "link": "http://mysite.com/",
+    "first_check_date": null,
+    "tags": []
+  }
+]

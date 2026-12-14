@@ -25,7 +25,7 @@ type ConnectionRow = {
 
 export type SkippedConnection = { id: string; reason: string }
 
-/** Conexiune la nivel de client (un cont de furnizor pentru mai multe branduri), de ex. SEOmonitor. */
+/** Conexiune la nivel de client (un cont de furnizor pentru mai multe branduri). */
 export type TenantConnection = Omit<SourceConnection, 'brand_id'> & { brand_id: string | null }
 
 /**
@@ -104,7 +104,7 @@ export async function recordProviderCalls(
   db: Db,
   entry: {
     tenant_id: string
-    /** null pentru conexiunile la nivel de client (de ex. SEOmonitor). */
+    /** null pentru conexiunile la nivel de client (un cont pentru mai multe branduri). */
     brand_id: string | null
     source_connection_id: string
     call_date_utc: string

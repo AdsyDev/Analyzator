@@ -180,12 +180,15 @@ describe('config (supabase)', () => {
     const body = {
       brand_id: 'b1',
       planable: { outcome: 'ok', message: null, competitors: [{ platform: 'instagram', handle: 'alfa', name: 'Alfa', tracked_from: ['Brand'] }], pages_checked: 1, notes: [] },
-      seomonitor: { outcome: 'not_connected', message: 'Clientul nu are SEOmonitor conectat.', since: '2026-07-26', domains: [] },
+      ai_domains: { outcome: 'not_connected', message: 'Brandul nu are urmărirea răspunsurilor AI conectată.', since: '2026-07-26', domains: [] },
     }
     const fake = fakeDataClient({ invoke: () => ({ data: body }) })
     const r = await createSupabaseConfig(fake.client, NOW).competitorSuggestions('b1')
     expect(fake.invocations).toEqual([{ name: 'source-credentials', body: { action: 'competitor_suggestions', brand_id: 'b1' } }])
-    expect(r).toEqual({ kind: 'ready', data: { planable: { outcome: 'ok', message: null, competitors: body.planable.competitors, notes: [] }, seomonitor: { outcome: 'not_connected', message: body.seomonitor.message, since: '2026-07-26', domains: [] } } })
+    expect(r).toEqual({ kind: 'ready', data: { planable: { outcome: 'ok', message: null, competitors: body.planable.competitors, notes: [] }, ai_domains: { outcome: 'not_connected', message: body.ai_domains.message, since: '2026-07-26', domains: [] } } })
+    // Câmpul vechi `seomonitor` (dinainte de decizia CF) nu mai e acceptat în locul lui `ai_domains`.
+    const old = fakeDataClient({ invoke: () => ({ data: { brand_id: 'b1', planable: body.planable, seomonitor: body.ai_domains } }) })
+    expect((await createSupabaseConfig(old.client, NOW).competitorSuggestions('b1')).kind).toBe('error')
     const odd = fakeDataClient({ invoke: () => ({ data: { ...body, planable: { ...body.planable, outcome: 'maybe' } } }) })
     expect((await createSupabaseConfig(odd.client, NOW).competitorSuggestions('b1')).kind).toBe('error')
     const refused = fakeDataClient({ invoke: () => ({ error: { context: { json: async () => ({ error: 'Doar agency_admin al clientului poate gestiona sursele.' }) } } }) })
@@ -195,48 +198,6 @@ describe('config (supabase)', () => {
   it('aliasurile: „Sursă neconectată" cu motiv (nu există tabel)', async () => {
     const { client } = fakeDataClient()
     expect((await createSupabaseConfig(client, NOW).aliases('b1')).kind).toBe('not_connected')
-  })
-
-  it('maparea SEOmonitor: ultima versiune în vigoare per grup, fără cele viitoare', async () => {
-    const row = (o: Record<string, unknown>) => ({ campaign_id: '1', group_id: '10', version: 1, effective_from: '2026-09-01', mapping_kind: 'brand', brand_id: 'b1', brand_type: 'branded', is_primary_visibility: false, note: null, ...o })
-    const { client } = fakeDataClient({ tables: { seomonitor_group_mappings: [row({}), row({ version: 2, effective_from: '2026-10-01', brand_type: 'nonbranded' }), row({ version: 3, effective_from: '2026-12-01' }), row({ group_id: '11', mapping_kind: 'excluded', brand_id: null, brand_type: null })] } })
-    const r = await createSupabaseConfig(client, NOW).seomonitorMappings()
-    if (r.kind !== 'ready') throw new Error('nu e ready')
-    expect(r.data.map((m) => [m.group_id, m.version, m.kind])).toEqual(expect.arrayContaining([['10', 2, 'brand'], ['11', 1, 'excluded']]))
-    expect(r.data).toHaveLength(2)
-  })
-
-  it('saveSeomonitorMappings: versiunea următoare per grup, în vigoare de ieri, cu autorul sesiunii; filtrat pe client și conexiune', async () => {
-    const { client, calls } = fakeDataClient({
-      userId: 'u-admin',
-      tables: {
-        seomonitor_group_mappings: [
-          { tenant_id: 't1', source_id: 's1', campaign_id: '501', group_id: '12', version: 2 },
-          { tenant_id: 't1', source_id: 's1', campaign_id: '501', group_id: '12', version: 1 },
-          { tenant_id: 't2', source_id: 's9', campaign_id: '501', group_id: '13', version: 7 },
-        ],
-      },
-    })
-    const r = await createSupabaseConfig(client, NOW).saveSeomonitorMappings('t1', 's1', [
-      { campaign_id: '501', group_id: '12', kind: 'brand', brand_id: 'b1', brand_type: 'branded', is_primary_visibility: true },
-      { campaign_id: '501', group_id: '13', kind: 'excluded', brand_id: null, brand_type: null, is_primary_visibility: false },
-    ])
-    expect(r).toEqual({ kind: 'ready', data: { effective_from: '2026-10-07' } })
-    const read = calls.find((c) => c.op === 'select' && c.table === 'seomonitor_group_mappings')!
-    expect(read.filters).toEqual(expect.arrayContaining([['tenant_id', 'eq', 't1'], ['source_id', 'eq', 's1']]))
-    const insert = calls.find((c) => c.op === 'insert')!.payload as Array<Record<string, unknown>>
-    expect(insert.map((i) => [i.group_id, i.version, i.mapping_kind, i.effective_from, i.created_by])).toEqual([
-      ['12', 3, 'brand', '2026-10-07', 'u-admin'],
-      ['13', 1, 'excluded', '2026-10-07', 'u-admin'],
-    ])
-    expect(insert[1]).toMatchObject({ brand_id: null, brand_type: null, is_primary_visibility: false })
-  })
-
-  it('saveSeomonitorMappings: fără sesiune sau fără drept, mesaj clar', async () => {
-    const row = [{ campaign_id: '1', group_id: '2', kind: 'excluded' as const, brand_id: null, brand_type: null, is_primary_visibility: false }]
-    expect((await createSupabaseConfig(fakeDataClient({ userId: null }).client, NOW).saveSeomonitorMappings('t1', 's1', row)).kind).toBe('error')
-    const denied = await createSupabaseConfig(fakeDataClient({ errors: { 'seomonitor_group_mappings:insert': { code: '42501', message: 'rls' } } }).client, NOW).saveSeomonitorMappings('t1', 's1', row)
-    expect(denied).toEqual({ kind: 'error', message: 'Doar administratorii agenției pot mapa grupurile SEOmonitor.' })
   })
 })
 

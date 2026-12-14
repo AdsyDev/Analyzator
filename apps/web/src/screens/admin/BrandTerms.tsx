@@ -63,7 +63,7 @@ export function BrandTermsSection({ brand }: { brand: Brand }) {
                 ))}
               </ul>
               <div className="flex flex-col gap-1 text-[12.5px] leading-snug text-text-2">
-                <p>Un termen are volum de căutare doar dacă e și cuvânt urmărit în SEOmonitor, pentru acest brand. Adaugă acolo numele brandului și ale competitorilor; volumul apare aici după următoarea colectare.</p>
+                <p>Un termen are volum de căutare doar dacă e și cuvânt urmărit în SE Ranking, pentru acest brand. Adaugă acolo numele brandului și ale competitorilor; volumul apare aici după următoarea colectare.</p>
                 <p>Scrie termenii cum îi caută oamenii. Literele mari și diacriticele nu contează: „Preț” și „pret” sunt același termen.</p>
                 {!d.tracking_connected && <p>Pozițiile în căutări nu sunt colectate pentru acest brand, deci niciun termen nu are încă volum.</p>}
                 {!d.has_set && <p>Brandul nu are un set de competitori; fără el, cota de căutare nu are cu cine să fie comparată.</p>}

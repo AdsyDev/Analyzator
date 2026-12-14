@@ -21,8 +21,8 @@ describe('pagina site-ului: sursele, fiecare conectată pe site (fixtures de pre
     await pageReady('Site și surse')
     const section = (await screen.findByRole('heading', { level: 2, name: 'Surse' })).closest('section')!
     const cards = within(section).getAllByRole('article')
-    expect(cards.map((a) => a.getAttribute('aria-label'))).toEqual(['Google Analytics 4', 'Search Console', 'Microsoft Clarity', 'SEOmonitor', 'Planable', 'Meta Ads', 'Google Ads', 'TikTok Ads', 'Airbyte (Paid Ads)', 'Import CSV'])
-    expect(cards.map((a) => a.getAttribute('data-state')).slice(0, 5)).toEqual(['connected', 'stale', 'error', 'partial', 'not_connected'])
+    expect(cards.map((a) => a.getAttribute('aria-label'))).toEqual(['Google Analytics 4', 'Search Console', 'Microsoft Clarity', 'SE Ranking', 'SE Visible', 'Planable', 'Meta Ads', 'Google Ads', 'TikTok Ads', 'Airbyte (Paid Ads)', 'Import CSV'])
+    expect(cards.map((a) => a.getAttribute('data-state')).slice(0, 6)).toEqual(['connected', 'stale', 'error', 'partial', 'connected', 'not_connected'])
     const admin = screen.getByRole('navigation', { name: 'Administrare' })
     expect(within(admin).queryByRole('link', { name: 'Surse' })).toBeNull()
   })
@@ -110,7 +110,7 @@ describe('pagina site-ului: sursele, fiecare conectată pe site (fixtures de pre
     expect(within(conn).getByText('sc-domain:proenzi.example')).toBeInTheDocument()
   })
 
-  it('Planable: tokenul salvat pe un site e refolosit automat pe celelalte site-uri ale clientului', async () => {
+  it('Planable: tokenul salvat pe un site e refolosit automat pe celelalte site-uri ale clientului; „Schimbă cheia” îl rotește', async () => {
     renderApp({ route: site('brand-urinal') })
     await pageReady('Site și surse')
     let card = await open('Planable')
@@ -142,6 +142,13 @@ describe('pagina site-ului: sursele, fiecare conectată pe site (fixtures de pre
     expect(within(card).getByText(/Folosește cheia clientului STADA România/)).toBeInTheDocument()
     expect(within(card).queryByLabelText('Token API')).toBeNull()
     expect(await within(card).findByLabelText('Workspace-ul Planable')).toHaveValue('ws-brand-proenzi')
+
+    // „Schimbă cheia” rotește tokenul clientului, fără să-l afișeze.
+    await userEvent.click(within(card).getByRole('button', { name: 'Schimbă cheia' }))
+    await userEvent.type(within(card).getByLabelText('Rotește tokenul'), 'pln_rotit456')
+    await userEvent.click(within(card).getByRole('button', { name: 'Salvează' }))
+    expect(await within(card).findByText('Token salvat. Testează conexiunea pentru a confirma că funcționează.')).toBeInTheDocument()
+    expect(document.body.textContent).not.toContain('pln_rotit456')
   })
 
   it('selectorul: altă alegere din listă sau introducere manuală', async () => {
@@ -190,100 +197,68 @@ describe('pagina site-ului: sursele, fiecare conectată pe site (fixtures de pre
     expect(within(form).getByLabelText('Property ID GA4')).toBeInTheDocument()
   })
 
-  it('lista nu poate fi citită: motivul, „Reîncarcă lista” și câmpul manual', async () => {
-    renderApp({
-      route: site('brand-urinal'),
-      wrap: (b) => ({
-        ...b,
-        sources: { ...b.sources, listAccounts: async () => ({ kind: 'ready' as const, data: { outcome: 'api_disabled' as const, credential_status: 'valid' as const, accounts: [], truncated: false, message: 'Google Analytics Admin API nu e activat în proiectul Google Cloud al cheii.' } }) },
-      }),
-    })
+  it('SE Ranking și SE Visible (decizia CF): o singură cheie a clientului, apoi proiectul site-ului din fiecare; SEOmonitor nu mai apare', async () => {
+    renderApp({ route: site('brand-proenzi') })
     await pageReady('Site și surse')
-    const card = await open('SEOmonitor')
-    expect(await within(card).findByRole('alert')).toHaveTextContent('Google Analytics Admin API nu e activat')
-    expect(within(card).getByRole('button', { name: 'Reîncarcă' })).toBeInTheDocument()
+    const ranking = await open('SE Ranking')
+    expect(screen.queryByRole('article', { name: 'SEOmonitor' })).toBeNull()
+    expect(within(ranking).getByRole('heading', { name: 'Cheia API SE Ranking a clientului (aceeași pentru SE Visible)' })).toBeInTheDocument()
+    expect(within(ranking).getByText(/Istoricul adunat din sursa veche rămâne în pagini/)).toBeInTheDocument()
+
+    // Pasul 1: cheia, în câmp parolă, golit după salvare.
+    const account = within(ranking).getByRole('article', { name: 'Contul SE Ranking al clientului' })
+    await userEvent.type(within(account).getByLabelText('Numele contului SE Ranking'), 'AdSymphony')
+    const key = within(account).getByLabelText('Cheia API')
+    expect(key).toHaveAttribute('type', 'password')
+    await userEvent.type(key, 'cheie-sr-secreta')
+    await userEvent.click(within(account).getByRole('button', { name: 'Salvează' }))
+
+    // Pasul 2: proiectul de poziții, propus după domeniul site-ului.
+    const project = await within(ranking).findByRole('combobox', { name: 'Proiectul SE Ranking' })
+    expect((project as HTMLSelectElement).value).toMatch(/^\d+$/)
+    expect(within(ranking).getByText(/Propus după numele sau domeniul site-ului/)).toBeInTheDocument()
+    const rankingId = (project as HTMLSelectElement).value
+    await userEvent.click(within(within(ranking).getByRole('form', { name: 'Adaugă conexiunea SE Ranking' })).getByRole('button', { name: 'Adaugă conexiunea' }))
+    expect(await within(ranking).findByText(rankingId)).toBeInTheDocument()
+    expect(within(ranking).getByText('Accesul se confirmă la prima colectare, după ce cheia clientului e salvată.')).toBeInTheDocument()
+    await userEvent.click(within(ranking).getByRole('button', { name: 'Închide' }))
+
+    // SE Visible refolosește cheia: nu o mai cere, doar proiectul (UUID).
+    const visible = await open('SE Visible')
+    expect(await within(visible).findByText(/Folosește cheia clientului/)).toBeInTheDocument()
+    expect(within(visible).queryByLabelText('Cheia API')).toBeNull()
+    expect(within(visible).getByText(/Competitorii apar în pagini dacă domeniul lor din SE Visible e același/)).toBeInTheDocument()
+    const aiProject = await within(visible).findByRole('combobox', { name: 'Proiectul SE Visible' })
+    expect((aiProject as HTMLSelectElement).value).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/)
+    await userEvent.click(within(within(visible).getByRole('form', { name: 'Adaugă conexiunea SE Visible' })).getByRole('button', { name: 'Adaugă conexiunea' }))
+    expect(await within(visible).findByRole('article', { name: /^Conexiune SE Visible/ })).toBeInTheDocument()
+    expect(document.body.textContent).not.toContain('cheie-sr-secreta')
   })
 
-  it('SEOmonitor: campania propusă după domeniu; grupurile se mapează din card, cu grupul principal obligatoriu', async () => {
-    renderApp({ route: site('brand-urinal') })
+  it('SE Ranking și SE Visible: proiectul introdus manual trebuie să aibă forma cerută de colector (cifre, respectiv UUID)', async () => {
+    renderApp({ route: site('brand-proenzi') })
     await pageReady('Site și surse')
-    const card = await open('SEOmonitor')
-    const mapping = await within(card).findByRole('region', { name: 'Maparea SEOmonitor a site-ului' })
-    expect(within(mapping).getByLabelText('Campania SEOmonitor')).toHaveValue('500')
-    expect(within(mapping).getByText(/Propusă după domeniul site-ului/)).toBeInTheDocument()
-    await within(mapping).findByRole('list', { name: 'Grupurile campaniei' })
-    await userEvent.click(within(mapping).getByRole('checkbox', { name: 'Urinal brand pe Urinal' }))
-    await userEvent.click(within(mapping).getByRole('checkbox', { name: 'Urinal generic pe Urinal' }))
-    expect(within(mapping).getByRole('combobox', { name: 'Tipul grupului Urinal brand' })).toHaveValue('branded')
-    expect(within(mapping).getByRole('combobox', { name: 'Tipul grupului Urinal generic' })).toHaveValue('nonbranded')
-    const save = within(mapping).getByRole('button', { name: 'Salvează maparea' })
-    expect(save).toBeDisabled()
-    expect(within(mapping).getByText('Alege grupul principal dintre cele bifate.')).toBeInTheDocument()
-    await userEvent.click(within(mapping).getByRole('radio', { name: 'Urinal brand e grupul principal' }))
-    await userEvent.click(save)
-    expect(await within(mapping).findByText(/Maparea a fost salvată, în vigoare din/)).toBeInTheDocument()
-    expect(await within(mapping).findByText('Nicio schimbare față de maparea salvată.')).toBeInTheDocument()
-
-    // Pe alt site al clientului, același grup apare „Mapat pe Urinal” și nu se poate bifa.
-    await userEvent.click(screen.getByRole('link', { name: 'Înapoi la clienți și site-uri' }))
-    await pageReady('Clienți și site-uri')
-    await userEvent.click(await screen.findByRole('button', { name: 'Editează Proenzi și sursele lui' }))
-    await pageReady('Site și surse')
-    const other = await open('SEOmonitor')
-    const otherMapping = await within(other).findByRole('region', { name: 'Maparea SEOmonitor a site-ului' })
-    await userEvent.selectOptions(within(otherMapping).getByLabelText('Campania SEOmonitor'), '500')
-    await within(otherMapping).findByRole('list', { name: 'Grupurile campaniei' })
-    expect(within(otherMapping).getByRole('checkbox', { name: 'Urinal brand pe Proenzi' })).toBeDisabled()
-    expect(within(otherMapping).getAllByText('Mapat pe Urinal')).toHaveLength(2)
-  })
-
-  it('SEOmonitor: maparea automată apare bifată, „Automat”, ca grup principal, fără schimbări false', async () => {
-    const auto = { campaign_id: '500', group_id: '5002', version: 1, effective_from: '2026-10-11', kind: 'brand' as const, brand_id: 'brand-urinal', brand_type: null, is_primary_visibility: true, note: 'Automat: domeniul campaniei = domeniul site-ului; grupul „All keywords” e principal.' }
-    renderApp({ route: site('brand-urinal'), wrap: (b) => ({ ...b, config: { ...b.config, seomonitorMappings: async () => ({ kind: 'ready' as const, data: [auto] }) } }) })
-    await pageReady('Site și surse')
-    const card = await open('SEOmonitor')
-    const mapping = await within(card).findByRole('region', { name: 'Maparea SEOmonitor a site-ului' })
-    await within(mapping).findByRole('list', { name: 'Grupurile campaniei' })
-    expect(within(mapping).getByRole('checkbox', { name: 'Urinal generic pe Urinal' })).toBeChecked()
-    expect(within(mapping).getByText('Automat')).toBeInTheDocument()
-    expect(within(mapping).getByRole('combobox', { name: 'Tipul grupului Urinal generic' })).toHaveValue('mixed')
-    expect(within(mapping).getByRole('radio', { name: 'Urinal generic e grupul principal' })).toBeChecked()
-    expect(within(mapping).getByText('Nicio schimbare față de maparea salvată.')).toBeInTheDocument()
-  })
-
-  it('SEOmonitor: un grup scos de pe site devine exclus (versiune nouă, nimic șters)', async () => {
-    const saved: unknown[] = []
-    renderApp({
-      route: site('brand-urinal'),
-      wrap: (b) => ({ ...b, config: { ...b.config, saveSeomonitorMappings: async (t, src, rows) => (saved.push(rows), b.config.saveSeomonitorMappings(t, src, rows)) } }),
-    })
-    await pageReady('Site și surse')
-    const card = await open('SEOmonitor')
-    const mapping = await within(card).findByRole('region', { name: 'Maparea SEOmonitor a site-ului' })
-    await within(mapping).findByRole('list', { name: 'Grupurile campaniei' })
-    await userEvent.click(within(mapping).getByRole('checkbox', { name: 'Urinal brand pe Urinal' }))
-    await userEvent.click(within(mapping).getByRole('radio', { name: 'Urinal brand e grupul principal' }))
-    await userEvent.click(within(mapping).getByRole('button', { name: 'Salvează maparea' }))
-    await within(mapping).findByText(/Maparea a fost salvată/)
-    await userEvent.click(within(mapping).getByRole('checkbox', { name: 'Urinal brand pe Urinal' }))
-    await userEvent.click(within(mapping).getByRole('button', { name: 'Salvează maparea' }))
-    await waitFor(() => expect(saved).toHaveLength(2))
-    expect(saved[1]).toEqual([{ campaign_id: '500', group_id: '5001', kind: 'excluded', brand_id: null, brand_type: null, is_primary_visibility: false }])
-  })
-
-  it('SEOmonitor: contul clientului e refolosit; „Schimbă cheia” rotește tokenul; toate mapările rămân în Configurare', async () => {
-    renderApp({ route: site('brand-minimartieni') })
-    await pageReady('Site și surse')
-    const card = await open('SEOmonitor')
-    expect(within(card).getByText('Conexiune funcțională')).toBeInTheDocument()
-    await userEvent.click(within(card).getByRole('button', { name: 'Schimbă cheia' }))
-    const field = within(card).getByLabelText('Rotește tokenul')
-    await userEvent.type(field, 'jwt-secret')
-    await userEvent.click(within(card).getByRole('button', { name: 'Salvează' }))
-    expect(await within(card).findByText('Token salvat. Testează conexiunea sau așteaptă prima rulare SEOmonitor.')).toBeInTheDocument()
-    expect(document.body.textContent).not.toContain('jwt-secret')
-    await userEvent.click(within(card).getByRole('button', { name: 'Toate mapările, în Configurare' }))
-    await waitFor(() => expect(where()).toBe('/admin/config'))
+    const cases = [
+      ['SE Ranking', 'Proiectul SE Ranking', 'proiect-12', '1201'],
+      ['SE Visible', 'Proiectul SE Visible', '1201', '550E8400-E29B-41D4-A716-446655440000'],
+    ] as const
+    for (const [name, label, bad, good] of cases) {
+      const card = await open(name)
+      // Fără cheie, contul se poate adăuga, cu avertismentul că nu pornește colectarea.
+      expect(within(card).getByText(/Fără cheia clientului de la pasul 1/)).toBeInTheDocument()
+      const form = within(card).getByRole('form', { name: `Adaugă conexiunea ${name}` })
+      const input = within(form).getByLabelText(label)
+      const add = within(form).getByRole('button', { name: 'Adaugă conexiunea' })
+      await userEvent.type(input, bad)
+      expect(add).toBeDisabled()
+      await userEvent.clear(input)
+      await userEvent.type(input, good)
+      expect(add).toBeEnabled()
+      await userEvent.click(add)
+      // UUID-ul se păstrează în litere mici, cum îl compară colectorul.
+      expect(await within(card).findByText(good.toLowerCase())).toBeInTheDocument()
+      await userEvent.click(within(card).getByRole('button', { name: 'Închide' }))
+    }
   })
 
   it('Meta Ads: fără token, contul de ads se poate adăuga, cu avertismentul că nu pornește colectarea', async () => {

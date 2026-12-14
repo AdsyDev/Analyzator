@@ -1,0 +1,21 @@
+[
+  {
+    "id": 1,
+    "title": "Nike",
+    "domain": "https://nike.com",
+    "is_primary": true,
+    "aliases": [
+      { "id": 2, "title": "Nike Running" },
+      { "id": 3, "title": "Nike Basketball" }
+    ]
+  },
+  {
+    "id": 4,
+    "title": "Adidas",
+    "domain": "https://adidas.com",
+    "is_primary": false,
+    "aliases": [
+      { "id": 5, "title": "Adidas Running" }
+    ]
+  }
+]

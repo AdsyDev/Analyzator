@@ -142,7 +142,7 @@ type State = {
   brand: Record<string, unknown> | null
   admins: Set<string>
   members: Set<string>
-  seoConnected: boolean
+  aiConnected: boolean
   observations: Array<{ observed_domain: string; keyword_id: string }>
   workspace: string | null
   key: { id: string; credential_status: string } | null
@@ -178,7 +178,7 @@ function fakeFetch(): HandlerDeps['fetch'] {
     }
     if (path.startsWith('source_connections?')) {
       assert.match(path, new RegExp(`tenant_id=eq\\.${T1}`), 'conexiunile se caută explicit în tenantul brandului')
-      if (path.includes('provider=eq.seomonitor')) return ok(state.seoConnected ? [{ id: 'seo' }] : [])
+      if (path.includes('provider=eq.sevisible')) return ok(state.aiConnected ? [{ id: 'ai' }] : [])
       if (path.includes('provider=eq.planable&')) return ok(state.workspace ? [{ id: 'pln-brand', external_account_id: state.workspace }] : [])
       if (path.includes('provider=eq.planable_account')) return ok(state.key ? [state.key] : [])
     }
@@ -208,7 +208,7 @@ beforeEach(() => {
     brand: { id: B1, tenant_id: T1, domain: 'urinal.ro', status: 'active' },
     admins: new Set([ADMIN]),
     members: new Set([ADMIN, STRATEGIST]),
-    seoConnected: true,
+    aiConnected: true,
     observations: [{ observed_domain: 'cystenal.ro', keyword_id: '1' }, { observed_domain: 'urinal.ro', keyword_id: '1' }],
     workspace: 'ws-1',
     key: { id: KEY, credential_status: 'valid' },
@@ -223,10 +223,10 @@ beforeEach(() => {
 })
 
 describe('competitor_suggestions', () => {
-  test('ambele surse: domenii din SEOmonitor, profiluri din Planable; contorizare, audit, fără token în răspuns', async () => {
+  test('ambele surse: domenii din răspunsurile AI, profiluri din Planable; contorizare, audit, fără token în răspuns', async () => {
     const r = await call({ action: 'competitor_suggestions', brand_id: B1 })
     assert.equal(r.status, 200)
-    assert.deepEqual(r.body.seomonitor, { outcome: 'ok', message: null, since: '2026-07-26', domains: [{ domain: 'cystenal.ro', keywords: 1 }] })
+    assert.deepEqual(r.body.ai_domains, { outcome: 'ok', message: null, since: '2026-07-26', domains: [{ domain: 'cystenal.ro', keywords: 1 }] })
     assert.equal(r.body.planable.outcome, 'ok')
     assert.deepEqual(r.body.planable.competitors, [{ platform: 'instagram', handle: 'cystenal', name: 'Cystenal', tracked_from: ['Urinal'] }])
     assert.ok(!r.text.includes(TOKEN))
@@ -244,13 +244,14 @@ describe('competitor_suggestions', () => {
     assert.equal(state.calls.filter((c) => c.url.includes('competitor_set')).length, 0)
   })
 
-  test('fără workspace, fără token sau fără SEOmonitor: „neconectată”, fără apel la furnizor', async () => {
+  test('fără workspace, fără token sau fără răspunsuri AI: „neconectată”, fără apel la furnizor', async () => {
     state.workspace = null
-    state.seoConnected = false
+    state.aiConnected = false
+    state.observations = []
     let r = await call({ action: 'competitor_suggestions', brand_id: B1 })
     assert.equal(r.body.planable.outcome, 'not_connected')
-    assert.equal(r.body.seomonitor.outcome, 'not_connected')
-    assert.equal(rest('ai_brand_observations').length, 0)
+    assert.equal(r.body.ai_domains.outcome, 'not_connected')
+    assert.match(r.body.ai_domains.message, /nu are urmărirea răspunsurilor AI conectată/)
     state.workspace = 'ws-1'
     state.key = { id: KEY, credential_status: 'missing' }
     r = await call({ action: 'competitor_suggestions', brand_id: B1 })
@@ -258,22 +259,30 @@ describe('competitor_suggestions', () => {
     assert.equal(state.calls.filter((c) => c.url.startsWith(PLN)).length, 0)
   })
 
+  test('arhiva rămâne sursă de propuneri: fără conexiune activă, dar cu observații colectate, domeniile se propun (decizia CF)', async () => {
+    state.aiConnected = false
+    const r = await call({ action: 'competitor_suggestions', brand_id: B1 })
+    assert.equal(r.body.ai_domains.outcome, 'ok')
+    assert.deepEqual(r.body.ai_domains.domains, [{ domain: 'cystenal.ro', keywords: 1 }])
+    assert.equal(rest('source_connections').filter((c) => c.url.includes('provider=eq.sevisible')).length, 0, 'cu observații nu se mai întreabă de conexiune')
+  })
+
   test('listă goală e „ok” cu mesaj, nu „neconectată”', async () => {
     state.observations = []
     state.planable = (path) => (path === PAGES ? pagesBody([{ id: 'a', name: 'Urinal', platform: 'instagram' }]) : path === '/pages/a/competitors' ? ok({ data: [] }) : null)
     const r = await call({ action: 'competitor_suggestions', brand_id: B1 })
-    assert.equal(r.body.seomonitor.outcome, 'ok')
-    assert.match(r.body.seomonitor.message, /nu a raportat/)
+    assert.equal(r.body.ai_domains.outcome, 'ok')
+    assert.match(r.body.ai_domains.message, /Nu au apărut competitori/)
     assert.equal(r.body.planable.outcome, 'ok')
     assert.match(r.body.planable.message, /nu urmăresc niciun competitor/)
   })
 
-  test('buget zilnic atins: fără apel la Planable; SEOmonitor merge în continuare', async () => {
+  test('buget zilnic atins: fără apel la Planable; domeniile din răspunsurile AI merg în continuare', async () => {
     state.discoverToday = 30
     const r = await call({ action: 'competitor_suggestions', brand_id: B1 })
     assert.equal(r.body.planable.outcome, 'budget_exhausted')
     assert.equal(state.calls.filter((c) => c.url.startsWith(PLN)).length, 0)
-    assert.equal(r.body.seomonitor.outcome, 'ok')
+    assert.equal(r.body.ai_domains.outcome, 'ok')
   })
 
   test('token refuzat: cheia se marchează invalidă', async () => {

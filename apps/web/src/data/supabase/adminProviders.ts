@@ -1,6 +1,6 @@
-import { failed, ready, notConnected, type AccessPerson, type BrandTerm, type BrandTermEntity, type BrandTermsStatus, type CompetitorSetVersion, type CompetitorSuggestions, type ConfigProvider, type CreatedCompetitorSetVersion, type InviteStatus, type MappingKind, type NewSeomonitorMapping, type ProviderResult, type Role, type SeomonitorMapping, type UsersProvider } from '../../contracts'
+import { failed, ready, notConnected, type AccessPerson, type BrandTerm, type BrandTermEntity, type BrandTermsStatus, type CompetitorSetVersion, type CompetitorSuggestions, type ConfigProvider, type CreatedCompetitorSetVersion, type InviteStatus, type ProviderResult, type Role, type UsersProvider } from '../../contracts'
 import { INVITE_STATUSES, ROLES } from '../../contracts'
-import { addDays, todayBucharest } from '../../lib/period'
+import { todayBucharest } from '../../lib/period'
 import type { DataClient } from './dataClient'
 import { QUERY_FAILED } from './dataClient'
 import { functionError } from './sourcesProvider'
@@ -151,7 +151,6 @@ export function createSupabaseUsers(client: DataClient): UsersProvider {
   }
 }
 
-const MAPPING_KINDS: readonly string[] = ['brand', 'multi_brand', 'excluded']
 
 /** Configurarea: citire. Versiunile de competitori sunt imutabile, iar modificările lor cer o funcție server atomică. */
 const TERMS_NO_RIGHT = 'Doar administratorul agenției și strategistul pot schimba termenii de brand.'
@@ -231,37 +230,6 @@ export function createSupabaseConfig(client: DataClient, now: () => Date = () =>
     // Aliasurile brandului nu au un tabel în schema curentă: nu inventăm o sursă.
     aliases: async () => notConnected('Aliasurile brandului nu au încă un loc în baza de date. Se vor putea vedea aici după ce schema le primește.'),
 
-    async seomonitorMappings() {
-      const { data, error } = await client
-        .from('seomonitor_group_mappings')
-        .select('campaign_id, group_id, version, effective_from, mapping_kind, brand_id, brand_type, is_primary_visibility, note')
-        .order('version', { ascending: false })
-      if (error) return failed(QUERY_FAILED)
-      const rows = (data ?? []) as unknown as Array<{ campaign_id: string; group_id: string; version: number; effective_from: string; mapping_kind: string; brand_id: string | null; brand_type: string | null; is_primary_visibility: boolean; note: string | null }>
-      const today = todayBucharest(now())
-      // Cea mai recentă versiune în vigoare pentru fiecare grup (versiunile viitoare nu se aplică încă).
-      const latest = new Map<string, (typeof rows)[number]>()
-      for (const r of rows) {
-        if (r.effective_from > today || !MAPPING_KINDS.includes(r.mapping_kind)) continue
-        const key = `${r.campaign_id}:${r.group_id}`
-        const cur = latest.get(key)
-        if (!cur || r.version > cur.version) latest.set(key, r)
-      }
-      return ready<SeomonitorMapping[]>(
-        [...latest.values()].map((r) => ({
-          campaign_id: r.campaign_id,
-          group_id: r.group_id,
-          version: r.version,
-          effective_from: r.effective_from,
-          kind: r.mapping_kind as MappingKind,
-          brand_id: r.brand_id,
-          brand_type: r.brand_type as SeomonitorMapping['brand_type'],
-          is_primary_visibility: r.is_primary_visibility,
-          note: r.note,
-        })),
-      )
-    },
-
     // Termenii de brand (decizia BA): lista vine întreagă din `brand_terms_status`; scrierea trece prin RLS.
     async brandTerms(brandId) {
       const { data, error } = await client.rpc('brand_terms_status', { p_brand_id: brandId })
@@ -287,43 +255,6 @@ export function createSupabaseConfig(client: DataClient, now: () => Date = () =>
       return failed(error.code === '42501' ? TERMS_NO_RIGHT : 'Termenul nu a putut fi șters. Reîncearcă.')
     },
 
-    async saveSeomonitorMappings(tenantId, sourceId, rows: NewSeomonitorMapping[]) {
-      if (rows.length === 0) return failed('Nicio schimbare de salvat.')
-      const userId = await currentUserId(client)
-      if (!userId) return failed('Sesiunea a expirat. Autentifică-te din nou.')
-      const campaigns = [...new Set(rows.map((r) => r.campaign_id))]
-      const existing = await client
-        .from('seomonitor_group_mappings')
-        .select('campaign_id, group_id, version')
-        .eq('tenant_id', tenantId)
-        .eq('source_id', sourceId)
-        .in('campaign_id', campaigns)
-      if (existing.error) return failed(QUERY_FAILED)
-      const maxVersion = new Map<string, number>()
-      for (const r of (existing.data ?? []) as unknown as Array<{ campaign_id: string; group_id: string; version: number }>) {
-        const k = `${r.campaign_id}:${r.group_id}`
-        maxVersion.set(k, Math.max(maxVersion.get(k) ?? 0, r.version))
-      }
-      // În vigoare de ieri: colectarea aplică versiunea valabilă la sfârșitul intervalului (ieri).
-      const effective = addDays(todayBucharest(now()), -1)
-      const insert = rows.map((r) => ({
-        tenant_id: tenantId,
-        source_id: sourceId,
-        campaign_id: r.campaign_id,
-        group_id: r.group_id,
-        version: (maxVersion.get(`${r.campaign_id}:${r.group_id}`) ?? 0) + 1,
-        effective_from: effective,
-        mapping_kind: r.kind,
-        brand_id: r.kind === 'brand' ? r.brand_id : null,
-        brand_type: r.kind === 'brand' ? r.brand_type : null,
-        is_primary_visibility: r.kind === 'brand' && r.is_primary_visibility,
-        note: 'Din pagina site-ului',
-        created_by: userId,
-      }))
-      const { error } = await client.from('seomonitor_group_mappings').insert(insert)
-      if (error) return failed(error.code === '42501' ? 'Doar administratorii agenției pot mapa grupurile SEOmonitor.' : error.code === '23505' ? 'Maparea a fost schimbată între timp. Reîncarcă și încearcă din nou.' : QUERY_FAILED)
-      return ready({ effective_from: effective })
-    },
   }
 }
 
@@ -333,9 +264,9 @@ const isMsg = (v: unknown) => v === null || isStr(v)
 
 /** Verifică forma răspunsului `competitor_suggestions`; orice abatere e o eroare de contract, nu date ghicite. */
 export function parseCompetitorSuggestions(data: unknown): CompetitorSuggestions | null {
-  const d = data as { planable?: Record<string, unknown>; seomonitor?: Record<string, unknown> } | null
+  const d = data as { planable?: Record<string, unknown>; ai_domains?: Record<string, unknown> } | null
   const p = d?.planable
-  const s = d?.seomonitor
+  const s = d?.ai_domains
   if (!p || !s) return null
   if (!isStr(p.outcome) || !SUGGESTION_OUTCOMES.includes(p.outcome) || !isMsg(p.message) || !Array.isArray(p.competitors) || !Array.isArray(p.notes) || !p.notes.every(isStr)) return null
   if ((s.outcome !== 'ok' && s.outcome !== 'not_connected') || !isMsg(s.message) || !isStr(s.since) || !Array.isArray(s.domains)) return null
@@ -350,7 +281,7 @@ export function parseCompetitorSuggestions(data: unknown): CompetitorSuggestions
       competitors: competitors.map((c) => ({ platform: c.platform as string, handle: c.handle as string, name: c.name as string, tracked_from: c.tracked_from as string[] })),
       notes: p.notes as string[],
     },
-    seomonitor: {
+    ai_domains: {
       outcome: s.outcome,
       message: s.message as string | null,
       since: s.since,

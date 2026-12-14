@@ -174,14 +174,14 @@ export function createSupabaseSources(client: DataClient, now: () => Date = () =
     // listă goală. Planable Analytics apare ca `planable`.
     freshness: (brandId) =>
       guarded(async () => {
-        const { data, error } = await client.from('source_freshness').select('source, data_as_of, freshness').eq('brand_id', brandId)
+        const { data, error } = await client.from('source_freshness').select('source, data_as_of, freshness, archive_only').eq('brand_id', brandId)
         if (error) throw new Error(QUERY_FAILED)
         const out: SourceFreshness[] = []
-        for (const r of (data ?? []) as unknown as Array<{ source: string; data_as_of: string | null; freshness: string }>) {
+        for (const r of (data ?? []) as unknown as Array<{ source: string; data_as_of: string | null; freshness: string; archive_only: boolean | null }>) {
           const provider = r.source === 'planable_analytics' ? 'planable' : r.source
           if (!(SOURCE_PROVIDERS as readonly string[]).includes(provider)) continue
           const freshness: FreshnessState = r.freshness === 'current' || r.freshness === 'delayed' ? r.freshness : 'no_data'
-          out.push({ provider: provider as SourceProviderId, data_as_of: r.data_as_of, freshness })
+          out.push({ provider: provider as SourceProviderId, data_as_of: r.data_as_of, freshness, archive_only: r.archive_only === true })
         }
         return out
       }),
@@ -275,13 +275,13 @@ export function createSupabaseSources(client: DataClient, now: () => Date = () =
 
     inspectAirbyte: (connectionId) => guarded(() => inspectAirbyte(connectionId)),
 
-    listAccounts: (connectionId, kind, campaignId) =>
+    listAccounts: (connectionId, kind) =>
       guarded(async (): Promise<AccountList> => {
         if (kind === 'airbyte') {
           const r = await inspectAirbyte(connectionId)
           return { outcome: AIRBYTE_LIST_OUTCOME[r.outcome], credential_status: r.credential_status, accounts: r.accounts.map(({ id, name, detail }) => ({ id, name, detail })), truncated: r.truncated, message: r.outcome === 'ok' ? null : r.message }
         }
-        const { data, error } = await client.functions.invoke(FUNCTION, { body: { action: 'list_accounts', connection_id: connectionId, kind, ...(campaignId ? { campaign_id: campaignId } : {}) } })
+        const { data, error } = await client.functions.invoke(FUNCTION, { body: { action: 'list_accounts', connection_id: connectionId, kind } })
         if (error) throw new Error(await functionError(error))
         const d = data as Record<string, unknown> | null
         if (

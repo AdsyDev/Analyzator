@@ -247,7 +247,7 @@ describe('memoria rezultatelor (decizia BN)', () => {
       ai: ['setDomainType'],
       assistant: ['addDocument', 'deleteDocument', 'generateInsight', 'savePolicy', 'savePreference', 'setDocumentStatus'],
       clients: ['createClient', 'createSpace', 'renameClient', 'updateSpace'],
-      config: expect.arrayContaining(['addBrandTerm', 'createCompetitorSetVersion', 'removeBrandTerm', 'saveSeomonitorMappings']),
+      config: expect.arrayContaining(['addBrandTerm', 'createCompetitorSetVersion', 'removeBrandTerm']),
       insights: ['addAction', 'addAnnotation', 'addComment', 'addRecommendation', 'deleteDraft', 'deleteRecommendation', 'removeAnnotation', 'respondToRecommendation', 'saveDraft', 'supersede', 'transition', 'transitionAction'],
       mentions: ['pvFlag', 'review'],
       paid: ['deleteBudget', 'saveBudget'],

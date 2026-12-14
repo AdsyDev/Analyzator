@@ -194,18 +194,20 @@ select is_empty(
 -- H-2 (10 nov 2026): ai_assistant_scope = ai_scope fără Google AI Overviews, tot INVOKER, pentru matricea de Concurență.
 -- BZ (10 dec 2026): compute_metric_snapshot_for (miezul lui compute_metric_snapshot) și metric_change_driver, tot INVOKER: citesc prin RLS-ul apelantului.
 -- Y (23 nov 2026): competitor_social = social public pe competitor, INVOKER (citește prin RLS), pentru matrice și ecranul Social.
+-- CF-17 (15 dec 2026): ai_question (întrebarea unui răspuns AI) și brand_keyword_source (sursa curentă a cuvintelor unui brand), tot INVOKER:
+-- citesc `ai_answers` și `keywords` prin RLS-ul apelantului, deci nu întorc nimic pentru un brand la care apelantul nu are acces.
 select results_eq(
   $$ select p.proname::text collate "C" from pg_proc p join pg_namespace n on n.oid = p.pronamespace
      where n.nspname = 'private' and has_function_privilege('authenticated', p.oid, 'execute')
      order by 1 $$,
-  $$ values ('accessible_brand_ids'::text collate "C"), ('ai_answer_daily_live'), ('ai_assistant_scope'), ('ai_check'), ('ai_cited_domain_daily_live'), ('ai_cited_domains'), ('ai_engine_db'), ('ai_engine_ui'), ('ai_outcome'), ('ai_scope'), ('ai_scope_daily'),
-            ('brand_source_connected'), ('brand_source_query_ok'), ('can_see_tenant'), ('competition_registry_cell'), ('competitor_social'), ('compute_metric_snapshot'), ('compute_metric_snapshot_for'),
+  $$ values ('accessible_brand_ids'::text collate "C"), ('ai_answer_daily_live'), ('ai_assistant_scope'), ('ai_check'), ('ai_cited_domain_daily_live'), ('ai_cited_domains'), ('ai_engine_db'), ('ai_engine_ui'), ('ai_outcome'), ('ai_question'), ('ai_scope'), ('ai_scope_daily'),
+            ('brand_keyword_source'), ('brand_source_connected'), ('brand_source_query_ok'), ('can_see_tenant'), ('competition_registry_cell'), ('competitor_social'), ('compute_metric_snapshot'), ('compute_metric_snapshot_for'),
             ('has_brand_access'), ('has_brand_role'), ('has_role'), ('metric_change_driver'), ('metric_observations'), ('search_share'), ('search_share_channel') $$,
   'A10: doar funcțiile aprobate (autorizare + E8) sunt executabile de authenticated'
 );
 select is_empty(
   $$ select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-     where n.nspname = 'private' and p.proname in ('compute_metric_snapshot', 'compute_metric_snapshot_for', 'metric_change_driver', 'metric_observations', 'competition_registry_cell', 'competitor_social', 'ai_check', 'ai_scope', 'ai_engine_db', 'ai_engine_ui', 'ai_outcome') and p.prosecdef $$,
+     where n.nspname = 'private' and p.proname in ('compute_metric_snapshot', 'compute_metric_snapshot_for', 'metric_change_driver', 'metric_observations', 'competition_registry_cell', 'competitor_social', 'ai_check', 'ai_scope', 'ai_engine_db', 'ai_engine_ui', 'ai_outcome', 'ai_question', 'brand_keyword_source') and p.prosecdef $$,
   'A10/E8: calculul și observațiile rulează cu drepturile apelantului (SECURITY INVOKER)'
 );
 

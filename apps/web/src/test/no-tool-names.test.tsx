@@ -10,7 +10,7 @@ import { renderApp } from './renderApp'
  * nu instrumentele cu care colectăm. Testul pică dacă numele unui instrument reapare într-un text afișat în paginile de brand.
  * Platformele măsurate (Google Ads, Meta Ads, ChatGPT, Instagram…) nu sunt instrumente de colectare și rămân.
  */
-const TOOL = /SEOmonitor|Search Console|\bGSC\b|\bGA4\b|Google Analytics|\bClarity\b|Planable|Airbyte|Ads Transparency/i
+const TOOL = /SEOmonitor|SE Ranking|SE Visible|Search Console|\bGSC\b|\bGA4\b|Google Analytics|\bClarity\b|Planable|Airbyte|Ads Transparency/i
 
 const SRC = join(__dirname, '..')
 
@@ -33,8 +33,6 @@ const ALLOWED = [
 /** Texte din fișiere mixte care ajung doar în paginile de administrare. Fiecare excepție e un text exact. */
 const ALLOWED_TEXTS = [
   'Inspecția Airbyte nu este încă disponibilă.', // providers.ts: ciotul inspecției din pagina site-ului (admin)
-  'SEOmonitor STADA', // createFixtureProviders.ts: numele contului din pagina clientului (admin, previzualizare)
-  'Competitori cu versiune și dată efectivă, aliasuri și maparea grupurilor SEOmonitor la branduri.', // modules.ts: subtitlul paginii Configurare (admin)
 ]
 
 function files(dir: string): string[] {

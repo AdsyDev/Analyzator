@@ -27,7 +27,7 @@ const sessions: DropCandidate = {
   driver: { dimension: 'channel', label: 'Paid Search', value: 380, comparison_value: 4900, relative_change: -92.244898 },
 }
 const sov: DropCandidate = {
-  ...sessions, tenant_id: T2, brand_id: B3, brand_name: 'Brand C', metric_key: 'ai_sov', metric_name: 'Share of voice în AI', source: 'seomonitor', unit: 'percent',
+  ...sessions, tenant_id: T2, brand_id: B3, brand_name: 'Brand C', metric_key: 'ai_sov', metric_name: 'Share of voice în AI', source: 'sevisible', unit: 'percent',
   value: 12.5, comparison_value: 25, relative_change: -50, driver: null,
 }
 const scan = (candidates: DropCandidate[], threshold = 30) => ({ threshold_percent: threshold, min_base: 100, period: { start: '2026-11-30', end: '2026-12-06' }, candidates })
@@ -87,7 +87,7 @@ describe('alerta la scăderi bruște: textul', () => {
   })
   test('textul nu numește instrumentul de colectare', () => {
     const m = dropAlertMessage(sessions, 30, 'https://app.exemplu.ro')
-    assert.doesNotMatch(`${m.subject}\n${m.body}`, /ga4|GA4|Google Analytics|seomonitor/i)
+    assert.doesNotMatch(`${m.subject}\n${m.body}`, /ga4|GA4|Google Analytics|sevisible|SE Visible|seranking|SE Ranking/i)
   })
 })
 
@@ -114,7 +114,7 @@ describe('alerta la scăderi bruște: coada', () => {
     assert.deepEqual(calls, [{}], 'fără variabilă, funcția e chemată fără prag')
     assert.deepEqual(
       db.rows('ops_notifications').map((n) => [n.tenant_id, n.brand_id, n.kind, n.source, n.metric_key, n.period_start, n.sync_run_id]),
-      [[T1, B1, 'metric_drop', 'ga4', 'ga4_sessions', '2026-11-30', undefined], [T2, B3, 'metric_drop', 'seomonitor', 'ai_sov', '2026-11-30', undefined]],
+      [[T1, B1, 'metric_drop', 'ga4', 'ga4_sessions', '2026-11-30', undefined], [T2, B3, 'metric_drop', 'sevisible', 'ai_sov', '2026-11-30', undefined]],
     )
     assert.ok(String(db.rows('ops_notifications')[0]!.body).includes(`/brands/${B1}`))
   })

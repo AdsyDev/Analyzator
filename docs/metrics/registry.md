@@ -60,25 +60,37 @@ Calculul: `metrics.compute` (SQL). Contractul răspunsului: `docs/contracts/metr
 | `gsc_impressions` | 3 | Afișări | GSC | count | sum | — | 10 | active |
 | `gsc_ctr` | 3 | Rata de click | GSC | percent | ratio (×100) | — | 10 | active |
 | `gsc_average_position` | 3 | Poziția medie | GSC | position | weighted_mean | impressions | 10 | active |
-| `seomonitor_visibility` | 2 | Vizibilitate în căutări (medie în perioadă) | SEOmonitor | score | weighted_mean | zile acoperite | 7 | draft |
-| `seomonitor_visibility_latest` | 2 | Vizibilitate în căutări | SEOmonitor | score | last_observation | — | 7 | draft |
-| `seomonitor_keywords_top3` | 2 | Cuvinte în Top 3 | SEOmonitor | count | last_observation | — | 7 | active |
-| `seomonitor_keywords_top10` | 2 | Cuvinte în Top 10 | SEOmonitor | count | last_observation | — | 7 | active |
+| `seomonitor_visibility` | 2 | Vizibilitate în căutări (medie în perioadă) | SEOmonitor | score | weighted_mean | zile acoperite | 7 | draft (înlocuită de v3) |
+| `seomonitor_visibility_latest` | 2 | Vizibilitate în căutări | SEOmonitor | score | last_observation | — | 7 | draft (înlocuită de v3) |
+| `seomonitor_keywords_top3` | 2 | Cuvinte în Top 3 | SEOmonitor | count | last_observation | — | 7 | active (înlocuită de v3) |
+| `seomonitor_keywords_top10` | 2 | Cuvinte în Top 10 | SEOmonitor | count | last_observation | — | 7 | active (înlocuită de v3) |
 | `clarity_rage_click_sessions` | 2 | Sesiuni cu clickuri repetate | Clarity | count | sum | — | 1 | draft |
 | `clarity_dead_click_sessions` | 2 | Sesiuni cu clickuri fără efect | Clarity | count | sum | — | 1 | draft |
 | `clarity_quickback_sessions` | 2 | Sesiuni cu întoarcere rapidă | Clarity | count | sum | — | 1 | draft |
 | `clarity_scroll_depth` | 2 | Adâncimea medie de derulare | Clarity | percent | weighted_mean | sesiuni | 1 | draft |
 | `ai_recommendation_rate` | 2 | Rata de recomandare în AI | SEOmonitor (AI) | percent | ratio (×100) | — | 7 | draft (înlocuită de v3) |
 | `ai_mention_rate` | 3 | Rata de mențiune în AI | SEOmonitor (AI) | percent | ratio (×100) | — | 7 | draft (înlocuită de v4) |
-| `ai_owned_citation_rate` | 3 | Citarea site-ului propriu | SEOmonitor (AI) | percent | ratio (×100) | — | 7 | draft |
+| `ai_owned_citation_rate` | 3 | Citarea site-ului propriu | SEOmonitor (AI) | percent | ratio (×100) | — | 7 | draft (înlocuită de v4) |
 | `ai_sov` | 3 | Cota de voce în AI | SEOmonitor (AI) | percent | ratio (×100) | — | 7 | draft (înlocuită de v4) |
-| `ai_valid_answers` | 3 | Răspunsuri AI valide | SEOmonitor (AI) | count | sum | — | 7 | draft |
+| `ai_valid_answers` | 3 | Răspunsuri AI valide | SEOmonitor (AI) | count | sum | — | 7 | draft (înlocuită de v4) |
 | `ai_overviews_mention_rate` | 2 | AI Overviews: rata de mențiune | SEOmonitor (AI) | percent | ratio (×100) | — | 7 | draft (înlocuită de v3) |
 | `ga4_engagement_rate` | 1 | Rata de implicare | GA4 | percent | ratio (×100) | — | 8 | active |
-| `ai_sov` | 4 | Share of voice în AI | SEOmonitor (AI) | percent | ratio (×100) | — | 7 | draft |
-| `ai_mention_rate` | 4 | AI Mention Rate | SEOmonitor (AI) | percent | ratio (×100) | — | 7 | draft |
-| `ai_overviews_mention_rate` | 3 | AI Overviews: Mention Rate | SEOmonitor (AI) | percent | ratio (×100) | — | 7 | draft |
-| `ai_recommendation_rate` | 3 | AI Recommendation Rate | SEOmonitor (AI) | percent | ratio (×100) | — | 7 | draft |
+| `ai_sov` | 4 | Share of voice în AI | SEOmonitor (AI) | percent | ratio (×100) | — | 7 | draft (înlocuită de v5) |
+| `ai_mention_rate` | 4 | AI Mention Rate | SEOmonitor (AI) | percent | ratio (×100) | — | 7 | draft (înlocuită de v5) |
+| `ai_overviews_mention_rate` | 3 | AI Overviews: Mention Rate | SEOmonitor (AI) | percent | ratio (×100) | — | 7 | draft (înlocuită de v4) |
+| `ai_recommendation_rate` | 3 | AI Recommendation Rate | SEOmonitor (AI) | percent | ratio (×100) | — | 7 | draft (înlocuită de v4) |
+| `seomonitor_visibility` | 3 | Vizibilitate în căutări (medie în perioadă) | SE Ranking | score | weighted_mean | zile acoperite | 7 | draft |
+| `seomonitor_visibility_latest` | 3 | Vizibilitate în căutări | SE Ranking | score | last_observation | — | 7 | draft |
+| `seomonitor_keywords_top3` | 3 | Cuvinte în Top 3 | SE Ranking | count | last_observation | — | 7 | active |
+| `seomonitor_keywords_top10` | 3 | Cuvinte în Top 10 | SE Ranking | count | last_observation | — | 7 | active |
+| `ai_mention_rate` | 5 | AI Mention Rate | SE Visible | percent | ratio (×100) | — | 7 | draft |
+| `ai_overviews_mention_rate` | 4 | AI Overviews: Mention Rate | SE Visible | percent | ratio (×100) | — | 7 | draft |
+| `ai_owned_citation_rate` | 4 | Citarea site-ului propriu | SE Visible | percent | ratio (×100) | — | 7 | draft |
+| `ai_recommendation_rate` | 4 | AI Recommendation Rate | SE Visible | percent | ratio (×100) | — | 7 | draft |
+| `ai_sov` | 5 | Share of voice în AI | SE Visible | percent | ratio (×100) | — | 7 | draft |
+| `ai_valid_answers` | 4 | Răspunsuri AI valide | SE Visible | count | sum | — | 7 | draft |
+
+**Decizia CF (14 dec. 2026, migrația `20261214090000_seomonitor_retired.sql`):** SEOmonitor a ieșit din produs. Cele zece metrici de mai sus au o versiune nouă, identică în afară de sursă: `seranking` (SE Ranking) pentru poziții și vizibilitate, `sevisible` (SE Visible) pentru răspunsurile AI, cu `valid_from = 2026-12-14`. Cheile `seomonitor_*` rămân deocamdată, fiindcă sunt salvate în analize, dovezi și acțiuni; observațiile adunate până la oprire rămân în aceleași tabele și vederi.
 
 Metricile GA4, GSC, SEOmonitor și Clarity au `valid_from = 2026-10-01` și `min_sample = null`. Metricile AI (migrația `20261012230000_ai_metrics.sql`, D-15) au `valid_from = 2026-10-12` și pragul din spec cap. 10: **50 de răspunsuri valide** (`min_sample = 50`, sub prag `insufficient_sample`); acoperirea sub 100% dă `partial`.
 

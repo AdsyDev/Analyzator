@@ -3,12 +3,20 @@
   "statuses": {
     "brand-urinal": [
       {
-        "provider": "seomonitor",
+        "provider": "seranking",
         "state": "partial",
-        "description": "Rank-uri, visibility și răspunsuri AI pe panelul urmărit.",
+        "description": "Vizibilitate SEO și poziții în Google.",
         "data_days_ago": 2,
         "imported_days_ago": 1,
-        "note": "Proiectul de visibility nu e încă mapat pe acest brand."
+        "note": "Un grup de cuvinte nu a putut fi citit la ultima colectare."
+      },
+      {
+        "provider": "sevisible",
+        "state": "connected",
+        "description": "Prezența brandului în răspunsurile asistenților AI.",
+        "data_days_ago": 2,
+        "imported_days_ago": 1,
+        "note": null
       },
       {
         "provider": "ga4",
@@ -69,9 +77,17 @@
     ],
     "brand-minimartieni": [
       {
-        "provider": "seomonitor",
+        "provider": "seranking",
         "state": "connected",
-        "description": "Rank-uri, visibility și răspunsuri AI pe panelul urmărit.",
+        "description": "Vizibilitate SEO și poziții în Google.",
+        "data_days_ago": 1,
+        "imported_days_ago": 0,
+        "note": null
+      },
+      {
+        "provider": "sevisible",
+        "state": "connected",
+        "description": "Prezența brandului în răspunsurile asistenților AI.",
         "data_days_ago": 1,
         "imported_days_ago": 0,
         "note": null
@@ -135,12 +151,20 @@
     ],
     "brand-proenzi": [
       {
-        "provider": "seomonitor",
-        "state": "partial",
-        "description": "Rank-uri, visibility și răspunsuri AI pe panelul urmărit.",
+        "provider": "seranking",
+        "state": "connected",
+        "description": "Vizibilitate SEO și poziții în Google.",
         "data_days_ago": 6,
         "imported_days_ago": 5,
-        "note": "Panelul AI are puține răspunsuri valide."
+        "note": null
+      },
+      {
+        "provider": "sevisible",
+        "state": "partial",
+        "description": "Prezența brandului în răspunsurile asistenților AI.",
+        "data_days_ago": 6,
+        "imported_days_ago": 5,
+        "note": "Puține răspunsuri valide la ultima măsurare."
       },
       {
         "provider": "ga4",
@@ -287,12 +311,12 @@
       },
       {
         "id": "run-u-4",
-        "provider": "seomonitor",
+        "provider": "seranking",
         "days_ago": 1,
         "duration_s": 210,
         "rows": 1320,
         "status": "partial",
-        "error": "Proiect de visibility nemapat"
+        "error": "Un grup de cuvinte nu a putut fi citit"
       },
       {
         "id": "run-u-5",

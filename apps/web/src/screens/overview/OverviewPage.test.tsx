@@ -124,7 +124,7 @@ describe('Overview: compoziția din macheta propunerii', () => {
     await loaded()
     const strip = screen.getByRole('region', { name: 'Starea datelor' })
     const items = within(within(strip).getByRole('list', { name: 'Date până la, pe sursă' })).getAllByRole('listitem')
-    expect(items.map((i) => i.querySelector('span')?.textContent)).toEqual(['SEOmonitor', 'Search Console', 'Google Analytics 4', 'Planable'])
+    expect(items.map((i) => i.querySelector('span')?.textContent)).toEqual(['SE Ranking', 'SE Visible', 'Search Console', 'Google Analytics 4', 'Planable'])
     expect(strip).toHaveTextContent('Următoarea actualizare estimată')
   })
 
@@ -542,7 +542,7 @@ describe('Overview: „Ce s-a schimbat"', () => {
     expect(list[0]).toHaveTextContent('Față de')
     expect(list[1]).toHaveTextContent('AI Mention Rate: −3,8 p.p.')
     expect(list[1]).toHaveTextContent('CanalRăspunsuri AI')
-    expect(list[1]).not.toHaveTextContent(/SEOmonitor/)
+    expect(list[1]).not.toHaveTextContent(/SEOmonitor|SE Visible|SE Ranking/)
   })
 
   describe('de unde vine scăderea (decizia BZ)', () => {

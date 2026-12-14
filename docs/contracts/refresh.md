@@ -4,11 +4,11 @@ Surse: brief cap. 4 (sincronizare marți 06:00 Europe/Bucharest), spec cap. 9 ș
 
 ## Orchestratorul (`connectors/orchestrator`)
 
-`npm run refresh:weekly [-- --only seomonitor,ga4,gsc]` · workflow `weekly-refresh.yml` (marți 04:00 UTC, dezactivat prin `REFRESH_ENABLED`, `workflow_dispatch` activ). De la decizia BK, SEOmonitor, Google Analytics și Search Console au rulări zilnice proprii (`seomonitor-daily.yml`, `google-daily.yml`); refresh-ul comun rămâne oprit și e păstrat doar pentru o rulare manuală a tuturor surselor la rând.
+`npm run refresh:weekly [-- --only ga4,gsc]` · workflow `weekly-refresh.yml` (marți 04:00 UTC, dezactivat prin `REFRESH_ENABLED`, `workflow_dispatch` activ). De la decizia BK, Google Analytics și Search Console au o rulare zilnică proprie (`google-daily.yml`); SEOmonitor a ieșit din produs (decizia CF), iar pozițiile și răspunsurile AI vor avea colectorii lor (SE Ranking, SE Visible); refresh-ul comun rămâne oprit și e păstrat doar pentru o rulare manuală a tuturor surselor la rând.
 
-- **Ordinea:** `seomonitor → ga4 → gsc`. Clarity are colectare zilnică proprie (`clarity-daily.yml`, buget de 10 apeluri/zi) și nu intră în refresh-ul săptămânal.
-- **Flag-uri:** `CONNECTOR_SEOMONITOR_ENABLED`, `CONNECTOR_GOOGLE_ENABLED` (ga4 și gsc), `CONNECTOR_CLARITY_ENABLED`; citite **doar** din `connectors/shared/flags.ts`. Un conector dezactivat e sărit (fără sync_run); doar valoarea `true` activează.
-- **Izolare:** eșecul sau excepția unei surse nu le oprește pe celelalte. O excepție (înainte ca un conector să-și fi scris `sync_runs`) se înregistrează ca rulare `failed` (`orchestrator_exception`) pentru fiecare brand afectat: conexiunile active ale sursei; una la nivel de client (SEOmonitor) afectează toate brandurile active ale clientului.
+- **Ordinea:** `ga4 → gsc`. Clarity are colectare zilnică proprie (`clarity-daily.yml`, buget de 10 apeluri/zi) și nu intră în refresh-ul săptămânal.
+- **Flag-uri:** `CONNECTOR_GOOGLE_ENABLED` (ga4 și gsc), `CONNECTOR_CLARITY_ENABLED`; citite **doar** din `connectors/shared/flags.ts`. Un conector dezactivat e sărit (fără sync_run); doar valoarea `true` activează.
+- **Izolare:** eșecul sau excepția unei surse nu le oprește pe celelalte. O excepție (înainte ca un conector să-și fi scris `sync_runs`) se înregistrează ca rulare `failed` (`orchestrator_exception`) pentru fiecare brand afectat: conexiunile active ale sursei; una la nivel de client afectează toate brandurile active ale clientului.
 - **Statusuri:** `succeeded`, `partial`, `failed` vin de la conectori. O rulare parțială nu e `succeeded` și nu e eșec, dar primește alertă; `not_connected` nu e eșec (fără sync_run, fără alertă). Exit code 1 doar la `failed` sau excepție; parțialele apar ca avertismente în log și în alerte.
 - **Alerte:** pentru fiecare rulare `failed` (inclusiv excepții) **și** `partial` se pune o alertă în `ops_notifications` (`refresh_failed` / `refresh_partial`), idempotent pe `sync_run_id` + tip. O rulare parțială e o sursă cu date lipsă pe care cineva trebuie s-o vadă. La final se încearcă trimiterea.
 
@@ -27,14 +27,14 @@ Fără funcții noi în `public` (garda A10/A11): statusul se citește din view-
 
 | state | Condiție |
 |---|---|
-| `not_connected` | fără conexiune, credential lipsă, SEOmonitor fără mapare grup → brand, sau sursă CSV fără import confirmat (`reason`: `no_connection`, `credential_missing`, `no_mapping`, `no_import`) |
+| `not_connected` | fără conexiune, credential lipsă sau sursă CSV fără import confirmat (`reason`: `no_connection`, `credential_missing`, `no_import`). Motivul `no_mapping` a dispărut odată cu SEOmonitor (decizia CF). |
 | `error` | credential invalid (`credential_invalid`) sau ultima rulare `failed` |
 | `partial` | ultima rulare `partial` |
 | `no_data` | conectat, dar fără nicio zi cu date |
 | `stale` | `data_as_of` mai vechi decât ieri − toleranța sursei |
 | `ok` | altfel |
 
-Prioritatea e cea din tabel (de sus în jos). Toleranța (`grace_days`) vine din registrul de metrici: maximul `freshness_grace_days` al **versiunilor curente** ale metricilor sursei (GA4 2, GSC 4, Clarity 1, SEOmonitor 7; GA4 și GSC potrivite cu colectarea zilnică, decizia BK; până atunci 8 și 10, decizia AA), implicit 14 pentru sursele fără metrici în registru.
+Prioritatea e cea din tabel (de sus în jos). Toleranța (`grace_days`) vine din registrul de metrici: maximul `freshness_grace_days` al **versiunilor curente** ale metricilor sursei (GA4 2, GSC 4, Clarity 1, SE Ranking și SE Visible 7; GA4 și GSC potrivite cu colectarea zilnică, decizia BK; până atunci 8 și 10, decizia AA), implicit 14 pentru sursele fără metrici în registru.
 
 ### `data_as_of` și `coverage` (forma din `MetricResponse.meta`)
 

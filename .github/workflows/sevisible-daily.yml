@@ -1,0 +1,89 @@
+# Colectarea zilnică SE Visible: întrebările urmărite și răspunsurile asistenților AI (text, citări, branduri menționate),
+# pentru toate conexiunile active (decizia CF, etapa 3). Înlocuiește colectarea SEOmonitor, oprită pe 14 dec. 2026.
+#
+# Programare: zilnic la 07:00 ora României, prin programatorul extern (server/scheduler/schedule.json). Cron-ul de rezervă
+# de mai jos e în UTC și nu urmează ora de vară: 05:00 UTC = 07:00 iarna (EET), 08:00 vara (EEST). Reimportă ultimele
+# 14 zile (până ieri); prima rulare a unui brand merge până la 30 de zile în urmă, fără zilele arhivei. Un răspuns deja
+# salvat și neschimbat nu se mai cere în detaliu. Programarea e oglindită în apps/web/src/lib/schedule.ts (un test le compară).
+#
+# Rularea programată e DEZACTIVATĂ până când variabila CONNECTOR_SEVISIBLE_ENABLED = "true"
+# (Settings → Secrets and variables → Actions → Variables). workflow_dispatch funcționează oricând.
+#
+# Secrete în environment-ul GitHub ales (implicit „staging"): SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY.
+# Cheia SE Ranking (aceeași pentru SE Visible) NU e aici: stă în Supabase Vault și se citește la rulare prin get_source_token.
+#
+# Ora rulării (decizia BJ): cu SCHEDULER_EXTERNAL = "true", rularea e pornită de programatorul extern (server/scheduler),
+# la ora României din server/scheduler/schedule.json, iar cron-ul de mai jos e ignorat. Fără variabilă, cron-ul rămâne rezerva.
+
+name: sevisible-daily
+
+on:
+  schedule:
+    - cron: '0 5 * * *'
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Environment GitHub cu secretele Supabase'
+        type: choice
+        options: [staging]
+        default: staging
+      scheduled:
+        description: 'Pornită de programatorul extern (analyzator-scheduler); respectă comutatorul sursei. La o rulare manuală rămâne nebifat.'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sevisible-daily
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    # Rulare manuală: oricând. Programatorul extern (scheduled) și cron-ul de rezervă: doar cu sursa activată.
+    if: >-
+      (github.event_name == 'workflow_dispatch' && (format('{0}', inputs.scheduled) != 'true' || vars.CONNECTOR_SEVISIBLE_ENABLED == 'true'))
+      || (github.event_name == 'schedule' && vars.SCHEDULER_EXTERNAL != 'true' && vars.CONNECTOR_SEVISIBLE_ENABLED == 'true')
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    environment: ${{ inputs.environment || 'staging' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Dependențe
+        run: npm ci
+
+      - name: Teste conector (fără rețea)
+        run: node --experimental-strip-types --test 'connectors/sevisible/**/*.test.ts' 'connectors/shared/**/*.test.ts'
+
+      - name: Colectare SE Visible
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_SERVICE_ROLE_KEY" ]; then
+            echo "::error::Lipsesc secretele SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY în environment-ul ${{ inputs.environment || 'staging' }}."
+            exit 1
+          fi
+          # Fără pipefail, codul de ieșire ar fi al lui `tee`: o colectare eșuată ar apărea verde în Actions.
+          set -o pipefail
+          node --experimental-strip-types connectors/sevisible/collect.ts | tee collect.log
+
+      - name: Rezumat
+        if: always()
+        run: |
+          {
+            echo "### SE Visible: $(date -u +%Y-%m-%dT%H:%MZ)"
+            echo
+            echo '```'
+            [ -f collect.log ] && cat collect.log || echo "fără output"
+            echo '```'
+            echo
+            echo "Detalii: sync_runs (source = sevisible), provider_api_calls."
+          } >> "$GITHUB_STEP_SUMMARY"

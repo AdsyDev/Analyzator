@@ -1,6 +1,6 @@
 # Seturile de competitori din datele surselor (decizia Y-17), manual.
 #   discover: doar citește, pe fiecare brand, cuvintele Planable de tip „competitor”, profilurile Planable Competitors și
-#             domeniile SEOmonitor, pentru alegerea competitorilor.
+#             domeniile din răspunsurile AI, pentru alegerea competitorilor.
 #   create:   scrie versiunile date în `sets` (JSON), cu regulile funcției create_competitor_set_version; fără `apply`, doar arată.
 #
 # Secrete în environment-ul GitHub ales (implicit „staging"): SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY.

@@ -49,7 +49,7 @@ describe('Administrare → Configurare (fixtures de previzualizare)', () => {
     expect(await within(await section('Competitori')).findByText('Niciun set de competitori')).toBeInTheDocument()
   })
 
-  it('prima versiune: din propunerile Planable și SEOmonitor, cu dată în trecut; apare în tabel ca în vigoare', async () => {
+  it('prima versiune: din propunerile Planable și din răspunsurile AI, cu dată în trecut; apare în tabel ca în vigoare', async () => {
     useBrand('brand-proenzi')
     renderApp({ route: URL })
     await pageReady('Configurare')
@@ -130,20 +130,17 @@ describe('Administrare → Configurare (fixtures de previzualizare)', () => {
     const box = await within(dialog).findByRole('region', { name: 'Propuneri din surse' })
     await waitFor(() => expect(within(box).getAllByText('Neconfigurat.')).toHaveLength(2))
     expect(box).toHaveTextContent('workspace Planable')
-    expect(box).toHaveTextContent('SEOmonitor conectat')
+    expect(box).toHaveTextContent('urmărirea răspunsurilor AI conectată')
+    expect(box).not.toHaveTextContent('SEOmonitor')
     expect(within(box).queryByRole('button', { name: /^Adaugă / })).toBeNull()
   })
 
-  it('maparea SEOmonitor: tip, brand, branded/nonbranded și versiune; multi-brand și exclus explicate', async () => {
+  it('maparea grupurilor SEOmonitor nu mai există în pagină (decizia CF)', async () => {
     renderApp({ route: URL })
     await pageReady('Configurare')
-    const s = await section('Grupuri SEOmonitor → brand')
-    const table = await within(s).findByRole('table')
-    expect(within(table).getAllByRole('row').length).toBe(6)
-    expect(within(table).getByText('Multi-brand')).toBeInTheDocument()
-    expect(within(table).getByText('Exclus')).toBeInTheDocument()
-    expect(within(table).getByText('Nu se atribuie automat', { exact: false })).toBeInTheDocument()
-    expect(within(table).getAllByText('Urinal').length).toBe(2)
+    await section('Aliasuri')
+    expect(screen.queryByRole('heading', { name: /SEOmonitor/ })).not.toBeInTheDocument()
+    expect(screen.queryByText(/Grupuri SEOmonitor/)).not.toBeInTheDocument()
   })
 
   it('doar agency_admin: client redirecționat', async () => {
@@ -260,7 +257,7 @@ describe('Administrare → Configurare cu providerul real', () => {
     renderApp({ route: URL, wrap: (b) => ({ ...b, config: createSupabaseProviders().config }) })
     await pageReady('Configurare')
     const notice = await missingNotice()
-    for (const name of ['Competitori', 'Termeni de brand', 'Aliasuri', 'Grupuri SEOmonitor → brand']) await waitFor(() => expect(notice).toHaveTextContent(name))
+    for (const name of ['Competitori', 'Termeni de brand', 'Aliasuri']) await waitFor(() => expect(notice).toHaveTextContent(name))
     expectNoSourceDisconnected()
   })
 
@@ -270,14 +267,12 @@ describe('Administrare → Configurare cu providerul real', () => {
       tables: {
         competitor_sets: [{ id: 's1', brand_id: 'brand-urinal', version: 1, effective_from: '2026-01-01', note: null, created_at: '2026-01-01T00:00:00Z' }],
         competitor_set_members: [{ id: 'm1', brand_id: 'brand-urinal', competitor_set_id: 's1', name: 'Alfa', domain: null, sort_order: 0 }],
-        seomonitor_group_mappings: [],
       },
     })
     renderApp({ route: URL, wrap: (b) => ({ ...b, config: createSupabaseConfig(fake.client) }) })
     await pageReady('Configurare')
     expect(await within(await section('Competitori')).findByText('Alfa')).toBeInTheDocument()
     expect(await missingWith(/Aliasurile brandului nu au încă un loc/)).toHaveTextContent('Aliasuri')
-    expect(await within(await section('Grupuri SEOmonitor → brand')).findByText('Nicio mapare')).toBeInTheDocument()
     for (const c of fake.calls.filter((c) => c.table.startsWith('competitor'))) expect(c.filters.some(([col, , v]) => col === 'brand_id' && v === 'brand-urinal')).toBe(true)
   })
 })

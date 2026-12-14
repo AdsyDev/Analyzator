@@ -23,10 +23,10 @@ const T2 = '10000000-0000-0000-0000-000000000002'
 const B1 = '20000000-0000-0000-0000-000000000011'
 const B2 = '20000000-0000-0000-0000-000000000012'
 const B3 = '20000000-0000-0000-0000-000000000021'
-const C_SEO = '50000000-0000-0000-0000-0000000000c1'
+const C_GSC = '50000000-0000-0000-0000-0000000000c1'
 const C_GA4 = '50000000-0000-0000-0000-0000000000c2'
 const NOW = () => new Date('2026-10-08T07:00:00Z')
-const ALL_ON = { CONNECTOR_SEOMONITOR_ENABLED: 'true', CONNECTOR_GOOGLE_ENABLED: 'true', CONNECTOR_CLARITY_ENABLED: 'true' }
+const ALL_ON = { CONNECTOR_GOOGLE_ENABLED: 'true', CONNECTOR_CLARITY_ENABLED: 'true' }
 
 function seed(extra: Record<string, Row[]> = {}) {
   return new FakeDb({
@@ -36,7 +36,7 @@ function seed(extra: Record<string, Row[]> = {}) {
       { id: B3, tenant_id: T2, name: 'Brand C', status: 'active' },
     ],
     source_connections: [
-      { id: C_SEO, tenant_id: T1, brand_id: null, provider: 'seomonitor', status: 'active' },
+      { id: C_GSC, tenant_id: T1, brand_id: null, provider: 'gsc', status: 'active' },
       { id: C_GA4, tenant_id: T1, brand_id: B1, provider: 'ga4', status: 'active' },
     ],
     ...extra,
@@ -58,7 +58,7 @@ function runners(db: FakeDb, calls: string[], plan: Partial<Record<RefreshSource
   const make = (s: RefreshSource): (() => Promise<RunnerOutcome[]>) =>
     plan[s] ?? (async () => [outcome(s, db, { status: 'succeeded' })])
   const wrap = (s: RefreshSource) => async () => { calls.push(s); return make(s)() }
-  return { seomonitor: wrap('seomonitor'), ga4: wrap('ga4'), gsc: wrap('gsc') }
+  return { ga4: wrap('ga4'), gsc: wrap('gsc') }
 }
 
 describe('flag-uri', () => {
@@ -89,13 +89,13 @@ describe('flag-uri', () => {
 })
 
 describe('ordinea și flag-urile', () => {
-  test('rulează în ordinea seomonitor → ga4 → gsc, câte o dată', async () => {
+  test('rulează în ordinea ga4 → gsc, câte o dată', async () => {
     const db = seed()
     const calls: string[] = []
     const r = await runRefresh({ db, env: ALL_ON, runners: runners(db, calls), now: NOW })
-    assert.deepEqual(calls, ['seomonitor', 'ga4', 'gsc'])
-    assert.deepEqual(REFRESH_ORDER, ['seomonitor', 'ga4', 'gsc'])
-    assert.deepEqual(r.sources.map((s) => s.source), ['seomonitor', 'ga4', 'gsc'])
+    assert.deepEqual(calls, ['ga4', 'gsc'])
+    assert.deepEqual(REFRESH_ORDER, ['ga4', 'gsc'])
+    assert.deepEqual(r.sources.map((s) => s.source), ['ga4', 'gsc'])
     assert.equal(r.clean, true)
   })
 
@@ -108,10 +108,10 @@ describe('ordinea și flag-urile', () => {
   test('sursele cu flag dezactivat sunt sărite: runner neapelat, fără sync_runs', async () => {
     const db = seed()
     const calls: string[] = []
-    const r = await runRefresh({ db, env: { CONNECTOR_GOOGLE_ENABLED: 'true' }, runners: runners(db, calls), now: NOW })
-    assert.deepEqual(calls, ['ga4', 'gsc'])
-    assert.equal(r.sources[0]!.state, 'disabled')
-    assert.deepEqual(r.sources.map((s) => s.state), ['disabled', 'ran', 'ran'])
+    const r = await runRefresh({ db, env: { CONNECTOR_CLARITY_ENABLED: 'true' }, runners: runners(db, calls), now: NOW })
+    assert.deepEqual(calls, [])
+    assert.deepEqual(r.sources.map((s) => s.state), ['disabled', 'disabled'])
+    assert.equal(db.rows('sync_runs').length, 0)
   })
 
   test('niciun flag activ: nimic nu rulează', async () => {
@@ -126,25 +126,29 @@ describe('ordinea și flag-urile', () => {
   test('--only: doar sursele cerute, în ordinea standard', async () => {
     const db = seed()
     const calls: string[] = []
-    await runRefresh({ db, env: ALL_ON, runners: runners(db, calls), now: NOW, only: ['gsc', 'seomonitor'] })
-    assert.deepEqual(calls, ['seomonitor', 'gsc'])
+    await runRefresh({ db, env: ALL_ON, runners: runners(db, calls), now: NOW, only: ['gsc'] })
+    assert.deepEqual(calls, ['gsc'])
+    const both: string[] = []
+    await runRefresh({ db, env: ALL_ON, runners: runners(db, both), now: NOW, only: ['gsc', 'ga4'] })
+    assert.deepEqual(both, ['ga4', 'gsc'])
   })
 })
 
 describe('izolarea eșecurilor', () => {
   test('o sursă care aruncă excepție nu le oprește pe celelalte; eșecul e înregistrat pentru brandurile afectate și pus în coadă', async () => {
-    const db = seed()
+    // Conexiunea sursei care cade e la nivel de client (fără brand): eșecul privește ambele branduri ale lui T1, nu și T2.
+    const db = seed({ source_connections: [{ id: C_GA4, tenant_id: T1, brand_id: null, provider: 'ga4', status: 'active' }] })
     const calls: string[] = []
     const r = await runRefresh({
       db, env: ALL_ON, now: NOW,
-      runners: runners(db, calls, { seomonitor: async () => { throw new Error('API SEOmonitor indisponibil') } }),
+      runners: runners(db, calls, { ga4: async () => { throw new Error('API indisponibil') } }),
     })
-    assert.deepEqual(calls, ['seomonitor', 'ga4', 'gsc'], 'ga4 și gsc au rulat după excepție')
+    assert.deepEqual(calls, ['ga4', 'gsc'], 'gsc a rulat după excepție')
     assert.equal(r.sources[0]!.state, 'exception')
+    assert.equal(r.sources[1]!.counts.succeeded, 1)
     assert.equal(r.exceptions, 1)
     assert.equal(r.clean, false)
-    // Conexiunea SEOmonitor e la nivel de client → ambele branduri ale lui T1 (nu și T2)
-    const failed = db.rows('sync_runs').filter((x) => x.source === 'seomonitor')
+    const failed = db.rows('sync_runs').filter((x) => x.source === 'ga4')
     assert.deepEqual(failed.map((x) => [x.brand_id, x.status]).sort(), [[B1, 'failed'], [B2, 'failed']])
     assert.equal((failed[0]!.errors as Array<{ code: string }>)[0]!.code, 'orchestrator_exception')
     assert.equal(db.rows('ops_notifications').length, 2)
@@ -157,13 +161,13 @@ describe('izolarea eșecurilor', () => {
     const r = await runRefresh({
       db, env: ALL_ON, now: NOW,
       runners: runners(db, calls, {
-        seomonitor: async () => { throw new Error('x') },
-        ga4: async () => { throw new Error('y') },
+        ga4: async () => { throw new Error('x') },
+        gsc: async () => { throw new Error('y') },
       }),
     })
-    assert.deepEqual(calls, ['seomonitor', 'ga4', 'gsc'])
+    assert.deepEqual(calls, ['ga4', 'gsc'])
     assert.equal(r.exceptions, 2)
-    assert.equal(r.sources[2]!.counts.succeeded, 1)
+    assert.deepEqual(r.sources.map((s) => s.state), ['exception', 'exception'])
   })
 
   test('o rulare cu status failed returnată de conector: alertă o singură dată, chiar dacă refresh-ul se repetă', async () => {
@@ -191,7 +195,7 @@ describe('izolarea eșecurilor', () => {
     assert.equal(r.partial_runs, 1)
     assert.equal(r.failed_runs, 0)
     assert.equal(r.clean, false)
-    assert.equal(r.sources[2]!.counts.succeeded, 0)
+    assert.equal(r.sources[1]!.counts.succeeded, 0)
     assert.equal(r.notifications_enqueued, 1)
     const n = db.rows('ops_notifications')
     assert.equal(n.length, 1)
@@ -232,7 +236,7 @@ describe('izolarea eșecurilor', () => {
       db, env: ALL_ON, now: NOW,
       runners: runners(db, [], { ga4: async () => [outcome('ga4', db, { status: 'not_connected', reason: 'credential Google neconfigurat' })] }),
     })
-    assert.equal(r.sources[1]!.counts.not_connected, 1)
+    assert.equal(r.sources[0]!.counts.not_connected, 1)
     assert.equal(r.failed_runs, 0)
     assert.equal(db.rows('ops_notifications').length, 0)
     assert.equal(r.clean, true)
@@ -241,11 +245,11 @@ describe('izolarea eșecurilor', () => {
   test('recordSourceFailure: ia în calcul doar tenantul cerut când e dat', async () => {
     const db = seed({
       source_connections: [
-        { id: C_SEO, tenant_id: T1, brand_id: null, provider: 'seomonitor', status: 'active' },
-        { id: '50000000-0000-0000-0000-0000000000c9', tenant_id: T2, brand_id: null, provider: 'seomonitor', status: 'active' },
+        { id: C_GSC, tenant_id: T1, brand_id: null, provider: 'gsc', status: 'active' },
+        { id: '50000000-0000-0000-0000-0000000000c9', tenant_id: T2, brand_id: null, provider: 'gsc', status: 'active' },
       ],
     })
-    const out = await recordSourceFailure(db, 'seomonitor', 'eroare', NOW, { tenant_id: T2 })
+    const out = await recordSourceFailure(db, 'gsc', 'eroare', NOW, { tenant_id: T2 })
     assert.deepEqual(out.map((o) => [o.tenant_id, o.brand_id]), [[T2, B3]])
     assert.deepEqual(db.rows('sync_runs').map((r) => r.tenant_id), [T2])
   })
@@ -253,12 +257,12 @@ describe('izolarea eșecurilor', () => {
   test('recordSourceFailure: un client demonstrativ nu primește rulări eșuate (decizia CA)', async () => {
     const db = seed({
       source_connections: [
-        { id: C_SEO, tenant_id: T1, brand_id: null, provider: 'seomonitor', status: 'active' },
-        { id: '50000000-0000-0000-0000-0000000000c9', tenant_id: T2, brand_id: null, provider: 'seomonitor', status: 'active' },
+        { id: C_GSC, tenant_id: T1, brand_id: null, provider: 'gsc', status: 'active' },
+        { id: '50000000-0000-0000-0000-0000000000c9', tenant_id: T2, brand_id: null, provider: 'gsc', status: 'active' },
       ],
     })
     db.tables.tenants = [{ id: T2, is_demo: true }, { id: T1, is_demo: false }]
-    const out = await recordSourceFailure(db, 'seomonitor', 'eroare', NOW)
+    const out = await recordSourceFailure(db, 'gsc', 'eroare', NOW)
     assert.ok(out.length > 0)
     assert.ok(out.every((o) => o.tenant_id === T1))
     assert.ok(db.rows('sync_runs').every((r) => r.tenant_id === T1))
@@ -266,7 +270,7 @@ describe('izolarea eșecurilor', () => {
 
   test('izolare între tenanți: alerta unui tenant poartă tenant_id-ul lui', async () => {
     const db = seed()
-    const out = await recordSourceFailure(db, 'seomonitor', 'eroare', NOW)
+    const out = await recordSourceFailure(db, 'gsc', 'eroare', NOW)
     assert.equal(out.length, 2)
     assert.ok(out.every((o) => o.tenant_id === T1))
   })
@@ -276,7 +280,6 @@ describe('adaptoare (conectorii reali, fără conexiuni)', () => {
   test('fără conexiuni active: niciun rezultat, nicio excepție', async () => {
     const db = new FakeDb({ source_connections: [], brands: [] })
     const r = defaultRunners({ db, now: NOW })
-    assert.deepEqual(await r.seomonitor(), [])
     assert.deepEqual(await r.ga4(), [])
     assert.deepEqual(await r.gsc(), [])
   })
@@ -296,14 +299,14 @@ describe('adaptoare (conectorii reali, fără conexiuni)', () => {
       upsert: async () => { throw new Error('baza indisponibilă') },
       rpc: async () => { throw new Error('baza indisponibilă') },
     }
-    await assert.rejects(defaultRunners({ db: broken, now: NOW }).seomonitor(), /baza indisponibilă/)
+    await assert.rejects(defaultRunners({ db: broken, now: NOW }).ga4(), /baza indisponibilă/)
     const calls: string[] = []
     const r = await runRefresh({
       db: seed(), env: ALL_ON, now: NOW,
-      runners: { seomonitor: defaultRunners({ db: broken, now: NOW }).seomonitor, ga4: async () => { calls.push('ga4'); return [] }, gsc: async () => { calls.push('gsc'); return [] } },
+      runners: { ga4: defaultRunners({ db: broken, now: NOW }).ga4, gsc: async () => { calls.push('gsc'); return [] } },
     })
     assert.equal(r.sources[0]!.state, 'exception')
-    assert.deepEqual(calls, ['ga4', 'gsc'])
+    assert.deepEqual(calls, ['gsc'])
   })
 })
 

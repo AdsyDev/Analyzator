@@ -10,8 +10,8 @@ export interface FixtureSourceStatus {
 
 /** Canalele, cu sursa lor din fișierul de previzualizare și toleranța din registru. */
 const CATALOG: ReadonlyArray<{ key: DataChannelKey; source: string; provider: string; unit: 'day' | 'week' | null; grace: number }> = [
-  { key: 'ai', source: 'seomonitor', provider: 'seomonitor', unit: 'week', grace: 7 },
-  { key: 'rank', source: 'seomonitor', provider: 'seomonitor', unit: 'day', grace: 7 },
+  { key: 'ai', source: 'sevisible', provider: 'sevisible', unit: 'week', grace: 7 },
+  { key: 'rank', source: 'seranking', provider: 'seranking', unit: 'day', grace: 7 },
   { key: 'gsc', source: 'gsc', provider: 'gsc', unit: 'day', grace: 10 },
   { key: 'ga4', source: 'ga4', provider: 'ga4', unit: 'day', grace: 8 },
   { key: 'clarity', source: 'clarity', provider: 'clarity', unit: 'day', grace: 1 },

@@ -30,7 +30,7 @@ const AD_ID = /^AR[0-9]{5,40}$/i
 
 /**
  * Versiune nouă a setului de competitori. Pornește de la versiunea în vigoare (dacă există); „Propune din surse”
- * aduce profilurile urmărite în Planable și domeniile văzute de SEOmonitor, iar adminul alege. Nimic nu se salvează
+ * aduce profilurile urmărite în Planable și domeniile care apar lângă brand în răspunsurile AI, iar adminul alege. Nimic nu se salvează
  * fără „Creează versiunea”. Prima versiune poate începe în trecut, ca perioadele trecute să primească comparația.
  */
 export function CompetitorSetDialog({ brand, versions, onClose, onCreated }: { brand: Brand; versions: CompetitorSetVersion[]; onClose: () => void; onCreated: () => void }) {
@@ -138,7 +138,7 @@ export function CompetitorSetDialog({ brand, versions, onClose, onCreated }: { b
 
   const ready = suggestions && suggestions !== 'loading' && suggestions.kind === 'ready' ? suggestions.data : null
   const planableNames = ready?.planable.competitors.map((c) => c.name) ?? []
-  const seoDomains = ready?.seomonitor.domains.map((d) => d.domain) ?? []
+  const aiDomains = ready?.ai_domains.domains.map((d) => d.domain) ?? []
 
   return (
     <Dialog
@@ -156,7 +156,7 @@ export function CompetitorSetDialog({ brand, versions, onClose, onCreated }: { b
       <form id="competitor-set-form" onSubmit={submit} className="flex flex-col gap-5">
         <p className="text-[13px] leading-snug text-text-2">
           {first
-            ? `Primul set de competitori pentru ${brand.name}. Brief-ul cere trei competitori, validați cu Account și Strategie. Domeniul leagă competitorul de răspunsurile AI din SEOmonitor (fără el, comparația AI rămâne N/A), iar profilurile Planable de datele sociale.`
+            ? `Primul set de competitori pentru ${brand.name}. Brief-ul cere trei competitori, validați cu Account și Strategie. Domeniul leagă competitorul de răspunsurile AI (fără el, comparația AI rămâne N/A), iar profilurile Planable de datele sociale.`
             : `Pornește de la v${base?.version ?? versions[0]?.version} (în vigoare). Versiunile sunt imutabile: se creează v${Math.max(...versions.map((v) => v.version)) + 1}, iar istoricul rămâne.`}
         </p>
 
@@ -226,7 +226,7 @@ export function CompetitorSetDialog({ brand, versions, onClose, onCreated }: { b
             ))}
           </ol>
           <datalist id={ids.names}>{planableNames.map((n) => <option key={n} value={n} />)}</datalist>
-          <datalist id={ids.domains}>{seoDomains.map((d) => <option key={d} value={d} />)}</datalist>
+          <datalist id={ids.domains}>{aiDomains.map((d) => <option key={d} value={d} />)}</datalist>
           <div>
             <Button variant="ghost" icon={<PlusIcon size={14} weight="bold" />} disabled={rows.length >= MAX_MEMBERS} onClick={() => { setRows((rs) => [...rs, emptyRow(nextKey)]); setNextKey((k) => k + 1) }}>
               Adaugă competitor
@@ -288,7 +288,7 @@ function Suggestions({
       <div className="flex flex-wrap items-center gap-2">
         <div className="min-w-0 flex-1 basis-48">
           <h3 className="text-[13px] font-semibold">Propuneri din surse</h3>
-          <p className="text-[12px] leading-snug text-text-2">Profilurile urmărite în Planable și domeniile pe care SEOmonitor le vede lângă brand în răspunsurile AI. Tu alegi; nimic nu se adaugă singur.</p>
+          <p className="text-[12px] leading-snug text-text-2">Profilurile urmărite în Planable și domeniile care apar lângă brand în răspunsurile AI. Tu alegi; nimic nu se adaugă singur.</p>
         </div>
         <Button icon={<SparkleIcon size={14} />} loading={state === 'loading'} onClick={onPropose}>{state && state !== 'loading' ? 'Reîncarcă' : 'Propune din surse'}</Button>
       </div>
@@ -314,13 +314,13 @@ function Suggestions({
               )
             })}
           </SourceBlock>
-          <SourceBlock title={`SEOmonitor · domenii în răspunsurile AI, din ${formatDate(state.data.seomonitor.since)}`} outcome={state.data.seomonitor.outcome} message={state.data.seomonitor.message} notes={[]}>
-            {state.data.seomonitor.domains.map((d) => {
+          <SourceBlock title={`Răspunsuri AI · domenii care apar lângă brand, din ${formatDate(state.data.ai_domains.since)}`} outcome={state.data.ai_domains.outcome} message={state.data.ai_domains.message} notes={[]}>
+            {state.data.ai_domains.domains.map((d) => {
               const used = usedDomains.has(d.domain.replace(/^www\./, ''))
               return (
                 <SuggestionItem key={d.domain} used={used ? 'În set' : null} disabled={false} onAdd={() => onAddDomain(d.domain)} label={`Adaugă ${d.domain}`} link={null}>
                   <span className="font-mono text-[12.5px]">{d.domain}</span>
-                  <span className="text-text-2"> · {d.keywords} {d.keywords === 1 ? 'cuvânt cheie' : 'cuvinte cheie'}</span>
+                  <span className="text-text-2"> · {d.keywords} {d.keywords === 1 ? 'întrebare' : 'întrebări'}</span>
                 </SuggestionItem>
               )
             })}

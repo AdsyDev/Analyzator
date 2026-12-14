@@ -58,8 +58,8 @@ describe('Starea datelor (decizia AY)', () => {
     const rows = channelRows()
     expect(rows).toHaveLength(10)
     expect(rows.map((r) => within(r).getAllByRole('cell')[0]!.textContent)).toEqual([
-      'Răspunsuri AISEOmonitor',
-      'Poziții în căutăriSEOmonitor',
+      'Răspunsuri AISE Visible',
+      'Poziții în căutăriSE Ranking',
       'Căutări GoogleSearch Console',
       'Trafic pe siteGoogle Analytics 4',
       'Comportament pe siteMicrosoft Clarity',

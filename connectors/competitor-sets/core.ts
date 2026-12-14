@@ -2,7 +2,7 @@
 // `competitor-sets`. Două moduri:
 //   discover: doar citește, pe fiecare brand activ, ce există deja în date: cuvintele Planable de tip „competitor” (cu
 //             mențiunile din ultimele 35 de zile), profilurile Planable Competitors (cu urmăritorii) și domeniile pe care
-//             SEOmonitor le vede lângă brand în răspunsurile AI. Servește la alegerea competitorilor.
+//             apar lângă brand în răspunsurile AI colectate. Servește la alegerea competitorilor.
 //   create:   scrie o versiune a setului pentru brandurile date, cu aceleași reguli ca `create_competitor_set_version` (E4).
 //             Prima versiune a unui brand poate începe în trecut (de la 2020-01-01, ca în #28); următoarele, de azi înainte.
 //             Fără `apply`, doar arată ce ar scrie.
@@ -90,7 +90,7 @@ export type BrandCandidates = {
   sets: Array<{ version: number; effective_from: string; members: string[] }>
   planable_keywords: Array<{ keyword: string; mentions_35d: number; covered_to: string | null }>
   planable_profiles: Array<{ handle: string; name: string | null; followers: number | null; posts_35d: number }>
-  seomonitor_domains: Array<{ domain: string; keywords: number }>
+  ai_domains: Array<{ domain: string; keywords: number }>
 }
 
 /** Ce există deja în date pe fiecare brand activ, pentru alegerea competitorilor. Doar citire. */
@@ -146,7 +146,7 @@ export async function discover(db: Db, today: string): Promise<BrandCandidates[]
           return { handle: t.label ?? t.external_id, name: t.display_name, followers: days.find((d) => d.followers !== null)?.followers ?? null, posts_35d: days.reduce((n, d) => n + (d.posts ?? 0), 0) }
         })
         .sort((x, y) => (y.followers ?? -1) - (x.followers ?? -1)),
-      seomonitor_domains: [...byDomain.entries()].map(([domain, k]) => ({ domain, keywords: k.size })).sort((x, y) => y.keywords - x.keywords || x.domain.localeCompare(y.domain)).slice(0, 20),
+      ai_domains: [...byDomain.entries()].map(([domain, k]) => ({ domain, keywords: k.size })).sort((x, y) => y.keywords - x.keywords || x.domain.localeCompare(y.domain)).slice(0, 20),
     })
   }
   return out
@@ -159,7 +159,7 @@ export function discoveryReport(c: BrandCandidates[]): string {
     lines.push(b.sets.length ? `Seturi: ${b.sets.map((s) => `v${s.version} din ${s.effective_from}: ${s.members.join(', ')}`).join(' | ')}` : 'Seturi: niciunul')
     lines.push(`Planable Listening, cuvinte de tip „competitor” (mențiuni în 35 de zile): ${b.planable_keywords.length ? b.planable_keywords.map((k) => `${k.keyword} (${k.mentions_35d})`).join(', ') : 'niciunul colectat'}`)
     lines.push(`Planable Competitors, profiluri (urmăritori, postări în 35 de zile): ${b.planable_profiles.length ? b.planable_profiles.map((p) => `${p.name ?? p.handle} @${p.handle} (${p.followers ?? '?'}, ${p.posts_35d})`).join(', ') : 'niciunul colectat'}`)
-    lines.push(`SEOmonitor, domenii prezente în răspunsurile AI (cuvinte cheie distincte, 35 de zile): ${b.seomonitor_domains.length ? b.seomonitor_domains.map((d) => `${d.domain} (${d.keywords})`).join(', ') : 'niciunul'}`)
+    lines.push(`Domenii prezente în răspunsurile AI (cuvinte cheie distincte, 35 de zile): ${b.ai_domains.length ? b.ai_domains.map((d) => `${d.domain} (${d.keywords})`).join(', ') : 'niciunul'}`)
     lines.push('')
   }
   return lines.join('\n')
