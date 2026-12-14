@@ -18,6 +18,8 @@ export const COLLECTION_SCHEDULE: Partial<Record<SourceProviderId, Schedule>> = 
   gsc: DAILY_MORNING,
   // Zilnic din 4 dec. 2026 (decizia BI); fereastra reimportată rămâne de 35 de zile.
   planable: { kind: 'daily', hour: 5, minute: 15 },
+  // Pozițiile în Google, din SE Ranking (decizia CF): zilnic, până la ziua de ieri.
+  seranking: { kind: 'daily', hour: 6, minute: 30 },
   google_ads: WEEKLY,
   meta_ads: WEEKLY,
   tiktok_ads: WEEKLY,
@@ -28,9 +30,10 @@ export const COLLECTION_SCHEDULE: Partial<Record<SourceProviderId, Schedule>> = 
 
 /**
  * Sursele care au înlocuit SEOmonitor (decizia CF) și nu au încă o colectare programată: intră în `COLLECTION_SCHEDULE`
- * odată cu colectorii lor. Până atunci nu au „următoarea actualizare”, iar frecvența lor spune că programul lipsește.
+ * odată cu colectorii lor (SE Ranking a intrat cu etapa 2). Până atunci nu au „următoarea actualizare”, iar frecvența lor
+ * spune că programul lipsește.
  */
-export const NOT_YET_SCHEDULED: readonly SourceProviderId[] = ['seranking', 'sevisible']
+export const NOT_YET_SCHEDULED: readonly SourceProviderId[] = ['sevisible']
 
 const PARTS = new Intl.DateTimeFormat('en-GB', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
 

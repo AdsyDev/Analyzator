@@ -35,7 +35,7 @@ const COMPARE: Record<string, (a: string, b: string) => boolean> = {
 }
 
 /**
- * Interpretează filtrele simple PostgREST folosite de conectori: col=eq.x, col=in.(a,b), col=gte.x (și gt, lte, lt,
+ * Interpretează filtrele simple PostgREST folosite de conectori: col=eq.x, col=neq.x, col=in.(a,b), col=gte.x (și gt, lte, lt,
  * pe text). `order`, `limit` și `offset` se ignoră: codul care le folosește trebuie să-și ordoneze singur rezultatul.
  */
 function matches(row: Row, query: string): boolean {
@@ -45,6 +45,8 @@ function matches(row: Row, query: string): boolean {
     const cmp = Object.keys(COMPARE).find((op) => expr.startsWith(op))
     if (expr.startsWith('eq.')) {
       if (String(row[col]) !== expr.slice(3)) return false
+    } else if (expr.startsWith('neq.')) {
+      if (String(row[col]) === expr.slice(4)) return false
     } else if (expr.startsWith('in.(')) {
       if (!expr.slice(4, -1).split(',').includes(String(row[col]))) return false
     } else if (expr === 'not.is.null') {

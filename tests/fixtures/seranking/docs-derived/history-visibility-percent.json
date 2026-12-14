@@ -1,0 +1,28 @@
+{
+  "data": [
+    {
+      "name": "Google USA",
+      "type": "search_engine",
+      "search_engine_id": 1167043,
+      "data": [
+        { "date": "2026-05-10", "value": "94" },
+        { "date": "2026-05-11", "value": "88" },
+        { "date": "2026-05-12", "value": "88" },
+        { "date": "2026-05-13", "value": "88" },
+        { "date": "2026-05-14", "value": "88" }
+      ]
+    },
+    {
+      "name": "Average for all",
+      "type": "avg",
+      "search_engine_id": null,
+      "data": [
+        { "date": "2026-05-10", "value": 94 },
+        { "date": "2026-05-11", "value": 88 },
+        { "date": "2026-05-12", "value": 88 },
+        { "date": "2026-05-13", "value": 88 },
+        { "date": "2026-05-14", "value": 88 }
+      ]
+    }
+  ]
+}

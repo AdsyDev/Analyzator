@@ -58,6 +58,7 @@ Rulările programate de GitHub pornesc cu ore întregi întârziere (8 până la
   | `demo-refresh-daily` (datele demonstrative, decizia CA) | zilnic, 00:20 |
   | `planable-daily` | zilnic, 05:15 |
   | `google-daily` | zilnic, 06:00 |
+  | `seranking-daily` (pozițiile în Google, decizia CF) | zilnic, 06:30 |
   | `gsc-index-daily` | zilnic, 07:30 |
   | `airbyte-daily` | zilnic, 08:20 |
   | `google-ads-weekly`, `meta-weekly`, `tiktok-weekly` | marți, 06:00 |
@@ -108,8 +109,9 @@ Integrarea cu SEOmonitor a fost scoasă pe 14 dec. 2026 (decizia CF). Pozițiile
 - **Ce nu mai există:** colectorul (`npm run collect:seomonitor`), fluxul `seomonitor-daily`, cardul de conectare și maparea grupurilor pe branduri. Variabilele `SEOMONITOR_API_TOKEN` și `CONNECTOR_SEOMONITOR_ENABLED` nu mai sunt citite de nimic și pot fi șterse din GitHub.
 - **Ce rămâne:** tot istoricul. Paginile „Căutări și SEO” și „Vizibilitate în AI” arată datele adunate până la oprire; rulările vechi apar în istoricul sincronizărilor ca „SEOmonitor (sursă oprită)”. Tabelele `seomonitor_*` nu se șterg.
 - **Tokenurile:** migrația a arhivat conexiunile SEOmonitor ale clienților și a șters tokenurile lor din Vault (`private.retire_seomonitor_connections()`). Tokenul din contul SEOmonitor poate fi revocat la furnizor.
-- **Până la colectorii noi:** în „Starea datelor”, canalele „Poziții în căutări” și „Răspunsuri AI” apar „neconectate”, cu frecvența „Încă neprogramată”; fâșia de actualitate a paginilor arată „Istoric” lângă data ultimei zile adunate. Nu e o defecțiune și nu pornește alerte. Pe perioadele fără date, paginile spun „Pentru perioada selectată nu avem date pentru …”.
-- **Legarea surselor noi:** cheia contului SE Ranking se salvează o dată pe client (`seranking_account`), apoi fiecare site primește proiectul lui (`seranking`, `sevisible`). Cardurile se deschid odată cu colectorii; pașii vor fi descriși aici.
+- **Până la legarea surselor noi:** în „Starea datelor”, canalele „Poziții în căutări” și „Răspunsuri AI” apar „neconectate”; fâșia de actualitate a paginilor arată „Istoric” lângă data ultimei zile adunate. Nu e o defecțiune și nu pornește alerte. Pe perioadele fără date, paginile spun „Pentru perioada selectată nu avem date pentru …”. Răspunsurile AI au frecvența „Încă neprogramată” până la colectorul SE Visible.
+- **Legarea surselor noi:** cheia contului SE Ranking se salvează o dată pe client (`seranking_account`), apoi fiecare site primește proiectul lui (`seranking`, `sevisible`). Cardurile din aplicație se deschid cu etapa 4; pașii vor fi descriși aici.
+- **SE Ranking (pozițiile în Google):** colectorul există din 14 dec. 2026 (`npm run collect:seranking`, fluxul `seranking-daily`, zilnic la 06:30). Pornește singur doar cu variabila GitHub `CONNECTOR_SERANKING_ENABLED = true`; rularea manuală merge oricând. Scrie doar zile de după arhivă, deci nu dublează istoricul. A fost scris din documentație, fără cheie reală: după prima rulare, citește jurnalul ei (motoarele alese și cele sărite apar ca note) și lista „De confirmat la prima rulare reală” din `docs/contracts/seranking.md`. Coduri: `site_not_found` (proiectul nu e în cont), `no_google_engine` (proiectul nu are motor Google), `access_denied` (cheia refuzată; se salvează una nouă).
 - Coduri din rulările vechi (`mapped_group_missing`, `campaign_not_found`, `ai_competition_undated`, `ai_daily_not_refreshed`) rămân explicate în interfață, pentru istoricul sincronizărilor. Ghidul vechi: `docs/connectors/seomonitor.md` (arhivă).
 
 ## Incidente

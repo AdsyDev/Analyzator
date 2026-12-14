@@ -1,0 +1,42 @@
+[
+  {
+    "site_engine_id": 1,
+    "keywords": [
+      {
+        "id": "12",
+        "positions": [
+          {
+            "date": "2017-12-19",
+            "pos": 18,
+            "change": 0,
+            "price": 0,
+            "is_map": 0,
+            "map_position": 0,
+            "paid_position": 0
+          }
+        ],
+        "volume": 390,
+        "competition": 3,
+        "suggested_bid": 1,
+        "kei": 1,
+        "results": 100,
+        "content_score": 66,
+        "content_score_change": -2,
+        "total_sum": 0,
+        "landing_pages": [
+          {
+            "url": "https://domain.com/page.html",
+            "date": "2017-12-14"
+          }
+        ],
+        "features": {
+          "tads": true,
+          "knowledge_graph": true,
+          "images": true,
+          "sitelinks": true,
+          "reviews": false
+        }
+      }
+    ]
+  }
+]

@@ -38,12 +38,18 @@ describe('programarea colectării', () => {
     expect(nextScheduledRunFor(['gsc', 'ga4'], new Date('2026-11-13T12:00:00Z'))?.toISOString()).toBe('2026-11-14T04:00:00.000Z')
   })
 
-  it('sursele care au înlocuit SEOmonitor nu au încă program (decizia CF): fără „următoarea actualizare”', () => {
+  it('SE Visible nu are încă program (decizia CF): fără „următoarea actualizare”', () => {
     for (const provider of NOT_YET_SCHEDULED) {
       expect(COLLECTION_SCHEDULE[provider]).toBeUndefined()
       expect(nextScheduledRun(provider, new Date('2026-12-14T12:00:00Z'))).toBeNull()
     }
-    expect(NOT_YET_SCHEDULED).toEqual(['seranking', 'sevisible'])
+    expect(NOT_YET_SCHEDULED).toEqual(['sevisible'])
+  })
+
+  it('SE Ranking rulează zilnic la 06:30, ora României (decizia CF): azi sau mâine', () => {
+    expect(COLLECTION_SCHEDULE.seranking).toEqual({ kind: 'daily', hour: 6, minute: 30 })
+    expect(nextScheduledRun('seranking', new Date('2026-12-16T04:29:00Z'))?.toISOString()).toBe('2026-12-16T04:30:00.000Z')
+    expect(nextScheduledRun('seranking', new Date('2026-12-16T04:30:00Z'))?.toISOString()).toBe('2026-12-17T04:30:00.000Z')
   })
 
   it('zilnic (Clarity): la 00:05, ora României (22:05 UTC iarna), azi sau mâine', () => {

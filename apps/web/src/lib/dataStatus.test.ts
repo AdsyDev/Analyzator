@@ -39,9 +39,10 @@ describe('cuvintele ecranului „Starea datelor”', () => {
   })
 
   it('frecvența vine din programul colectărilor; un canal încărcat din fișier nu are program', () => {
-    // Sursele care au înlocuit SEOmonitor (decizia CF) nu au încă o colectare programată: frecvența o spune, nu „La încărcare”.
+    // SE Visible (decizia CF) nu are încă o colectare programată: frecvența o spune, nu „La încărcare”.
     expect(dataChannelFrequency(byKey('ai'))).toBe('Încă neprogramată')
-    expect(dataChannelFrequency(byKey('rank'))).toBe('Încă neprogramată')
+    // SE Ranking se colectează zilnic din etapa 2 a deciziei CF.
+    expect(dataChannelFrequency(byKey('rank'))).toBe('Zilnic')
     expect(dataChannelFrequency(byKey('ga4'))).toBe('Zilnic')
     expect(dataChannelFrequency(byKey('gsc'))).toBe('Zilnic')
     expect(dataChannelFrequency({ source: 'google_ads', last_import_method: 'api' })).toBe('Săptămânal, marțea')

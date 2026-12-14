@@ -2,7 +2,7 @@
 // În GitHub se setează ca Variables (Settings → Secrets and variables → Actions → Variables); workflow-urile le pasează ca
 // variabile de mediu. Doar valoarea „true” (fără diferență de majuscule) activează; orice altceva = dezactivat.
 
-export type ConnectorSource = 'ga4' | 'gsc' | 'clarity' | 'planable' | 'meta_ads' | 'google_ads' | 'tiktok_ads' | 'airbyte' | 'ads_transparency'
+export type ConnectorSource = 'ga4' | 'gsc' | 'clarity' | 'planable' | 'seranking' | 'meta_ads' | 'google_ads' | 'tiktok_ads' | 'airbyte' | 'ads_transparency'
 
 /** ga4 și gsc împart un singur flag (B5): aceeași conexiune de service account, același workflow. */
 export const CONNECTOR_FLAGS: Record<ConnectorSource, string> = {
@@ -10,6 +10,8 @@ export const CONNECTOR_FLAGS: Record<ConnectorSource, string> = {
   gsc: 'CONNECTOR_GOOGLE_ENABLED',
   clarity: 'CONNECTOR_CLARITY_ENABLED',
   planable: 'CONNECTOR_PLANABLE_ENABLED',
+  // Pozițiile în Google (decizia CF): workflow-ul seranking-daily citește variabila direct, ca planable-daily.
+  seranking: 'CONNECTOR_SERANKING_ENABLED',
   meta_ads: 'CONNECTOR_META_ENABLED',
   google_ads: 'CONNECTOR_GOOGLE_ADS_ENABLED',
   tiktok_ads: 'CONNECTOR_TIKTOK_ENABLED',
