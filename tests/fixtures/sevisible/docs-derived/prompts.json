@@ -1,0 +1,29 @@
+{
+  "total": 194,
+  "items": [
+    {
+      "id": 477111,
+      "topic_id": 112593,
+      "prompt": "What are the best document automation software solutions for small businesses?",
+      "locations": [ { "id": "9f8c2b1a-1e2d-4c3b-8a7f-0d1e2c3b4a59", "country_code": "US", "geo_location_id": null } ],
+      "units": 1,
+      "mentions":        { "values": [187, 87],  "delta": { "absolute": 100,  "percentage": 114.9 } },
+      "avg_position":    { "values": [1.4, 1.7], "delta": { "absolute": -0.3, "percentage": -17.6 } },
+      "sentiments":      { "values": [77, 65],   "delta": { "absolute": 12,   "percentage": 18.5 } },
+      "visibility":      { "values": [97, 97],   "delta": { "absolute": 0.5,  "percentage": 0.5 } },
+      "sov":             { "values": [10, 8],    "delta": { "absolute": 1.5,  "percentage": 17.8 } },
+      "organic_overlap": { "values": [35, 28],   "delta": { "absolute": 7,    "percentage": 25.0 } },
+      "source_presence": { "values": [60, 52],   "delta": { "absolute": 8,    "percentage": 15.4 } },
+      "tops": [ { "brand_id": 6075, "brand_name": "Adobe creative cloud" } ],
+      "is_parsed": true,
+      "search_intent": ["I"],
+      "funnel_stage": ["consideration"],
+      "lang_code": "en",
+      "is_branded": false,
+      "citations_count": 41,
+      "citations_share": 68.3,
+      "first_seen": "2026-08-04 09:12:00",
+      "last_seen": "2026-08-30 17:40:00"
+    }
+  ]
+}

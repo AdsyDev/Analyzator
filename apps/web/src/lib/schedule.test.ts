@@ -38,12 +38,11 @@ describe('programarea colectării', () => {
     expect(nextScheduledRunFor(['gsc', 'ga4'], new Date('2026-11-13T12:00:00Z'))?.toISOString()).toBe('2026-11-14T04:00:00.000Z')
   })
 
-  it('SE Visible nu are încă program (decizia CF): fără „următoarea actualizare”', () => {
-    for (const provider of NOT_YET_SCHEDULED) {
-      expect(COLLECTION_SCHEDULE[provider]).toBeUndefined()
-      expect(nextScheduledRun(provider, new Date('2026-12-14T12:00:00Z'))).toBeNull()
-    }
-    expect(NOT_YET_SCHEDULED).toEqual(['sevisible'])
+  it('nicio sursă nu mai e fără program: SE Visible rulează zilnic la 07:00, ora României (decizia CF)', () => {
+    expect(NOT_YET_SCHEDULED).toEqual([])
+    expect(COLLECTION_SCHEDULE.sevisible).toEqual({ kind: 'daily', hour: 7, minute: 0 })
+    expect(nextScheduledRun('sevisible', new Date('2026-12-16T04:59:00Z'))?.toISOString()).toBe('2026-12-16T05:00:00.000Z')
+    expect(nextScheduledRun('sevisible', new Date('2026-12-16T05:00:00Z'))?.toISOString()).toBe('2026-12-17T05:00:00.000Z')
   })
 
   it('SE Ranking rulează zilnic la 06:30, ora României (decizia CF): azi sau mâine', () => {

@@ -1,0 +1,10 @@
+[
+  {
+    "id": "550e8400-e29b-41d4-a716-446655440000",
+    "domain": "https://lavazza.com",
+    "brand_names": ["Lavazza"],
+    "created_at": "2023-12-15 10:30:00",
+    "checked_at": "2023-12-15 11:45:00",
+    "status": "success"
+  }
+]

@@ -39,8 +39,8 @@ describe('cuvintele ecranului „Starea datelor”', () => {
   })
 
   it('frecvența vine din programul colectărilor; un canal încărcat din fișier nu are program', () => {
-    // SE Visible (decizia CF) nu are încă o colectare programată: frecvența o spune, nu „La încărcare”.
-    expect(dataChannelFrequency(byKey('ai'))).toBe('Încă neprogramată')
+    // SE Visible se colectează zilnic din etapa 3 a deciziei CF; ritmul paginii rămâne săptămânal (BK-3, CF-24).
+    expect(dataChannelFrequency(byKey('ai'))).toBe('Zilnic (măsurare săptămânală)')
     // SE Ranking se colectează zilnic din etapa 2 a deciziei CF.
     expect(dataChannelFrequency(byKey('rank'))).toBe('Zilnic')
     expect(dataChannelFrequency(byKey('ga4'))).toBe('Zilnic')

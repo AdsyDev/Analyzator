@@ -53,8 +53,9 @@ const WEEKDAY = ['duminica', 'lunea', 'marțea', 'miercurea', 'joia', 'vinerea',
 
 /**
  * Frecvența configurată a colectării. Un canal alimentat ultima dată dintr-un fișier nu are program: „La încărcare”.
- * Răspunsurile AI se colectează zilnic, dar sunt măsurate o dată pe săptămână: frecvența o spune, ca „Zilnic” să nu
- * promită date noi în fiecare zi (decizia BK).
+ * Răspunsurile AI se colectează zilnic, dar pagina lor și acoperirea canalului se măsoară pe săptămâni: frecvența o
+ * spune, ca „Zilnic” să nu promită date noi în fiecare zi (decizia BK-3; păstrată la SE Visible, decizia CF-24, până
+ * se confirmă pe un cont real cât de des verifică proiectul).
  */
 export function dataChannelFrequency(c: Pick<DataChannel, 'source' | 'last_import_method'> & { key?: DataChannel['key'] }): string {
   if (c.last_import_method === 'csv') return 'La încărcare'

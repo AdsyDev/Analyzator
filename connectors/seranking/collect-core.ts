@@ -210,7 +210,7 @@ const ID_CHUNK = 100
  * Cuvintele care nu mai sunt în proiect devin `archived` (doar ale acestei conexiuni; arhiva altor surse nu se atinge).
  * Întoarce câte au fost marcate.
  */
-async function archiveMissingKeywords(db: Db, scope: { tenant_id: string; brand_id: string }, connectionId: string, current: Set<string>, at: string): Promise<number> {
+export async function archiveMissingKeywords(db: Db, scope: { tenant_id: string; brand_id: string }, connectionId: string, current: Set<string>, at: string): Promise<number> {
   const filter = `tenant_id=eq.${scope.tenant_id}&brand_id=eq.${scope.brand_id}&source_id=eq.${connectionId}`
   const active = new Set<string>()
   for (let page = 0; page < MAX_PAGES; page++) {

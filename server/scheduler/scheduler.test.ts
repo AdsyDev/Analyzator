@@ -112,7 +112,9 @@ describe('ora României', () => {
     assert.deepEqual(names(config, '2026-12-10T04:00:00Z'), DAILY)
     assert.deepEqual(names(config, '2026-12-08T05:45:00Z'), ['robots-weekly.yml'])
     assert.deepEqual(names(config, '2026-12-09T05:45:00Z'), [])
-    assert.deepEqual(names(config, '2026-12-08T05:00:00Z'), ['ads-transparency-weekly.yml'])
+    // 07:00: răspunsurile AI din SE Visible în fiecare zi (decizia CF-24), iar marțea și reclamele concurenților.
+    assert.deepEqual(names(config, '2026-12-08T05:00:00Z'), ['sevisible-daily.yml', 'ads-transparency-weekly.yml'])
+    assert.deepEqual(names(config, '2026-12-09T05:00:00Z'), ['sevisible-daily.yml'])
   })
 
   it('într-o săptămână, fiecare colectare pornește exact de câte ori spune programul, și în săptămânile cu schimbarea orei', () => {

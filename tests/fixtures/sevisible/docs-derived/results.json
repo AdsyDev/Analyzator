@@ -1,0 +1,47 @@
+{
+  "items": [
+    {
+      "id": "0199f3a2-7c1e-7d4a-9b2e-5f0c8a1d2e3f_48213_1",
+      "prompt_id": 1,
+      "prompt": "What are the best ground coffee brands for a rich and smooth flavor?",
+      "request_number": 1,
+      "avg_position": 1.5,
+      "sentiment": "positive",
+      "text": "Based on extensive research and customer reviews, some of the best ground coffee brands...",
+      "has_urls": true,
+      "tops": [
+        { "brand_id": 1, "brand_name": "Lavazza" },
+        { "brand_id": 2, "brand_name": "Illy" },
+        { "brand_id": 3, "brand_name": "Starbucks" }
+      ],
+      "created_at": "2023-12-15 10:30:00",
+      "has_mentions": true,
+      "model": "chatgpt",
+      "location_id": "9f8c2b1a-1e2d-4c3b-8a7f-0d1e2c3b4a59",
+      "sources_count": 7,
+      "cited_domains": ["coffeeblog.com", "example.com"]
+    },
+    {
+      "id": "0199f3a2-7c1e-7d4a-9b2e-5f0c8a1d2e3f_48213_2",
+      "prompt_id": 1,
+      "prompt": "What are the best ground coffee brands for a rich and smooth flavor?",
+      "request_number": 2,
+      "avg_position": 2.3,
+      "sentiment": "neutral",
+      "text": "Coffee preferences vary greatly among consumers, but several brands consistently...",
+      "has_urls": false,
+      "tops": [
+        { "brand_id": 4, "brand_name": "Folgers" },
+        { "brand_id": 5, "brand_name": "Maxwell House" },
+        { "brand_id": 6, "brand_name": "Dunkin'" }
+      ],
+      "created_at": "2023-12-15 10:35:00",
+      "has_mentions": true,
+      "model": "google_gemini",
+      "location_id": "9f8c2b1a-1e2d-4c3b-8a7f-0d1e2c3b4a59",
+      "sources_count": 0,
+      "cited_domains": []
+    }
+  ],
+  "total": 25
+}

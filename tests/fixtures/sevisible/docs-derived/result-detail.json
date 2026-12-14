@@ -1,0 +1,20 @@
+{
+  "id": "0199f3a2-7c1e-7d4a-9b2e-5f0c8a1d2e3f_48213_1",
+  "prompt": "What are the best ground coffee brands for a rich and smooth flavor?",
+  "request_number": 1,
+  "avg_position": 1.5,
+  "sentiment": "positive",
+  "text": "Based on extensive research and customer reviews, some of the best ground coffee brands for rich and smooth flavor include Lavazza, known for its Italian roasting expertise and premium blends...",
+  "urls": [
+    "https://example.com/coffee-review",
+    "https://coffeeblog.com/best-brands"
+  ],
+  "brands": [
+    { "brand_id": 1, "brand_name": "Lavazza" },
+    { "brand_id": 2, "brand_name": "Illy" },
+    { "brand_id": 3, "brand_name": "Starbucks" }
+  ],
+  "created_at": "2023-12-15 10:30:00",
+  "has_mentions": true,
+  "model": "chatgpt"
+}

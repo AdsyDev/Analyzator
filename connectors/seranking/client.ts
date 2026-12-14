@@ -1,11 +1,12 @@
-// Client SE Ranking Project API: `Authorization: Token <cheie>`, doar GET, cel mult 4 cereri pe secundă (limita
+// Client SE Ranking (Project API și, cu altă adresă de bază, SE Visible): `Authorization: Token <cheie>`, doar GET, cel mult 4 cereri pe secundă (limita
 // documentată e 5), retry la 429/5xx cu jitter (Retry-After are prioritate), fără retry pe 400/403/404. Cheia nu se loghează.
 
 import { createHash } from 'node:crypto'
 import { CallBudget, fetchWithRetry, type FetchLike, type HttpFailure, type Sleep } from '../shared/http-budget.ts'
 import { SERANKING_BASE_URL, SERANKING_MAX_RETRY_WAIT_MS, SERANKING_MIN_INTERVAL_MS, SERANKING_RETRY_DELAYS_MS } from './config.ts'
 
-export type Params = Record<string, string | number | undefined>
+/** O listă repetă cheia, câte o dată pentru fiecare valoare (`model_types=a&model_types=b`), cum cere SE Visible. */
+export type Params = Record<string, string | number | readonly (string | number)[] | undefined>
 export type GetResult = { ok: true; payload: unknown; payloadHash: string; status: number } | ({ ok: false } & HttpFailure)
 
 export type SerankingClientOptions = {
@@ -43,7 +44,8 @@ export class SerankingClient {
   url(path: string, params: Params = {}): string {
     const search = new URLSearchParams()
     for (const [key, value] of Object.entries(params)) {
-      if (value !== undefined && value !== '') search.set(key, String(value))
+      if (Array.isArray(value)) for (const v of value) search.append(key, String(v))
+      else if (value !== undefined && value !== '') search.set(key, String(value))
     }
     const qs = search.toString()
     return `${this.#baseUrl}${path}${qs ? `?${qs}` : ''}`

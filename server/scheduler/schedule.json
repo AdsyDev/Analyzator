@@ -7,6 +7,7 @@
     { "workflow": "planable-daily.yml", "providers": ["planable"], "kind": "daily", "hour": 5, "minute": 15 },
     { "workflow": "google-daily.yml", "providers": ["ga4", "gsc"], "kind": "daily", "hour": 6, "minute": 0 },
     { "workflow": "seranking-daily.yml", "providers": ["seranking"], "kind": "daily", "hour": 6, "minute": 30 },
+    { "workflow": "sevisible-daily.yml", "providers": ["sevisible"], "kind": "daily", "hour": 7, "minute": 0 },
     { "workflow": "gsc-index-daily.yml", "providers": [], "kind": "daily", "hour": 7, "minute": 30 },
     { "workflow": "airbyte-daily.yml", "providers": ["airbyte"], "kind": "daily", "hour": 8, "minute": 20 },
     { "workflow": "google-ads-weekly.yml", "providers": ["google_ads"], "kind": "weekly", "weekday": 2, "hour": 6, "minute": 0 },
