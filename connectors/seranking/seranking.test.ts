@@ -10,11 +10,13 @@ import {
   checkDates,
   chooseEngines,
   historySeries,
+  listOf,
   normalizeDomain,
   normalizeKeywords,
   normalizePositions,
   parseList,
   parsePos,
+  payloadShape,
   visibilityRows,
   type Provenance,
 } from './normalize.ts'
@@ -182,6 +184,34 @@ describe('exemplele din documentația SE Ranking', () => {
   test('zilele verificate', () => {
     assert.deepEqual(checkDates(doc('check-dates')), { ok: true, dates: ['2026-05-10', '2026-05-11', '2026-05-12'] })
     assert.deepEqual(checkDates({ data: 'x' }), { ok: false, dates: [] })
+  })
+
+  // Prima rulare pe contul real (15 dec. 2026): istoricul și zilele verificate nu au venit în forma împachetată din documentație.
+  test('istoricul și zilele verificate se citesc și ca listă simplă, nu doar împachetate în `data`', () => {
+    const wrapped = doc('history-visibility-percent') as { data: unknown[] }
+    const bare = historySeries('history', wrapped.data, '1167043')
+    assert.deepEqual([bare.ok, bare.issues.length, [...bare.points]], [true, 0, [...historySeries('history', wrapped, '1167043').points]])
+    assert.deepEqual(checkDates(['2026-05-10', 'x', 7, '2026-05-11']), { ok: true, dates: ['2026-05-10', '2026-05-11'] })
+    assert.deepEqual([listOf([1]), listOf({ data: [2] }), listOf({ items: [3] }), listOf(null), listOf('x')], [[1], [2], undefined, undefined, undefined])
+    for (const other of [null, 'x', 7, {}, { data: {} }, { result: [] }]) {
+      assert.equal(historySeries('history', other, '1').ok, false)
+      assert.equal(checkDates(other).ok, false)
+    }
+  })
+
+  test('forma unui răspuns neașteptat: doar tipuri și nume de câmpuri, niciodată valori', () => {
+    assert.equal(payloadShape({ data: { '2026-05-10': 'secret', total: 3 } }), 'obiect{data: obiect{2026-05-10: string, total: number}}')
+    assert.equal(payloadShape([{ name: 'Brand SRL', data: [{ date: '2026-05-10', value: '94' }] }]), 'listă[1] de obiect{name: string, data: listă[1] de obiect{date: string, value: string}}')
+    assert.equal(payloadShape(null), 'null')
+    assert.equal(payloadShape('cheie-secreta'), 'string')
+    assert.equal(payloadShape([]), 'listă[0]')
+    // Un nume de câmp care nu arată a nume (text liber, prea lung) nu se scrie.
+    assert.equal(payloadShape({ 'cum aleg un produs?': 1, ok: true }), 'obiect{…, ok: boolean}')
+    assert.equal(payloadShape({ ['a'.repeat(41)]: 1 }), 'obiect{…}')
+    const wide = payloadShape(Object.fromEntries(Array.from({ length: 12 }, (_, i) => [`k${i}`, 'valoare'])))
+    assert.ok(wide.endsWith(', +4}') && !wide.includes('valoare'))
+    assert.ok(payloadShape(Array.from({ length: 3 }, () => Object.fromEntries(Array.from({ length: 8 }, (_, i) => [`camp_destul_de_lung_pentru_limita_${i}`, [{ a: { b: { c: 'adanc' } } }]])))).length <= 400)
+    assert.ok(!payloadShape({ a: [{ b: [{ c: { d: 'adanc' } }] }] }).includes('adanc'))
   })
 })
 
@@ -436,5 +466,36 @@ describe('colectarea SE Ranking', () => {
     assert.equal(outcomes[0]!.status, 'failed')
     assert.equal(db.tables.keywords![0]!.status, 'active')
     assert.equal(own(db, 'rank_observations').length, 0)
+  })
+
+  test('istoricul și zilele verificate ca listă simplă (forma contului real): aceleași rânduri ca din forma documentată', async () => {
+    const documented = setup()
+    await run(documented.db)
+    const { db } = setup()
+    const { outcomes } = await run(db, routes({
+      [`${BASE}/sites/positions/history`]: (url) => {
+        const id = Number(url.searchParams.get('site_engine_id'))
+        return url.searchParams.get('type') === 'visibility_percent'
+          ? json(history(id, id === 1 ? 'Google Romania' : 'Google Mobile Romania', (i) => (i % 2 ? 40 + i : String(40 + i)), true).data)
+          : json(history(id, 'x', (i) => String(10 + i)).data)
+      },
+      [`${BASE}/sites/check-dates`]: json(DAYS),
+    }))
+    assert.equal(outcomes[0]!.status, 'succeeded')
+    const pick = (d: FakeDb) => own(d, 'seomonitor_group_visibility_daily').map((r) => [r.date, r.device, r.visibility, r.avg_rank]).sort()
+    assert.ok(pick(db).length > 0)
+    assert.deepEqual(pick(db), pick(documented.db))
+  })
+
+  test('formă necunoscută la istoric: eroarea spune ce formă a venit, fără valori; pozițiile se scriu', async () => {
+    const { db } = setup()
+    const { outcomes } = await run(db, routes({ [`${BASE}/sites/positions/history`]: json({ result: { '2026-12-14': 'valoare-de-nearatat' }, total: 1 }) }))
+    const o = outcomes[0]!
+    assert.equal(o.status, 'partial')
+    const e = o.errors.find((x) => x.code === 'invalid_payload' && x.dimension === 'visibility:desktop')!
+    assert.equal(e.message, 'Forma răspunsului visibility:desktop s-a schimbat. Primit: obiect{result: obiect{2026-12-14: string}, total: number}.')
+    assert.ok(!JSON.stringify(o.errors).includes('valoare-de-nearatat'))
+    assert.equal(own(db, 'rank_observations').length, 36)
+    assert.equal(own(db, 'seomonitor_group_visibility_daily').length, 0)
   })
 })

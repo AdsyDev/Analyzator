@@ -88,18 +88,18 @@ Formulele metricilor nu s-au schimbat. Metricile de poziții păstrează cheile 
 | `invalid_domain` | adresa site-ului din proiect nu e un domeniu |
 | `no_google_engine` | proiectul nu are niciun motor Google |
 | `rate_limited`, `server_error`, `network_error`, `budget_exhausted` | o cerere nu a reușit nici după reîncercări |
-| `invalid_payload` | un răspuns are altă formă decât cea documentată |
+| `invalid_payload` | un răspuns are altă formă decât cea așteptată; mesajul spune forma primită („Primit: …”): doar tipuri și nume de câmpuri, niciodată valori |
 | `parser_note` | note: motoare sărite, zile rămase din arhivă, cuvinte arhivate, elemente invalide sărite (nu schimbă starea rulării) |
 
 ## Teste
 
-- `connectors/seranking/seranking.test.ts` (24): exemplele din documentație (`tests/fixtures/seranking/docs-derived`), regulile de normalizare, colectarea cap-coadă pe o bază în memorie (arhiva neatinsă, a doua rulare fără dubluri, fără cheie, cheie refuzată, client demonstrativ, doi clienți cu chei diferite, `429`, proiect lipsă, formă schimbată).
+- `connectors/seranking/seranking.test.ts` (28): exemplele din documentație (`tests/fixtures/seranking/docs-derived`), regulile de normalizare, colectarea cap-coadă pe o bază în memorie (arhiva neatinsă, a doua rulare fără dubluri, fără cheie, cheie refuzată, client demonstrativ, doi clienți cu chei diferite, `429`, proiect lipsă, formă schimbată, istoric și zile verificate ca listă simplă, forma primită în mesajul erorii).
 - `supabase/tests/database/67_seranking_keyword_sources.test.sql`: cititorii pe două surse, semnul de brand, „urmărit”, întrebările AI, accesul între clienți.
 
 ## De confirmat la prima rulare reală
 
 1. Numele motoarelor din catalog, în special al celor de mobil (regula „Mobile” în nume) și dacă un proiect are motoare separate pe desktop și pe mobil.
-2. Forma reală a răspunsurilor (`/sites/positions`, `/sites/positions/history`, `/sites/check-dates`) și dacă 35 de zile încap într-o cerere.
+2. Forma reală a răspunsurilor și dacă 35 de zile încap într-o cerere. **Prima rulare reală (15 dec. 2026, patru branduri):** lista proiectelor, catalogul, motoarele, cuvintele și `/sites/positions` au forma documentată (cuvinte și poziții scrise la toate brandurile). `/sites/positions/history` și `/sites/check-dates` **nu** au venit împachetate în `data`, cum arată documentația: vizibilitatea și zilele verificate nu s-au scris. De atunci colectorul le citește și ca listă simplă (cum vin celelalte rute), iar orice altă formă apare în eroare cu descrierea ei. Rămâne de confirmat la rularea următoare.
 3. Sensul datelor din `landing_pages` (pagina zilei sau ziua schimbării paginii).
 4. Dacă `visibility_percent` e comparabil cu vizibilitatea din arhivă. Până atunci metricile de vizibilitate rămân `draft` în registru; graficul poate avea o treaptă la schimbarea sursei (decizia CF-12).
 5. Ora la care SE Ranking termină verificările zilei (colectarea de la 06:30 citește până ieri).

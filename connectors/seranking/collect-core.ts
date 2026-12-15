@@ -38,6 +38,7 @@ import {
   normalizeKeywords,
   normalizePositions,
   parseList,
+  payloadShape,
   visibilityRows,
   type ParseIssue,
   type Provenance,
@@ -73,7 +74,13 @@ const isNote = (e: SyncRunError) => e.code.startsWith('parser_')
 const note = (message: string, dimension?: string): SyncRunError => ({ code: 'parser_note', status: null, message, ...(dimension ? { dimension } : {}) })
 const issueErrors = (issues: ParseIssue[]): SyncRunError[] => issues.map((i) => ({ code: `parser_${i.code}`, status: null, dimension: i.route, message: i.detail }))
 const httpError = (r: Extract<GetResult, { ok: false }>, dimension: string): SyncRunError => ({ code: r.kind, status: r.status, dimension, message: r.message })
-const invalidPayload = (dimension: string): SyncRunError => ({ code: 'invalid_payload', status: null, dimension, message: `Forma răspunsului ${dimension} s-a schimbat.` })
+/** Forma primită (tipuri și nume de câmpuri, fără valori) intră în mesaj: colectorul e scris din documentație, iar diferențele se văd doar pe contul real. */
+const invalidPayload = (dimension: string, payload?: unknown): SyncRunError => ({
+  code: 'invalid_payload',
+  status: null,
+  dimension,
+  message: `Forma răspunsului ${dimension} s-a schimbat.${payload === undefined ? '' : ` Primit: ${payloadShape(payload)}.`}`,
+})
 
 function statusOf(errors: SyncRunError[], rows: number, fatal: boolean): SyncRunResult['status'] {
   const real = errors.filter((e) => !isNote(e))
@@ -161,11 +168,11 @@ async function loadAccount(client: SerankingClient): Promise<Account> {
   // 403 la lista proiectelor = cheie lipsă sau greșită (documentat: „No token”, „Incorrect token”).
   if (!sites.ok) return { ok: false, error: httpError(sites, 'sites'), credentialInvalid: sites.status === 401 || sites.status === 403 }
   const parsedSites = parseList('sites', SiteSchema, sites.payload)
-  if (!parsedSites.ok) return { ok: false, error: invalidPayload('sites'), credentialInvalid: false }
+  if (!parsedSites.ok) return { ok: false, error: invalidPayload('sites', sites.payload), credentialInvalid: false }
   const catalogue = await client.get(ROUTES.catalogue)
   if (!catalogue.ok) return { ok: false, error: httpError(catalogue, 'search_engines'), credentialInvalid: false }
   const parsedCatalogue = parseList('search_engines', CatalogueEngineSchema, catalogue.payload)
-  if (!parsedCatalogue.ok) return { ok: false, error: invalidPayload('search_engines'), credentialInvalid: false }
+  if (!parsedCatalogue.ok) return { ok: false, error: invalidPayload('search_engines', catalogue.payload), credentialInvalid: false }
   return {
     ok: true,
     sites: new Map(parsedSites.items.map((s) => [String(s.id), s])),
@@ -295,7 +302,7 @@ async function runBrand(deps: SerankingDeps, client: SerankingClient, conn: Conn
     const eng = await client.get(ROUTES.siteEngines, { site_id: siteId })
     const parsedEngines = eng.ok ? parseList('site_engines', SiteEngineSchema, eng.payload) : null
     if (!eng.ok) errors.push(httpError(eng, 'site_engines'))
-    else if (!parsedEngines!.ok) errors.push(invalidPayload('site_engines'))
+    else if (!parsedEngines!.ok) errors.push(invalidPayload('site_engines', eng.payload))
     const { chosen, notes: engineNotes } = chooseEngines(parsedEngines?.ok ? parsedEngines.items : [], account.catalogue)
     for (const n of engineNotes) errors.push(note(n, 'site_engines'))
     if (parsedEngines?.ok) {
@@ -321,7 +328,7 @@ async function runBrand(deps: SerankingDeps, client: SerankingClient, conn: Conn
         else {
           const n = normalizePositions(pos.payload, { ...provenance, domain, device: engine.device, engineId: engine.site_engine_id, start, end, groupOf: keywords.groupOf }, pos.payloadHash)
           errors.push(...issueErrors(n.issues))
-          if (!n.ok) errors.push(invalidPayload(dim('positions')))
+          if (!n.ok) errors.push(invalidPayload(dim('positions'), pos.payload))
           else {
             ranks.push(...n.rows)
             // Volumul motorului de desktop are prioritate (se parcurge ultimul); altfel rămâne cel de mobil.
@@ -336,12 +343,12 @@ async function runBrand(deps: SerankingDeps, client: SerankingClient, conn: Conn
         else {
           const series = historySeries('history', vis.payload, engine.site_engine_id)
           errors.push(...issueErrors(series.issues))
-          if (!series.ok) errors.push(invalidPayload(dim('visibility')))
+          if (!series.ok) errors.push(invalidPayload(dim('visibility'), vis.payload))
           else {
             const avg = await client.get(ROUTES.history, { ...range, type: 'avg_pos' })
             const avgSeries = avg.ok ? historySeries('history', avg.payload, engine.site_engine_id) : null
             if (!avg.ok) errors.push(httpError(avg, dim('avg_pos')))
-            else if (!avgSeries!.ok) errors.push(invalidPayload(dim('avg_pos')))
+            else if (!avgSeries!.ok) errors.push(invalidPayload(dim('avg_pos'), avg.payload))
             else errors.push(...issueErrors(avgSeries!.issues))
             visibility.push(...visibilityRows(series.points, avgSeries?.ok ? avgSeries.points : null, { ...provenance, domain, device: engine.device, start, end }, vis.payloadHash))
           }
@@ -350,7 +357,7 @@ async function runBrand(deps: SerankingDeps, client: SerankingClient, conn: Conn
         const dates = await client.get(ROUTES.checkDates, range)
         const parsedDates = dates.ok ? checkDates(dates.payload) : null
         if (!dates.ok) errors.push(httpError(dates, dim('check_dates')))
-        else if (!parsedDates!.ok) errors.push(invalidPayload(dim('check_dates')))
+        else if (!parsedDates!.ok) errors.push(invalidPayload(dim('check_dates'), dates.payload))
         if (parsedDates?.ok) {
           for (const d of parsedDates.dates) if (d >= start && d <= end) checked.add(d)
         } else checkedKnown = false

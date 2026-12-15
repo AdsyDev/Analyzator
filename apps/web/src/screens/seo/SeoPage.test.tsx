@@ -202,11 +202,12 @@ describe('Căutări și SEO: blocurile din macheta din decembrie 2026 (decizia A
   const withDistribution = (weeks: RankWeek[], device: 'desktop' | 'mobile' = 'desktop') => (b: DataProviders): DataProviders => ({ ...b, search: { ...b.search, rankDistribution: async () => ready({ device, weeks }) } })
   const THREE_WEEKS = [week('2026-11-02', '2026-11-08', { top3: 1, top10: 2, top20: 1, beyond: 1, unranked: 1 }), week('2026-11-09', '2026-11-15', null), week('2026-11-16', '2026-11-22', { top3: 2, top10: 2, unranked: 1 })]
 
-  it('cardul „Poziția medie” vine din registru, cu o zecimală și explicația lui', async () => {
+  it('cardul „Poziția medie” vine din registru, cu cel mult o zecimală și explicația lui', async () => {
     renderApp({ route: ROUTE })
     await open()
     const c = screen.getByRole('article', { name: 'Poziția medie' })
-    expect(within(c).getByText(/^\d+,\d$/)).toBeInTheDocument()
+    // Valoarea de test depinde de ziua curentă; într-o zi în care iese rotundă se afișează fără zecimală („8”, nu „8,0”: `formatMetricValue`).
+    expect(within(c).getByText(/^\d+(,\d)?$/)).toBeInTheDocument()
     expect(within(c).getByText('Average position')).toBeInTheDocument()
   })
 

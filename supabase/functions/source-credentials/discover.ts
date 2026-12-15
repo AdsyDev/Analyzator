@@ -234,9 +234,10 @@ async function discoverSevisible(token: string, fetch: Fetch): Promise<DiscoverO
   if (res.status === 429) return { ok: false, reason: 'rate_limited', status: 429, message: 'SE Visible a limitat cererile (429). Reîncearcă peste un minut.' }
   if (!res.ok) return providerError('SE Visible', res.status)
   const body = (await res.json().catch(() => null)) as unknown
-  // Documentat ca listă simplă; o listă paginată (`items`) e acceptată la fel.
-  const list = Array.isArray(body) ? body : Array.isArray((body as { items?: unknown } | null)?.items) ? ((body as { items: unknown[] }).items) : null
-  if (list === null) return providerError('SE Visible', res.status)
+  // Documentat ca listă simplă; o listă împachetată (`items`, `data` sau `projects`) e acceptată la fel: la SE Ranking
+  // forma reală a unor răspunsuri a diferit de cea documentată (prima rulare, 15 dec. 2026).
+  const list = Array.isArray(body) ? body : (['items', 'data', 'projects'] as const).map((k) => (body as Record<string, unknown> | null)?.[k]).find(Array.isArray) ?? null
+  if (list === null) return unexpectedShape('SE Visible', body)
   const accounts: DiscoveredAccount[] = []
   for (const raw of list as Array<{ id?: unknown; domain?: unknown; brand_names?: unknown }>) {
     if (typeof raw?.id !== 'string' || !UUID_ID.test(raw.id)) continue
@@ -260,4 +261,10 @@ async function safeFetch(fetch: Fetch, url: string, init: RequestInit): Promise<
 
 const networkError = (label: string): DiscoverOutcome => ({ ok: false, reason: 'provider_error', status: null, message: `${label} nu a răspuns (eroare de rețea). Reîncearcă.` })
 const providerError = (label: string, status: number): DiscoverOutcome => ({ ok: false, reason: 'provider_error', status, message: `${label} nu a răspuns corect (${status}). Reîncearcă mai târziu.` })
+/** Răspuns 200 cu altă formă decât cea așteptată: mesajul spune ce câmpuri au venit (doar nume, niciodată valori), ca forma să poată fi corectată. */
+const unexpectedShape = (label: string, body: unknown): DiscoverOutcome => {
+  const names = body !== null && typeof body === 'object' && !Array.isArray(body) ? Object.keys(body).filter((k) => /^[A-Za-z0-9_]{1,30}$/.test(k)).slice(0, 8) : []
+  const got = names.length ? `un obiect cu câmpurile ${names.join(', ')}` : body === null ? 'un răspuns care nu e JSON' : `un răspuns de tip ${Array.isArray(body) ? 'listă' : typeof body}`
+  return { ok: false, reason: 'provider_error', status: 200, message: `${label} a răspuns într-o formă neașteptată: ${got}. Trimite acest mesaj echipei Analyzator.` }
+}
 const refused = (label: string, status: number, renew: string, what = 'tokenul'): DiscoverOutcome => ({ ok: false, reason: 'invalid', status, message: `${label} a refuzat ${what} (${status}). ${renew}` })

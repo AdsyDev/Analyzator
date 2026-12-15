@@ -19,7 +19,7 @@ import { addDaysIso, isIsoDate } from '../google/dates.ts'
 import { SerankingClient, type GetResult, type Params } from '../seranking/client.ts'
 import { archiveMissingKeywords } from '../seranking/collect-core.ts'
 import { SERANKING_CREDENTIAL_PROVIDER } from '../seranking/config.ts'
-import { parseList, type ParseIssue, type Provenance } from '../seranking/normalize.ts'
+import { parseList, payloadShape, type ParseIssue, type Provenance } from '../seranking/normalize.ts'
 import {
   ENGINES,
   ROUTES,
@@ -82,7 +82,13 @@ const isNote = (e: SyncRunError) => e.code.startsWith('parser_')
 const note = (message: string, dimension?: string): SyncRunError => ({ code: 'parser_note', status: null, message, ...(dimension ? { dimension } : {}) })
 const issueErrors = (issues: ParseIssue[]): SyncRunError[] => issues.map((i) => ({ code: `parser_${i.code}`, status: null, dimension: i.route, message: i.detail }))
 const httpError = (r: Failure, dimension: string): SyncRunError => ({ code: r.kind, status: r.status, dimension, message: r.message })
-const invalidPayload = (dimension: string): SyncRunError => ({ code: 'invalid_payload', status: null, dimension, message: `Forma răspunsului ${dimension} s-a schimbat.` })
+/** Forma primită (tipuri și nume de câmpuri, fără valori) intră în mesaj: colectorul e scris din documentație, iar diferențele se văd doar pe contul real. */
+const invalidPayload = (dimension: string, payload?: unknown): SyncRunError => ({
+  code: 'invalid_payload',
+  status: null,
+  dimension,
+  message: `Forma răspunsului ${dimension} s-a schimbat.${payload === undefined ? '' : ` Primit: ${payloadShape(payload)}.`}`,
+})
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
 
 function statusOf(errors: SyncRunError[], rows: number, fatal: boolean): SyncRunResult['status'] {
@@ -164,8 +170,11 @@ async function collectTenant(deps: SevisibleDeps, credentialId: string, list: Co
 async function loadAccount(client: SerankingClient): Promise<Account> {
   const projects = await client.get(ROUTES.projects)
   if (!projects.ok) return { ok: false, error: httpError(projects, 'projects'), credentialInvalid: projects.status === 401 }
-  const parsed = parseList('projects', ProjectSchema, projects.payload)
-  if (!parsed.ok) return { ok: false, error: invalidPayload('projects'), credentialInvalid: false }
+  // Documentat ca listă simplă; lista împachetată (`items`, `data`, `projects`) e acceptată la fel, ca la listarea din aplicație.
+  const body = projects.payload as Record<string, unknown> | unknown[] | null
+  const list = Array.isArray(body) ? body : (['items', 'data', 'projects'] as const).map((k) => body?.[k]).find(Array.isArray)
+  const parsed = parseList('projects', ProjectSchema, list)
+  if (!parsed.ok) return { ok: false, error: invalidPayload('projects', projects.payload), credentialInvalid: false }
   return { ok: true, projects: new Set(parsed.items.map((p) => p.id.toLowerCase())) }
 }
 
@@ -215,7 +224,7 @@ async function getAllPages<T>(
   params: Params,
   route: string,
   schema: ZodType<T>,
-): Promise<{ ok: true; items: T[]; issues: ParseIssue[]; payloadHash: string } | { ok: false; failure: Failure | null }> {
+): Promise<{ ok: true; items: T[]; issues: ParseIssue[]; payloadHash: string } | { ok: false; failure: Failure | null; payload?: unknown }> {
   const items: T[] = []
   const issues: ParseIssue[] = []
   let payloadHash = ''
@@ -223,7 +232,7 @@ async function getAllPages<T>(
     const res = await client.get(path, { ...params, limit: SEVISIBLE_PAGE, offset: page * SEVISIBLE_PAGE })
     if (!res.ok) return { ok: false, failure: res }
     const parsed = parsePage(route, schema, res.payload)
-    if (!parsed.ok) return { ok: false, failure: null }
+    if (!parsed.ok) return { ok: false, failure: null, payload: res.payload }
     if (page === 0) payloadHash = res.payloadHash
     items.push(...parsed.items)
     issues.push(...parsed.issues)
@@ -289,7 +298,7 @@ async function runBrand(deps: SevisibleDeps, client: SerankingClient, conn: Conn
     }
     const details = parseObject('project', ProjectDetailsSchema, det.payload)
     if (!details.ok) {
-      errors.push(invalidPayload('project'))
+      errors.push(invalidPayload('project', det.payload))
       return await finish(true)
     }
 
@@ -301,7 +310,7 @@ async function runBrand(deps: SevisibleDeps, client: SerankingClient, conn: Conn
     }
     const parsedBrands = parseList('brands', BrandSchema, br.payload)
     if (!parsedBrands.ok) {
-      errors.push(invalidPayload('brands'))
+      errors.push(invalidPayload('brands', br.payload))
       return await finish(true)
     }
     errors.push(...issueErrors(parsedBrands.issues))
@@ -319,7 +328,7 @@ async function runBrand(deps: SevisibleDeps, client: SerankingClient, conn: Conn
     const eng = await client.get(ROUTES.engines(projectId))
     const parsedEngines = eng.ok ? parseList('engines', EngineSchema, eng.payload) : null
     if (!eng.ok) errors.push(httpError(eng, 'engines'))
-    else if (!parsedEngines!.ok) errors.push(invalidPayload('engines'))
+    else if (!parsedEngines!.ok) errors.push(invalidPayload('engines', eng.payload))
     else {
       const types = parsedEngines!.items.map((e) => e.engine_type)
       models = models.filter((m) => types.includes(m))
@@ -333,7 +342,7 @@ async function runBrand(deps: SevisibleDeps, client: SerankingClient, conn: Conn
     const loc = await client.get(ROUTES.locations(projectId))
     const parsedLocations = loc.ok ? parseObject('locations', LocationsSchema, loc.payload) : null
     if (!loc.ok) errors.push(httpError(loc, 'locations'))
-    else if (!parsedLocations!.ok) errors.push(invalidPayload('locations'))
+    else if (!parsedLocations!.ok) errors.push(invalidPayload('locations', loc.payload))
     else if (parsedLocations!.value.locations.length > 1) {
       const first = parsedLocations!.value.locations[0]!
       if (UUID.test(first.id.toLowerCase())) {
@@ -347,7 +356,7 @@ async function runBrand(deps: SevisibleDeps, client: SerankingClient, conn: Conn
     const provenance: Provenance = { ...scope, source_id: conn.id, campaign_id: projectId, sync_run_id: handle.id, collected_at: now().toISOString() }
     const list = await getAllPages<Prompt>(client, ROUTES.prompts(projectId), { group_mode: 'prompt', ...range }, 'prompts', PromptSchema)
     if (!list.ok) {
-      errors.push(list.failure ? httpError(list.failure, 'prompts') : invalidPayload('prompts'))
+      errors.push(list.failure ? httpError(list.failure, 'prompts') : invalidPayload('prompts', list.payload))
       return await finish(true)
     }
     const prompts = normalizePrompts(list.items, provenance, list.payloadHash)
@@ -367,7 +376,7 @@ async function runBrand(deps: SevisibleDeps, client: SerankingClient, conn: Conn
         const res = await getAllPages<Result>(client, ROUTES.results(projectId, promptId), { ...range, model_types: models, ...(locationId ? { location_ids: [locationId] } : {}) }, 'results', ResultSchema)
         if (!res.ok) {
           listingComplete = false
-          pushOnce(res.failure ? httpError(res.failure, 'results') : invalidPayload('results'))
+          pushOnce(res.failure ? httpError(res.failure, 'results') : invalidPayload('results', res.payload))
           if (res.failure?.kind === 'budget_exhausted') {
             exhausted = true
             break
@@ -403,7 +412,7 @@ async function runBrand(deps: SevisibleDeps, client: SerankingClient, conn: Conn
         const parsed = res.ok ? parseObject('result', ResultDetailSchema, res.payload) : null
         if (!res.ok || !parsed!.ok) {
           // Fără detaliu, răspunsul nu se scrie deloc: scris fără citări, ar părea complet la rularea următoare.
-          pushOnce(res.ok ? invalidPayload('result') : httpError(res, 'result'))
+          pushOnce(res.ok ? invalidPayload('result', res.payload) : httpError(res, 'result'))
           incomplete.add(c.day)
           if (!res.ok && res.kind === 'budget_exhausted') exhausted = true
           continue
