@@ -513,6 +513,21 @@ describe('colectarea SE Visible', () => {
     assert.equal(own(forbidden.db, 'ai_answers').length, 0)
   })
 
+  test('lista proiectelor împachetată se citește la fel; o formă necunoscută oprește rularea și spune ce a venit, fără valori', async () => {
+    const plain = setup()
+    const base = await run(plain.db)
+    for (const key of ['items', 'data', 'projects']) {
+      const wrapped = setup()
+      const r = await run(wrapped.db, routes({ projects: json({ [key]: [project(PROJECT), project(PROJECT_2, 'alt-site.ro')] }) }))
+      assert.deepEqual([r.outcomes[0]!.status, own(wrapped.db, 'ai_answers').length], [base.outcomes[0]!.status, own(plain.db, 'ai_answers').length], key)
+    }
+    const odd = setup()
+    const r = await run(odd.db, routes({ projects: json({ result: 'valoare-de-nearatat', count: 2 }) }))
+    assert.deepEqual([r.outcomes[0]!.status, r.calls.length], ['failed', 1])
+    assert.equal(r.outcomes[0]!.errors[0]!.message, 'Forma răspunsului projects s-a schimbat. Primit: obiect{result: string, count: number}.')
+    assert.deepEqual(odd.validations, [])
+  })
+
   test('proiect care nu e în cont: brandul lui eșuează, celălalt se colectează', async () => {
     const missing = '770e8400-e29b-41d4-a716-446655440000'
     const { db } = setup({ connections: [brandConn(CONN, T1, B1, missing), brandConn(CONN_B2, T1, B2, PROJECT_2.toUpperCase())] })

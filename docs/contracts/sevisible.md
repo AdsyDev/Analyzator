@@ -95,20 +95,20 @@ După scriere, colectorul cheamă `refresh_ai_daily` pentru client și brand (to
 | `no_supported_engine` | proiectul nu urmărește niciuna dintre cele patru platforme ale produsului |
 | `budget_exhausted` | plafonul de cereri s-a atins; restul răspunsurilor vin la rularea următoare |
 | `rate_limited`, `server_error`, `network_error`, `unexpected_status` | o cerere nu a reușit nici după reîncercări (aceeași eroare pe mai multe întrebări apare o dată, cu numărul de apariții) |
-| `invalid_payload` | un răspuns are altă formă decât cea documentată |
+| `invalid_payload` | un răspuns are altă formă decât cea așteptată; mesajul spune forma primită („Primit: …”): doar tipuri și nume de câmpuri, niciodată valori |
 | `ai_originals_not_saved` | textele originale nu au putut fi scrise; răspunsurile sunt salvate |
 | `ai_daily_not_refreshed` | totalurile zilnice nu au fost pregătite; cifrele rămân corecte, pagina se încarcă mai încet |
 | `parser_note` | note: platforme sărite, răspunsuri în plus, zile rămase din arhivă, întrebări arhivate, branduri fără domeniu (nu schimbă starea rulării) |
 
 ## Teste
 
-- `connectors/sevisible/sevisible.test.ts` (33): exemplele din documentație (`tests/fixtures/sevisible/docs-derived`), regulile de normalizare, colectarea cap-coadă pe o bază în memorie (arhiva neatinsă, a doua rulare fără detalii și fără rescrieri, răspuns schimbat, fără cheie, `401` și `403`, client demonstrativ, doi clienți cu chei diferite, detaliu eșuat, plafon atins, proiect săptămânal, mai multe locații, formă schimbată).
+- `connectors/sevisible/sevisible.test.ts` (34): exemplele din documentație (`tests/fixtures/sevisible/docs-derived`), regulile de normalizare, colectarea cap-coadă pe o bază în memorie (arhiva neatinsă, a doua rulare fără detalii și fără rescrieri, răspuns schimbat, fără cheie, `401` și `403`, client demonstrativ, doi clienți cu chei diferite, detaliu eșuat, plafon atins, proiect săptămânal, mai multe locații, formă schimbată, lista proiectelor împachetată).
 - `supabase/tests/database/68_sevisible_prompts.test.sql`: întrebările AI nu devin cuvinte de căutare; întrebarea, subiectul, citările și competitorii unui răspuns SE Visible în pagină; accesul între clienți.
 - Coloanele rândurilor scrise de colector au fost comparate cu tabelele reale pe baza locală (toate există).
 
 ## De confirmat la prima rulare reală
 
-1. Forma reală a răspunsurilor și a parametrilor (`date_range[0][from]`, cheile repetate) și dacă 30 de zile încap într-o cerere de rezultate.
+1. Forma reală a răspunsurilor și a parametrilor (`date_range[0][from]`, cheile repetate) și dacă 30 de zile încap într-o cerere de rezultate. La SE Ranking două rute au venit altfel decât în documentație (15 dec. 2026), așa că lista proiectelor se citește și împachetată (`items`, `data`, `projects`), atât în colector, cât și la alegerea proiectului din aplicație; acolo un răspuns cu altă formă spune ce câmpuri au venit (doar nume).
 2. `avg_position` al unui singur răspuns: exemplul documentat are `1.5`. Dacă valorile reale nu sunt întregi, poziția rămâne goală (prezența și ratele nu depind de ea).
 3. Dacă textul din lista de rezultate e complet (colectorul îl ia din listă; detaliul e cerut doar pentru citări și branduri).
 4. Dacă brandurile unui răspuns poartă id-ul brandului sau al aliasului, și dacă domeniile competitorilor din SE Visible coincid cu cele din setul de competitori al brandului.

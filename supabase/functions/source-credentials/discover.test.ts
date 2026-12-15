@@ -201,5 +201,17 @@ describe('SE Ranking și SE Visible: proiectele văzute de cheia clientului', ()
   test('SE Visible: și o listă paginată (`items`) e acceptată', async () => {
     const r = await discover('sevisible', 'x', fakeFetch({ [SEVISIBLE_PROJECTS_URL]: () => json({ items: [{ id: '550e8400-e29b-41d4-a716-446655440000', domain: 'exemplu.ro' }], total: 1 }) }).fetch, NOW)
     assert.deepEqual(r.ok && r.accounts, [{ id: '550e8400-e29b-41d4-a716-446655440000', name: 'exemplu.ro', detail: null }])
+    for (const key of ['data', 'projects']) {
+      const w = await discover('sevisible', 'x', fakeFetch({ [SEVISIBLE_PROJECTS_URL]: () => json({ [key]: [{ id: '550e8400-e29b-41d4-a716-446655440000', domain: 'exemplu.ro' }] }) }).fetch, NOW)
+      assert.deepEqual(w.ok && w.accounts.map((a) => a.id), ['550e8400-e29b-41d4-a716-446655440000'], key)
+    }
+  })
+
+  test('SE Visible: răspuns 200 cu altă formă → mesajul numește câmpurile primite, fără valori, și cheia nu e atinsă', async () => {
+    const r = await discover('sevisible', 'x', fakeFetch({ [SEVISIBLE_PROJECTS_URL]: () => json({ result: { secret: 'valoare-de-nearatat' }, total: 1, 'nume ciudat?': 2 }) }).fetch, NOW)
+    assert.ok(!r.ok && r.reason === 'provider_error' && r.status === 200)
+    assert.equal(!r.ok && r.message, 'SE Visible a răspuns într-o formă neașteptată: un obiect cu câmpurile result, total. Trimite acest mesaj echipei Analyzator.')
+    const text = await discover('sevisible', 'x', fakeFetch({ [SEVISIBLE_PROJECTS_URL]: () => json('valoare-de-nearatat') }).fetch, NOW)
+    assert.equal(!text.ok && text.message, 'SE Visible a răspuns într-o formă neașteptată: un răspuns de tip string. Trimite acest mesaj echipei Analyzator.')
   })
 })

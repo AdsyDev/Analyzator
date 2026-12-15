@@ -29,6 +29,36 @@ export type Device = 'desktop' | 'mobile'
 export type ParseIssue = { code: 'invalid_payload' | 'invalid_item'; route: string; detail: string }
 export type Parsed<T> = { ok: boolean; items: T[]; issues: ParseIssue[] }
 
+/**
+ * Lista dintr-un răspuns. Documentația o arată împachetată (`{ "data": [...] }`) la istoric și la zilele verificate; pe
+ * contul real aceste rute nu au trecut de forma împachetată (prima rulare, 15 dec. 2026), iar celelalte rute întorc lista
+ * direct. Se acceptă amândouă; orice altceva rămâne formă necunoscută.
+ */
+export function listOf(payload: unknown): unknown {
+  if (Array.isArray(payload)) return payload
+  return payload !== null && typeof payload === 'object' ? (payload as { data?: unknown }).data : undefined
+}
+
+const SHAPE_KEY = /^[A-Za-z0-9_.:\-\[\]]{1,40}$/
+const kind = (v: unknown): string => (v === null ? 'null' : Array.isArray(v) ? `listă[${v.length}]` : typeof v === 'object' ? 'obiect' : typeof v)
+
+/**
+ * Forma unui răspuns neașteptat, pentru jurnalul rulării: doar tipuri și nume de câmpuri, niciodată valori. Numele care nu
+ * arată a nume de câmp (texte lungi, alte caractere) nu se scriu.
+ */
+export function payloadShape(payload: unknown): string {
+  const describe = (v: unknown, depth: number): string => {
+    if (Array.isArray(v)) return v.length > 0 && depth < 3 ? `listă[${v.length}] de ${describe(v[0], depth + 1)}` : `listă[${v.length}]`
+    if (v !== null && typeof v === 'object') {
+      const keys = Object.keys(v as object)
+      const shown = keys.slice(0, 8).map((k) => (SHAPE_KEY.test(k) ? `${k}: ${depth < 3 ? describe((v as Record<string, unknown>)[k], depth + 1) : kind((v as Record<string, unknown>)[k])}` : '…'))
+      return `obiect{${shown.join(', ')}${keys.length > 8 ? `, +${keys.length - 8}` : ''}}`
+    }
+    return kind(v)
+  }
+  return describe(payload, 0).slice(0, 400)
+}
+
 /** O listă: fiecare element e validat separat, ca unul stricat să nu le oprească pe celelalte. O rădăcină care nu e listă → `ok: false`. */
 export function parseList<T>(route: string, schema: z.ZodType<T>, payload: unknown): Parsed<T> {
   if (!Array.isArray(payload)) return { ok: false, items: [], issues: [{ code: 'invalid_payload', route, detail: 'răspunsul nu e o listă' }] }
@@ -243,8 +273,7 @@ export function normalizePositions(payload: unknown, ctx: RankContext, payloadHa
 
 /** Seria unui motor din `/sites/positions/history`. Rândul „Average for all” se ignoră (documentat: agregat nepotrivit pentru analiză). */
 export function historySeries(route: string, payload: unknown, engineId: string): { ok: boolean; points: Map<string, unknown>; issues: ParseIssue[] } {
-  const root = payload as { data?: unknown } | null
-  const series = parseList(route, HistorySeriesSchema, root && typeof root === 'object' ? root.data : undefined)
+  const series = parseList(route, HistorySeriesSchema, listOf(payload))
   const issues = [...series.issues]
   const points = new Map<string, unknown>()
   for (const s of series.items) {
@@ -291,8 +320,7 @@ export function visibilityRows(visibility: Map<string, unknown>, avgPos: Map<str
 
 /** Zilele în care SE Ranking a verificat efectiv pozițiile (`/sites/check-dates`). */
 export function checkDates(payload: unknown): { ok: boolean; dates: string[] } {
-  const root = payload as { data?: unknown } | null
-  const list = root && typeof root === 'object' ? root.data : undefined
+  const list = listOf(payload)
   if (!Array.isArray(list)) return { ok: false, dates: [] }
   return { ok: true, dates: list.filter((d): d is string => typeof d === 'string' && isIsoDate(d)) }
 }
