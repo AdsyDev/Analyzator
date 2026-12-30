@@ -213,8 +213,8 @@ describe('termenii de brand (decizia BA)', () => {
   })
 
   it('refuzul serverului e spus pe înțeles; un răspuns în afara contractului e eroare', async () => {
-    const denied = fakeDataClient({ rpc: () => ({ error: { code: '42501', message: 'Termenii de brand sunt disponibili doar echipei agenției' } }) })
-    expect(await createSupabaseConfig(denied.client).brandTerms('b1')).toEqual({ kind: 'error', message: 'Termenii de brand sunt disponibili doar echipei agenției cu acces la acest brand.' })
+    const denied = fakeDataClient({ rpc: () => ({ error: { code: '42501', message: 'Termenii de brand sunt disponibili doar echipei Analyzator' } }) })
+    expect(await createSupabaseConfig(denied.client).brandTerms('b1')).toEqual({ kind: 'error', message: 'Termenii de brand sunt disponibili doar echipei Analyzator cu acces la acest brand.' })
     const bad = fakeDataClient({ rpc: () => ({ data: { entities: [] } }) })
     expect((await createSupabaseConfig(bad.client).brandTerms('b1')).kind).toBe('error')
   })

@@ -185,7 +185,7 @@ export function AirbyteKeyCard({ tenantId, connection, onChanged }: { tenantId: 
   }
 
   return (
-    <article aria-label="Destinația Airbyte a clientului" className="flex flex-col gap-4 rounded-xl border border-border bg-surface p-4 shadow-1">
+    <article aria-label="Destinația Airbyte a clientului" className="flex flex-col gap-4 rounded-xl border border-border bg-surface p-4">
       <header className="flex flex-wrap items-start gap-x-3 gap-y-1">
         <div className="min-w-0 flex-1">
           <h3 className="text-[14.5px] font-semibold leading-tight">Airbyte (destinația Postgres)</h3>

@@ -233,7 +233,7 @@ export function createSupabaseConfig(client: DataClient, now: () => Date = () =>
     // Termenii de brand (decizia BA): lista vine întreagă din `brand_terms_status`; scrierea trece prin RLS.
     async brandTerms(brandId) {
       const { data, error } = await client.rpc('brand_terms_status', { p_brand_id: brandId })
-      if (error) return failed(error.code === '42501' ? 'Termenii de brand sunt disponibili doar echipei agenției cu acces la acest brand.' : QUERY_FAILED)
+      if (error) return failed(error.code === '42501' ? 'Termenii de brand sunt disponibili doar echipei Analyzator cu acces la acest brand.' : QUERY_FAILED)
       const parsed = parseBrandTerms(data)
       return parsed ? ready(parsed) : failed(CONTRACT)
     },

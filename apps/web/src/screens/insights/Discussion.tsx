@@ -4,7 +4,7 @@ import { Button } from '../../components/ui/Button'
 import { formatDate } from '../../lib/format'
 
 /** Cine a scris, fără nume (E10): utilizatorul curent, clientul sau echipa. */
-const authorLabel = (c: InsightComment) => (c.own ? 'Tu' : c.author_role === 'client' ? 'Client' : 'Echipa AdSymphony')
+const authorLabel = (c: InsightComment) => (c.own ? 'Tu' : c.author_role === 'client' ? 'Client' : 'Echipa Analyzator')
 
 /**
  * Discuția de pe o analiză publicată, între client și echipă. Comentariile nu se editează și nu se șterg; apar în
@@ -30,10 +30,10 @@ export function Discussion({ insight, onAdd }: { insight: Insight; onAdd: (body:
   }
 
   return (
-    <section aria-label={`Discuție: ${insight.title}`} className="flex flex-col gap-2.5 rounded-xl border border-border bg-surface-2 px-4 py-3">
-      <h4 className="text-[12.5px] font-semibold text-text-2">Discuție{comments.length > 0 ? ` (${comments.length})` : ''}</h4>
+    <section aria-label={`Discuție: ${insight.title}`} className="flex flex-col gap-2.5 rounded-xl border border-border bg-surface px-4 py-4 sm:px-[26px]">
+      <h4 className="text-[18px] font-medium leading-tight">Discuție{comments.length > 0 ? ` (${comments.length})` : ''}</h4>
       {comments.length === 0 ? (
-        <p className="text-[12.5px] leading-snug text-text-2">Niciun comentariu încă. Întrebările și observațiile ajung la echipa AdSymphony și rămân aici.</p>
+        <p className="text-[12.5px] leading-snug text-text-2">Niciun comentariu încă. Întrebările și observațiile ajung la echipa Analyzator și rămân aici.</p>
       ) : (
         <ol className="flex flex-col gap-2">
           {comments.map((c) => (
@@ -51,7 +51,7 @@ export function Discussion({ insight, onAdd }: { insight: Insight; onAdd: (body:
         <textarea id={`${id}-body`} value={body} onChange={(e) => setBody(e.target.value)} rows={2} maxLength={2000} placeholder="Scrie un comentariu…" className="w-full rounded-lg border border-border-strong bg-surface px-3 py-2 text-[13.5px] text-text outline-none focus-visible:border-accent" />
         <div className="flex flex-wrap items-center gap-3">
           <Button variant="secondary" type="submit" loading={busy} disabled={body.trim() === ''}>Trimite comentariul</Button>
-          <span className="text-[12px] text-text-2">Comentariile nu se pot edita sau șterge după trimitere.</span>
+          <span className="font-mono text-[12px] text-text-3">Comentariile nu se pot edita sau șterge după trimitere.</span>
         </div>
         {error && <p role="alert" className="rounded-lg bg-neg-soft px-3 py-2 text-[12.5px] leading-snug text-neg-text">{error}</p>}
       </form>

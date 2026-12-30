@@ -119,7 +119,7 @@ function ClientCard({ client, onAddSite, onRename }: { client: Client; onAddSite
   ]
 
   return (
-    <section aria-label={client.name} className="overflow-hidden rounded-xl border border-border bg-surface shadow-1">
+    <section aria-label={client.name} className="overflow-hidden rounded-xl border border-border bg-surface">
       <div className="flex flex-wrap items-center gap-3.5 px-5 py-4">
         <span aria-hidden="true" className="grid size-[42px] flex-none place-items-center rounded-xl border border-border bg-surface-2 text-[17px] font-bold text-text-2">{client.name[0]?.toUpperCase()}</span>
         <div className="flex min-w-[220px] flex-1 flex-col gap-1.5">

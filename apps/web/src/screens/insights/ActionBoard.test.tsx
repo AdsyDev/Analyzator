@@ -14,14 +14,14 @@ const withBoard = (change: (d: ActionBoard) => ActionBoard): Wrap => (b) => ({
   insights: { ...b.insights, actionBoard: async (id) => { const r = await b.insights.actionBoard(id); return r.kind === 'ready' ? ready(change(r.data)) : r } },
 })
 const action = (over: Partial<BoardAction>): BoardAction => ({
-  id: 'x1', title: 'Acțiune de test', state: 'open', stage: 'agreed', owner: { id: 'p', name: 'Utilizator 30000000', role: 'Echipa agenției' }, due: null, overdue: false, priority: null, effort: null,
+  id: 'x1', title: 'Acțiune de test', state: 'open', stage: 'agreed', owner: { id: 'p', name: 'Utilizator 30000000', role: 'Echipa Analyzator' }, due: null, overdue: false, priority: null, effort: null,
   tracked_metric: null, result_note: null, implemented_at: null, insight: { id: 'i', title: 'Analiza de test', status: 'published' }, ...over,
 })
 
 describe('Tabla de acțiuni (decizia BB)', () => {
   it('trei coloane, cu aceleași numărători ca pe cardurile paginii', async () => {
     const { providers } = renderApp({ route: URINAL })
-    await pageReady('Analize și acțiuni')
+    await pageReady('Ce am aflat și ce e de făcut')
     expect(titles(await column('Deschise'))).toEqual(['Extinde conținutul despre merișor și D-manoză'])
     expect(titles(await column('În lucru'))).toEqual(['Verifică paginile citate pentru Prevenție ITU'])
     expect(titles(await column('Încheiate'))).toEqual(['Actualizează titlurile paginilor de categorie'])
@@ -38,7 +38,7 @@ describe('Tabla de acțiuni (decizia BB)', () => {
 
   it('un card spune ce e de făcut, cine răspunde, până când, cu ce prioritate și din ce analiză', async () => {
     renderApp({ route: URINAL })
-    await pageReady('Analize și acțiuni')
+    await pageReady('Ce am aflat și ce e de făcut')
     const card = (await within(board()).findByRole('heading', { level: 4, name: 'Verifică paginile citate pentru Prevenție ITU' })).closest('li')!
     expect(card).toHaveTextContent('Din analiza „Vizibilitatea în răspunsurile AI scade pe criteriile de alegere”')
     expect(card).toHaveTextContent('Andrei Vasile')
@@ -58,7 +58,7 @@ describe('Tabla de acțiuni (decizia BB)', () => {
       route: URINAL,
       wrap: withBoard((d) => ({ ...d, counts: { open: 2, in_progress: 0, closed: 0, cancelled: 0 }, actions: [action({ id: 'a', title: 'Cu termen trecut', due: '2020-01-01', overdue: false }), action({ id: 'b', title: 'Marcată de server', due: '2020-01-02', overdue: true })] })),
     })
-    await pageReady('Analize și acțiuni')
+    await pageReady('Ce am aflat și ce e de făcut')
     const a = (await within(board()).findByText('Cu termen trecut')).closest('li')!
     const b = within(board()).getByText('Marcată de server').closest('li')!
     expect(within(a).queryByText('Întârziată')).toBeNull()
@@ -69,7 +69,7 @@ describe('Tabla de acțiuni (decizia BB)', () => {
 
   it('coloanele goale o spun; zero acțiuni e o stare, nu o lipsă de date', async () => {
     renderApp({ route: '/brands/brand-minimartieni/insights' })
-    await pageReady('Analize și acțiuni')
+    await pageReady('Ce am aflat și ce e de făcut')
     expect(titles(await column('Deschise'))).toEqual(['Audit pagini pe vârste'])
     expect(await column('În lucru')).toHaveTextContent('Nicio acțiune în lucru.')
     expect(await column('Încheiate')).toHaveTextContent('Nicio acțiune încheiată în ultimele 90 de zile.')
@@ -78,7 +78,7 @@ describe('Tabla de acțiuni (decizia BB)', () => {
 
   it('brand fără nicio acțiune: tabla o spune și arată echipei de unde se adaugă', async () => {
     renderApp({ route: '/brands/brand-proenzi/insights' })
-    await pageReady('Analize și acțiuni')
+    await pageReady('Ce am aflat și ce e de făcut')
     expect(await within(board()).findByText('Nicio acțiune pe tablă')).toBeInTheDocument()
     expect(board()).toHaveTextContent('Adaugă o acțiune dintr-o analiză')
     expect(within(board()).queryByTestId('board-column')).toBeNull()
@@ -86,7 +86,7 @@ describe('Tabla de acțiuni (decizia BB)', () => {
 
   it('peste limită: coloana spune câte sunt afișate din câte există', async () => {
     renderApp({ route: URINAL, wrap: withBoard((d) => ({ ...d, limit: 1, counts: { open: 140, in_progress: 0, closed: 0, cancelled: 0 }, actions: [action({})] })) })
-    await pageReady('Analize și acțiuni')
+    await pageReady('Ce am aflat și ce e de făcut')
     expect(await column('Deschise')).toHaveTextContent('Sunt afișate primele 1 din 140.')
     expect(within(await column('Deschise')).getByLabelText('140 acțiuni')).toBeInTheDocument()
   })
@@ -96,7 +96,7 @@ describe('Tabla de acțiuni (decizia BB)', () => {
       route: URINAL,
       wrap: withBoard((d) => ({ ...d, counts: { ...d.counts, cancelled: 1 }, actions: [...d.actions, action({ id: 'c1', title: 'Renunțată', state: 'cancelled', stage: 'cancelled' })] })),
     })
-    await pageReady('Analize și acțiuni')
+    await pageReady('Ce am aflat și ce e de făcut')
     await column('Deschise')
     expect(within(board()).queryByText('Renunțată')).toBeNull()
     expect(board()).toHaveTextContent('O acțiune anulată în aceeași perioadă apare doar în tabel.')
@@ -114,18 +114,18 @@ describe('Tabla de acțiuni (decizia BB)', () => {
 
   it('clientul vede tabla fără butoane, fără pasul intern și doar acțiunile pe care i le dă serverul', async () => {
     renderApp({ route: URINAL, role: 'client_viewer' })
-    await pageReady('Analize și acțiuni')
+    await pageReady('Ce am aflat și ce e de făcut')
     expect(titles(await column('Deschise'))).toEqual(['Extinde conținutul despre merișor și D-manoză'])
     expect(await column('Încheiate')).toHaveTextContent('Nicio acțiune încheiată')
     expect(within(board()).queryByText('Agreată')).toBeNull()
     expect(within(board()).queryByRole('button', { name: /: / })).toBeNull()
-    expect(board()).toHaveTextContent('Doar echipa agenției mută acțiunile dintr-o coloană în alta.')
+    expect(board()).toHaveTextContent('Doar echipa Analyzator mută acțiunile dintr-o coloană în alta.')
   })
 
   it('eroarea rămâne eroare, cu „Reîncearcă”; restul paginii se vede', async () => {
     let calls = 0
     renderApp({ route: URINAL, wrap: (b) => ({ ...b, insights: { ...b.insights, actionBoard: async (id) => (++calls === 1 ? failed('Tabla nu a putut fi citită.') : b.insights.actionBoard(id)) } }) })
-    await pageReady('Analize și acțiuni')
+    await pageReady('Ce am aflat și ce e de făcut')
     expect(await within(board()).findByText('Tabla nu a putut fi citită.')).toBeInTheDocument()
     expect(within(board()).queryByTestId('board-column')).toBeNull()
     expect(await screen.findByRole('heading', { level: 2, name: 'Analize' })).toBeInTheDocument()

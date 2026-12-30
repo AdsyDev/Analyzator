@@ -147,7 +147,7 @@ export function createSupabaseAi(client: DataClient): AiVisibilityProvider {
 
     async domainTypes(brandId) {
       const { data, error } = await client.rpc('brand_ai_domain_types', { p_brand_id: brandId })
-      if (error) return failed(error.code === '42501' ? 'Clasificarea domeniilor este disponibilă doar echipei agenției cu acces la acest brand.' : QUERY_FAILED)
+      if (error) return failed(error.code === '42501' ? 'Clasificarea domeniilor este disponibilă doar echipei Analyzator cu acces la acest brand.' : QUERY_FAILED)
       const d = data as Record<string, unknown> | null
       if (!d || typeof d.connected !== 'boolean') return failed(CONTRACT)
       if (!d.connected) return notConnected(NO_SOURCE)

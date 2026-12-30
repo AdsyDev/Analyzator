@@ -4,15 +4,11 @@ import { citedSample } from '../test/aiCited'
 import { CITED_TYPE_ORDER, citedTypesPresent, DOMAIN_TYPE_LABELS, domainTypeLabel, domainTypeOrigin } from './domainTypes'
 
 describe('cuvintele tipurilor de domenii citate (decizia AZ)', () => {
-  it('ordinea din legendă e cea din machetă, cu neclasificatele la sfârșit', () => {
+  it('ordinea din listă e cea din machetă, cu neclasificatele la sfârșit', () => {
     expect(CITED_TYPE_ORDER.map((k) => DOMAIN_TYPE_LABELS[k].many)).toEqual(['Retaileri', 'Publicații și presă', 'Forumuri și comunități', 'Site-uri ale competitorilor', 'Site-ul propriu', 'Altele', 'Neclasificate încă'])
   })
 
-  it('fiecare tip are nume și o culoare a lui din ghidul de design; site-ul propriu poartă accentul', () => {
-    const colors = CITED_TYPE_ORDER.map((k) => DOMAIN_TYPE_LABELS[k].color)
-    expect(new Set(colors).size).toBe(colors.length)
-    for (const c of colors) expect(c).toMatch(/^var\(--[a-z0-9-]+\)$/)
-    expect(DOMAIN_TYPE_LABELS.own.color).toBe('var(--accent)')
+  it('fiecare tip are nume', () => {
     for (const t of DOMAIN_TYPES) expect(domainTypeLabel(t)).not.toBe('')
   })
 

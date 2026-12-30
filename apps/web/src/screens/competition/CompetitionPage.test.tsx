@@ -18,7 +18,7 @@ describe('Competiție', () => {
     expect(s).toHaveTextContent(/Set de competitori v\d+/)
     expect(s).toHaveTextContent(/AI/)
     expect(s).toHaveTextContent(/SEO/)
-    expect(s).toHaveTextContent(/N\/A/)
+    expect(s).toHaveTextContent(/Fără date/)
   })
 
   it('tabelul „Unde apare competiția și noi lipsim" se încarcă', async () => {

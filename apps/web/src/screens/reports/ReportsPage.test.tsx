@@ -28,7 +28,7 @@ describe('Rapoarte', () => {
     // Urinal nu are Paid conectat în fixtures: rândurile rămân, cu starea lor.
     const paid = within(s).getByRole('table', { name: 'Paid media' })
     for (const row of within(paid).getAllByRole('row').slice(1)) {
-      expect(within(row).getByText('Fără date')).toBeInTheDocument()
+      expect(within(row).getAllByText('Fără date')).toHaveLength(2) // valoarea și variația
       expect(row).toHaveAttribute('data-status', 'not_connected')
       expect(row.textContent).toMatch(/Fără date pentru perioada selectată/)
       expect(row.textContent).not.toMatch(/Sursă neconectată/)

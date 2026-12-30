@@ -214,7 +214,7 @@ function InsightsContent({ brand, ctx, role }: { brand: Brand; ctx: QueryContext
     },
     onRespond: (r, response) => {
       if (response === 'adjustment_requested') {
-        setNote({ title: 'Solicită ajustare', label: 'Ce ai vrea schimbat', hint: 'Echipa AdSymphony vede cererea pe recomandare și îți răspunde în discuția analizei.', confirm: 'Trimite cererea', run: (text) => providers.insights.respondToRecommendation(r.id, response, text), done: 'Cererea de ajustare a fost trimisă echipei.' })
+        setNote({ title: 'Solicită ajustare', label: 'Ce ai vrea schimbat', hint: 'Echipa Analyzator vede cererea pe recomandare și îți răspunde în discuția analizei.', confirm: 'Trimite cererea', run: (text) => providers.insights.respondToRecommendation(r.id, response, text), done: 'Cererea de ajustare a fost trimisă echipei.' })
         return
       }
       void step(`resp:${r.id}`, () => providers.insights.respondToRecommendation(r.id, response), 'Recomandarea a fost marcată ca acceptată.')
@@ -226,7 +226,7 @@ function InsightsContent({ brand, ctx, role }: { brand: Brand; ctx: QueryContext
     <div className="flex flex-col gap-5">
       <SummaryCards state={summary.state} onRetry={summary.reload} agencyView={agencyView} />
       {canGenerate && (
-        <section aria-label="Ciornă generată de AdSy AI" className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-surface px-4 py-3 shadow-1">
+        <section aria-label="Ciornă generată de AdSy AI" className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-surface px-4 py-3">
           <SparkleIcon size={18} aria-hidden="true" className="flex-none text-accent-text" />
           <p className="min-w-0 flex-1 text-[13px] leading-snug text-text-2">
             <strong className="font-semibold text-text">AdSy AI poate scrie o ciornă </strong>
@@ -354,7 +354,7 @@ function Body({ all, agencyView, tab, setTab, onOpenEvidence, workflow, onNew }:
     return (
       <EmptyState
         title={agencyView ? 'Nicio analiză pentru acest brand' : 'Nicio analiză publicată'}
-        text={agencyView ? 'Nu există încă nicio analiză, nici măcar ciornă, pentru acest brand.' : 'Echipa AdSymphony nu a publicat încă o analiză pentru acest brand.'}
+        text={agencyView ? 'Nu există încă nicio analiză, nici măcar ciornă, pentru acest brand.' : 'Echipa Analyzator nu a publicat încă o analiză pentru acest brand.'}
         action={agencyView ? { label: 'Analiză nouă', onClick: onNew } : undefined}
       />
     )
@@ -365,7 +365,7 @@ function Body({ all, agencyView, tab, setTab, onOpenEvidence, workflow, onNew }:
       <Section
         id="insights"
         title="Analize"
-        description={agencyView ? 'Toate statusurile sunt vizibile echipei AdSymphony. Clientul vede doar analizele publicate.' : 'Interpretările publicate de echipa AdSymphony, cu dovezile și limitele lor.'}
+        description={agencyView ? 'Toate statusurile sunt vizibile echipei Analyzator. Clientul vede doar analizele publicate.' : 'Interpretările publicate de echipa Analyzator, cu dovezile și limitele lor.'}
         action={
           agencyView ? (
             <div className="flex flex-wrap items-center gap-3">
@@ -393,7 +393,7 @@ function Body({ all, agencyView, tab, setTab, onOpenEvidence, workflow, onNew }:
                             <Button variant="primary" disabled={workflow.busy !== null || r.client_response?.response === 'accepted'} onClick={() => workflow.onRespond(r, 'accepted')}>
                               {r.client_response?.response === 'accepted' ? 'Acceptată' : 'Acceptă'}
                             </Button>
-                            <Button variant="ghost" disabled={workflow.busy !== null} onClick={() => workflow.onRespond(r, 'adjustment_requested')}>Solicită ajustare</Button>
+                            <Button variant="secondary" disabled={workflow.busy !== null} onClick={() => workflow.onRespond(r, 'adjustment_requested')}>Solicită ajustare</Button>
                           </>
                         )
                       : undefined

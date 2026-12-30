@@ -1,3 +1,4 @@
+import { CheckIcon, WarningIcon, XIcon, type Icon } from '@phosphor-icons/react'
 import type { ReactNode } from 'react'
 import { cn } from '../../lib/cn'
 
@@ -12,11 +13,15 @@ const TONES: Record<ChipTone, string> = {
   lav: 'bg-lav-soft text-lav-text',
 }
 
-/** Chip de status (informativ, nu interactiv). Sensul stă în text; culoarea îl întărește. */
+/** Stările au mereu o pictogramă lângă text (ghidul de design): sensul nu stă doar în culoare. */
+const STATE_ICONS: Partial<Record<ChipTone, Icon>> = { pos: CheckIcon, warn: WarningIcon, neg: XIcon }
+
+/** Chip de status (informativ, nu interactiv). Sensul stă în text; culoarea și pictograma îl întăresc. */
 export function StatusChip({ tone = 'neutral', icon, children }: { tone?: ChipTone; icon?: ReactNode; children: ReactNode }) {
+  const Glyph = STATE_ICONS[tone]
   return (
-    <span className={cn('inline-flex h-5 items-center gap-1 whitespace-nowrap rounded-full px-2 text-[11.5px] font-semibold', TONES[tone])}>
-      {icon}
+    <span className={cn('inline-flex h-6 items-center gap-1 whitespace-nowrap rounded-full px-2.5 text-[12px] font-medium', TONES[tone])}>
+      {icon ?? (Glyph && <Glyph size={11} weight="bold" aria-hidden="true" />)}
       {children}
     </span>
   )

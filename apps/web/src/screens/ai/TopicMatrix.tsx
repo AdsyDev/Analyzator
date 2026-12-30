@@ -17,11 +17,18 @@ function cellText(c: AiMatrixCell | undefined): string {
   return c && c.value !== null ? (formatMetricValue(c.value, 'percent') ?? 'Fără date') : 'Fără date'
 }
 
-/** Intensitatea culorii urmărește rata, dar valoarea e mereu scrisă în celulă (sensul nu stă doar în culoare). */
+/** Cinci trepte de intensitate, cu pragurile din machetă. Valoarea e mereu scrisă în celulă: sensul nu stă doar în culoare. */
+const STEPS = [
+  { below: 15, style: { background: 'var(--q1)', color: 'var(--on-q)' } },
+  { below: 25, style: { background: 'var(--q2)', color: 'var(--on-q)' } },
+  { below: 35, style: { background: 'var(--q3)', color: 'var(--on-q)' } },
+  { below: 45, style: { background: 'var(--q4)', color: 'var(--on-q)' } },
+  { below: Infinity, style: { background: 'var(--q5)', color: 'var(--on-q-strong)' } },
+] as const
+
 function heat(c: AiMatrixCell | undefined): React.CSSProperties | undefined {
-  if (!c || c.value === null) return undefined
-  const alpha = Math.min(0.5, Math.max(0.06, c.value / 140))
-  return { background: `rgba(var(--heat), ${alpha})` }
+  const value = c?.value ?? null
+  return value === null ? undefined : STEPS.find((s) => value < s.below)?.style
 }
 
 function detailOf(e: AiMatrixEntity, topic: string, c: AiMatrixCell | undefined): string {
@@ -50,7 +57,7 @@ export function TopicMatrix({ state, onRetry }: Props) {
                         return {
                           key: e.id,
                           label: (
-                            <span className={cn(e.kind === 'brand' && 'font-semibold text-lav-text')}>
+                            <span className={cn(e.kind === 'brand' && 'font-semibold text-accent-text')}>
                               {e.name}
                               {e.kind === 'competitor' && <span className="ml-1 font-mono text-[10.5px] text-text-3">{e.label}</span>}
                             </span>
@@ -75,7 +82,7 @@ export function TopicMatrix({ state, onRetry }: Props) {
                     <tr className="bg-surface-2 text-left text-text-2">
                       <th scope="col" className="px-4 py-2.5 text-[12px] font-semibold">Subiect</th>
                       {m.entities.map((e: AiMatrixEntity) => (
-                        <th key={e.id} scope="col" className={cn('px-3 py-2.5 text-right text-[12px] font-semibold', e.kind === 'brand' && 'text-lav-text')}>
+                        <th key={e.id} scope="col" className={cn('px-3 py-2.5 text-right text-[12px] font-semibold', e.kind === 'brand' && 'text-accent-text')}>
                           {e.name}
                           {e.kind === 'competitor' && <span className="ml-1 font-mono text-[10.5px] font-normal text-text-3">{e.label}</span>}
                         </th>
@@ -96,7 +103,7 @@ export function TopicMatrix({ state, onRetry }: Props) {
                           const c = m.cells[t.topic]?.[e.id]
                           const detail = detailOf(e, t.topic, c)
                           return (
-                            <td key={e.id} title={detail} style={heat(c)} className={cn('px-3 py-2.5 text-right tabular-nums', (!c || c.value === null) && 'text-text-3')}>
+                            <td key={e.id} title={detail} style={heat(c)} className={cn('border-l-2 border-surface px-3 py-2.5 text-right tabular-nums', e.kind === 'brand' && 'font-semibold', (!c || c.value === null) && 'text-text-3')}>
                               {cellText(c)}
                               <span className="sr-only">. {detail}</span>
                             </td>
@@ -108,7 +115,14 @@ export function TopicMatrix({ state, onRetry }: Props) {
                 </table>
               </div>
             )}
-            <p className="text-[12px] leading-snug text-text-2">Culoarea mai intensă înseamnă o rată mai mare. „Fără date” înseamnă că subiectul nu are răspunsuri valide; nu e zero.</p>
+            <div className="flex flex-wrap items-center gap-x-3.5 gap-y-2 pt-1 font-mono text-[12px] leading-snug text-text-3">
+              <span>sub 15 %</span>
+              <span aria-hidden="true" className="flex">
+                {STEPS.map((s) => <i key={s.below} className="h-3 w-7" style={{ background: s.style.background }} />)}
+              </span>
+              <span>peste 45 %</span>
+              <span className="sm:ml-auto">„Fără date” înseamnă că subiectul nu are răspunsuri valide. Nu este zero.</span>
+            </div>
           </div>
         )}
       </Resolved>

@@ -102,8 +102,8 @@ describe('domainTypes și setDomainType (decizia AZ)', () => {
   })
 
   it('refuzul serverului (client sau fără acces) e spus ca atare; sursa neconectată rămâne „neconectată”', async () => {
-    const denied = fakeDataClient({ rpc: () => ({ error: { code: '42501', message: 'Clasificarea domeniilor este disponibilă doar echipei agenției' } }) })
-    expect(await createSupabaseAi(denied.client).domainTypes('b1')).toEqual({ kind: 'error', message: 'Clasificarea domeniilor este disponibilă doar echipei agenției cu acces la acest brand.' })
+    const denied = fakeDataClient({ rpc: () => ({ error: { code: '42501', message: 'Clasificarea domeniilor este disponibilă doar echipei Analyzator' } }) })
+    expect(await createSupabaseAi(denied.client).domainTypes('b1')).toEqual({ kind: 'error', message: 'Clasificarea domeniilor este disponibilă doar echipei Analyzator cu acces la acest brand.' })
     const off = fakeDataClient({ rpc: () => ({ data: { connected: false } }) })
     expect((await createSupabaseAi(off.client).domainTypes('b1')).kind).toBe('not_connected')
   })

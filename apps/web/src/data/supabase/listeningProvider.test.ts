@@ -268,8 +268,12 @@ describe('„De unde vin mențiunile” (decizia BF)', () => {
 
 describe('createSupabaseInsights', () => {
   it('analizele vin din brand_insights; un status necunoscut încalcă contractul', async () => {
-    const ok = fakeDataClient({ rpc: () => ({ data: [{ id: 'i1', status: 'published', evidence: [], actions: [] }] }) })
-    expect((await createSupabaseInsights(ok.client).list(ctx)).kind).toBe('ready')
+    const person = { name: 'Ana Pop', role: 'Echipa agenției' }
+    const ok = fakeDataClient({ rpc: () => ({ data: [{ id: 'i1', status: 'published', author: person, evidence: [], actions: [{ id: 'a1', owner: person }] }] }) })
+    const r = await createSupabaseInsights(ok.client).list(ctx)
+    expect(r.kind).toBe('ready')
+    // Rolul trimis de server poartă în aplicație numele aprobat (decizia CG).
+    if (r.kind === 'ready') expect([r.data[0]?.author.role, r.data[0]?.actions[0]?.owner.role]).toEqual(['Echipa Analyzator', 'Echipa Analyzator'])
     const bad = fakeDataClient({ rpc: () => ({ data: [{ id: 'i1', status: 'inventat', evidence: [], actions: [] }] }) })
     expect((await createSupabaseInsights(bad.client).list(ctx)).kind).toBe('error')
   })
@@ -353,7 +357,7 @@ describe('analize: scrieri (Supabase)', () => {
     const ask = async (code: string) => createSupabaseInsights(fakeDataClient({ userId: 'me', errors: { 'annotations:insert': { code, message: 'x' } } }).client).addAnnotation(brand, { date: '2026-11-14', label: 'Start', modules: [] })
     expect(await ask('23505')).toEqual({ kind: 'error', message: 'Există deja o adnotare cu această etichetă în aceeași zi.' })
     expect(await ask('23514')).toEqual({ kind: 'error', message: 'Adnotarea are nevoie de o dată și de o etichetă de cel mult 30 de caractere.' })
-    expect(await ask('42501')).toEqual({ kind: 'error', message: 'Doar echipa agenției poate nota evenimente pe grafice.' })
+    expect(await ask('42501')).toEqual({ kind: 'error', message: 'Doar echipa Analyzator poate nota evenimente pe grafice.' })
     expect(await ask('XX000')).toEqual({ kind: 'error', message: 'Adnotarea nu a putut fi salvată. Reîncearcă.' })
     const anon = fakeDataClient({ userId: null })
     expect(await createSupabaseInsights(anon.client).addAnnotation(brand, { date: '2026-11-14', label: 'Start', modules: [] })).toEqual({ kind: 'error', message: 'Sesiunea a expirat. Autentifică-te din nou.' })
@@ -366,7 +370,7 @@ describe('analize: scrieri (Supabase)', () => {
     expect(calls[0]).toMatchObject({ table: 'annotations', op: 'delete' })
     expect(calls[0]?.filters).toEqual([['tenant_id', 'eq', 't1'], ['brand_id', 'eq', 'b1'], ['id', 'eq', 'n1']])
     const refused = fakeDataClient({ userId: 'me', errors: { 'annotations:delete': { code: '42501', message: 'x' } } })
-    expect(await createSupabaseInsights(refused.client).removeAnnotation(brand, 'n1')).toEqual({ kind: 'error', message: 'Doar echipa agenției poate șterge adnotări.' })
+    expect(await createSupabaseInsights(refused.client).removeAnnotation(brand, 'n1')).toEqual({ kind: 'error', message: 'Doar echipa Analyzator poate șterge adnotări.' })
   })
 
   it('mesajele triggerelor noastre ajung la utilizator; erorile de schemă rămân generice', async () => {

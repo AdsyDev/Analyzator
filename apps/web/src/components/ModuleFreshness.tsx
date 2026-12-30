@@ -35,7 +35,7 @@ export function ModuleFreshness({ sources, freshness, syncedAt = null, now = new
   const next = nextScheduledRunFor(live.map((r) => r.provider), now)
 
   return (
-    <section aria-label="Starea datelor" className="flex flex-wrap items-center gap-x-5 gap-y-1.5 rounded-xl border border-border bg-surface px-4 py-2.5 text-[12.5px] text-text-2 shadow-1">
+    <section aria-label="Starea datelor" className="flex flex-wrap items-center gap-x-5 gap-y-1.5 rounded-xl border border-border bg-surface px-4 py-2.5 text-[12.5px] text-text-2">
       <ul className="flex flex-wrap items-center gap-x-4 gap-y-1.5" aria-label="Date până la, pe sursă">
         {rows.map((r) => (
           <li key={r.provider} className="inline-flex items-center gap-1.5" data-freshness={r.archive_only ? 'archive' : r.freshness}>

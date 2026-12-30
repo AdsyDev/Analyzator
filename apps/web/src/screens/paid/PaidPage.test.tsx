@@ -180,7 +180,7 @@ describe('Paid Media cu import', () => {
     expect(within(s).getAllByTestId('chart-gap').length).toBeGreaterThan(0)
   })
 
-  it('tabelul pe zi, platformă, cont, campanie; N/A pentru awareness, nu zero; moneda în antet', async () => {
+  it('tabelul pe zi, platformă, cont, campanie; Fără date pentru awareness, nu zero; moneda în antet', async () => {
     renderApp({ route: MINI })
     await open()
     const s = await waitForSection('Performanță pe zi')
@@ -189,7 +189,7 @@ describe('Paid Media cu import', () => {
     expect(tableRows()).toHaveLength(12)
     await userEvent.click(within(within(table).getByRole('columnheader', { name: /Obiectiv/ })).getByRole('button'))
     const aw = tableRows().find((r) => within(r).queryByText('Awareness'))!
-    expect(within(aw).getAllByText('N/A')).toHaveLength(2)
+    expect(within(aw).getAllByText('Fără date')).toHaveLength(2)
     expect(within(aw).getByText(/vizualizare 1 zi/)).toBeInTheDocument()
   })
 
@@ -198,7 +198,7 @@ describe('Paid Media cu import', () => {
     await open()
     await screen.findByTestId('paid-kpis')
     expect(screen.queryByText(/creatives/i)).toBeNull()
-    expect(screen.queryAllByRole('img').filter((i) => i.tagName === 'IMG')).toHaveLength(0)
+    expect(within(screen.getByRole('main')).queryAllByRole('img').filter((i) => i.tagName === 'IMG')).toHaveLength(0)
   })
 
   it('filtrul de platformă din meniu: URL, chip și doar rândurile platformei', async () => {
@@ -329,7 +329,7 @@ describe('Paid media: blocurile din macheta din decembrie 2026 (decizia AR)', ()
     expect(await within(await waitForSection(PLATFORMS)).findByText('Platformele nu au raportat niciun cost în perioada aleasă.')).toBeInTheDocument()
   })
 
-  it('campaniile: coloanele, valorile serverului, N/A cu motiv unde rata nu se poate calcula, lista tăiată e spusă', async () => {
+  it('campaniile: coloanele, valorile serverului, Fără date cu motiv unde rata nu se poate calcula, lista tăiată e spusă', async () => {
     renderApp({
       route: MINI,
       wrap: withBreakdown({
@@ -346,8 +346,8 @@ describe('Paid media: blocurile din macheta din decembrie 2026 (decizia AR)', ()
     expect(headers(table)).toEqual(['Campanie', 'Platformă', 'Cont', 'Zile cu date', 'Cost (RON)', 'Afișări', 'Clickuri', 'Rata de click', 'Cost pe click', 'Pondere din cost'])
     const rows = within(table).getAllByRole('row').slice(1).map((r) => within(r).getAllByRole('cell').map(text))
     expect(rows[0]).toEqual(['Toamna', 'Meta Ads', 'Cont', '3', '100,00 RON', '4.000', '50', '1,3 %', '2,00 RON', '66,7 %'])
-    expect(rows[1]).toEqual(['Notorietate', 'Google Ads', 'Cont', '1', '50,00 RON', '5.000', '0', '0 %', 'N/A', '33,3 %'])
-    expect(within(table).getByTitle('Campania nu are clickuri în perioadă')).toHaveTextContent('N/A')
+    expect(rows[1]).toEqual(['Notorietate', 'Google Ads', 'Cont', '1', '50,00 RON', '5.000', '0', '0 %', 'Fără date', '33,3 %'])
+    expect(within(table).getByTitle('Campania nu are clickuri în perioadă')).toHaveTextContent('Fără date')
     expect(text(s)).toContain('Primele 2 campanii după cost, din 7.')
     expect(within(s).getByRole('button', { name: /Exportă CSV/ })).toBeInTheDocument()
   })

@@ -103,7 +103,7 @@ function Cards({ status: d }: { status: DataStatus }) {
   return (
     <dl aria-label="Starea datelor, pe scurt" className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
       {tiles.map((t) => (
-        <div key={t.label} data-testid="status-card" className="flex flex-col rounded-xl border border-border bg-surface px-4 pb-3.5 pt-4 shadow-1">
+        <div key={t.label} data-testid="status-card" className="flex flex-col rounded-xl border border-border bg-surface px-4 pb-3.5 pt-4">
           <dt className="flex items-center gap-1.5 text-[13px] font-semibold leading-snug text-text-2">
             {t.label}
             <InfoTip>{t.help}</InfoTip>

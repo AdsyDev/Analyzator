@@ -12,15 +12,15 @@ import { Section } from '../shared/Section'
 type Bucket = Exclude<keyof RankCounts, 'total'>
 
 /**
- * Intervalele, de jos în sus în bară. Ordinea e a pozițiilor, deci culorile merg de la cea mai apăsată (Top 3, accentul)
- * spre fundal; „Fără poziție” e hașurată, ca lipsa poziției să nu se citească drept încă o treaptă de culoare.
+ * Intervalele, de jos în sus în bară. Ordinea e a pozițiilor, deci culorile coboară pe scara de intensitate, de la cea mai
+ * apăsată (Top 3) spre fundal; „Fără poziție” e hașurată, ca lipsa poziției să nu se citească drept încă o treaptă de culoare.
  * Culorile sunt verificate pe ambele teme (vecinii se disting și fără percepția roșu-verde).
  */
 const BUCKETS: ReadonlyArray<{ key: Bucket; name: string; style: CSSProperties }> = [
-  { key: 'top3', name: 'Top 3', style: { background: 'var(--accent)' } },
-  { key: 'top10', name: 'Pozițiile 4-10', style: { background: 'var(--text)' } },
-  { key: 'top20', name: 'Pozițiile 11-20', style: { background: 'var(--s3)' } },
-  { key: 'beyond', name: 'Peste 20', style: { background: 'rgba(var(--heat), 0.3)' } },
+  { key: 'top3', name: 'Top 3', style: { background: 'var(--q7)' } },
+  { key: 'top10', name: 'Pozițiile 4-10', style: { background: 'var(--q5)' } },
+  { key: 'top20', name: 'Pozițiile 11-20', style: { background: 'var(--q3)' } },
+  { key: 'beyond', name: 'Peste 20', style: { background: 'var(--q2)' } },
   { key: 'unranked', name: 'Fără poziție', style: { background: 'repeating-linear-gradient(135deg, var(--border-strong) 0 2px, transparent 2px 6px)', boxShadow: 'inset 0 0 0 1px var(--border-strong)' } },
   { key: 'unreadable', name: 'Poziție necitită', style: { boxShadow: 'inset 0 0 0 1px var(--text-3)' } },
 ]

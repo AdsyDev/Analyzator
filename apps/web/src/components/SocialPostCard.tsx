@@ -101,7 +101,7 @@ export function SocialPostCard({ platform, author, own, source, publishedAt, tex
   const label = POST_PLATFORM_LABELS[platform]
   const where = source && source.trim() !== '' ? source : label
   return (
-    <article aria-label={`Postare ${label}, ${author}`} className="flex h-full flex-col gap-3 rounded-2xl border border-border bg-surface p-4 shadow-1">
+    <article aria-label={`Postare ${label}, ${author}`} className="flex h-full flex-col gap-3 rounded-2xl border border-border bg-surface p-4">
       <header className="flex items-start gap-3">
         <span className="flex-none">
           {own ? (

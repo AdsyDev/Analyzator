@@ -157,8 +157,8 @@ describe('Experiența pe site: blocurile din macheta din decembrie 2026 (decizia
     expect(within(series).getAllByRole('button').map((b) => b.textContent)).toEqual(['Clickuri repetate'])
     expect(s).toHaveTextContent('Pentru clickurile fără efect nu avem valori confirmate în perioada aleasă.')
     expect(s).not.toHaveTextContent(/rămân goale|capetele perioadei/)
-    expect(s.innerHTML).toContain('var(--text)')
-    expect(s.innerHTML).not.toContain('stroke="var(--accent)"')
+    expect(s.innerHTML).toContain('var(--s2)')
+    expect(s.innerHTML).not.toContain('stroke="var(--s1)"')
   })
 
   it('evoluția: perioadă fără zile colectate și perioadă fără valori confirmate sunt două mesaje diferite, fără grafic', async () => {

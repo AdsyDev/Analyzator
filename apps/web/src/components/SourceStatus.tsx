@@ -34,7 +34,7 @@ export function SourceStatus({ info, canManage = false, onAction }: SourceStatus
         : []
 
   return (
-    <article aria-label={name} data-state={info.state} className="flex flex-col gap-3 rounded-xl border border-border bg-surface p-4 shadow-1">
+    <article aria-label={name} data-state={info.state} className="flex flex-col gap-3 rounded-xl border border-border bg-surface p-4">
       <div className="flex items-start gap-3">
         <span aria-hidden="true" className="grid size-9 flex-none place-items-center rounded-[10px] bg-accent-soft font-mono text-[11px] font-semibold text-accent-text">
           {mono}

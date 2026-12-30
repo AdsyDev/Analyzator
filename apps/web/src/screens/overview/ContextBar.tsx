@@ -24,7 +24,7 @@ export function ContextBar({ brand, ctx, items }: { brand: Brand; ctx: QueryCont
   const oldest = dates[0] ?? null
 
   return (
-    <section aria-label="Context" className="flex flex-wrap items-center gap-x-5 gap-y-2 rounded-xl border border-border bg-surface px-4 py-3 text-[12.5px] text-text-2 shadow-1">
+    <section aria-label="Context" className="flex flex-wrap items-center gap-x-5 gap-y-2 rounded-xl border border-border bg-surface px-4 py-3 text-[12.5px] text-text-2">
       {brand.tenant_name && (
         <span>
           Client <strong className="font-semibold text-text">{brand.tenant_name}</strong>

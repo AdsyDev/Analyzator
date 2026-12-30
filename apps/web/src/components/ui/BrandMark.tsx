@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { cn } from '../../lib/cn'
 import { initials } from './Avatar'
 
-const SIZES = { sm: 'size-6 text-[10px] rounded-md', md: 'size-8 text-[12px] rounded-lg', lg: 'size-10 text-[14px] rounded-[10px]' } as const
+const SIZES = { sm: 'size-6 text-[10px] rounded-full', md: 'size-8 text-[12px] rounded-lg', lg: 'size-10 text-[14px] rounded-[10px]' } as const
 const DOMAIN = /^([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$/
 
 /** Mărimea cerută serviciului de favicon. Sub `MIN_ICON` px iconița ar arăta pixelată: rămâne monograma. */
@@ -33,7 +33,7 @@ export function BrandMark({ name, domain, size = 'md', decorative = false }: { n
   return (
     <span
       {...(decorative ? { 'aria-hidden': true } : { role: 'img', 'aria-label': name })}
-      className={cn('relative inline-grid flex-none place-items-center overflow-hidden font-semibold', SIZES[size], current.loaded ? 'bg-white ring-1 ring-black/10' : 'bg-lav-soft text-lav-text')}
+      className={cn('relative inline-grid flex-none place-items-center overflow-hidden font-mono font-medium', SIZES[size], current.loaded ? 'bg-white ring-1 ring-black/10' : 'bg-lav-soft text-lav-text')}
     >
       {!current.loaded && initials(name)}
       {src && (

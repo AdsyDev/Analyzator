@@ -154,7 +154,7 @@ export function issueText(issue: DataIssue, status: DataStatus): IssueText {
       return {
         id,
         kind: 'setup',
-        title: names.length === 1 ? 'O platformă AI nu este colectată' : `${names.length} platforme AI nu sunt colectate`,
+        title: names.length === 1 ? 'Un asistent AI nu este colectat' : `${names.length} asistenți AI nu sunt colectați`,
         text: `${list(names)}: niciun răspuns valid în ultimele ${status.window.days} de zile.`,
       }
     }

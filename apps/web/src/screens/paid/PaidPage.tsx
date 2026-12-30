@@ -55,7 +55,7 @@ function PaidContent({ brand, ctx, canImport, canEditBudget, onPeriod }: { brand
 
   return (
     <div className="flex flex-col gap-5">
-      <p className="flex flex-wrap items-center gap-x-5 gap-y-1 rounded-xl border border-border bg-surface px-4 py-3 text-[12.5px] text-text-2 shadow-1">
+      <p className="flex flex-wrap items-center gap-x-5 gap-y-1 rounded-xl border border-border bg-surface px-4 py-3 text-[12.5px] text-text-2">
         <span>Date până la <span className="font-mono text-[12px] text-text">{formatDate(s.data_as_of)}</span></span>
         <span>Importat la <span className="font-mono text-[12px] text-text">{formatDateTime(s.imported_at)}</span></span>
         <span>Monedă <strong className="font-semibold text-text">{s.currency}</strong></span>
@@ -99,7 +99,7 @@ function PaidContent({ brand, ctx, canImport, canEditBudget, onPeriod }: { brand
             return (
               <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
                 <TrendChart title={`Cost (${d.currency})`} labels={labels} dates={dates} series={[{ key: 'spend', name: `Cost (${d.currency})`, color: 'var(--accent)', values: d.spend.map((p) => p.value) }]} format="int" height={200} />
-                <TrendChart title={d.results_label} labels={labels} dates={dates} series={[{ key: 'results', name: d.results_label, color: 'var(--lav)', values: d.results.map((p) => p.value) }]} format="int" height={200} />
+                <TrendChart title={d.results_label} labels={labels} dates={dates} series={[{ key: 'results', name: d.results_label, color: 'var(--s2)', values: d.results.map((p) => p.value) }]} format="int" height={200} />
               </div>
             )
           }}

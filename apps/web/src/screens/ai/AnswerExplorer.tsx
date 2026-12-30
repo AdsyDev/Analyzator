@@ -1,4 +1,4 @@
-import { FlagIcon } from '@phosphor-icons/react'
+import { CheckIcon, FlagIcon, MinusIcon } from '@phosphor-icons/react'
 import { useState } from 'react'
 import type { AiFilters, Brand, QueryContext } from '../../contracts'
 import { EmptyState } from '../../components/EmptyState'
@@ -46,13 +46,13 @@ export function AnswerExplorer({ brand, ctx, filters }: Props) {
                     <li key={a.id}>
                       <button type="button" onClick={() => setOpenId(a.id)} className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-surface-2">
                         <span className="min-w-0 flex-1">
-                          <span className="block text-[13.5px] font-medium leading-snug text-text">{a.question}</span>
-                          <span className="mt-0.5 block text-[12px] text-text-2">
-                            {AI_ENGINE_LABELS[a.engine]} · <span className="font-mono text-[11.5px]">{formatDateTime(a.collected_at)}</span> · {a.group}
+                          <span className="block text-[15px] font-medium leading-snug text-text sm:text-[16px]">{a.question}</span>
+                          <span className="mt-1 block font-mono text-[12px] text-text-3">
+                            {AI_ENGINE_LABELS[a.engine]} · {formatDateTime(a.collected_at)} · {a.group}
                           </span>
                         </span>
                         {a.pv_flag && <FlagIcon size={14} weight="fill" className="flex-none text-pv" aria-label="Marcat pentru farmacovigilență" />}
-                        <StatusChip tone={o.tone}>{o.label}</StatusChip>
+                        <StatusChip tone={o.tone} icon={a.outcome === 'mentioned' ? <CheckIcon size={11} weight="bold" aria-hidden="true" /> : a.outcome === 'not_mentioned' ? <MinusIcon size={11} weight="bold" aria-hidden="true" /> : undefined}>{o.label}</StatusChip>
                       </button>
                     </li>
                   )

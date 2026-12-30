@@ -71,7 +71,7 @@ describe('Listening', () => {
     expect(await within(sec).findByText(/Autorii mențiunilor se păstrează din 25 nov. 2026/)).toBeInTheDocument()
   })
 
-  it('competiția: brandul și competitorii, cu share of voice, sentiment automat și împărțirea pe rețea; N/A cu motiv', async () => {
+  it('competiția: brandul și competitorii, cu share of voice, sentiment automat și împărțirea pe rețea; Fără date cu motiv', async () => {
     renderApp({
       route: URINAL,
       wrap: (b) => ({
@@ -93,7 +93,7 @@ describe('Listening', () => {
     const sec = (await screen.findByRole('heading', { level: 2, name: 'Competiție în listening' })).closest('section')!
     const table = await within(sec).findByRole('table', { name: /Mențiuni, share of voice și sentiment automat/ })
     expect(within(sec).getByText('Tu')).toBeInTheDocument()
-    const na = within(table).getAllByText('N/A')
+    const na = within(table).getAllByText('Fără date')
     expect(na[0]).toHaveAttribute('title', 'Niciun cuvânt de tip „competitor” corespunde.')
     expect(within(table).getByText('Fără cuvânt urmărit')).toBeInTheDocument()
     expect(within(sec).queryByRole('img', { name: /^Share of voice:/ })).toBeNull()

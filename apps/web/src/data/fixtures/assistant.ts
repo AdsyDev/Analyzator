@@ -82,7 +82,7 @@ export function createAssistantFixtures({ allowed, getRole, metrics, createDraft
 
     generateInsight: async (ctx) => {
       if (!allowed.has(ctx.brandId)) return denied
-      if (!isAgencyRole(getRole())) return failed('Doar echipa agenției poate cere o ciornă.')
+      if (!isAgencyRole(getRole())) return failed('Doar echipa Analyzator poate cere o ciornă.')
       const p = policyOf(ctx.brandId)
       const none = { insight_id: null, existing: false, blocked_by: null }
       if (!p.generation || !p.display) return ready({ ...none, status: 'ai_off', blocked_by: 'policy' })

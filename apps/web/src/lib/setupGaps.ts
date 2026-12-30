@@ -66,19 +66,19 @@ function wording(gap: SetupGap, gaps: SetupGaps, index: number): Omit<SetupGapTe
         ? {
             id: `${gap.code}:listening:${gap.member.label}`,
             title: `${who}: niciun cuvânt urmărit`,
-            text: `În Competiție, mențiunile lui apar ca N/A.${looked} Urmărește în Planable Listening un cuvânt de tip „competitor” cu acest text sau trece în set cuvântul urmărit deja.`,
+            text: `În Competiție, mențiunile lui apar ca „fără date”.${looked} Urmărește în Planable Listening un cuvânt de tip „competitor” cu acest text sau trece în set cuvântul urmărit deja.`,
           }
         : {
             id: `${gap.code}:social:${gap.member.label}`,
             title: `${who}: niciun profil social urmărit`,
-            text: `În Competiție, social media apare ca N/A.${looked} Urmărește profilul în Planable Competitors sau trece în set profilul urmărit deja.`,
+            text: `În Competiție, social media apare ca „fără date”.${looked} Urmărește profilul în Planable Competitors sau trece în set profilul urmărit deja.`,
           }
     }
     case 'competitor_no_domain':
       return {
         id: `${gap.code}:${gap.member.label}`,
         title: `${`${gap.member.label} ${gap.member.name}`.trim()}: fără domeniu în set`,
-        text: 'Fără domeniu, competitorul nu poate fi găsit în răspunsurile AI: în Competiție, vizibilitatea lui în AI apare ca N/A, iar poziția competitivă a brandului se calculează fără el. Adaugă domeniul site-ului său într-o versiune nouă a setului.',
+        text: 'Fără domeniu, competitorul nu poate fi găsit în răspunsurile AI: în Competiție, vizibilitatea lui în AI apare ca „fără date”, iar poziția competitivă a brandului se calculează fără el. Adaugă domeniul site-ului său într-o versiune nouă a setului.',
       }
     case 'no_key_events':
       return {

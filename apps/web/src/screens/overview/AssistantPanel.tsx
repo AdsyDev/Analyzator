@@ -95,7 +95,7 @@ export function AssistantPanel({ brand, ctx, search, insights, onOpen, onClose }
               ))}
             </ol>
           )}
-          <p className="text-[11.5px] text-text-2">Din analiza echipei AdSymphony, nu generate automat. <a href="#opportunities" className="font-medium text-accent-text hover:underline">Vezi prioritățile</a></p>
+          <p className="text-[11.5px] text-text-2">Din analiza echipei Analyzator, nu generate automat. <a href="#opportunities" className="font-medium text-accent-text hover:underline">Vezi prioritățile</a></p>
         </section>
 
         {s && !s.effective.chat && (

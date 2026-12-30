@@ -302,7 +302,7 @@ function SiteSourceCard({ source, space, client, status, connections, runs, tena
   let n = 0
 
   return (
-    <article aria-label={name} data-state={state} className="flex flex-col rounded-xl border border-border bg-surface shadow-1">
+    <article aria-label={name} data-state={state} className="flex flex-col rounded-xl border border-border bg-surface">
       <div className="flex flex-wrap items-start gap-3 p-4">
         <span aria-hidden="true" className="grid size-9 flex-none place-items-center rounded-[10px] bg-accent-soft font-mono text-[11px] font-semibold text-accent-text">{mono}</span>
         <div className="min-w-[200px] flex-1">

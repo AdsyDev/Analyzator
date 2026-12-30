@@ -58,7 +58,7 @@ describe('Domenii citate (decizia AZ)', () => {
     const cells = (domain: string) => within(rows().find((r) => r.textContent?.includes(domain))!).getAllByRole('cell')
     expect(cells('necunoscut.test').slice(1, 4).map((c) => c.textContent)).toEqual(['5', '4', '1 dec. 2026'])
     expect(cells('altul.test')[3]).toHaveTextContent('Fără date')
-    expect(cells('emag.test')[5]).toHaveTextContent('Clasificat de echipa agenției.')
+    expect(cells('emag.test')[5]).toHaveTextContent('Clasificat de echipa Analyzator.')
     expect(cells('competitor1.test')[5]).toHaveTextContent('Recunoscut automat: domeniul unui competitor din setul în vigoare.')
   })
 

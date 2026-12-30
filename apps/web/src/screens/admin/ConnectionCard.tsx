@@ -76,7 +76,7 @@ function TenantKeyConnectionCard({ connection: c, runs }: { connection: SourceCo
   const label = PROVIDER_LABELS[c.provider].name
   const access = accessFromRuns(c.provider, runs)
   return (
-    <article aria-label={`Conexiune ${label}${c.display_name ? ` · ${c.display_name}` : ''}`} className="flex flex-col gap-2 rounded-xl border border-border bg-surface p-4 shadow-1">
+    <article aria-label={`Conexiune ${label}${c.display_name ? ` · ${c.display_name}` : ''}`} className="flex flex-col gap-2 rounded-xl border border-border bg-surface p-4">
       <header className="flex flex-wrap items-start gap-x-3 gap-y-1">
         <div className="min-w-0 flex-1">
           <h3 className="text-[14.5px] font-semibold leading-tight">{label}</h3>
@@ -144,7 +144,7 @@ function TokenConnectionCard({ connection: c, onChanged }: { connection: SourceC
   }
 
   return (
-    <article aria-label={`Conexiune ${label}${c.display_name ? ` · ${c.display_name}` : ''}`} data-credential={c.credential_status} className="flex flex-col gap-4 rounded-xl border border-border bg-surface p-4 shadow-1">
+    <article aria-label={`Conexiune ${label}${c.display_name ? ` · ${c.display_name}` : ''}`} data-credential={c.credential_status} className="flex flex-col gap-4 rounded-xl border border-border bg-surface p-4">
       <header className="flex flex-wrap items-start gap-x-3 gap-y-1">
         <div className="min-w-0 flex-1">
           <h3 className="text-[14.5px] font-semibold leading-tight">{label}</h3>

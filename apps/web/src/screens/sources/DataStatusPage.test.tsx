@@ -146,7 +146,7 @@ describe('Starea datelor (decizia AY)', () => {
     expect(items[0]).toHaveTextContent('Nu răspunde')
     expect(items[1]).toHaveTextContent('Căutări Google: date până la 18 nov. 2026')
     expect(items[1]).toHaveTextContent('De urmărit')
-    expect(items[5]).toHaveTextContent('2 platforme AI nu sunt colectate')
+    expect(items[5]).toHaveTextContent('2 asistenți AI nu sunt colectați')
     expect(items[6]).toHaveTextContent('2 canale nu sunt conectate')
     expect(items[6]).toHaveTextContent('De configurat')
   })

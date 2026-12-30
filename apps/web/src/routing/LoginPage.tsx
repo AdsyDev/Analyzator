@@ -4,6 +4,8 @@ import { Navigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
 import { AUTH_MESSAGES, STRENGTH_LABELS, passwordStrength } from '../auth/messages'
 import { MIN_PASSWORD_LENGTH, type AuthErrorCode, type AuthResult } from '../auth/types'
+import contours from '../assets/sig-b.svg'
+import { Logo } from '../components/Logo'
 import { Button } from '../components/ui/Button'
 import { cn } from '../lib/cn'
 import { useTheme } from '../theme/ThemeProvider'
@@ -25,7 +27,7 @@ type View = 'signin' | 'reset' | 'sent'
 function Field({ label, error, children, htmlFor }: { label: string; htmlFor: string; error?: string | null; children: ReactNode }) {
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={htmlFor} className="text-[13px] font-semibold text-text">
+      <label htmlFor={htmlFor} className="text-[14px] font-medium text-text">
         {label}
       </label>
       {children}
@@ -105,7 +107,7 @@ export function LoginPage() {
     const temporary = state.kind === 'temporary'
     card = (
       <form onSubmit={onSetup} className="flex flex-col gap-4" noValidate aria-describedby={error ? errId : undefined}>
-        <h1 ref={heading} tabIndex={-1} className="font-display text-[28px] leading-tight outline-none">
+        <h1 ref={heading} tabIndex={-1} className="font-title text-[30px] leading-tight outline-none">
           {invite ? 'Activează-ți contul' : temporary ? 'Schimbă parola temporară' : 'Alege o parolă nouă'}
         </h1>
         <p className="text-[13.5px] leading-normal text-text-2">
@@ -141,7 +143,7 @@ export function LoginPage() {
   } else if (view === 'reset') {
     card = (
       <form onSubmit={onReset} className="flex flex-col gap-4" noValidate aria-describedby={error ? errId : undefined}>
-        <h1 ref={heading} tabIndex={-1} className="font-display text-[28px] leading-tight outline-none">Resetează parola</h1>
+        <h1 ref={heading} tabIndex={-1} className="font-title text-[30px] leading-tight outline-none">Resetează parola</h1>
         <p className="text-[13.5px] leading-normal text-text-2">Îți trimitem pe email un link de resetare, valabil o perioadă limitată.</p>
         <Field label="Email de serviciu" htmlFor={`${uid}-em`}>
           <input id={`${uid}-em`} type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} className={INPUT} />
@@ -154,7 +156,7 @@ export function LoginPage() {
   } else if (view === 'sent') {
     card = (
       <div className="flex flex-col gap-4">
-        <h1 ref={heading} tabIndex={-1} className="font-display text-[28px] leading-tight outline-none">Verifică emailul</h1>
+        <h1 ref={heading} tabIndex={-1} className="font-title text-[30px] leading-tight outline-none">Verifică emailul</h1>
         <p className="text-[13.5px] leading-normal text-text-2">
           Dacă <strong className="font-semibold text-text">{email.trim()}</strong> are cont în Analyzator, am trimis un link de resetare. Linkul expiră după o perioadă limitată.
         </p>
@@ -170,7 +172,7 @@ export function LoginPage() {
     card = (
       <form onSubmit={onSignIn} className="flex flex-col gap-4" noValidate aria-describedby={error ? errId : undefined}>
         <div>
-          <h1 ref={heading} tabIndex={-1} className="font-display text-[28px] leading-tight outline-none">Bine ai revenit</h1>
+          <h1 ref={heading} tabIndex={-1} className="font-title text-[30px] leading-tight outline-none">Bine ai revenit</h1>
           <p className="mt-1 text-[13.5px] leading-normal text-text-2">Intră în spațiul tău de brand intelligence.</p>
         </div>
         <Field label="Email de serviciu" htmlFor={`${uid}-em`}>
@@ -207,21 +209,21 @@ export function LoginPage() {
   const support = import.meta.env.VITE_SUPPORT_EMAIL
 
   return (
-    <div className="relative z-10 flex min-h-screen flex-col px-4 py-5 pt-[calc(1.25rem+var(--banner-h,0px))] sm:px-7">
-      <header className="flex h-11 items-center gap-2.5">
-        <span aria-hidden="true" className="size-3 flex-none rounded-full bg-accent" />
-        <span className="font-display text-[26px] leading-none">Analyzator</span>
-        <span className="text-[13px] text-text-2">de AdSymphony</span>
+    <div className="az-side relative z-10 flex min-h-screen flex-col overflow-hidden bg-side px-4 text-side-text py-5 pt-[calc(1.25rem+var(--banner-h,0px))] sm:px-7">
+      <img src={contours} alt="" aria-hidden="true" className="pointer-events-none absolute inset-0 size-full object-cover opacity-[0.14]" />
+      <header className="relative flex h-11 items-center gap-3">
+        <Logo />
+        <span className="text-[13px] text-side-label">de AdSymphony</span>
         <span className="flex-1" />
-        <button type="button" onClick={toggleTheme} aria-label={theme === 'dark' ? 'Comută la tema deschisă' : 'Comută la tema închisă'} className="grid size-9 place-items-center rounded-full text-text hover:bg-neutral-soft">
+        <button type="button" onClick={toggleTheme} aria-label={theme === 'dark' ? 'Comută la tema deschisă' : 'Comută la tema închisă'} className="grid size-9 place-items-center rounded-full text-side-text hover:bg-[var(--nav-hover)]">
           {theme === 'dark' ? <SunIcon size={18} aria-hidden="true" /> : <MoonIcon size={18} aria-hidden="true" />}
         </button>
       </header>
-      <main className="grid flex-1 place-items-center py-8">
-        <div className="w-[min(420px,100%)] rounded-xl border border-border bg-surface p-6 sm:p-8">{card}</div>
+      <main className="relative grid flex-1 place-items-center py-8">
+        <div className="w-[min(420px,100%)] rounded-xl border border-border bg-surface p-6 text-text sm:p-8 [&_:focus-visible]:outline-accent">{card}</div>
       </main>
-      <footer className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[12.5px] text-text-2">
-        <span>Accesul se face doar pe bază de invitație.{support ? <> Ai nevoie de ajutor? <a href={`mailto:${support}`} className="text-accent-text hover:underline">{support}</a></> : null}</span>
+      <footer className="relative flex flex-wrap items-center gap-x-4 gap-y-1 text-[12.5px] text-side-label">
+        <span>Accesul se face doar pe bază de invitație.{support ? <> Ai nevoie de ajutor? <a href={`mailto:${support}`} className="text-side-strong hover:underline">{support}</a></> : null}</span>
         <span className="flex-1" />
         <span>© {new Date().getFullYear()} AdSymphony</span>
       </footer>

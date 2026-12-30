@@ -108,9 +108,11 @@ describe('brand_insights_summary (decizia AT)', () => {
   })
 })
 
-const owner = { id: '30000000-0000-0000-0000-000000000002', name: 'Utilizator 30000000', role: 'Echipa agenției' }
+const owner = { id: '30000000-0000-0000-0000-000000000002', name: 'Utilizator 30000000', role: 'Echipa Analyzator' }
+/** Cum vine de la server: rolul se traduce la citire (decizia CG). */
+const serverOwner = { ...owner, role: 'Echipa agenției' }
 const boardAction = {
-  id: 'a1', title: 'Audit pagini', state: 'open', stage: 'agreed', owner, due: '2026-12-10', overdue: false, priority: 2, effort: '2 zile',
+  id: 'a1', title: 'Audit pagini', state: 'open', stage: 'agreed', owner: serverOwner, due: '2026-12-10', overdue: false, priority: 2, effort: '2 zile',
   tracked_metric: { metric_key: 'ai_mention_rate', label: 'AI Mention Rate' }, result_note: null, implemented_at: null, insight: { id: 'i1', title: 'Analiză', status: 'published' },
 }
 const closedAction = { ...boardAction, id: 'a3', state: 'closed', stage: 'measured', due: '2026-11-01', result_note: 'Rata a urcat.', implemented_at: '2026-11-20' }
@@ -128,7 +130,8 @@ describe('brand_action_board (decizia BB)', () => {
     const fake = fakeDataClient({ rpc: () => ({ data: board }) })
     const r = await createSupabaseInsights(fake.client).actionBoard('b1')
     expect(fake.rpcs[0]).toEqual({ fn: 'brand_action_board', args: { p_brand_id: 'b1' } })
-    expect(r).toEqual({ kind: 'ready', data: board })
+    // Rolul venit ca „Echipa agenției” ajunge în pagină cu numele aprobat; restul e neschimbat.
+    expect(r).toEqual({ kind: 'ready', data: { ...board, actions: board.actions.map((a) => ({ ...a, owner })) } })
     expect(fake.calls).toEqual([]) // nicio citire directă din tabele
   })
 

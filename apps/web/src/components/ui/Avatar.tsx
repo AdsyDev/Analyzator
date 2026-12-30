@@ -17,7 +17,7 @@ export function Avatar({ name, size = 'md', tone = 'neutral' }: { name: string; 
     <span
       role="img"
       aria-label={name}
-      className={cn('inline-grid flex-none place-items-center rounded-full font-semibold', SIZES[size], TONES[tone])}
+      className={cn('inline-grid flex-none place-items-center rounded-full font-mono font-medium', SIZES[size], TONES[tone])}
     >
       {initials(name)}
     </span>

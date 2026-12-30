@@ -26,7 +26,7 @@ describe('aplicația întreagă: întoarcerea pe o pagină deja văzută (decizi
   it('aceeași pagină, aceeași perioadă: rezultatele apar pe loc, fără „se încarcă” și fără cereri noi', async () => {
     const { calls, wrap } = counting()
     renderApp({ route: '/brands/brand-urinal/ai', wrap })
-    await pageReady('Vizibilitate în AI')
+    await pageReady('Ce spun asistenții AI despre brand')
     const first = { ...calls }
     expect(first.engines).toBeGreaterThan(0)
     expect(first.cards).toBeGreaterThan(0)
@@ -38,7 +38,7 @@ describe('aplicația întreagă: întoarcerea pe o pagină deja văzută (decizi
     await go('Vizibilitate în AI')
     await waitFor(() => expect(where()).toBe('/brands/brand-urinal/ai'))
     // Fără așteptare: prima desenare a paginii are deja rezultatele.
-    expect(screen.getByRole('heading', { level: 1, name: 'Vizibilitate în AI' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'Ce spun asistenții AI despre brand' })).toBeInTheDocument()
     expect(loading()).toHaveLength(0)
     expect(calls).toEqual(away)
     expect(calls.engines).toBe(first.engines)
@@ -48,13 +48,13 @@ describe('aplicația întreagă: întoarcerea pe o pagină deja văzută (decizi
   it('altă perioadă înseamnă altă cerere; întoarcerea la prima perioadă vine din memorie', async () => {
     const { calls, wrap } = counting()
     renderApp({ route: '/brands/brand-urinal/ai', wrap })
-    await pageReady('Vizibilitate în AI')
+    await pageReady('Ce spun asistenții AI despre brand')
     const first = calls.engines
 
     await userEvent.click(screen.getByRole('button', { name: 'Perioadă' }))
     await userEvent.click(screen.getByRole('menuitemradio', { name: /Ultimele 7 zile/ }))
     await waitFor(() => expect(where()).toBe('/brands/brand-urinal/ai?period=7d'))
-    await pageReady('Vizibilitate în AI')
+    await pageReady('Ce spun asistenții AI despre brand')
     expect(calls.engines).toBeGreaterThan(first)
     const second = calls.engines
 

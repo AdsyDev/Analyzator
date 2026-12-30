@@ -56,9 +56,9 @@ export const DEVICE_FILTER: FilterDef = {
 
 export const ENGINE_FILTER: FilterDef = {
   key: 'engine',
-  label: 'Platformă',
+  label: 'Asistent AI',
   defaultValue: 'all',
-  options: [{ value: 'all', label: 'Toate platformele' }, ...AI_ENGINES.map((e) => ({ value: e, label: AI_ENGINE_LABELS[e] }))],
+  options: [{ value: 'all', label: 'Toți asistenții' }, ...AI_ENGINES.map((e) => ({ value: e, label: AI_ENGINE_LABELS[e] }))],
 }
 
 export const KEYWORD_TYPE_FILTER: FilterDef = {
@@ -199,7 +199,7 @@ export const BRAND_MODULES: Record<string, BrandModule> = {
     exportReport: true,
     assistantPanel: true,
   },
-  ai: { segment: 'ai', title: 'Vizibilitate în AI', subtitle: () => 'Cum apare brandul în răspunsurile asistenților AI, pe aceleași întrebări rulate repetat.', sources: ['sevisible'], filters: [ENGINE_FILTER], dynamicFilter: AI_GROUPS },
+  ai: { segment: 'ai', title: 'Vizibilitate în AI', headline: 'Ce spun asistenții AI despre brand', subtitle: () => 'Aceleași întrebări, puse în fiecare săptămână în ChatGPT, Gemini, Perplexity și AI Overviews.', sources: ['sevisible'], filters: [ENGINE_FILTER], dynamicFilter: AI_GROUPS },
   seo: { segment: 'seo', title: 'Căutări și SEO', subtitle: () => 'Prezența în Google: cât de căutat este brandul, pe ce poziții apare și ce subiecte acoperă competitorii înaintea lui.', sources: ['seranking', 'gsc'], filters: [KEYWORD_TYPE_FILTER] },
   // Fără `sources`: fâșia „Starea datelor” ar arăta actualitatea Search Analytics, nu ziua inspecției (pe care pagina o spune singură).
   indexing: { segment: 'indexing', title: 'Indexare și crawling', subtitle: () => 'Ce pagini poate citi și arăta Google, după ultima inspecție.', sources: [], filters: [], noPeriod: true },
@@ -222,7 +222,7 @@ export const BRAND_MODULES: Record<string, BrandModule> = {
     filters: [SOCIAL_PLATFORM_FILTER],
     disconnected: (b) => `Postările ${b} nu sunt încă colectate. Pentru comparația publică cu competitorii, vezi Competiție.`,
   },
-  listening: { segment: 'listening', title: 'Social listening', subtitle: () => 'Mențiunile publice despre brand, cu sentimentul verificat de echipa AdSymphony.', sources: [], filters: [SENTIMENT_FILTER, AUTHOR_FILTER], adminFilters: [LANGUAGE_FILTER], dynamicFilter: MENTION_SOURCES },
+  listening: { segment: 'listening', title: 'Social listening', subtitle: () => 'Mențiunile publice despre brand, cu sentimentul verificat de echipa Analyzator.', sources: [], filters: [SENTIMENT_FILTER, AUTHOR_FILTER], adminFilters: [LANGUAGE_FILTER], dynamicFilter: MENTION_SOURCES },
   pharmacovigilance: {
     segment: 'pharmacovigilance',
     title: 'Farmacovigilență',
@@ -231,7 +231,7 @@ export const BRAND_MODULES: Record<string, BrandModule> = {
     filters: [PV_STATUS_FILTER, PV_ITEM_FILTER],
   },
   competition: { segment: 'competition', title: 'Competiție', subtitle: () => 'Brandul față de setul de competitori, pe aceleași canale, aceleași definiții și aceeași perioadă.', sources: [], filters: [] },
-  insights: { segment: 'insights', title: 'Analize și acțiuni', subtitle: () => 'Interpretările echipei AdSymphony și acțiunile care decurg din ele, fiecare legată de dovada ei.', sources: [], filters: [] },
+  insights: { segment: 'insights', title: 'Analize și acțiuni', headline: 'Ce am aflat și ce e de făcut', subtitle: () => 'În fiecare lună, echipa scrie concluzia, atașează dovezile și propune acțiuni. Tu accepți recomandarea sau ceri o ajustare.', sources: [], filters: [] },
   assistant: { segment: 'assistant', title: 'AdSy AI', subtitle: () => 'Întrebări despre datele brandului, cu răspunsuri verificate față de dovezi. Un răspuns este o ipoteză pentru echipă, nu o analiză validată.', sources: [], filters: [] },
   // Starea datelor arată ultima stare cunoscută pe o fereastră fixă de 28 de zile: fără perioadă și fără fâșia de actualitate (pagina e detaliul ei).
   sources: { segment: 'sources', title: 'Starea datelor', subtitle: () => 'Cât de proaspete și cât de complete sunt datele, pe fiecare canal. Aici vezi dacă te poți baza pe un indicator.', sources: [], filters: [], noPeriod: true },

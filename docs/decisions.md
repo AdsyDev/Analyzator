@@ -1458,3 +1458,22 @@ Etapa 4 (14 dec. 2026, CF-25, CF-26): ghid `docs/connectors/seranking.md`; cod `
 După prima rulare reală (15 dec. 2026, CF-27): cod `connectors/seranking/normalize.ts` (`listOf`, `payloadShape`), `connectors/seranking/collect-core.ts`, `connectors/sevisible/collect-core.ts`, `supabase/functions/source-credentials/discover.ts`; teste în `seranking.test.ts`, `sevisible.test.ts`, `discover.test.ts`.
 
 Prima rulare SE Visible (30 dec. 2026, CF-28): migrația `supabase/migrations/20261230090000_ai_citations_brand_crawl_idx.sql`; test `supabase/tests/database/68_sevisible_prompts.test.sql` (I1).
+
+
+## CG — Designul nou al aplicației; site-ul de prezentare separat, pe analyzator.ro (2026-12-30)
+
+Cerut de proprietarul produsului (30 dec. 2026), pe baza pachetului de design din 29 decembrie (`docs/design/reference/pachet-2026-12-29`).
+
+| # | Subiect | Hotărâre | Detalii |
+|---|---|---|---|
+| CG-1 | Domeniile | Aplicația rămâne pe `app.analyzator.ro`; site-ul de prezentare va sta pe `analyzator.ro`, publicat separat | Site-ul nu primește chei, nu citește Supabase și nu împarte codul aplicației. Nu e construit în această etapă. |
+| CG-2 | Limbajul vizual | Fundal deschis, carduri albe fără umbre și fără gradienți, meniu pe fundal Noapte, Geologica pentru text și IBM Plex Mono pentru date calendaristice și etichete | Valorile stau în `docs/design/tokens.css`; perechile de contrast sunt verificate de `theme/tokens-contrast.test.ts`, în ambele teme. Fonturile se servesc din aplicație. |
+| CG-3 | Culorile seriilor | Brandul e mereu Azur; apoi Ocru, Violet, Jad, Coral, Magenta | `SERIES_COLORS` din `lib/chartData.ts`. Stările au mereu o pictogramă lângă text. |
+| CG-4 | Graficele | Linii drepte între măsurări, fără curbe netezite și fără umplere în graficul de evoluție | O curbă ar desena valori care nu au fost măsurate. |
+| CG-5 | Cine este citat | Bare orizontale în locul inelului (înlocuiește forma din AZ) | Ponderile și ordinea rămân ale serverului; numărul de domenii e în nota de sub listă. |
+| CG-6 | Subiecte și competitori | Cinci trepte de intensitate, cu praguri fixe: 15, 25, 35 și 45 % | Valoarea e scrisă în fiecare celulă. „Fără date” rămâne fără culoare. |
+| CG-7 | Imagine de ansamblu | Două carduri noi: „Analiza lunii” (ultima analiză publicată) și „Tabla de acțiuni” (numărătorile din `brand_insights_summary`) | Fără analiză publicată sau fără nicio acțiune, cardul nu se desenează. |
+| CG-8 | Cuvintele | „asistenți AI” (nu „platforme AI”), „echipa Analyzator”, „Fără date” (nu „N/A”), „față de” (nu „vs”) | Rolul „Echipa agenției”, trimis de server, se traduce la citire (`teamRole`). Textele care stau în SQL (registrul de metrici, contul demonstrativ) nu s-au schimbat: cer o migrație. |
+| CG-9 | Filtrele | În bara de sus, lângă brand; pe telefon rămân în pagină, în panoul de jos | Linia „Date până la · Ultimul refresh” (doar agenția) stă sub titlu. |
+
+Nicio migrație, nicio variabilă de mediu nouă și nicio schimbare de permisiuni.

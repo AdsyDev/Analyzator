@@ -21,8 +21,8 @@ function columns(currency: string | null): Column<PaidCampaign>[] {
     { key: 'impressions', header: 'Afișări', align: 'right', sortValue: (r) => r.impressions, render: (r) => n(r.impressions) },
     { key: 'clicks', header: 'Clickuri', align: 'right', sortValue: (r) => r.clicks, render: (r) => n(r.clicks) },
     { key: 'ctr', header: 'Rata de click', align: 'right', sortValue: (r) => r.ctr, render: (r) => formatMetricValue(r.ctr, 'percent') ?? dash },
-    { key: 'cpc', header: 'Cost pe click', align: 'right', sortValue: (r) => r.cpc, render: (r) => formatCurrency(r.cpc, r.currency, 2) ?? <span className="text-text-3" title="Campania nu are clickuri în perioadă">N/A</span> },
-    { key: 'share', header: 'Pondere din cost', align: 'right', sortValue: (r) => r.share_pct, render: (r) => formatMetricValue(r.share_pct, 'percent') ?? <span className="text-text-3" title="Fără un cost total în aceeași monedă">N/A</span> },
+    { key: 'cpc', header: 'Cost pe click', align: 'right', sortValue: (r) => r.cpc, render: (r) => formatCurrency(r.cpc, r.currency, 2) ?? <span className="text-text-3" title="Campania nu are clickuri în perioadă">Fără date</span> },
+    { key: 'share', header: 'Pondere din cost', align: 'right', sortValue: (r) => r.share_pct, render: (r) => formatMetricValue(r.share_pct, 'percent') ?? <span className="text-text-3" title="Fără un cost total în aceeași monedă">Fără date</span> },
   ]
 }
 

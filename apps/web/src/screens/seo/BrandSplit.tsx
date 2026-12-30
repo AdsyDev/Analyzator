@@ -14,7 +14,7 @@ interface Props {
 
 const PARTS = [
   { key: 'brand', label: 'Căutări de brand', color: 'var(--accent)', help: 'Interogări care conțin un termen de brand.' },
-  { key: 'generic', label: 'Căutări generice', color: 'var(--lav)', help: 'Restul interogărilor raportate: oameni care caută un subiect, nu brandul.' },
+  { key: 'generic', label: 'Căutări generice', color: 'var(--s2)', help: 'Restul interogărilor raportate: oameni care caută un subiect, nu brandul.' },
   { key: 'unspecified', label: 'Nespecificat', color: 'var(--c3)', help: 'Clickuri pe care Google nu le raportează pe interogare. Nu le împărțim între celelalte două grupe.' },
 ] as const
 

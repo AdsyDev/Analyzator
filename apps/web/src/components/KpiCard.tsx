@@ -75,7 +75,7 @@ export function KpiCard({ label, definition, help = null, tech = null, metric, l
       aria-label={label}
       data-state={state}
       data-status={metric?.status}
-      className="az-rise group relative flex h-full flex-col gap-3 rounded-xl border border-border bg-surface px-[18px] pb-4 pt-[18px] transition-[box-shadow,transform] duration-[250ms] hover:-translate-y-[3px] hover:shadow-2 print:break-inside-avoid max-sm:grid max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:items-start max-sm:gap-x-3 max-sm:gap-y-2 max-sm:pt-3"
+      className="az-rise group relative flex h-full flex-col gap-3 rounded-xl border border-border bg-surface px-[22px] pb-4 pt-5 transition-colors hover:border-border-strong max-sm:px-4 print:break-inside-avoid max-sm:grid max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:items-start max-sm:gap-x-3 max-sm:gap-y-2 max-sm:pt-3"
     >
       <button
         type="button"
@@ -90,7 +90,7 @@ export function KpiCard({ label, definition, help = null, tech = null, metric, l
             {detail && <span className="pointer-events-auto relative z-10 flex-none">{detail}</span>}
           </span>
         )}
-        <span className="text-[13.5px] font-semibold leading-snug text-text">{label}</span>
+        <span className="text-[14px] font-medium leading-snug text-text-2">{label}</span>
         {tech && tech !== label && <span className="text-[11.5px] leading-snug text-text-3">{tech}</span>}
         {qualifier && <span className="text-[11.5px] leading-snug text-text-3">{qualifier}</span>}
         <span className="pointer-events-auto relative z-10">
@@ -148,18 +148,18 @@ export function KpiCard({ label, definition, help = null, tech = null, metric, l
           <>
             <div className="flex flex-col gap-1.5">
               <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
-                <span className="font-display text-[34px] leading-none tabular-nums text-text max-sm:text-[28px]">{view.valueText}</span>
+                <span className="font-display text-[36px] leading-none tabular-nums text-text max-sm:text-[28px]">{view.valueText}</span>
                 {view.deltaText && view.deltaDirection && (() => {
                   const Icon = DELTA_ICON[view.deltaDirection]
                   return (
-                    <span className={cn('inline-flex items-center gap-0.5 whitespace-nowrap text-[13px] font-semibold leading-none tabular-nums', deltaTone(view.deltaDirection, direction))}>
+                    <span className={cn('inline-flex items-center gap-0.5 whitespace-nowrap text-[14px] font-medium leading-none tabular-nums', deltaTone(view.deltaDirection, direction))}>
                       <Icon size={12} weight="bold" aria-hidden="true" />
                       {view.deltaText}
                     </span>
                   )
                 })()}
               </div>
-              {compareLabel && view.deltaText && <span className="text-[12px] leading-tight text-text-2 max-sm:hidden">{compareLabel}</span>}
+              {compareLabel && view.deltaText && <span className="font-mono text-[12px] leading-tight text-text-3 max-sm:hidden">{compareLabel}</span>}
             </div>
             {paths.line && (
               <svg viewBox="0 0 100 32" preserveAspectRatio="none" aria-hidden="true" className="block h-[34px] w-full overflow-visible max-sm:h-7 max-sm:w-[84px]">

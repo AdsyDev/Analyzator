@@ -197,7 +197,7 @@ export function createFixtureProviders(options: FixtureOptions = {}): DataProvid
   const findInsight = (id: string): Insight | null => brandsFile.brands.flatMap((b) => allInsights(b.id)).find((i) => i.id === id) ?? null
   /** Analiza așa cum e stocată (fără acțiunile adăugate și stările lor, pe care `allInsights` le alipește la citire). */
   const rawInsight = (id: string): Insight | null => edited.get(id) ?? brandsFile.brands.flatMap((b) => insightsFor(b.id)).find((i) => i.id === id) ?? null
-  const agencyOnly = <T,>(): ProviderResult<T> | null => (isAgencyRole(getRole()) ? null : failed<T>('Doar echipa agenției poate scrie analize și acțiuni.'))
+  const agencyOnly = <T,>(): ProviderResult<T> | null => (isAgencyRole(getRole()) ? null : failed<T>('Doar echipa Analyzator poate scrie analize și acțiuni.'))
 
   /** Ca RLS pe server: clientul vede doar analizele publicate și acțiunile agreate sau mai departe. */
   const visibleInsights = (brandId: string): Insight[] =>
@@ -345,7 +345,7 @@ export function createFixtureProviders(options: FixtureOptions = {}): DataProvid
         const all = await admin.users.people()
         const p = all.kind === 'ready' ? all.data.find((x) => x.user_id === action.owner_id && x.membership_active && x.role !== 'client_viewer') : undefined
         if (!p) return failed('Responsabilul trebuie să fie un membru activ al agenției.')
-        owner = { id: p.user_id, name: p.name ?? p.email ?? p.user_id, role: 'Echipa agenției' }
+        owner = { id: p.user_id, name: p.name ?? p.email ?? p.user_id, role: 'Echipa Analyzator' }
       }
       const newId = `action-preview-${++insightSeq}`
       if (action.priority) priorityOf.set(newId, action.priority)
@@ -687,7 +687,7 @@ export function createFixtureProviders(options: FixtureOptions = {}): DataProvid
       const denied = guard<never>(brandId)
       if (denied) return denied
       // Ca în baza de date (decizia AY): funcția refuză clientul.
-      if (!isAgencyRole(getRole())) return failed('Starea datelor este disponibilă doar echipei agenției cu acces la acest brand.')
+      if (!isAgencyRole(getRole())) return failed('Starea datelor este disponibilă doar echipei Analyzator cu acces la acest brand.')
       return ready(
         fixtureDataStatus(statusesFile[brandId] ?? [], { today: today(), daysAgo, instantDaysAgo }, { total: FIXTURE_DEFINITIONS.length, draft: FIXTURE_DEFINITIONS.filter((d) => d.lifecycle === 'draft').length }),
       )
@@ -696,13 +696,13 @@ export function createFixtureProviders(options: FixtureOptions = {}): DataProvid
       const denied = guard<never>(brandId)
       if (denied) return denied
       // Ca în baza de date (decizia BV): funcția refuză clientul.
-      if (!isAgencyRole(getRole())) return failed('Lista „De configurat” este disponibilă doar echipei agenției cu acces la acest brand.')
+      if (!isAgencyRole(getRole())) return failed('Lista „De configurat” este disponibilă doar echipei Analyzator cu acces la acest brand.')
       return ready(fixtureSetupGaps({ today: today(), daysAgo }))
     },
     connections: async (brandId) => {
       const denied = guard<never>(brandId)
       if (denied) return denied
-      if (!isAgencyRole(getRole())) return failed('Conexiunile și credențialele sunt vizibile doar echipei AdSymphony.')
+      if (!isAgencyRole(getRole())) return failed('Conexiunile și credențialele sunt vizibile doar echipei Analyzator.')
       const fromFile = (connectionsFile[brandId] ?? []).map<SourceConnection>((c) => ({
         id: c.id,
         brand_id: brandId,
@@ -834,7 +834,7 @@ export function createFixtureProviders(options: FixtureOptions = {}): DataProvid
       })
     },
     tenantConnections: async (tenantId) => {
-      if (!isAgencyRole(getRole())) return failed('Conexiunile și credențialele sunt vizibile doar echipei AdSymphony.')
+      if (!isAgencyRole(getRole())) return failed('Conexiunile și credențialele sunt vizibile doar echipei Analyzator.')
       return ready(
         tenantConnectionsMem
           .filter((c) => c.tenant_id === tenantId)
