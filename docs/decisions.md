@@ -1491,3 +1491,20 @@ După publicarea designului nou (CG), câteva minute fișierul de stil și un fu
 | CH-3 | Limite acceptate | În timpul propagării, o pagină deschisă poate rămâne fără stil până la reîncărcare; fiecare fișier cerut din `/assets/` numără ca o cerere de Worker | O reîncărcare obișnuită e de ajuns, fiindcă răspunsul greșit nu se mai păstrează. |
 
 Teste: `server/web/worker.test.ts`.
+
+
+## CI — Site-ul de prezentare pentru analyzator.ro (2026-12-30)
+
+Cerut de proprietarul produsului (30 dec. 2026). Continuă CG-1. Machetă și texte: pachetul de design din 29 decembrie.
+
+| # | Subiect | Hotărâre | Detalii |
+|---|---|---|---|
+| CI-1 | Unde stă | `apps/site` (fișiere statice, fără build) și `server/site` (Worker-ul `analyzator-site`) | Nu împarte cod, chei sau date cu aplicația. |
+| CI-2 | Resurse externe | Niciuna: fonturile sunt servite de site; politica de securitate (CSP) nu permite altceva | Fără cookie-uri, fără analytics, fără formulare. |
+| CI-3 | Cifrele din exemple | Rămân cele aprobate în pachet, din contul demonstrativ, scrise în pagină | Fiecare exemplu spune „Contul demo” și că brandul e fictiv. Nu se citește nimic din baza de date. |
+| CI-4 | Adresele vechi | `/auth/login` și `/login` trimit la `app.analyzator.ro/login`; `www` trimite la domeniul simplu | |
+| CI-5 | Lansarea | Întâi pe adresa de probă, neindexată; domeniile se adaugă printr-un PR separat | În Workers Builds, Wrangler înlocuiește fără întrebare domeniul și DNS-ul existent. |
+| CI-6 | „Cere o prezentare” | Rămâne legat de telefonul din pachet, cu numărul scris lângă buton | Pe desktop, un link de telefon nu spune nimic fără număr. Un formular sau un email cere o hotărâre a proprietarului. |
+| CI-7 | Linkurile legale | Paginile AdSymphony de termeni și NIS2, din specificația din pachetul anterior | De confirmat înainte de lansare că adresele sunt valabile. |
+
+Teste: `server/site/site.test.ts`. Pași: `docs/runbook.md`, „Site-ul de prezentare”.
