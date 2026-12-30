@@ -67,7 +67,8 @@ const emptyCounts = (): Counts => ({ succeeded: 0, partial: 0, failed: 0, not_co
 
 /**
  * O excepție a unui conector (înainte să-și fi scris sync_runs) se înregistrează pentru fiecare brand afectat: conexiunile
- * active ale sursei; o conexiune la nivel de client (fără brand) afectează toate brandurile active ale clientului.
+ * active ale sursei; o conexiune la nivel de client (fără brand) afectează brandurile active ale clientului, fără spațiile
+ * Disease intelligence, care nu au colectare (decizia CJ).
  */
 export async function recordSourceFailure(
   db: Db,
@@ -87,7 +88,7 @@ export async function recordSourceFailure(
     if (c.brand_id) {
       targets.set(`${c.tenant_id}/${c.brand_id}`, { tenant_id: c.tenant_id, brand_id: c.brand_id, connection_id: c.id })
     } else {
-      const brands = await db.select<{ id: string }>('brands', `select=id&tenant_id=eq.${c.tenant_id}&status=eq.active`)
+      const brands = await db.select<{ id: string }>('brands', `select=id&tenant_id=eq.${c.tenant_id}&status=eq.active&intelligence_type=eq.brand`)
       for (const b of brands) targets.set(`${c.tenant_id}/${b.id}`, { tenant_id: c.tenant_id, brand_id: b.id, connection_id: c.id })
     }
   }

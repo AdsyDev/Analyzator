@@ -2,6 +2,7 @@ import type { AiAnswerDetail, AiAnswerSummary, AiCited, AiDomainTypes, AiEngineS
 import type { AiPolicyInput, AiPreferenceInput, AiDraftResult, AiReply, BrandDocument, NewBrandDocument, AiServerStatus, AiSettings } from './assistant'
 import type { Brand, CompetitorSet } from './brand'
 import type { CompetitionChannels, CompetitionGap, CompetitionMatrix, CompetitorAdsPage } from './competition'
+import type { DiseaseReport } from './disease'
 import type { BrandId, ProviderResult, TenantId } from './common'
 import type { ActionBoard, ActionTransition, AnnotationList, Insight, InsightDraft, InsightTransition, NewAction, NewAnnotation, NewRecommendation, ClientResponseKind } from './insight'
 import type { ListeningOverview, MentionPage, MentionQuery, MentionReviewSummary, MentionSourceTypes, Page, PvFlag, PvItemRef, PvLogEntry, PvSnapshot, Sentiment, SentimentDistribution } from './mention'
@@ -266,6 +267,11 @@ export interface AssistantProvider {
   deleteDocument(brand: Brand, id: string): Promise<ProviderResult<null>>
 }
 
+/** Disease intelligence (decizia CJ): ultimul raport al spațiului. */
+export interface DiseaseProvider {
+  report(brandId: BrandId): Promise<ProviderResult<DiseaseReport>>
+}
+
 export interface DataProviders {
   /** `supabase` pe implicit; `fixtures` doar cu VITE_DESIGN_PREVIEW la build. */
   readonly kind: 'supabase' | 'fixtures'
@@ -280,6 +286,7 @@ export interface DataProviders {
   paid: PaidProvider
   social: SocialProvider
   competition: CompetitionProvider
+  disease: DiseaseProvider
   assistant: AssistantProvider
   users: UsersProvider
   config: ConfigProvider

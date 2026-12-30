@@ -1,4 +1,4 @@
-import type { DataProviders, SourceProviderId } from '../contracts'
+import type { DataProviders, DiseaseSection, IntelligenceType, SourceProviderId } from '../contracts'
 import { AI_ENGINES, SOCIAL_FORMATS, SOCIAL_PLATFORMS } from '../contracts'
 import { AI_ENGINE_LABELS } from '../lib/ai'
 import type { FilterDef } from '../lib/period'
@@ -237,6 +237,26 @@ export const BRAND_MODULES: Record<string, BrandModule> = {
   sources: { segment: 'sources', title: 'Starea datelor', subtitle: () => 'Cât de proaspete și cât de complete sunt datele, pe fiecare canal. Aici vezi dacă te poți baza pe un indicator.', sources: [], filters: [], noPeriod: true },
   domains: { segment: 'domains', title: 'Domenii citate', subtitle: () => 'Ce fel de sursă este fiecare domeniu citat în răspunsurile AI. Clasificarea hrănește blocul „Cine este citat în răspunsuri”.', sources: [], filters: [], noPeriod: true },
   reports: { segment: 'reports', title: 'Rapoarte', subtitle: () => 'Raportul perioadei alese: indicatorii și analizele publicate, gata de tipărit, de salvat ca PDF sau de exportat în CSV.', sources: ['seranking', 'sevisible', 'gsc', 'ga4', 'planable'], filters: [] },
+}
+
+const disease = (segment: DiseaseSection, title: string, subtitle: string, headline?: string): BrandModule => ({ segment, title, headline, subtitle: () => subtitle, sources: [], filters: [], noPeriod: true })
+
+/** Paginile spațiilor Disease intelligence (decizia CJ). Fără perioadă și filtre: pagina arată raportul încărcat, cu perioada lui. */
+export const DISEASE_MODULES: Record<DiseaseSection, BrandModule> = {
+  overview: disease('overview', 'Imagine de ansamblu', 'Ce caută, ce întreabă și ce află pacienții și familiile lor despre boală și despre etapa următoare de tratament.', 'Imaginea completă a bolii'),
+  searches: disease('searches', 'Căutări în Google', 'Ce caută publicul despre boală și tratament și cum se schimbă interesul.'),
+  'ai-answers': disease('ai-answers', 'Răspunsurile Google și AI', 'Ce răspund Google și asistenții AI la întrebările familiilor și cine ocupă prima pagină.'),
+  conversations: disease('conversations', 'Pacienți și aparținători', 'Ce discută pacienții și familiile în comunitățile publice și ce îi oprește de la o decizie.'),
+  journey: disease('journey', 'Traseul pacientului', 'Etapele bolii, ce caută familia în fiecare dintre ele și unde se întrerupe informația.'),
+  language: disease('language', 'Harta semantică', 'Cuvintele pacienților, lângă termenii medicali.'),
+  press: disease('press', 'Ce s-a publicat', 'Subiectele din presă și locul terapiilor avansate între ele.'),
+  proposal: disease('proposal', 'Propunerea', 'Ce recomandăm pe baza raportului și unde ar trebui să apară mesajul.'),
+}
+
+/** Modulul unui segment, după tipul spațiului; `undefined` dacă tipul nu are pagina. */
+export const moduleFor = (type: IntelligenceType, segment: string): BrandModule | undefined => {
+  const map: Record<string, BrandModule> = type === 'disease' ? DISEASE_MODULES : BRAND_MODULES
+  return Object.hasOwn(map, segment) ? map[segment] : undefined
 }
 
 export interface AdminModule {

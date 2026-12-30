@@ -10,9 +10,12 @@ const CONTRACT = 'Răspunsul serverului nu respectă contractul așteptat. Reîn
 export function createSupabaseBrands(client: DataClient, now: () => Date = () => new Date()): BrandsProvider {
   return {
     async list() {
-      const { data, error } = await client.from('brands').select('id, tenant_id, name, domain').eq('status', 'active').order('name')
+      const read = (columns: string) => client.from('brands').select(columns).eq('status', 'active').order('name')
+      let { data, error } = await read('id, tenant_id, name, domain, intelligence_type')
+      // Aplicația și migrațiile se publică separat: până apare coloana (42703), toate spațiile sunt Brand intelligence.
+      if (error?.code === '42703') ({ data, error } = await read('id, tenant_id, name, domain'))
       if (error) return failed(QUERY_FAILED)
-      const rows = (data ?? []) as unknown as Array<{ id: string; tenant_id: string; name: string; domain: string | null }>
+      const rows = (data ?? []) as unknown as Array<{ id: string; tenant_id: string; name: string; domain: string | null; intelligence_type?: string }>
       // Numele clientului e doar o etichetă în bara de context: dacă nu se poate citi, brandurile rămân utilizabile.
       const tenants = rows.length === 0 ? { data: [], error: null } : await client.from('tenants').select('id, name, is_demo').in('id', [...new Set(rows.map((r) => r.tenant_id))])
       const tenantRows = tenants.error ? [] : ((tenants.data ?? []) as unknown as Array<{ id: string; name: string; is_demo: boolean }>)
@@ -20,7 +23,7 @@ export function createSupabaseBrands(client: DataClient, now: () => Date = () =>
       // Marcajul de client demonstrativ (decizia CA) e adevărat doar când baza îl dă explicit `true`.
       const demoTenants = new Set(tenantRows.filter((t) => t.is_demo === true).map((t) => t.id))
       // Nu există încă o categorie în schemă: `null`, nu un text presupus.
-      return ready(rows.map((r) => ({ id: r.id, tenant_id: r.tenant_id, tenant_name: tenantName.get(r.tenant_id) ?? null, is_demo: demoTenants.has(r.tenant_id), name: r.name, category: null, domain: r.domain })))
+      return ready(rows.map((r) => ({ id: r.id, tenant_id: r.tenant_id, tenant_name: tenantName.get(r.tenant_id) ?? null, is_demo: demoTenants.has(r.tenant_id), intelligence_type: r.intelligence_type === 'disease' ? 'disease' as const : 'brand' as const, name: r.name, category: null, domain: r.domain })))
     },
 
     async competitorSet(brandId) {

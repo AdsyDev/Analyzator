@@ -6,15 +6,15 @@ import { AppShell } from '../components/AppShell'
 import { EmptyState } from '../components/EmptyState'
 import { ModuleFreshness } from '../components/ModuleFreshness'
 import { FilterBar } from '../components/FilterBar'
-import { isAgencyRole, type Brand, type ProviderResult, type QueryContext, type SessionUser } from '../contracts'
+import { isAgencyRole, isDiseaseBrand, type Brand, type ProviderResult, type QueryContext, type SessionUser } from '../contracts'
 import type { FilterBarChange } from '../components/FilterBar'
 import type { FilterDef } from '../lib/period'
 import { useProviders } from '../data/DataProvidersContext'
 import { useAsync } from '../data/useAsync'
-import { BRAND_NAV, NAV_GROUPS, PORTFOLIO_PATH, brandPath } from '../lib/navigation'
+import { BRAND_NAV, DISEASE_NAV, NAV_GROUPS, PORTFOLIO_PATH, brandPath } from '../lib/navigation'
 import { sharedSearch } from '../lib/period'
 import { ChartEventsHost } from './ChartEventsHost'
-import { ADMIN_MODULES, BRAND_MODULES } from './modules'
+import { ADMIN_MODULES, moduleFor } from './modules'
 import { NoAccessPage, NoBrandsPage, ProviderProblem } from './pages'
 import { useQueryContext } from './useQueryContext'
 
@@ -85,7 +85,6 @@ export function AppLayout() {
   const siteMatch = useMatch('/admin/clients/:brandId')
   const urlBrandId = brandMatch?.params.brandId ?? brandOnly?.params.brandId ?? null
   const segment = brandMatch?.params.segment ?? null
-  const module = segment ? BRAND_MODULES[segment] : undefined
   const adminModule = adminMatch?.params.segment ? ADMIN_MODULES[adminMatch.params.segment] : undefined
   const isHome = location.pathname === '/'
   const isPortfolio = location.pathname === PORTFOLIO_PATH
@@ -116,6 +115,9 @@ export function AppLayout() {
   }
   const [remembered, setRemembered] = useState<string | null>(readBrand)
   const urlBrand = urlBrandId ? (brands.find((b) => b.id === urlBrandId) ?? null) : null
+  // Paginile depind de tipul spațiului (decizia CJ). Până vine lista de spații, titlul îl dă tipul care are segmentul.
+  const disease = isDiseaseBrand(urlBrand)
+  const module = segment ? (moduleFor(disease ? 'disease' : 'brand', segment) ?? (urlBrand ? undefined : moduleFor('disease', segment))) : undefined
   useEffect(() => {
     if (urlBrand) {
       setRemembered(urlBrand.id)
@@ -153,17 +155,18 @@ export function AppLayout() {
 
   // Clientul (`client_viewer`) nu vede nimic despre sincronizare: nici fâșia „Starea datelor", nici „Date până la · Ultimul refresh"
   // din topbar. Vederile din API (`source_freshness`, `source_dataset_days`) îi întorc oricum liste goale (decizia AH), deci nici nu le cerem.
-  const showSyncInfo = isAgencyRole(user.role)
+  // Un spațiu Disease intelligence nu are surse sincronizate, ci rapoarte încărcate: nici pentru el nu se cer.
+  const showSyncInfo = isAgencyRole(user.role) && !isDiseaseBrand(shellBrand)
 
   // „Date până la" și „Ultimul refresh" din starea surselor brandului curent (doar pentru un brand permis).
   const { state: sourcesState } = useAsync(
-    () => (shellBrand ? providers.sources.statuses(shellBrand.id) : Promise.resolve(null)),
-    [providers, shellBrand?.id, user.role],
+    () => (shellBrand && !isDiseaseBrand(shellBrand) ? providers.sources.statuses(shellBrand.id) : Promise.resolve(null)),
+    [providers, shellBrand?.id, shellBrand?.intelligence_type, user.role],
   )
   // Actualitatea pe sursă (vederea `source_freshness`) și starea conexiunilor sunt doar ale agenției (decizia AH).
   const { state: freshnessState } = useAsync(
     () => (shellBrand && showSyncInfo ? providers.sources.freshness(shellBrand.id) : Promise.resolve(null)),
-    [providers, shellBrand?.id, user.role],
+    [providers, shellBrand?.id, showSyncInfo, user.role],
   )
   const freshness = freshnessState.status === 'done' && freshnessState.value?.kind === 'ready' ? freshnessState.value.data : null
   const { dataAsOf, lastRefreshAt } = useMemo(() => {
@@ -178,8 +181,8 @@ export function AppLayout() {
   const title = module?.title ?? adminModule?.title ?? (siteMatch ? 'Site și surse' : isPortfolio ? 'Portofoliu' : 'Analyzator')
   const subtitle = module?.subtitle(shellBrand?.name ?? '') ?? adminModule?.subtitle(shellBrand?.name ?? null) ?? (siteMatch ? 'Detaliile site-ului, sursele lui de date și istoricul sincronizărilor.' : isPortfolio ? 'Indicatorii principali ai fiecărui brand la care ai acces, pe aceeași perioadă. Deschide un brand ca să vezi detaliile și dovezile din spatele fiecărei cifre.' : undefined)
   // Rândul de deasupra titlului: grupul din meniu; când titlul paginii diferă de numele modulului, și modulul.
-  const group = module ? NAV_GROUPS.find((g) => g.id === BRAND_NAV.find((i) => i.segment === module.segment)?.group)?.label : undefined
-  const eyebrow = module ? [group, module.headline ? module.title : null].filter(Boolean).join(' / ') || undefined : adminModule || siteMatch ? 'Administrare' : undefined
+  const group = module ? NAV_GROUPS.find((g) => g.id === (disease ? DISEASE_NAV : BRAND_NAV).find((i) => i.segment === module.segment)?.group)?.label : undefined
+  const eyebrow = module ? [disease ? 'Disease intelligence' : null, group, module.headline ? module.title : null].filter(Boolean).join(' / ') || undefined : adminModule || siteMatch ? 'Administrare' : undefined
   useEffect(() => {
     document.title = [title, shellBrand?.name, 'Analyzator'].filter(Boolean).join(' · ')
   }, [title, shellBrand?.name])
@@ -187,7 +190,9 @@ export function AppLayout() {
   function onBrandChange(id: string) {
     setRemembered(id)
     writeBrand(id)
-    if (urlBrandId) navigate({ pathname: brandPath(id, segment ?? 'overview'), search: sharedSearch(params) })
+    // Un spațiu de alt tip nu are aceeași pagină: se deschide Imaginea de ansamblu.
+    const target = segment && moduleFor(isDiseaseBrand(brands.find((b) => b.id === id)) ? 'disease' : 'brand', segment) ? segment : 'overview'
+    if (urlBrandId) navigate({ pathname: brandPath(id, target), search: sharedSearch(params) })
   }
 
   // `/admin/sources` trimite la site-ul ales în topbar, deci așteaptă lista de branduri.

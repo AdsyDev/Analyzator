@@ -164,6 +164,10 @@ Designul inițial: Taburi (agenție: „Flux editorial" și vederea publicată; 
 
 **Portofoliu, după macheta din decembrie 2026 (decizia AT).** Deasupra tabelului: cardurile „Branduri urmărite”, „Branduri cu scădere” și „Acțiuni deschise” (numărători peste rândurile paginii; un brand necitit face cardul „Parțial”, nu zero). Tabelul are la capăt coloana „Stare”: „De urmărit”, „Stabil” sau „În creștere”, cu „N în creștere, M în scădere” dedesubt; fără valori de comparație scrie „Fără comparație”. Sub tabel: „AI Mention Rate, pe branduri” (bare, valorile din tabel, de la cea mai mare; 5 coloane) lângă „Acțiuni deschise pe branduri” (Brand, Acțiune, Termen, Stare, cu „Întârziată” la termen depășit; 7 coloane). „Rata medie de mențiune în AI” din machetă nu există (AT-2), nici coloana cu linia de evoluție (AT-7).
 
+## Disease intelligence (spațiile de tip `disease`, decizia CJ)
+
+Meniu propriu: Imagine de ansamblu (`overview`), Căutări în Google (`searches`), Răspunsurile Google și AI (`ai-answers`), Pacienți și aparținători (`conversations`), Traseul pacientului (`journey`), Harta semantică (`language`), Ce s-a publicat (`press`), Propunerea (`proposal`). Deasupra titlului scrie „Disease intelligence”, iar sub el titlul, perioada și data raportului. Fără perioadă, filtre și linia de proveniență. Pe telefon, tabelele devin carduri. O pagină a celuilalt tip de spațiu duce la Imaginea de ansamblu.
+
 ## AdSy AI (`/brands/:id/assistant`)
 
 **Etapa 4 (11 nov. 2026, M).** „Întreabă AdSy AI”: conversația sesiunii; fiecare răspuns are „Generat de AdSy AI”, „Nevalidat de echipă”, perioada, dovezile (o metrică deschide sertarul de dovezi, o analiză duce la Analize), limitele și, dacă există, propunerea pentru echipă. Stări fără răspuns: „Dovezi insuficiente”, „În afara datelor brandului”, „Răspuns respins”, „Plafonul lunar a fost atins”, „Prea multe întrebări azi”, „AdSy AI nu a putut răspunde”, „AdSy AI e oprit”, „AdSy AI nu e configurat încă”. „Controale AdSy AI”: preferința personală (Chat, Afișare) și, pentru `agency_admin`, politica brandului (Chat, Generare, Afișare, plafon lunar, consumul lunii); ceilalți văd politica, fără să o poată schimba.

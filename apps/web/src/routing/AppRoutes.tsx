@@ -1,14 +1,16 @@
 import { Navigate, Route, Routes, useParams } from 'react-router-dom'
+import { DISEASE_SECTIONS, isDiseaseBrand } from '../contracts'
 import { BRAND_NAV, canAccessAdmin, canAccessBrandModule, adminItemsFor, brandPath } from '../lib/navigation'
 import { AppLayout, useLayout } from './AppLayout'
 import { LoginPage } from './LoginPage'
-import { ADMIN_MODULES, BRAND_MODULES } from './modules'
+import { ADMIN_MODULES, moduleFor } from './modules'
 import { AdminPlaceholder, NotFoundPage } from './pages'
 import { RequireAuth } from './RequireAuth'
 import { ClientsPage } from '../screens/admin/ClientsPage'
 import { ConfigPage } from '../screens/admin/ConfigPage'
 import { SitePage, SourcesRedirect } from '../screens/admin/SitePage'
 import { UsersPage } from '../screens/admin/UsersPage'
+import { DiseasePage } from '../screens/disease/DiseasePage'
 import { IndexingPage } from '../screens/indexing/IndexingPage'
 import { InsightsPage } from '../screens/insights/InsightsPage'
 import { AiPage } from '../screens/ai/AiPage'
@@ -41,8 +43,15 @@ function BrandIndexRedirect() {
 function BrandModulePage() {
   const { segment } = useParams()
   const { brand, user } = useLayout()
-  const module = segment ? BRAND_MODULES[segment] : undefined
-  if (!module || !brand) return <NotFoundPage />
+  if (!segment || !brand) return <NotFoundPage />
+  const type = isDiseaseBrand(brand) ? 'disease' : 'brand'
+  const module = moduleFor(type, segment)
+  // Pagina există, dar la celălalt tip de spațiu (decizia CJ): spre Imaginea de ansamblu a spațiului.
+  if (!module) return moduleFor(type === 'disease' ? 'brand' : 'disease', segment) ? <Navigate to={brandPath(brand.id, 'overview')} replace /> : <NotFoundPage />
+  if (type === 'disease') {
+    const section = DISEASE_SECTIONS.find((s) => s === module.segment)
+    return section ? <DiseasePage segment={section} /> : <NotFoundPage />
+  }
   // Modul restrâns la un rol (Farmacovigilență: doar agency_admin; Starea datelor: doar agenția): spre modulul părinte
   // sau spre Imagine de ansamblu, fără să confirmi pagina.
   if (!canAccessBrandModule(user.role, module.segment)) {

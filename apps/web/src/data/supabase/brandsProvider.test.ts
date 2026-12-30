@@ -8,7 +8,7 @@ describe('brands (supabase)', () => {
   it('listează doar brandurile active, fără categorie inventată', async () => {
     const { client, calls } = fakeDataClient({ tables: { brands: [{ id: 'b1', tenant_id: 't1', name: 'Urinal', domain: 'urinal.example', status: 'active' }, { id: 'b2', tenant_id: 't1', name: 'Vechi', domain: null, status: 'archived' }] } })
     const r = await createSupabaseBrands(client, NOW).list()
-    expect(r).toEqual({ kind: 'ready', data: [{ id: 'b1', tenant_id: 't1', tenant_name: null, is_demo: false, name: 'Urinal', category: null, domain: 'urinal.example' }] })
+    expect(r).toEqual({ kind: 'ready', data: [{ id: 'b1', tenant_id: 't1', tenant_name: null, is_demo: false, intelligence_type: 'brand', name: 'Urinal', category: null, domain: 'urinal.example' }] })
     expect(calls[0]?.filters).toContainEqual(['status', 'eq', 'active'])
   })
 
@@ -20,7 +20,7 @@ describe('brands (supabase)', () => {
     expect(ok.calls.find((c) => c.table === 'tenants')?.filters).toContainEqual(['id', 'in', ['t1']])
     const broken = fakeDataClient({ tables, errors: { tenants: { message: 'boom' } } })
     const r2 = await createSupabaseBrands(broken.client, NOW).list()
-    expect(r2).toEqual({ kind: 'ready', data: [{ id: 'b1', tenant_id: 't1', tenant_name: null, is_demo: false, name: 'Urinal', category: null, domain: null }] })
+    expect(r2).toEqual({ kind: 'ready', data: [{ id: 'b1', tenant_id: 't1', tenant_name: null, is_demo: false, intelligence_type: 'brand', name: 'Urinal', category: null, domain: null }] })
   })
 
   it('brandul unui client demonstrativ vine marcat (decizia CA); fără marcaj explicit în bază rămâne nemarcat', async () => {
@@ -38,6 +38,28 @@ describe('brands (supabase)', () => {
     const odd = fakeDataClient({ tables: { ...tables, tenants: [{ id: 't1', name: 'STADA România' }, { id: 't9', name: 'Demo', is_demo: 'true' }] } })
     const r2 = await createSupabaseBrands(odd.client, NOW).list()
     expect(r2.kind === 'ready' && r2.data.map((b) => b.is_demo)).toEqual([false, false])
+  })
+
+  it('tipul spațiului (decizia CJ) vine din bază; cât timp coloana nu există, toate spațiile sunt Brand intelligence', async () => {
+    const rows = [{ id: 'b1', tenant_id: 't1', name: 'Lecigon', domain: null, status: 'active', intelligence_type: 'disease' }, { id: 'b2', tenant_id: 't1', name: 'Urinal', domain: null, status: 'active', intelligence_type: 'brand' }]
+    const ok = await createSupabaseBrands(fakeDataClient({ tables: { brands: rows } }).client, NOW).list()
+    expect(ok.kind === 'ready' && ok.data.map((b) => [b.name, b.intelligence_type])).toEqual([['Lecigon', 'disease'], ['Urinal', 'brand']])
+    const { client } = fakeDataClient({ tables: { brands: [{ id: 'b2', tenant_id: 't1', name: 'Urinal', domain: null, status: 'active' }] } })
+    const asked: string[] = []
+    const old = { ...client, from: (table: string) => {
+      const q = client.from(table) as unknown as { select: (c: string) => unknown }
+      const select = q.select
+      q.select = (columns: string) => {
+        if (table === 'brands') asked.push(columns)
+        if (!columns.includes('intelligence_type')) return select(columns)
+        const missing = { eq: () => missing, order: async () => ({ data: null, error: { code: '42703', message: 'column does not exist' } }) }
+        return missing
+      }
+      return q
+    } } as unknown as typeof client
+    const r = await createSupabaseBrands(old, NOW).list()
+    expect(r.kind === 'ready' && r.data.map((b) => b.intelligence_type)).toEqual(['brand'])
+    expect(asked).toEqual(['id, tenant_id, name, domain, intelligence_type', 'id, tenant_id, name, domain'])
   })
 
   it('setul de competitori efectiv: ultima versiune cu effective_from <= azi, membrii etichetați C1…', async () => {

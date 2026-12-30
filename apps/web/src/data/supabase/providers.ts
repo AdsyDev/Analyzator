@@ -32,6 +32,7 @@ import { createSupabaseInsights, createSupabaseMentions } from './listeningProvi
 import { createSupabaseSearch, createSupabaseTraffic } from './trafficSearchProvider'
 import { createSupabaseAi } from './aiProvider'
 import { createSupabaseCompetition } from './competitionProvider'
+import { createSupabaseDisease } from './diseaseProvider'
 import { comparisonRange } from '../../lib/period'
 
 const NO_SOURCE = 'Acest canal nu are încă o colectare activă pentru brand. Nu afișăm valori estimate.'
@@ -276,6 +277,7 @@ export function createSupabaseProviders(deps?: SupabaseProvidersDeps): DataProvi
     paid: deps ? createSupabasePaid(deps.client) : paid,
     social: deps ? createSupabaseSocial(deps.client) : social,
     competition: deps ? createSupabaseCompetition(deps.client) : competition,
+    disease: deps ? createSupabaseDisease(deps.client) : { report: async () => notConnected(NO_SOURCE) },
     assistant: deps ? createSupabaseAssistant(deps.client) : assistant,
     users: deps ? createSupabaseUsers(deps.client) : users,
     config: deps ? createSupabaseConfig(deps.client, now) : config,
