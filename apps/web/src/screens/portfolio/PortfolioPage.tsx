@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
-import type { MetricItem, QueryContext } from '../../contracts'
+import { Link, Navigate, useSearchParams } from 'react-router-dom'
+import { isDiseaseBrand, type MetricItem, type QueryContext } from '../../contracts'
 import { FilterBar } from '../../components/FilterBar'
 import { BrandMark } from '../../components/ui/BrandMark'
 import { SortableTable, type Column } from '../../components/ui/SortableTable'
@@ -31,7 +31,8 @@ type Loaded = { items?: MetricItem[] | null; error?: string | null; status?: Sta
  * niciodată mai multe branduri printr-o singură cerere.
  */
 export function PortfolioPage() {
-  const { brands } = useLayout()
+  // Spațiile Disease intelligence nu au indicatorii din portofoliu (decizia CJ).
+  const brands = useLayout().brands.filter((b) => !isDiseaseBrand(b))
   const viewOf = useMetricView()
   const providers = useProviders()
   const [params] = useSearchParams()
@@ -69,6 +70,7 @@ export function PortfolioPage() {
     }
   }, [providers, requestKey])
 
+  if (brands.length === 0) return <Navigate to="/" replace />
   if (!ctx) return null
   const byBrand = loaded.key === requestKey ? loaded.byBrand : {}
   const rows: Row[] = brands.map((brand) => ({ brand, items: byBrand[brand.id]?.items, error: byBrand[brand.id]?.error ?? null, status: byBrand[brand.id]?.status }))

@@ -34,6 +34,7 @@ export const CACHED_READS = {
   paid: { summary: true, budget: true, series: true, rows: true, breakdown: true },
   social: { summary: true, posts: true, groups: true, calendar: true, competitors: true, followers: true, timing: true },
   competition: { matrix: true, channels: true, gaps: true, ads: true },
+  disease: { report: true },
 } as const satisfies Methods
 
 /**

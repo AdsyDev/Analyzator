@@ -1,0 +1,67 @@
+# Încarcă un raport Disease intelligence (decizia CJ) din connectors/disease-reports/reports, manual.
+# Creează spațiul (de ex. Lecigon) la clientul dat, dacă lipsește, și scrie raportul; reluat, îl înlocuiește.
+# Fără `apply`, doar arată ce ar scrie. Pași: docs/runbook.md, „Rapoartele Disease intelligence”.
+#
+# Secrete în environment-ul GitHub ales (implicit „staging"): SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY.
+
+name: disease-report
+
+on:
+  workflow_dispatch:
+    inputs:
+      report:
+        description: 'Fișierul din connectors/disease-reports/reports, fără .json'
+        type: string
+        default: lecigon-2026-09-01_2026-11-30
+      client:
+        description: 'Slug-ul clientului; dacă nu există, rularea listează clienții activi'
+        type: string
+        default: stada
+      apply:
+        description: 'Scrie (altfel doar arată ce ar scrie)'
+        type: boolean
+        default: false
+      environment:
+        description: 'Environment GitHub cu secretele Supabase'
+        type: choice
+        options: [staging]
+        default: staging
+
+permissions:
+  contents: read
+
+concurrency:
+  group: disease-report
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: ${{ inputs.environment || 'staging' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Dependențe
+        run: npm ci
+
+      - name: Teste (fără rețea)
+        run: node --experimental-strip-types --test 'connectors/disease-reports/**/*.test.ts'
+
+      - name: Raport
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          REPORT: ${{ inputs.report }}
+          CLIENT: ${{ inputs.client }}
+          APPLY: ${{ inputs.apply }}
+        run: |
+          set -o pipefail
+          args=(--report "$REPORT" --client "$CLIENT")
+          if [ "$APPLY" = "true" ]; then args+=(--apply); fi
+          node --experimental-strip-types connectors/disease-reports/run.ts "${args[@]}" 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"

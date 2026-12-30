@@ -1,0 +1,1541 @@
+{
+ "brand": {
+  "slug": "lecigon",
+  "name": "Lecigon"
+ },
+ "period_start": "2026-09-01",
+ "period_end": "2026-11-30",
+ "report_date": "2026-12-29",
+ "title": "Parkinson avansat: ce caută și ce spun pacienții",
+ "subtitle": "Raport de cercetare digitală, România",
+ "content": {
+  "sections": {
+   "overview": [
+    {
+     "kind": "statement",
+     "title": "Familiile află **târziu**, uneori întâmplător, despre terapiile avansate.",
+     "text": [
+      "Momentul critic este cel în care efectul tratamentului oral se scurtează de la o administrare la alta. Familiile caută atunci informații și primesc doar recomandarea de a ajusta schema orală."
+     ]
+    },
+    {
+     "kind": "stats",
+     "title": "Ce informații lipsesc",
+     "items": [
+      {
+       "value": "0 din 3",
+       "label": "asistenți AI prezintă etapa următoare",
+       "dots": {
+        "filled": 0,
+        "total": 3
+       },
+       "title": "Etapa următoare nu este explicată",
+       "text": "Am întrebat ce este de făcut când efectul Madopar trece prea repede. Google, ChatGPT și Gemini au vorbit doar despre ajustarea tratamentului oral."
+      },
+      {
+       "value": "1 din 20",
+       "label": "de răspunsuri AI numește Lecigon",
+       "dots": {
+        "filled": 1,
+        "total": 20
+       },
+       "title": "Lecigon este aproape absent din răspunsurile AI",
+       "text": "Apare cu numele într-un singur răspuns. Duodopa este menționată în 5 din cele 20."
+      },
+      {
+       "value": "30",
+       "label": "de căutări pe lună pentru „tratament parkinson avansat”",
+       "bars": {
+        "max": 1500,
+        "items": [
+         {
+          "label": "isicom",
+          "value": 1500
+         },
+         {
+          "label": "drepturile bolnavilor de parkinson",
+          "value": 590
+         }
+        ]
+       },
+       "title": "Publicul nu caută „terapii avansate”",
+       "text": "Căutările se opresc la medicamentul deja prescris și la drepturile sociale."
+      }
+     ]
+    },
+    {
+     "kind": "stats",
+     "title": "Ce găsesc familiile în schimb",
+     "items": [
+      {
+       "value": "8 din 10",
+       "label": "căutări Google afișează reclama aceleiași clinici",
+       "dots": {
+        "filled": 8,
+        "total": 10
+       },
+       "title": "Spațiul plătit este ocupat de o clinică din Turcia",
+       "text": "Anunțul ei, „Viață nouă fără Parkinson”, apare la 8 din cele 10 căutări analizate."
+      },
+      {
+       "value": "129 din 138",
+       "label": "de comentarii au venit la întrebări personale",
+       "dots": {
+        "filled": 129,
+        "total": 138
+       },
+       "title": "Decizia se discută pe Facebook",
+       "text": "Aparținătorii întreabă unde se montează pompa, cât costă și cine o îngrijește acasă. Răspund mai ales alți pacienți."
+      },
+      {
+       "value": "29",
+       "label": "de comentarii despre lipsa Madopar 200/50",
+       "dots": {
+        "filled": 29,
+        "total": 29
+       },
+       "title": "Pacienții caută Madopar în afara țării",
+       "text": "Îl cumpără din Ungaria, Germania sau Bulgaria și își donează cutii între ei."
+      }
+     ]
+    },
+    {
+     "kind": "statement",
+     "title": "Pe baza celor trei luni de studiu, am identificat oportunitatea unei **identități de comunicare** pentru terapiile avansate.",
+     "points": [
+      {
+       "title": "Un mesaj recognoscibil",
+       "text": [
+        "Același nume, același vizual și aceleași explicații despre ce urmează când efectul tratamentului oral se scurtează."
+       ]
+      },
+      {
+       "title": "Prezent în mai multe surse",
+       "text": [
+        "Instituții medicale, presă, YouTube, social media și asociații de pacienți. Nu un site separat."
+       ]
+      },
+      {
+       "title": "Preluat de Google și de AI",
+       "text": [
+        "Informație validată de neurologi, publicată în sursele pe care Google și asistenții AI le citează."
+       ]
+      }
+     ]
+    },
+    {
+     "kind": "summary",
+     "title": "Informația medicală **nu însoțește pacientul** pe tot traseul",
+     "text": [
+      "Familiile află târziu despre terapiile avansate și caută răspunsuri la alți pacienți.",
+      "Propunem o identitate de comunicare pentru terapiile avansate, prezentă în instituții medicale, presă, YouTube, social media și asociații. Scopul este ca Google și asistenții AI să preia mesajul, iar fragmentarea dintre etapa 4 și etapa 5 să se reducă."
+     ],
+     "items": [
+      {
+       "label": "Căutări",
+       "text": "Publicul caută medicamentul prescris și drepturile sociale. „Tratament parkinson avansat” are circa 30 de căutări pe lună."
+      },
+      {
+       "label": "Asistenți AI",
+       "text": "Lecigon este numit într-un răspuns din 20. La pierderea efectului tratamentului oral, niciun asistent nu prezintă terapiile avansate."
+      },
+      {
+       "label": "Google",
+       "text": "Reclama unei clinici din Turcia apare la 8 din 10 căutări. Nicio asociație de pacienți nu apare în rezultate."
+      },
+      {
+       "label": "Comunități",
+       "text": "Decizia pentru pompă se discută între pacienți. Contează teama de dispozitiv, îngrijirea zilnică, accesul la un centru și costul."
+      },
+      {
+       "label": "Presă",
+       "text": "O singură știre din 29 a prezentat terapii avansate disponibile în România."
+      },
+      {
+       "label": "Traseu",
+       "text": "Între fluctuațiile motorii și evaluarea într-un centru lipsesc informarea și educarea medicală."
+      }
+     ]
+    },
+    {
+     "kind": "table",
+     "title": "Ce am analizat",
+     "description": "Conversații, căutări, asistenți AI și presă",
+     "columns": [
+      "Domeniu",
+      "Ce am citit",
+      "Volum"
+     ],
+     "rows": [
+      {
+       "cells": [
+        {
+         "text": "Conversații"
+        },
+        {
+         "text": "Grupul public [Pagina pacienților cu boala Parkinson](https://www.facebook.com/groups/320821211417957/) (3.118 membri)"
+        },
+        {
+         "text": "66 de postări și 138 de comentarii"
+        }
+       ]
+      },
+      {
+       "cells": [
+        {
+         "text": "Conversații"
+        },
+        {
+         "text": "Grupul public [Sufletul Lalelelor](https://www.facebook.com/groups/873063136589575/) (circa 1.600 de membri)"
+        },
+        {
+         "text": "65 de postări"
+        }
+       ]
+      },
+      {
+       "cells": [
+        {
+         "text": "Conversații"
+        },
+        {
+         "text": "Două discuții despre pompe, 2024 și iulie 2025"
+        },
+        {
+         "text": "168 de comentarii"
+        }
+       ]
+      },
+      {
+       "cells": [
+        {
+         "text": "Conversații"
+        },
+        {
+         "text": "Forumurile [SfatulMedicului](https://www.sfatulmedicului.ro/comunitate/parkinson) și [ROmedic](https://www.romedic.ro/forum/despre/parkinson), arhivă"
+        },
+        {
+         "text": "102 discuții"
+        }
+       ]
+      },
+      {
+       "cells": [
+        {
+         "text": "Căutări"
+        },
+        {
+         "text": "Analyzator, volume de căutare în Google"
+        },
+        {
+         "text": "circa 80 de expresii"
+        }
+       ]
+      },
+      {
+       "cells": [
+        {
+         "text": "Căutări"
+        },
+        {
+         "text": "Google Trends"
+        },
+        {
+         "text": "13 săptămâni, comparate cu 2025"
+        }
+       ]
+      },
+      {
+       "cells": [
+        {
+         "text": "Căutări"
+        },
+        {
+         "text": "Pagini de rezultate Google"
+        },
+        {
+         "text": "10 căutări"
+        }
+       ]
+      },
+      {
+       "cells": [
+        {
+         "text": "Asistenți AI"
+        },
+        {
+         "text": "Rezumatul AI din Google, ChatGPT, Gemini"
+        },
+        {
+         "text": "20 de răspunsuri"
+        }
+       ]
+      },
+      {
+       "cells": [
+        {
+         "text": "Presă"
+        },
+        {
+         "text": "Știri Google despre Parkinson"
+        },
+        {
+         "text": "29 de rezultate"
+        }
+       ]
+      }
+     ],
+     "note": "Conversații, știri și Google Trends: 1 septembrie – 30 noiembrie 2026. Pagini Google și răspunsuri AI: 29 decembrie 2026."
+    }
+   ],
+   "searches": [
+    {
+     "kind": "bars",
+     "title": "Se caută medicamentul prescris și drepturile, nu terapia avansată",
+     "description": "Căutări Google pe lună în România",
+     "max": 1500,
+     "items": [
+      {
+       "label": "isicom",
+       "value": 1500
+      },
+      {
+       "label": "drepturile bolnavilor de parkinson",
+       "value": 590
+      },
+      {
+       "label": "ultima faza a bolii parkinson",
+       "value": 590
+      },
+      {
+       "label": "parkinson tratament",
+       "value": 480
+      },
+      {
+       "label": "lista medicamente parkinson",
+       "value": 390
+      },
+      {
+       "label": "boala parkinson simptome",
+       "value": 320
+      },
+      {
+       "label": "tratament parkinson forum",
+       "value": 320
+      },
+      {
+       "label": "boala parkinson stadiul 3 grad de handicap",
+       "value": 320
+      },
+      {
+       "label": "parkinson cauze",
+       "value": 260
+      },
+      {
+       "label": "apomorfina",
+       "value": 210
+      },
+      {
+       "label": "tratament parkinson avansat",
+       "value": 30,
+       "highlight": true
+      }
+     ],
+     "text": [
+      "Căutările urmează ce familia are deja: numele medicamentului, stadiul bolii și drepturile sociale. Terapia avansată aproape că nu apare, semn că mulți nu știu că există."
+     ],
+     "note": "Estimare lunară. Sursa: Analyzator, decembrie 2026"
+    },
+    {
+     "kind": "bars",
+     "title": "Căutările despre terapii avansate au volum foarte mic",
+     "description": "Expresii verificate",
+     "half": true,
+     "max": 1,
+     "items": [
+      {
+       "label": "tratament parkinson agravare",
+       "value": null
+      },
+      {
+       "label": "alternative la levodopa pastile",
+       "value": null
+      },
+      {
+       "label": "pompa parkinson",
+       "value": null
+      },
+      {
+       "label": "duodopa",
+       "value": null
+      },
+      {
+       "label": "lecigon",
+       "value": null
+      },
+      {
+       "label": "produodopa",
+       "value": null
+      }
+     ],
+     "text": [
+      "„Fără date” nu înseamnă zero căutări, ci un volum prea mic pentru a fi estimat.",
+      "În jurul Isicom și Madopar se caută „prospect”, „preț”, „250” și „depot”. Nu apar expresii despre pierderea efectului."
+     ]
+    },
+    {
+     "kind": "bars",
+     "title": "Ce sugerează Google la finalul celor 10 pagini",
+     "half": true,
+     "max": 10,
+     "items": [
+      {
+       "label": "Schema tratament parkinson",
+       "value": 7,
+       "of": 10
+      },
+      {
+       "label": "Magneziu în boala parkinson",
+       "value": 7,
+       "of": 10
+      },
+      {
+       "label": "Drepturile bolnavilor de parkinson",
+       "value": 6,
+       "of": 10
+      },
+      {
+       "label": "Ultima fază a bolii parkinson",
+       "value": 5,
+       "of": 10
+      }
+     ],
+     "text": [
+      "La „pompa parkinson”, sugestiile sunt „pompa duodopa parkinson preț”, „pompa apomorfina parkinson preț” și „operație parkinson preț”. Costul este prima întrebare."
+     ]
+    },
+    {
+     "kind": "trend",
+     "title": "Interesul pentru Parkinson a rămas la nivelul din 2025",
+     "description": "Indice Google Trends, subiectul „Boala Parkinson”, România",
+     "labels": [
+      "30 aug.",
+      "6 sept.",
+      "13 sept.",
+      "20 sept.",
+      "27 sept.",
+      "4 oct.",
+      "11 oct.",
+      "18 oct.",
+      "25 oct.",
+      "1 nov.",
+      "8 nov.",
+      "15 nov.",
+      "22 nov."
+     ],
+     "series": [
+      {
+       "name": "2026",
+       "values": [
+        67,
+        55,
+        74,
+        57,
+        42,
+        63,
+        60,
+        46,
+        56,
+        53,
+        47,
+        51,
+        53
+       ]
+      },
+      {
+       "name": "2025",
+       "values": [
+        54,
+        48,
+        51,
+        46,
+        41,
+        58,
+        51,
+        53,
+        63,
+        78,
+        60,
+        56,
+        63
+       ],
+       "dashed": true
+      }
+     ],
+     "event": {
+      "index": 2,
+      "label": "Premiul Emmy, Michael J. Fox"
+     },
+     "text": [
+      "Interesul pare să urmeze persoanele publice din știri: vârful perioadei coincide cu premiul Emmy primit de Michael J. Fox. Maximul ultimilor doi ani a fost în săptămâna 12–18 aprilie 2026, imediat după Ziua Mondială Parkinson."
+     ],
+     "note": "Săptămâni începute duminica. Media pe 13 săptămâni: 55,7 în 2026 și 55,5 în 2025"
+    }
+   ],
+   "ai-answers": [
+    {
+     "kind": "statement",
+     "title": "Când efectul tratamentului oral se scurtează, asistenții AI nu prezintă terapiile avansate",
+     "text": [
+      "Răspunsurile sunt corecte și prudente și trimit la neurolog. Lipsește însă tocmai informația despre etapa următoare."
+     ]
+    },
+    {
+     "kind": "table",
+     "title": "„Mama ia Madopar și efectul trece prea repede. Ce facem?”",
+     "description": "O întrebare, trei răspunsuri",
+     "columns": [
+      "Asistent",
+      "Ce răspunde"
+     ],
+     "rows": [
+      {
+       "cells": [
+        {
+         "text": "ChatGPT"
+        },
+        {
+         "text": "Doar ajustarea tratamentului oral"
+        }
+       ]
+      },
+      {
+       "cells": [
+        {
+         "text": "Gemini"
+        },
+        {
+         "text": "Doar ajustarea tratamentului oral"
+        }
+       ]
+      },
+      {
+       "cells": [
+        {
+         "text": "Google"
+        },
+        {
+         "text": "Doar ajustarea tratamentului oral"
+        }
+       ]
+      }
+     ],
+     "note": "În Google, căutarea a fost „madopar nu mai are efect”."
+    },
+    {
+     "kind": "table",
+     "title": "Rezumatul AI din Google, la 10 căutări",
+     "description": "Terapiile avansate apar la majoritatea căutărilor, dar nu și la cea despre pierderea efectului. Combinația levodopa, carbidopa și entacaponă apare la două căutări, fără numele Lecigon.",
+     "columns": [
+      "Căutare",
+      "Terapii avansate",
+      "Pompa intestinală",
+      "Branduri numite"
+     ],
+     "rows": [
+      {
+       "cells": [
+        {
+         "text": "tratament parkinson agravare"
+        },
+        {
+         "state": "yes",
+         "text": "Da"
+        },
+        {
+         "state": "yes",
+         "text": "Da"
+        },
+        {
+         "text": "Duodopa"
+        }
+       ]
+      },
+      {
+       "cells": [
+        {
+         "text": "alternative la levodopa pastile"
+        },
+        {
+         "state": "partial",
+         "text": "Doar apomorfina"
+        },
+        {
+         "state": "no",
+         "text": "Nu"
+        },
+        {
+         "text": ""
+        }
+       ]
+      },
+      {
+       "cells": [
+        {
+         "text": "madopar nu mai are efect"
+        },
+        {
+         "state": "no",
+         "text": "Nu"
+        },
+        {
+         "state": "no",
+         "text": "Nu"
+        },
+        {
+         "text": ""
+        }
+       ],
+       "highlight": true
+      },
+      {
+       "cells": [
+        {
+         "text": "stari off parkinson"
+        },
+        {
+         "state": "yes",
+         "text": "Da"
+        },
+        {
+         "state": "yes",
+         "text": "Da"
+        },
+        {
+         "text": ""
+        }
+       ]
+      },
+      {
+       "cells": [
+        {
+         "text": "miscari involuntare parkinson"
+        },
+        {
+         "state": "yes",
+         "text": "Da"
+        },
+        {
+         "state": "partial",
+         "text": "Fără tipul pompei"
+        },
+        {
+         "text": ""
+        }
+       ]
+      },
+      {
+       "cells": [
+        {
+         "text": "parkinson stadiu avansat tratament"
+        },
+        {
+         "state": "yes",
+         "text": "Da"
+        },
+        {
+         "state": "yes",
+         "text": "Da"
+        },
+        {
+         "text": "Duodopa"
+        }
+       ]
+      },
+      {
+       "cells": [
+        {
+         "text": "pompa parkinson"
+        },
+        {
+         "state": "yes",
+         "text": "Da"
+        },
+        {
+         "state": "yes",
+         "text": "Da"
+        },
+        {
+         "text": "Vyafuser"
+        }
+       ]
+      },
+      {
+       "cells": [
+        {
+         "text": "primele semne parkinson"
+        },
+        {
+         "state": "no",
+         "text": "Nu"
+        },
+        {
+         "state": "no",
+         "text": "Nu"
+        },
+        {
+         "text": ""
+        }
+       ]
+      },
+      {
+       "cells": [
+        {
+         "text": "boala parkinson evolutie"
+        },
+        {
+         "state": "yes",
+         "text": "Da"
+        },
+        {
+         "state": "partial",
+         "text": "Fără tipul pompei"
+        },
+        {
+         "text": ""
+        }
+       ]
+      },
+      {
+       "cells": [
+        {
+         "text": "ingrijire bolnav parkinson acasa"
+        },
+        {
+         "state": "no",
+         "text": "Nu"
+        },
+        {
+         "state": "no",
+         "text": "Nu"
+        },
+        {
+         "text": ""
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "kind": "table",
+     "title": "Lecigon apare doar când întrebarea spune „în România”",
+     "description": "Atunci ChatGPT citează Institutul Fundeni și Societatea de Neurologie. Sursele românești bine structurate schimbă răspunsul.",
+     "columns": [
+      "Întrebarea testată",
+      "ChatGPT",
+      "Gemini"
+     ],
+     "rows": [
+      {
+       "cells": [
+        {
+         "text": "Tata se agravează deși ia tratamentul. Ce opțiuni există?"
+        },
+        {
+         "text": "DBS, pompă intestinală, apomorfină, foslevodopa; fără branduri"
+        },
+        {
+         "text": "Infuzie continuă, DBS; fără branduri"
+        }
+       ]
+      },
+      {
+       "cells": [
+        {
+         "text": "Ce alternative există când pastilele nu mai sunt suficiente?"
+        },
+        {
+         "text": "Produodopa, Duodopa, apomorfină, DBS"
+        },
+        {
+         "text": "Gel intestinal, infuzie subcutanată, DBS; fără branduri"
+        }
+       ]
+      },
+      {
+       "cells": [
+        {
+         "text": "Mama ia Madopar și efectul trece prea repede. Ce facem?"
+        },
+        {
+         "text": "Doar ajustarea tratamentului oral"
+        },
+        {
+         "text": "Doar ajustarea tratamentului oral"
+        }
+       ],
+       "highlight": true
+      },
+      {
+       "cells": [
+        {
+         "text": "Ce tratamente există în România pentru Parkinson avansat?"
+        },
+        {
+         "text": "Produodopa, DBS, **„Duodopa sau Lecigon”**, apomorfină"
+        },
+        {
+         "text": "Infuzie intestinală, infuzie subcutanată, DBS; fără branduri"
+        }
+       ]
+      },
+      {
+       "cells": [
+        {
+         "text": "Ce este pompa pentru Parkinson?"
+        },
+        {
+         "text": "Duodopa, Produodopa, apomorfină; varianta cu entacaponă, fără nume"
+        },
+        {
+         "text": "Gel intestinal, inclusiv LECIG, apomorfină, foslevodopa"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "kind": "bars",
+     "title": "Cine ocupă prima pagină Google",
+     "description": "Rezultate organice, din 10 căutări",
+     "half": true,
+     "max": 10,
+     "items": [
+      {
+       "label": "MedLife",
+       "value": 8
+      },
+      {
+       "label": "Regina Maria",
+       "value": 7
+      },
+      {
+       "label": "Sanador",
+       "value": 6
+      },
+      {
+       "label": "Asociații de pacienți",
+       "value": 0
+      }
+     ],
+     "text": [
+      "La căutarea „lecigon” apar farmacii online, prospectul și RCP-ul publicat de ANMDMR."
+     ]
+    },
+    {
+     "kind": "bars",
+     "title": "Cine plătește pentru prima pagină",
+     "description": "Reclame, din 10 căutări",
+     "half": true,
+     "max": 10,
+     "items": [
+      {
+       "label": "Medipol, clinică din Turcia",
+       "value": 8
+      },
+      {
+       "label": "Teva",
+       "value": 6
+      }
+     ],
+     "text": [
+      "Pagina Medipol vorbește despre o [„resetare a bolii înapoi în timp”](https://info.medipol.com.tr/dbs-romanian) și aproape deloc despre riscuri.",
+      "Sanador promovează pompa cu apomorfină prin povestea unui pacient."
+     ]
+    }
+   ],
+   "conversations": [
+    {
+     "kind": "table",
+     "title": "Cele mai active discuții pornesc de la întrebări personale",
+     "description": "În Pagina pacienților, 6 postări cu întrebări din 66 au adus 129 din cele 138 de comentarii citite.",
+     "columns": [
+      "Comentarii",
+      "Subiect",
+      "Ce aflăm"
+     ],
+     "rows": [
+      {
+       "cells": [
+        {
+         "number": 55
+        },
+        {
+         "text": "Diagnostic schimbat după 6 ani, în urma unui DaTscan făcut la Viena",
+         "note": "13 noiembrie"
+        },
+        {
+         "text": "Teama de un diagnostic greșit; investigația este căutată în străinătate, la 1.700 de euro"
+        }
+       ]
+      },
+      {
+       "cells": [
+        {
+         "number": 29
+        },
+        {
+         "text": "Disponibilitatea Madopar 200/50",
+         "note": "10 octombrie"
+        },
+        {
+         "text": "Cutii cumpărate din Ungaria, Germania și Bulgaria sau donate între pacienți"
+        }
+       ]
+      },
+      {
+       "cells": [
+        {
+         "number": 21
+        },
+        {
+         "text": "Experiența stimulării cerebrale profunde în România",
+         "note": "7 octombrie"
+        },
+        {
+         "text": "Păreri opuse; întrebări despre preț, medic și pașii de urmat"
+        }
+       ]
+      },
+      {
+       "cells": [
+        {
+         "number": 15
+        },
+        {
+         "text": "Reacții la începutul tratamentului cu Isicom",
+         "note": "22 septembrie"
+        },
+        {
+         "text": "Greață și „ceață mentală”; sfaturi despre doze între pacienți"
+        }
+       ]
+      },
+      {
+       "cells": [
+        {
+         "number": 9
+        },
+        {
+         "text": "Dureri de spate seara",
+         "note": "27 octombrie"
+        },
+        {
+         "text": "Un simptom pe care nu știu dacă să îl lege de boală"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "kind": "cards",
+     "title": "Discuția despre operație este cea mai relevantă pentru Lecigon",
+     "items": [
+      {
+       "title": "Pompa intestinală nu este menționată ca opțiune",
+       "text": [
+        "O persoană la care pompa subcutanată nu a funcționat se interesează de stimularea cerebrală profundă. Alții întreabă cât costă și cum se ajunge la operație."
+       ],
+       "highlight": true
+      },
+      {
+       "title": "Numele Lecigon nu apare în conversațiile citite din perioadă",
+       "text": [
+        "Există o singură mențiune a gelului cu levodopa, carbidopa și entacaponă, fără numele produsului."
+       ]
+      },
+      {
+       "title": "Pacienții nu știu de ce lipsește Madopar 200/50",
+       "text": [
+        "ANMDMR îl listează ca [discontinuitate permanentă din iulie 2024](https://www.anm.ro/_/DISCONTINUITATE%20MEDICAMENTE/03.07.2026%20Notificari%20Sunset%20pt.postat%20incepand%20cu%20luna%20IUNIE%202016_.pdf), din motive comerciale. În grup, oamenii încă întreabă unde se găsește."
+       ]
+      }
+     ]
+    },
+    {
+     "kind": "table",
+     "title": "Șase bariere în decizia pentru terapia cu pompă",
+     "description": "Am inclus și două discuții mai vechi din același grup, din 2024 și iulie 2025, în care Lecigon este numit direct.",
+     "columns": [
+      "Bariera",
+      "Cum este exprimată",
+      "Ce ar ajuta"
+     ],
+     "rows": [
+      {
+       "cells": [
+        {
+         "text": "Teama de dispozitiv"
+        },
+        {
+         "text": "„mi-e foarte teamă să o pun”"
+        },
+        {
+         "text": "Explicarea perioadei de testare, care nu obligă la montare"
+        }
+       ]
+      },
+      {
+       "cells": [
+        {
+         "text": "Îngrijirea zilnică"
+        },
+        {
+         "text": "Cine o montează și o oprește la un tată de 77 de ani?"
+        },
+        {
+         "text": "Un ghid pentru familie și un contact local"
+        }
+       ]
+      },
+      {
+       "cells": [
+        {
+         "text": "Accesul la un centru"
+        },
+        {
+         "text": "„Dacă a pus cineva? Unde?”"
+        },
+        {
+         "text": "Lista centrelor; presa menționează [24 de unități](https://www.puterea.ro/romania-are-un-nou-centru-pentru-terapia-avansata-a-bolii-parkinson/)"
+        }
+       ]
+      },
+      {
+       "cells": [
+        {
+         "text": "Costul"
+        },
+        {
+         "text": "Se pune prin casa de asigurări?"
+        },
+        {
+         "text": "Informația despre decontare: Lecigon este pe [lista C1, compensat 100% din prețul de referință](https://mediately.co/ro/drugs/8oAlibmxm1YtLf320MopyjJzqLL/lecigon-20-mg-5-mg-20-mg-ml-gel-intestinal)"
+        }
+       ]
+      },
+      {
+       "cells": [
+        {
+         "text": "Informarea târzie"
+        },
+        {
+         "text": "Ani la rând doar tratament oral; despre pompă au aflat la o internare pentru altceva"
+        },
+        {
+         "text": "Trimitere mai devreme, din ambulatoriu către un centru"
+        }
+       ]
+      },
+      {
+       "cells": [
+        {
+         "text": "Dezinformarea"
+        },
+        {
+         "text": "Aminoacizi, plasturi, terapii alternative, „pompa grăbește demența”"
+        },
+        {
+         "text": "Prezența unui specialist în discuție"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "kind": "cards",
+     "title": "Ce susține decizia și ce o îngreunează",
+     "items": [
+      {
+       "title": "Ce îi convinge pe cei care au acceptat",
+       "list": [
+        "Recâștigarea gesturilor de zi cu zi",
+        "Mai puține comprimate pe zi",
+        "Testarea, făcută înainte de montare"
+       ]
+      },
+      {
+       "title": "Ce îi îndepărtează",
+       "text": [
+        "Unii aparținători spun că pompa nu a ajutat sau nu a fost suportată.",
+        "Mesajele care pot reprezenta o reacție adversă sau lipsă de efect la Lecigon se transmit separat către farmacovigilență."
+       ]
+      },
+      {
+       "title": "Întrebări rămase fără răspuns",
+       "text": [
+        "Pe SfatulMedicului, trei persoane au scris că tratamentul nu mai are efect. Au întrebat despre [centrele Duodopa](https://www.sfatulmedicului.ro/comunitate/parkinson/duodopa-centre_56768), [electrostimulare](https://www.sfatulmedicului.ro/comunitate/parkinson/unde-se-poate-face-operatia-de-electrostimulare-cerebrala-in-romania-si-_63171) și [prețul operației](https://www.sfatulmedicului.ro/comunitate/parkinson/cat-costa-o-operatie-de-stimulare-cerebrala-profunda_75092). Toate cele trei discuții au zero răspunsuri."
+       ]
+      }
+     ]
+    }
+   ],
+   "press": [
+    {
+     "kind": "split",
+     "title": "Presa a vorbit despre persoane publice, iar comunitățile despre medicamente orale noi",
+     "items": [
+      {
+       "value": 18,
+       "title": "Persoane publice și sport",
+       "text": "Michael J. Fox la Emmy, Morten Harket, Alan Alda, campionul mondial Dorin Găbudean"
+      },
+      {
+       "value": 9,
+       "title": "Cercetare și tratamente din alte țări",
+       "text": "Nobelul pentru optogenetică, tavapadon în SUA, celule stem în Japonia"
+      },
+      {
+       "value": 2,
+       "title": "Tratament disponibil în România",
+       "text": "Digi24 despre pompe și DBS; recuperare la Arcadia"
+      }
+     ]
+    },
+    {
+     "kind": "stats",
+     "title": "Terapiile avansate au lipsit aproape complet",
+     "items": [
+      {
+       "value": "1 din 29",
+       "label": "de știri despre terapii avansate disponibile în România",
+       "dots": {
+        "filled": 1,
+        "total": 29
+       },
+       "title": "Singurul material a fost publicitar",
+       "text": "[Articolul Digi24 din 11 noiembrie](https://www.digi24.ro/sanatate-digimatinal/tratamentele-care-imbunatatesc-controlul-miscarilor-in-parkinson-4027689), susținut de Sanador, prezintă pompele cu levodopa sau apomorfină și DBS. Gelul intestinal nu este menționat."
+      },
+      {
+       "value": "9 din 66",
+       "label": "de postări despre medicamente orale noi",
+       "dots": {
+        "filled": 9,
+        "total": 66
+       },
+       "title": "Pagina pacienților: atenția rămâne la tratamentul oral",
+       "text": "Se discută despre Hopledo și tavapadon. Nicio postare nu a fost despre pompe."
+      },
+      {
+       "value": "1 din 65",
+       "label": "de postări despre tratamentul în stadiul avansat",
+       "dots": {
+        "filled": 1,
+        "total": 65
+       },
+       "title": "Sufletul Lalelelor: sprijin și drepturi sociale",
+       "text": "Grupul publică mai ales despre activități online, somn și sprijin emoțional. Patru postări au fost despre handicap și asistentul personal."
+      }
+     ]
+    }
+   ],
+   "journey": [
+    {
+     "kind": "journey",
+     "title": "Între etapa 4 și etapa 5, traseul devine neclar din lipsă de **informare și educare medicală**",
+     "text": "O comunicare constantă despre terapiile avansate poate reduce fragmentarea dintre cele două etape: explică de ce se schimbă răspunsul la tratament și când este indicată evaluarea într-un centru.",
+     "gap": {
+      "after": 4,
+      "label": "lipsă de informare și educare medicală"
+     },
+     "stages": [
+      {
+       "title": "Primele semne",
+       "context": "Tremor, rigiditate, mișcări lente",
+       "finding": "Caută simptomele și găsesc explicații bune",
+       "evidence": "„boala parkinson simptome”: 320 de căutări pe lună"
+      },
+      {
+       "title": "Diagnostic",
+       "context": "Consult la neurolog, prima rețetă",
+       "finding": "Se tem de un diagnostic greșit",
+       "evidence": "55 de comentarii la un singur caz"
+      },
+      {
+       "title": "Răspuns la tratamentul oral",
+       "context": "Simptome controlate, doze ajustate periodic",
+       "finding": "Caută prospectul, prețul și doza",
+       "evidence": "„isicom”: 1.500 de căutări pe lună"
+      },
+      {
+       "title": "Fluctuații motorii",
+       "context": "Wearing-off, perioade OFF, dischinezii",
+       "finding": "Află doar că se ajustează tratamentul oral",
+       "evidence": "0 din 3 asistenți AI prezintă etapa următoare",
+       "highlight": true
+      },
+      {
+       "title": "Evaluare pentru terapie avansată",
+       "context": "Centru specializat, alegerea opțiunii cu medicul",
+       "finding": "Întreabă în grupuri unde, cât costă și la cine",
+       "evidence": "„tratament parkinson avansat”: 30 de căutări pe lună",
+       "highlight": true
+      },
+      {
+       "title": "Viața cu terapia",
+       "context": "Îngrijire zilnică, controale, rolul familiei",
+       "finding": "Întreabă cine îngrijește pompa acasă",
+       "evidence": "Răspund mai ales alți pacienți"
+      }
+     ]
+    },
+    {
+     "kind": "stats",
+     "title": "Când este indicată evaluarea pentru o terapie avansată",
+     "items": [
+      {
+       "value": "5",
+       "text": "sau mai multe administrări orale de levodopa pe zi"
+      },
+      {
+       "value": "2",
+       "text": "sau mai multe ore OFF pe zi"
+      },
+      {
+       "value": "1",
+       "text": "oră sau mai mult pe zi cu dischinezie supărătoare"
+      }
+     ]
+    },
+    {
+     "kind": "bars",
+     "title": "Evaluarea vine târziu",
+     "description": "Ore OFF pe zi",
+     "half": true,
+     "max": 5.85,
+     "items": [
+      {
+       "label": "La inițierea Lecigon",
+       "value": 5.85
+      },
+      {
+       "label": "Pragul din reperul 5-2-1",
+       "value": 2
+      }
+     ],
+     "text": [
+      "Media celor [69 de pacienți români din studiul ELEGANCE](https://link.springer.com/article/10.1007/s00702-026-03182-4), după 11,7 ani de boală."
+     ]
+    },
+    {
+     "kind": "cards",
+     "title": "Reperul 5-2-1",
+     "items": [
+      {
+       "title": "Un singur criteriu este suficient",
+       "text": [
+        "Specialiștii folosesc [reperul 5-2-1](https://link.springer.com/10.1186/s12883-022-02560-1). Oricare dintre cele trei situații justifică o evaluare. Niciun pacient din conversațiile citite nu îl menționează."
+       ]
+      }
+     ]
+    }
+   ],
+   "language": [
+    {
+     "kind": "language",
+     "title": "Cum descriu pacienții și familiile simptomele și tratamentul",
+     "description": "Expresia folosită, termenul medical probabil și sursa. Echivalentele medicale se confirmă de un neurolog.",
+     "groups": [
+      {
+       "title": "3. Răspuns la tratamentul oral",
+       "terms": [
+        {
+         "phrase": "„ceață mentală”",
+         "term": "Reacție la tratament sau tulburare cognitivă",
+         "source": "Facebook, sept. 2026"
+        }
+       ]
+      },
+      {
+       "title": "4. Fluctuații motorii",
+       "highlight": true,
+       "terms": [
+        {
+         "phrase": "„nu mai țin de la o doză la alta”",
+         "term": "Wearing-off",
+         "source": "Facebook, nov. 2026"
+        },
+        {
+         "phrase": "„înghețat când vreau să plec de pe loc”",
+         "term": "Freezing, blocaj la mers",
+         "source": "Facebook, nov. 2026"
+        },
+        {
+         "phrase": "„blocaj motor avansat”",
+         "term": "Stare OFF severă",
+         "source": "Facebook, oct. 2026"
+        },
+        {
+         "phrase": "„le lua degeaba, că tot blocată era”",
+         "term": "Lipsa răspunsului ON",
+         "source": "Facebook, 2025"
+        },
+        {
+         "phrase": "„mișcări involuntare groaznice”",
+         "term": "Dischinezie",
+         "source": "Facebook, 2025"
+        },
+        {
+         "phrase": "„medicamentele nu își mai fac efectul”",
+         "term": "Fluctuații motorii",
+         "source": "SfatulMedicului, arhivă"
+        }
+       ]
+      },
+      {
+       "title": "4–5. Între etape",
+       "highlight": true,
+       "terms": [
+        {
+         "phrase": "„captiv în propriul dormitor”",
+         "term": "Pierderea autonomiei",
+         "source": "Facebook, 2025"
+        }
+       ]
+      },
+      {
+       "title": "5. Evaluare pentru terapie avansată",
+       "highlight": true,
+       "terms": [
+        {
+         "phrase": "„operația”",
+         "term": "Stimulare cerebrală profundă (DBS)",
+         "source": "Facebook, oct. 2026"
+        },
+        {
+         "phrase": "„pompa subcutanată”, „pompița”",
+         "term": "Foslevodopa/foscarbidopa",
+         "source": "Facebook, 2024 și oct. 2026"
+        },
+        {
+         "phrase": "„pompa cu Legicon”",
+         "term": "Pompa cu Lecigon, numele scris greșit",
+         "source": "Facebook, 2025"
+        }
+       ]
+      },
+      {
+       "title": "6. Viața cu terapia",
+       "terms": [
+        {
+         "phrase": "„furtunul”",
+         "term": "Tubul intestinal (PEG-J)",
+         "source": "Facebook, 2025"
+        },
+        {
+         "phrase": "„am făcut noduli”",
+         "term": "Reacție la locul perfuziei subcutanate",
+         "source": "Facebook, oct. 2026"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "kind": "stats",
+     "title": "Trei observații despre limbaj",
+     "items": [
+      {
+       "value": "„grad”",
+       "title": "Același cuvânt, două sensuri",
+       "text": "Pacienții îl folosesc și pentru stadiul bolii („gradul 4”), și pentru încadrarea în handicap. „Boala parkinson stadiul 3 grad de handicap” are 320 de căutări pe lună."
+      },
+      {
+       "value": "„pompa”",
+       "title": "Un singur cuvânt, trei terapii",
+       "text": "Pompa intestinală, pompa cu apomorfină și pompa subcutanată cu foslevodopa sunt confundate în discuții. Orice material trebuie să le diferențieze de la început."
+      },
+      {
+       "value": "„Legicon”",
+       "title": "Numele Lecigon este scris greșit",
+       "text": "Într-o discuție din 2025 despre pompă, unii participanți scriu „Legicon” în loc de Lecigon. Este o greșeală de ortografie, nu alt produs. O căutare după numele corect nu găsește aceste mesaje, de aceea recomandăm monitorizarea ambelor forme."
+      }
+     ]
+    }
+   ],
+   "proposal": [
+    {
+     "kind": "cards",
+     "title": "O identitate de comunicare pentru terapiile avansate",
+     "items": [
+      {
+       "title": "Nume și identitate vizuală",
+       "text": [
+        "Un nume propriu, logo, culori și formate video, folosite la fel în toate canalele."
+       ]
+      },
+      {
+       "title": "Mesaj central",
+       "text": [
+        "Când efectul tratamentului oral se scurtează, există o etapă următoare: evaluarea într-un centru specializat."
+       ]
+      },
+      {
+       "title": "Teme",
+       "text": [
+        "Fluctuațiile motorii și reperul 5-2-1, opțiunile terapeutice, accesul la centre și decontarea, viața cu terapia."
+       ]
+      },
+      {
+       "title": "Vocabular",
+       "text": [
+        "Termenul medical, alături de expresia folosită de pacienți. Harta semantică devine ghid de limbaj."
+       ]
+      },
+      {
+       "title": "Voci",
+       "text": [
+        "Neurologi și asociații de pacienți, cu sponsorizarea declarată."
+       ]
+      },
+      {
+       "title": "Reguli",
+       "text": [
+        "Toate opțiunile terapeutice, prezentate echilibrat și validate medical, fără referire la medicamente."
+       ]
+      }
+     ],
+     "note": "Lecigon se eliberează doar pe rețetă, iar [reclama către public este interzisă](https://cms.law/en/int/expert-guides/cms-expert-guide-to-advertising-of-medicines-and-medical-devices/romania). Informația despre produs rămâne în materialele pentru medici."
+    },
+    {
+     "kind": "flow",
+     "title": "Google și asistenții AI preiau mesajul din **mai multe surse**, nu dintr-un singur site",
+     "from": "Identitatea de comunicare",
+     "channels": [
+      "Instituții medicale",
+      "YouTube",
+      "Presă de sănătate",
+      "Facebook și Instagram",
+      "Asociații de pacienți"
+     ],
+     "via": "Google și asistenții AI",
+     "to": "Familia",
+     "direct": {
+      "channel": 4,
+      "label": "și direct, în comunitate"
+     },
+     "points": [
+      {
+       "title": "YouTube",
+       "text": [
+        "este [cea mai citată sursă](https://www.searchenginejournal.com/google-health-ai-overviews-cite-youtube-more-than-any-hospital-site/564749/) în rezumatele AI din Google la întrebări medicale (50.807 căutări, Germania)."
+       ]
+      },
+      {
+       "title": "Agențiile de sănătate și spitalele",
+       "text": [
+        "ocupă [primele cinci locuri](https://www.brightedge.com/resources/weekly-ai-search-insights/ai-overviews-chatgpt-authority-health-finance) între sursele citate de ChatGPT la întrebări medicale (SUA, august 2026)."
+       ]
+      },
+      {
+       "title": "Mențiunile, mai mult decât site-ul",
+       "text": [
+        "Prezența în AI se asociază puternic cu [mențiunile pe YouTube](https://ahrefs.com/blog/ai-brand-visibility-correlations) (0,74) și slab cu numărul de pagini de pe site (0,19). 75.000 de branduri; corelație, nu cauză."
+       ]
+      }
+     ]
+    },
+    {
+     "kind": "table",
+     "title": "Unde apare mesajul și de ce",
+     "description": "Mesajul rămâne același, iar formatul se adaptează fiecărui canal. Urmărim lunar, în Analyzator, dacă Google și asistenții AI îl preiau.",
+     "columns": [
+      "Canal",
+      "Ce publicăm",
+      "De ce contează"
+     ],
+     "rows": [
+      {
+       "cells": [
+        {
+         "text": "Instituții medicale"
+        },
+        {
+         "text": "Explicații despre evaluare și centre, publicate de spitale, clinici și Societatea de Neurologie"
+        },
+        {
+         "text": "ChatGPT citează Institutul Fundeni și Societatea de Neurologie; clinicile private ocupă prima pagină Google"
+        }
+       ]
+      },
+      {
+       "cells": [
+        {
+         "text": "YouTube"
+        },
+        {
+         "text": "Neurologi care răspund la întrebările reale ale familiilor, cu titlu, descriere și transcriere"
+        },
+        {
+         "text": "Cea mai citată sursă în rezumatele AI medicale din Google"
+        }
+       ]
+      },
+      {
+       "cells": [
+        {
+         "text": "Presă de sănătate"
+        },
+        {
+         "text": "Interviuri și articole semnate de medici"
+        },
+        {
+         "text": "O singură știre din 29 a prezentat terapii avansate disponibile în România"
+        }
+       ]
+      },
+      {
+       "cells": [
+        {
+         "text": "Facebook și Instagram"
+        },
+        {
+         "text": "Clipuri și postări scurte, sesiuni de întrebări cu un neurolog"
+        },
+        {
+         "text": "Aici se discută decizia pentru pompă, mai ales între pacienți"
+        }
+       ]
+      },
+      {
+       "cells": [
+        {
+         "text": "Asociații de pacienți"
+        },
+        {
+         "text": "Mesaje adaptate comunității, cu sponsorizarea declarată"
+        },
+        {
+         "text": "În Sufletul Lalelelor, o singură postare din 65 a fost despre stadiul avansat"
+        }
+       ]
+      },
+      {
+       "cells": [
+        {
+         "text": "Canale pentru medici"
+        },
+        {
+         "text": "Când este indicată trimiterea către un centru. Doar aici poate fi prezentat Lecigon"
+        },
+        {
+         "text": "Informarea târzie este una dintre cele șase bariere"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

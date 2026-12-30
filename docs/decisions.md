@@ -1508,3 +1508,17 @@ Cerut de proprietarul produsului (30 dec. 2026). Continuă CG-1. Machetă și te
 | CI-7 | Linkurile legale | Paginile AdSymphony de termeni și NIS2, din specificația din pachetul anterior | De confirmat înainte de lansare că adresele sunt valabile. |
 
 Teste: `server/site/site.test.ts`. Pași: `docs/runbook.md`, „Site-ul de prezentare”.
+
+
+## CJ — Disease intelligence: spațiul Lecigon (2026-12-30)
+
+Cerut de proprietarul produsului (30 dec. 2026): un produs nou la STADA, Lecigon, cu alt dashboard. Celelalte produse rămân Brand intelligence. Conținutul vine din raportul „Parkinson avansat: ce caută și ce spun pacienții” (1 septembrie – 30 noiembrie 2026).
+
+| # | Subiect | Hotărâre | Detalii |
+|---|---|---|---|
+| CJ-1 | Tipul spațiului | `brands.intelligence_type`: `brand` sau `disease` | Un singur șablon pe tip; Lecigon e configurare, nu cod. |
+| CJ-2 | Paginile | Opt pagini proprii, cu „Disease intelligence” deasupra titlului | Fără perioadă, filtre, „Starea datelor” și AdSy AI: pagina arată un raport încărcat, cu perioada lui. |
+| CJ-3 | Sursele | Pagina „Surse” a raportului nu există în aplicație | Cerut de proprietar. Legăturile din text rămân. |
+| CJ-4 | Datele | În `disease_reports`, sub RLS, încărcate prin fluxul manual `disease-report` | Contract: `docs/contracts/disease-report.md`. |
+| CJ-5 | Portofoliul | Doar spațiile Brand intelligence | Un raport nu are indicatorii comparați acolo. |
+| CJ-6 | Seria Google Trends | Valorile săptămânale sunt citite din graficul PDF-ului | Mediile lor (55,7 și 55,5) coincid cu cele tipărite în raport. |

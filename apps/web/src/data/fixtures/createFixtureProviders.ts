@@ -908,6 +908,9 @@ export function createFixtureProviders(options: FixtureOptions = {}): DataProvid
     },
   }
 
+  // Raportul real nu intră în previzualizare: fixtures ajung în pachetul aplicației.
+  const disease: DataProviders['disease'] = { report: async (brandId) => guard<never>(brandId) ?? notConnected('Spațiul nu are încă niciun raport încărcat.') }
+
   const competition = createCompetitionFixtures({ allowed, ai: aiFx, search, social, mentions, terms })
 
   const admin = createAdminFixtures({ now, getRole, getUserId: () => getUser().id, allowed, terms })
@@ -928,7 +931,7 @@ export function createFixtureProviders(options: FixtureOptions = {}): DataProvid
       return saved.data.id
     },
   })
-  return { kind: 'fixtures', metrics, insights, mentions, sources, brands, ai: aiFx.provider, search, traffic, paid, social, competition, assistant, users: admin.users, config: admin.config, clients }
+  return { kind: 'fixtures', metrics, insights, mentions, sources, brands, ai: aiFx.provider, search, traffic, paid, social, competition, disease, assistant, users: admin.users, config: admin.config, clients }
 }
 
 type ProviderGuard<T> = Extract<import('../../contracts').ProviderResult<T>, { kind: 'error' }>

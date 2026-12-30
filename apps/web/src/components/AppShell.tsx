@@ -8,12 +8,15 @@ import {
   EarIcon,
   FileTextIcon,
   FirstAidKitIcon,
+  LightbulbIcon,
   ListIcon,
   ListMagnifyingGlassIcon,
   MagnifyingGlassIcon,
   MegaphoneSimpleIcon,
   MoonIcon,
+  NewspaperIcon,
   NotebookIcon,
+  PathIcon,
   PlugsConnectedIcon,
   TagIcon,
   ScalesIcon,
@@ -22,6 +25,7 @@ import {
   SquaresFourIcon,
   StackIcon,
   SunIcon,
+  TranslateIcon,
   UserListIcon,
   UsersThreeIcon,
   XIcon,
@@ -31,7 +35,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { MissingDataProvider } from './MissingData'
 import { NavLink, useLocation, useSearchParams } from 'react-router-dom'
 import type { Brand, IsoDate, IsoDateTime, ProviderResult, Role, SessionUser } from '../contracts'
-import { ROLES, isAgencyRole } from '../contracts'
+import { ROLES, isAgencyRole, isDiseaseBrand } from '../contracts'
 import { cn } from '../lib/cn'
 import { formatDate, formatRelative } from '../lib/format'
 import { PORTFOLIO_PATH, ROLE_LABELS, adminItemsFor, adminPath, brandNavGroupsFor, brandPath, type NavItem } from '../lib/navigation'
@@ -58,6 +62,10 @@ const ICONS: Record<string, Icon> = {
   FirstAidKit: FirstAidKitIcon,
   Scales: ScalesIcon,
   Notebook: NotebookIcon,
+  Path: PathIcon,
+  Translate: TranslateIcon,
+  Newspaper: NewspaperIcon,
+  Lightbulb: LightbulbIcon,
   FileText: FileTextIcon,
   Sparkle: SparkleIcon,
   Stack: StackIcon,
@@ -250,7 +258,11 @@ export function AppShell({ user, brands, brandId, onBrandChange, title, eyebrow,
   const search = sharedSearch(params)
   const adminItems = adminItemsFor(user.role)
   // „Administrare” adună ecranele de brand ale grupului (Starea datelor, doar pentru agenție) și paginile de administrare.
-  const navGroups = brandNavGroupsFor(user.role)
+  // Meniul depinde de tipul spațiului (decizia CJ): Brand intelligence sau Disease intelligence.
+  const brandList = brands?.kind === 'ready' ? brands.data : []
+  const current = brandList.find((b) => b.id === brandId) ?? null
+  const disease = isDiseaseBrand(current)
+  const navGroups = brandNavGroupsFor(user.role, disease ? 'disease' : 'brand')
   const adminBrandItems = navGroups.find((g) => g.id === 'admin')?.items ?? []
 
   function toggleSidebar() {
@@ -282,8 +294,6 @@ export function AppShell({ user, brands, brandId, onBrandChange, title, eyebrow,
     navButton.current?.focus()
   }
 
-  const brandList = brands?.kind === 'ready' ? brands.data : []
-  const current = brandList.find((b) => b.id === brandId) ?? null
   const themeLabel = theme === 'dark' ? 'Comută la tema deschisă' : 'Comută la tema închisă'
 
   return (
@@ -313,8 +323,8 @@ export function AppShell({ user, brands, brandId, onBrandChange, title, eyebrow,
             <XIcon size={18} aria-hidden="true" />
           </button>
         </div>
-        {/* Portofoliul are sens de la două branduri în sus; cu unul singur, Overview spune același lucru. */}
-        {brandList.length > 1 && (
+        {/* Portofoliul are sens de la două branduri în sus; cu unul singur, Overview spune același lucru. Spațiile Disease intelligence nu au indicatorii comparați acolo. */}
+        {brandList.filter((b) => !isDiseaseBrand(b)).length > 1 && (
           <nav aria-label="Portofoliu" className="flex flex-col gap-0.5">
             <SidebarLink item={{ segment: 'portfolio', label: 'Portofoliu', icon: 'Stack' }} collapsed={collapsed} to={{ pathname: PORTFOLIO_PATH, search }} />
           </nav>
@@ -382,7 +392,7 @@ export function AppShell({ user, brands, brandId, onBrandChange, title, eyebrow,
             <Menu
               label="Spațiu de brand"
               value={brandId ?? ''}
-              options={brandList.map((b) => ({ value: b.id, label: b.name, hint: b.category ?? undefined }))}
+              options={brandList.map((b) => ({ value: b.id, label: b.name, hint: isDiseaseBrand(b) ? 'Disease intelligence' : (b.category ?? undefined) }))}
               onSelect={onBrandChange}
               footer={
                 adminItems.some((i) => i.segment === 'clients') ? (
@@ -415,8 +425,8 @@ export function AppShell({ user, brands, brandId, onBrandChange, title, eyebrow,
               {eyebrow && <p className="eyebrow mb-3 text-accent-text">{eyebrow}</p>}
               <h1 className="font-title text-[32px] leading-[1.08] md:text-[44px]">{title}</h1>
               {subtitle && <p className="mt-3 max-w-[640px] text-[15px] leading-normal text-text-2 sm:text-[17px]">{subtitle}</p>}
-              {/* Proveniența (până când sunt datele, ultimul refresh) e informație de sincronizare: doar pentru agenție (decizia AH). */}
-              {isAgencyRole(user.role) && (
+              {/* Proveniența (până când sunt datele, ultimul refresh) e informație de sincronizare: doar pentru agenție (decizia AH). Un spațiu Disease intelligence nu are sincronizări. */}
+              {isAgencyRole(user.role) && !disease && (
                 <p className="mt-3 text-[13px] text-text-3 print:hidden">
                   {/* Linia duce la „Starea datelor” a brandului ales (decizia AY), unde stă detaliul pe fiecare canal. */}
                   <SyncLine to={brandId ? { pathname: brandPath(brandId, 'sources'), search } : null}>

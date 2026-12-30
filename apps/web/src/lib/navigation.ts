@@ -1,4 +1,4 @@
-import type { Role } from '../contracts'
+import type { DiseaseSection, IntelligenceType, Role } from '../contracts'
 
 export interface NavItem {
   /** Segmentul din URL: `/brands/:brandId/<segment>` sau `/admin/<segment>`. */
@@ -20,12 +20,13 @@ export interface AdminNavItem extends NavItem {
  * Grupurile meniului: cele șase straturi ale serviciului (decizia AJ-5, `05-mapare-ecrane.md`), plus „Administrare”, unde
  * stă ecranul de brand „Starea datelor” (decizia AY) lângă paginile de administrare. Rutele nu se schimbă.
  */
-export type NavGroupId = 'summary' | 'visibility' | 'site' | 'communication' | 'market' | 'decisions' | 'admin'
+export type NavGroupId = 'summary' | 'visibility' | 'site' | 'patient' | 'communication' | 'market' | 'decisions' | 'admin'
 
 export const NAV_GROUPS: ReadonlyArray<{ id: NavGroupId; label: string }> = [
   { id: 'summary', label: 'Sinteză' },
   { id: 'visibility', label: 'Vizibilitate' },
   { id: 'site', label: 'Site' },
+  { id: 'patient', label: 'Pacient' },
   { id: 'communication', label: 'Comunicare' },
   { id: 'market', label: 'Piață' },
   { id: 'decisions', label: 'Decizii' },
@@ -59,11 +60,23 @@ export const BRAND_NAV: readonly BrandNavItem[] = [
   { segment: 'domains', label: 'Domenii citate', icon: 'Tag', group: 'admin', roles: ['agency_admin', 'strategist', 'account'] },
 ]
 
+/** Paginile unui spațiu Disease intelligence (decizia CJ): secțiunile raportului, aceleași pentru toate rolurile. */
+export const DISEASE_NAV: ReadonlyArray<BrandNavItem & { segment: DiseaseSection }> = [
+  { segment: 'overview', label: 'Imagine de ansamblu', icon: 'SquaresFour', group: 'summary' },
+  { segment: 'searches', label: 'Căutări în Google', icon: 'MagnifyingGlass', group: 'visibility' },
+  { segment: 'ai-answers', label: 'Răspunsurile Google și AI', icon: 'ChatCircleText', group: 'visibility' },
+  { segment: 'conversations', label: 'Pacienți și aparținători', icon: 'UsersThree', group: 'patient' },
+  { segment: 'journey', label: 'Traseul pacientului', icon: 'Path', group: 'patient' },
+  { segment: 'language', label: 'Harta semantică', icon: 'Translate', group: 'patient' },
+  { segment: 'press', label: 'Ce s-a publicat', icon: 'Newspaper', group: 'communication' },
+  { segment: 'proposal', label: 'Propunerea', icon: 'Lightbulb', group: 'decisions' },
+]
+
 /** Modulele de brand vizibile pentru un rol, în ordinea meniului (submeniurile imediat după părinte). */
 export const brandNavFor = (role: Role): BrandNavItem[] => BRAND_NAV.filter((i) => !i.roles || i.roles.includes(role))
-/** Aceleași module, pe grupuri; un grup fără niciun modul vizibil pentru rol nu apare. */
-export const brandNavGroupsFor = (role: Role): Array<{ id: NavGroupId; label: string; items: BrandNavItem[] }> => {
-  const items = brandNavFor(role)
+/** Aceleași module, pe grupuri, după tipul spațiului; un grup fără niciun modul vizibil pentru rol nu apare. */
+export const brandNavGroupsFor = (role: Role, type: IntelligenceType = 'brand'): Array<{ id: NavGroupId; label: string; items: BrandNavItem[] }> => {
+  const items = type === 'disease' ? DISEASE_NAV : brandNavFor(role)
   return NAV_GROUPS.map((g) => ({ ...g, items: items.filter((i) => i.group === g.id) })).filter((g) => g.items.length > 0)
 }
 export const canAccessBrandModule = (role: Role, segment: string): boolean => {

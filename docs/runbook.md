@@ -410,3 +410,12 @@ Fluxul `ci.yml` rulează la orice pull request: `npm run typecheck`, `npm run te
 - `scripts/db-local/supabase-shim.sql` ține locul părților de platformă: rolurile `anon`, `authenticated`, `service_role`, schema `auth` cu `auth.uid()` și `auth.jwt()`, un Vault care criptează cu `pgcrypto`, `storage.buckets` și `storage.objects`. Nu e Supabase: PostgREST, GoTrue și Edge Functions nu rulează.
 - Un singur fișier: `scripts/test-db-local.sh supabase/tests/database/39_registry_channel_names.test.sql`.
 - Ordinea textelor (4 dec. 2026): baza locală sortează pe octeți, cea din `npm run test:security` după limbă. Un test care ordonează după un text fără `collate "C"` trece local și pică în gate; așa a fost oprită publicarea după merge-urile 53 și 54 (`52_action_board_annotations.test.sql`, testul 10). Înainte de un pull request cu teste noi de bază de date: `DB_LOCAL_ICU_LOCALE=en-US scripts/test-db-local.sh`, pe lângă rularea obișnuită.
+
+## Rapoartele Disease intelligence (decizia CJ)
+
+1. Fișierul raportului stă în `connectors/disease-reports/reports/<spațiu>-<început>_<sfârșit>.json`. Forma: `docs/contracts/disease-report.md`.
+2. Actions → **disease-report** → Run workflow, cu `report` (numele fișierului, fără `.json`) și `client` (slug-ul clientului). Fără `apply` arată doar ce ar scrie; dacă slug-ul nu există, eroarea listează clienții activi.
+3. Aceeași rulare cu `apply`. Spațiul se creează la prima încărcare; reluarea înlocuiește raportul aceleiași perioade.
+4. Utilizatorii care nu sunt administratori primesc acces la spațiu din Administrare → Utilizatori.
+
+Local: `npm run disease-report -- --report <fișier> --client <slug>` (cu `--apply` ca să scrie).

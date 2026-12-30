@@ -23,6 +23,7 @@ const T2 = '10000000-0000-0000-0000-000000000002'
 const B1 = '20000000-0000-0000-0000-000000000011'
 const B2 = '20000000-0000-0000-0000-000000000012'
 const B3 = '20000000-0000-0000-0000-000000000021'
+const LECIGON = '20000000-0000-0000-0000-000000000013'
 const C_GSC = '50000000-0000-0000-0000-0000000000c1'
 const C_GA4 = '50000000-0000-0000-0000-0000000000c2'
 const NOW = () => new Date('2026-10-08T07:00:00Z')
@@ -31,9 +32,10 @@ const ALL_ON = { CONNECTOR_GOOGLE_ENABLED: 'true', CONNECTOR_CLARITY_ENABLED: 't
 function seed(extra: Record<string, Row[]> = {}) {
   return new FakeDb({
     brands: [
-      { id: B1, tenant_id: T1, name: 'Brand A', status: 'active' },
-      { id: B2, tenant_id: T1, name: 'Brand B', status: 'active' },
-      { id: B3, tenant_id: T2, name: 'Brand C', status: 'active' },
+      { id: B1, tenant_id: T1, name: 'Brand A', status: 'active', intelligence_type: 'brand' },
+      { id: B2, tenant_id: T1, name: 'Brand B', status: 'active', intelligence_type: 'brand' },
+      { id: B3, tenant_id: T2, name: 'Brand C', status: 'active', intelligence_type: 'brand' },
+      { id: LECIGON, tenant_id: T1, name: 'Lecigon', status: 'active', intelligence_type: 'disease' },
     ],
     source_connections: [
       { id: C_GSC, tenant_id: T1, brand_id: null, provider: 'gsc', status: 'active' },
@@ -252,6 +254,11 @@ describe('izolarea eșecurilor', () => {
     const out = await recordSourceFailure(db, 'gsc', 'eroare', NOW, { tenant_id: T2 })
     assert.deepEqual(out.map((o) => [o.tenant_id, o.brand_id]), [[T2, B3]])
     assert.deepEqual(db.rows('sync_runs').map((r) => r.tenant_id), [T2])
+  })
+
+  test('recordSourceFailure: un spațiu Disease intelligence nu primește eșecul conexiunii de client (decizia CJ)', async () => {
+    const out = await recordSourceFailure(seed(), 'gsc', 'eroare', NOW, { tenant_id: T1 })
+    assert.deepEqual(out.map((o) => o.brand_id), [B1, B2])
   })
 
   test('recordSourceFailure: un client demonstrativ nu primește rulări eșuate (decizia CA)', async () => {

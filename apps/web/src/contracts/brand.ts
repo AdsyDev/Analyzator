@@ -18,6 +18,10 @@ export interface SessionUser {
   organization: string
 }
 
+/** Tipul spațiului (decizia CJ): alege meniul și paginile. */
+export const INTELLIGENCE_TYPES = ['brand', 'disease'] as const
+export type IntelligenceType = (typeof INTELLIGENCE_TYPES)[number]
+
 export interface Brand {
   id: BrandId
   tenant_id: TenantId
@@ -25,10 +29,14 @@ export interface Brand {
   tenant_name: string | null
   /** Brandul unui client demonstrativ (decizia CA): toate cifrele lui sunt fictive, iar pagina o spune. */
   is_demo: boolean
+  /** Lipsa înseamnă `brand`: așa sunt toate spațiile dinaintea deciziei CJ. */
+  intelligence_type?: IntelligenceType
   name: string
   category: string | null
   domain: string | null
 }
+
+export const isDiseaseBrand = (brand: Pick<Brand, 'intelligence_type'> | null | undefined): boolean => brand?.intelligence_type === 'disease'
 
 export interface Competitor {
   id: string

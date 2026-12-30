@@ -34,6 +34,7 @@
     "collect:ads-transparency": "node --experimental-strip-types --env-file-if-exists=.env.local connectors/ads-transparency/collect.ts",
     "collect:robots": "node --experimental-strip-types --env-file-if-exists=.env.local connectors/robots/collect.ts",
     "competitor-sets": "node --experimental-strip-types --env-file-if-exists=.env.local connectors/competitor-sets/run.ts",
+    "disease-report": "node --experimental-strip-types --env-file-if-exists=.env.local connectors/disease-reports/run.ts",
     "collect:airbyte": "node --experimental-strip-types --env-file-if-exists=.env.local connectors/airbyte/collect.ts",
     "map:airbyte": "node --experimental-strip-types --env-file-if-exists=.env.local connectors/airbyte/map.ts",
     "docs:csv": "node --experimental-strip-types scripts/generate-csv-docs.ts",
