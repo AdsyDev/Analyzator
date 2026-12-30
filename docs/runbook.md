@@ -32,7 +32,8 @@ Rutele aplicației sunt în browser (`/brands/:brandId/<modul>`, `/admin/<pagin�
 
 **Host: Cloudflare Workers (static assets), `app.analyzator.ro`.**
 
-- Configurația: `wrangler.jsonc` în rădăcină (Worker `analyzator-web`, `not_found_handling: single-page-application`, custom domain `app.analyzator.ro`; DNS-ul se creează la deploy). Headerele de securitate și cache: `apps/web/public/_headers`.
+- Configurația: `wrangler.jsonc` în rădăcină (Worker `analyzator-web`, `not_found_handling: single-page-application`, custom domain `app.analyzator.ro`; DNS-ul se creează la deploy). Headerele de securitate: `apps/web/public/_headers`.
+- Fișierele din `/assets/` trec prin `server/web/worker.ts` (decizia CH), care le pune și cache-ul: cele găsite se păstrează un an, cele lipsă dau 404 și nu se păstrează. Verifică după deploy: `curl -I https://app.analyzator.ro/assets/nu-exista.js` dă 404 cu `cache-control: no-store`, iar `/brands/<id>/overview` dă 200.
 - Deploy din git cu Workers Builds (Workers & Pages → Worker `analyzator-web` → Settings → Builds), branch `main`:
   - Root directory: `/` (aplicația importă `analytics/` din rădăcină).
   - Build command: `npm ci --prefix apps/web && npm run build` (dependențele din rădăcină se instalează automat; Node din `.nvmrc`).

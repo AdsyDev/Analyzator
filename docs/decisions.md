@@ -1477,3 +1477,16 @@ Cerut de proprietarul produsului (30 dec. 2026), pe baza pachetului de design di
 | CG-9 | Filtrele | În bara de sus, lângă brand; pe telefon rămân în pagină, în panoul de jos | Linia „Date până la · Ultimul refresh” (doar agenția) stă sub titlu. |
 
 Nicio migrație, nicio variabilă de mediu nouă și nicio schimbare de permisiuni.
+
+
+## CH — Un fișier lipsă din /assets/ nu se mai păstrează în cache (2026-12-30)
+
+După publicarea designului nou (CG), câteva minute fișierul de stil și un fundal au venit uneori ca `index.html`, cu status 200 și cu regula de cache de un an. Cât se propagă o publicare, un server Cloudflare poate primi cererea unui fișier pe care încă nu îl are, iar fallback-ul de SPA răspunde cu pagina principală.
+
+| # | Subiect | Hotărâre | Detalii |
+|---|---|---|---|
+| CH-1 | Fișier lipsă | 404 cu `no-store`, nu `index.html` | `server/web/assets.ts`, doar pentru `/assets/*` (`run_worker_first`). Rutele aplicației primesc în continuare `index.html`, fără să treacă prin Worker. |
+| CH-2 | Fișier găsit | Se păstrează un an, ca până acum | Regula s-a mutat din `_headers` în Worker, unde se știe dacă fișierul există. |
+| CH-3 | Limite acceptate | În timpul propagării, o pagină deschisă poate rămâne fără stil până la reîncărcare; fiecare fișier cerut din `/assets/` numără ca o cerere de Worker | O reîncărcare obișnuită e de ajuns, fiindcă răspunsul greșit nu se mai păstrează. |
+
+Teste: `server/web/worker.test.ts`.
