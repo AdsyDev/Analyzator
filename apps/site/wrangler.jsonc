@@ -1,0 +1,21 @@
+// Site-ul de prezentare (decizia CI). Separat de aplicație (`wrangler.jsonc` din rădăcină): alt Worker, fără chei, fără Supabase.
+// Deploy: `npx wrangler deploy --config apps/site/wrangler.jsonc`; pașii sunt în docs/runbook.md, „Site-ul de prezentare”.
+{
+  "name": "analyzator-site",
+  "main": "../../server/site/worker.ts",
+  "compatibility_date": "2026-10-01",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "not_found_handling": "404-page",
+    "run_worker_first": true
+  },
+  // Doar adresa de probă, deocamdată. Domeniile se adaugă la lansare, printr-un PR separat: în Workers Builds, Wrangler
+  // înlocuiește fără să întrebe domeniul și înregistrările DNS existente, deci ar scoate ce rulează acum pe analyzator.ro.
+  //   "routes": [
+  //     { "pattern": "analyzator.ro", "custom_domain": true },
+  //     { "pattern": "www.analyzator.ro", "custom_domain": true }
+  //   ],
+  "workers_dev": true,
+  "observability": { "enabled": true }
+}

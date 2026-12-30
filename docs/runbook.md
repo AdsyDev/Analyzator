@@ -46,6 +46,20 @@ Rutele aplicației sunt în browser (`/brands/:brandId/<modul>`, `/admin/<pagin�
 
 Build-ul de staging și cel de producție se fac fără `VITE_DESIGN_PREVIEW`: variabila oprește build-ul în orice mod în afară de `development` și `design-preview` (vezi README, „Previzualizare design"). Nu o seta în mediul CI.
 
+## Site-ul de prezentare: `analyzator.ro` (decizia CI)
+
+Site static în `apps/site/public`, fără build, fără chei și fără Supabase. Worker-ul `analyzator-site` (`server/site`) face redirecționările și ține adresa de probă în afara motoarelor de căutare. Local: `npx wrangler dev --config apps/site/wrangler.jsonc`.
+
+**Pasul 1, adresa de probă:** Cloudflare → Workers & Pages → Create → Import a repository → `AdsyDev/Analyzator`. Numele proiectului: exact `analyzator-site`. Ramura: `main`, fără build-uri pentru alte ramuri. Root directory: `/`. Build command: gol. Deploy command: `npx wrangler deploy --config apps/site/wrangler.jsonc`. Build watch paths: `apps/site/*`, `server/site/*`. Nicio variabilă. Site-ul apare pe `analyzator-site.<subdomeniu>.workers.dev`.
+
+**Pasul 2, lansarea pe domeniu:**
+
+1. Notează înregistrările DNS actuale ale `analyzator.ro` și `www` (A, AAAA, CNAME) și ce servesc: sunt drumul de întoarcere. **MX și TXT nu se ating**: de ele depinde emailul.
+2. Adaugă `routes` din comentariul din `apps/site/wrangler.jsonc`, printr-un PR. **În Workers Builds, Wrangler înlocuiește fără să întrebe** domeniul și înregistrările DNS existente pentru cele două adrese, deci merge-ul acelui PR este lansarea.
+3. Verifică: `https://analyzator.ro` dă 200 fără `X-Robots-Tag`; `https://www.analyzator.ro` dă 301 spre domeniul simplu; `https://analyzator.ro/auth/login` dă 301 spre `https://app.analyzator.ro/login`; emailul funcționează.
+
+Întoarcere: scoate domeniile din Worker (Settings → Domains & Routes) și pune la loc înregistrările notate.
+
 ## Programatorul colectărilor (decizia BJ)
 
 Rulările programate de GitHub pornesc cu ore întregi întârziere (8 până la 23 de ore, măsurat în noiembrie și decembrie 2026). Colectările rămân în GitHub Actions, dar ora o dă un Worker Cloudflare, `analyzator-scheduler`, care le pornește prin `workflow_dispatch`.
