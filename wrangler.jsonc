@@ -3,11 +3,15 @@
 // Fără secrete aici: VITE_SUPABASE_URL și VITE_SUPABASE_ANON_KEY sunt variabile de build în Cloudflare.
 {
   "name": "analyzator-web",
+  // Doar pentru /assets/: un fișier lipsă dă 404 nepăstrat, nu index.html păstrat un an (decizia CH).
+  "main": "./server/web/worker.ts",
   "compatibility_date": "2026-10-01",
   "assets": {
     "directory": "./apps/web/dist",
     // Rutele sunt în browser: orice cale fără fișier primește index.html cu 200.
-    "not_found_handling": "single-page-application"
+    "not_found_handling": "single-page-application",
+    "binding": "ASSETS",
+    "run_worker_first": ["/assets/*"]
   },
   "routes": [{ "pattern": "app.analyzator.ro", "custom_domain": true }],
   "observability": { "enabled": true }
