@@ -18,9 +18,18 @@ export const ProjectDetailsSchema = z
     project: ProjectSchema,
     topics: z.array(z.object({ id, title: z.string() }).passthrough()).nullish(),
     check_dates: z.array(z.string()).nullish(),
+    check: z.object({ processed_percent: z.number().nullish() }).passthrough().nullish(),
     tracking: z.object({ frequency: z.string().nullish() }).passthrough().nullish(),
   })
   .passthrough()
+/**
+ * Verificarea unei zile e încheiată: ziua apare între zilele verificate, proiectul e în starea `success`, iar procesarea e la
+ * 100%. Orice câmp lipsă înseamnă „nu se știe”, deci nu (regula 8): o zi în curs ar intra în pagini pe jumătate.
+ */
+export function checkFinishedOn(details: ProjectDetails, day: string): boolean {
+  return (details.check_dates ?? []).includes(day) && details.project.status === 'success' && details.check?.processed_percent === 100
+}
+
 export const BrandSchema = z
   .object({ id, title: z.string(), domain: z.string().nullish(), is_primary: z.boolean().nullish(), aliases: z.array(z.object({ id }).passthrough()).nullish() })
   .passthrough()

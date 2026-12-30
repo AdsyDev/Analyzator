@@ -47,6 +47,7 @@ import {
   normalizePrompts,
   normalizeTopics,
   parseObject,
+  checkFinishedOn,
   parsePage,
   trackedBrands,
   type ChosenResult,
@@ -249,7 +250,13 @@ async function runBrand(deps: SevisibleDeps, client: SerankingClient, conn: Conn
   assertUuid(conn.id, 'connection_id')
   const scope: Scope = { tenant_id: conn.tenant_id, brand_id: conn.brand_id }
   const projectId = conn.external_account_id.toLowerCase()
-  const end = previousCalendarDayInBucharest(now())
+  const yesterday = previousCalendarDayInBucharest(now())
+  // Proiectul se citește înaintea ferestrei: el spune dacă verificarea de azi s-a încheiat. De regulă se citește până ieri;
+  // ziua de azi intră doar când SE Visible o declară încheiată (un proiect nou are prima verificare în ziua adăugării).
+  const det = account.ok && account.projects.has(projectId) ? await client.get(ROUTES.project(projectId)) : null
+  const details = det?.ok ? parseObject('project', ProjectDetailsSchema, det.payload) : null
+  const today = addDaysIso(yesterday, 1)
+  const end = details?.ok && checkFinishedOn(details.value, today) ? today : yesterday
   const cutover = await archiveLastDate(db, scope, conn.id)
   const firstRun = (await storedAnswers(db, scope, conn.id, null)).size === 0
   const earliest = addDaysIso(end, -((firstRun ? SEVISIBLE_BACKFILL_DAYS : SEVISIBLE_LOOKBACK_DAYS) - 1))
@@ -290,14 +297,12 @@ async function runBrand(deps: SevisibleDeps, client: SerankingClient, conn: Conn
       return await finish(true)
     }
 
-    // 1. Proiectul: subiectele, zilele verificate, domeniul.
-    const det = await client.get(ROUTES.project(projectId))
-    if (!det.ok) {
-      errors.push(httpError(det, 'project'))
+    // 1. Proiectul (citit mai sus): subiectele, zilele verificate, domeniul.
+    if (!det || !det.ok) {
+      errors.push(det ? httpError(det, 'project') : { code: 'exception', status: null, dimension: 'project', message: 'Proiectul nu a fost citit.' })
       return await finish(true)
     }
-    const details = parseObject('project', ProjectDetailsSchema, det.payload)
-    if (!details.ok) {
+    if (!details || !details.ok) {
       errors.push(invalidPayload('project', det.payload))
       return await finish(true)
     }
@@ -322,6 +327,16 @@ async function runBrand(deps: SevisibleDeps, client: SerankingClient, conn: Conn
     for (const n of brands.notes) errors.push(note(n, 'brands'))
     if (cutover !== null && afterArchive > earliest) errors.push(note(`zilele până la ${cutover} rămân din arhiva sursei vechi; se scriu doar zile de după`, 'archive'))
     if (nothingNew) errors.push(note('nicio zi nouă de scris încă: arhiva acoperă deja ziua de ieri', 'archive'))
+    // Zilele verificate de SE Visible în fereastră. Fără niciuna, lista de răspunsuri e refuzată cu 400 („No checks found for
+    // the given date range”, 30 dec. 2026): nu e o eroare, proiectul nu are încă date în perioada cerută. Lista lipsă = nu se știe.
+    const checkDays = Array.isArray(details.value.check_dates) ? details.value.check_dates.filter((d) => isIsoDate(d)) : null
+    const noChecks = !nothingNew && checkDays !== null && !checkDays.some((d) => d >= start && d <= end)
+    if (noChecks) {
+      const last = checkDays!.length ? checkDays![checkDays!.length - 1]! : null
+      const percent = details.value.check?.processed_percent
+      const progress = last === today ? ` (verificarea de azi: ${typeof percent === 'number' ? `${percent}% procesat` : 'în curs'}; se colectează după ce se încheie)` : ''
+      errors.push(note(`SE Visible nu are verificări între ${start} și ${end}; ${last ? `ultima zi verificată: ${last}${progress}` : 'proiectul nu a fost verificat încă'}`, 'results'))
+    } else if (end === today) errors.push(note(`verificarea de azi (${today}) e încheiată în SE Visible și intră în colectare`, 'results'))
 
     // 3. Platformele proiectului: doar cele patru ale produsului.
     let models = Object.keys(ENGINES)
@@ -370,7 +385,7 @@ async function runBrand(deps: SevisibleDeps, client: SerankingClient, conn: Conn
     let exhausted = false
     const incomplete = new Set<string>()
     let listingComplete = true
-    if (!nothingNew && models.length > 0) {
+    if (!nothingNew && !noChecks && models.length > 0) {
       const promptIds = prompts.rows.map((r) => String(r.keyword_id)).sort((a, b) => Number(a) - Number(b))
       for (const promptId of promptIds) {
         // Listele de valori se trimit cu paranteze (`model_types[]=a&model_types[]=b`): cheia repetată fără paranteze e respinsă
