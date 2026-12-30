@@ -345,7 +345,9 @@ describe('colectarea SE Visible', () => {
       assert.ok(c.url.startsWith('https://api.seranking.com/v1/se-visible/'))
     }
     const list = new URL(calls.find((c) => c.url.includes('/prompts/101/results?'))!.url)
-    assert.deepEqual([list.searchParams.get('date_range[0][from]'), list.searchParams.get('date_range[0][to]'), list.searchParams.getAll('model_types'), list.searchParams.get('location_ids')], ['2026-12-18', '2026-12-19', ['chatgpt', 'google_gemini'], null])
+    assert.deepEqual([list.searchParams.get('date_range[0][from]'), list.searchParams.get('date_range[0][to]'), list.searchParams.getAll('model_types[]'), list.searchParams.get('location_ids[]')], ['2026-12-18', '2026-12-19', ['chatgpt', 'google_gemini'], null])
+    // Lista platformelor se trimite cu paranteze; cheia repetată fără paranteze e respinsă de SE Visible cu 422 (30 dec. 2026).
+    assert.deepEqual([list.searchParams.getAll('model_types'), list.search.includes('model_types%5B%5D=chatgpt&model_types%5B%5D=google_gemini')], [[], true])
     // Detaliul se cere doar unde există citări sau branduri: nu și pentru răspunsul gol al întrebării 102.
     assert.deepEqual(detailCalls(calls).map((c) => decodeURIComponent(new URL(c.url).pathname.split('/').pop()!)), [
       'r_101_google_gemini_2026-12-18', 'r_101_chatgpt_2026-12-18', 'r_101_google_gemini_2026-12-19', 'r_101_chatgpt_2026-12-19',
@@ -472,12 +474,63 @@ describe('colectarea SE Visible', () => {
     assert.ok(notes(outcomes[0]!.errors).some((n) => /2 răspunsuri în plus nu au fost salvate/.test(n)))
   })
 
+  // Rularea reală din 30 dec. 2026: proiecte abia adăugate, prima verificare în ziua rulării; lista de răspunsuri a fost
+  // refuzată cu 400, „No checks found for the given date range”.
+  test('proiect fără verificări în fereastră: nicio cerere de răspunsuri, nicio eroare, o notă; întrebările se scriu', async () => {
+    const refused = () => json({ message: 'No checks found for the given date range' }, 400)
+    for (const [check_dates, check, expected] of [
+      [[], undefined, /nu are verificări între 2026-12-18 și 2026-12-19; proiectul nu a fost verificat încă/],
+      [['2026-11-02'], undefined, /nu are verificări între 2026-12-18 și 2026-12-19; ultima zi verificată: 2026-11-02$/],
+      [['2026-12-20'], { processed_percent: 40 }, /ultima zi verificată: 2026-12-20 \(verificarea de azi: 40% procesat; se colectează după ce se încheie\)/],
+    ] as const) {
+      const { db } = setup()
+      const { outcomes, calls } = await run(db, routes({ project: json({ ...DETAILS, check_dates, check }), results: refused }))
+      const o = outcomes[0]!
+      assert.deepEqual([o.status, o.errors.filter((e) => e.code !== 'parser_note')], ['succeeded', []])
+      assert.equal(calls.filter((c) => c.url.includes('/results')).length, 0)
+      assert.ok(notes(o.errors).some((n) => expected.test(n)), notes(o.errors).join(' | '))
+      assert.deepEqual([own(db, 'keywords').filter((k) => k.kind === 'ai_prompt').length, own(db, 'ai_answers').length], [2, 0])
+    }
+    // Zilele verificate lipsesc din răspuns: nu se știe, deci răspunsurile se cer ca înainte, iar refuzul rămâne eroare.
+    const unknown = setup()
+    const r = await run(unknown.db, routes({ project: json({ ...DETAILS, check_dates: null }), results: refused }))
+    assert.deepEqual([r.outcomes[0]!.status, r.outcomes[0]!.errors.filter((e) => e.code !== 'parser_note').map((e) => e.code)], ['partial', ['bad_request']])
+  })
+
+  test('ziua de azi intră doar când SE Visible o declară încheiată (zi verificată, proiect `success`, 100%)', async () => {
+    const TODAY = '2026-12-20'
+    const withToday = (o: Record<string, unknown>) =>
+      routes({
+        project: json({ ...DETAILS, check_dates: [...DETAILS.check_dates, TODAY], ...o }),
+        results: (_u, m) => {
+          const items = Number(m[1]) === 101 ? [result(101, 'chatgpt', '2026-12-19'), result(101, 'chatgpt', TODAY)] : []
+          return json({ items, total: items.length })
+        },
+      })
+    const to = (calls: Array<{ url: string }>) => new URL(calls.find((c) => c.url.includes('/prompts/101/results?'))!.url).searchParams.get('date_range[0][to]')
+
+    const done = setup()
+    const finished = await run(done.db, withToday({ check: { processed_percent: 100 } }))
+    assert.equal(to(finished.calls), TODAY)
+    assert.deepEqual(own(done.db, 'ai_answers').map((a) => a.crawl_at).sort(), ['2026-12-19', TODAY])
+    assert.equal(done.db.tables.sync_runs![0]!.period_end, TODAY)
+    assert.ok(notes(finished.outcomes[0]!.errors).some((n) => /verificarea de azi \(2026-12-20\) e încheiată/.test(n)))
+
+    for (const o of [{ check: { processed_percent: 99 } }, { check: undefined }, { check: { processed_percent: 100 }, project: { ...DETAILS.project, status: 'processing' } }, { check: { processed_percent: 100 }, check_dates: DETAILS.check_dates }]) {
+      const { db } = setup()
+      const r = await run(db, withToday(o))
+      assert.equal(to(r.calls), '2026-12-19', JSON.stringify(o))
+      assert.deepEqual(own(db, 'ai_answers').map((a) => a.crawl_at), ['2026-12-19'], 'răspunsul de azi nu se scrie cât verificarea nu e încheiată')
+      assert.equal(db.tables.sync_runs![0]!.period_end, '2026-12-19')
+    }
+  })
+
   test('mai multe locații: se colectează doar prima, cu notă', async () => {
     const second = '1b2c3d4e-5f60-4718-9a2b-3c4d5e6f7081'
     const f = routes({ locations: json({ locations: [{ id: LOCATION, country_code: 'RO' }, { id: second, country_code: 'MD' }] }) })
     const { db } = setup()
     const { outcomes, calls } = await run(db, f)
-    assert.deepEqual(new URL(calls.find((c) => c.url.includes('/prompts/101/results?'))!.url).searchParams.getAll('location_ids'), [LOCATION])
+    assert.deepEqual(new URL(calls.find((c) => c.url.includes('/prompts/101/results?'))!.url).searchParams.getAll('location_ids[]'), [LOCATION])
     assert.ok(notes(outcomes[0]!.errors).some((n) => /proiectul are 2 locații; se colectează doar prima \(RO\)/.test(n)))
   })
 

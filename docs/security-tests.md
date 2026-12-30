@@ -550,6 +550,7 @@ Tot aici: `63_demo_tenant.test.sql` (G5: contul demonstrativ poartă sursele noi
 | K1–K3 | Întrebările AI în lista de cuvinte și la termenii de brand | nu apar; numărul comun cu un cuvânt de căutare nu îi schimbă textul; nu fac un termen „urmărit” |
 | A1–A5 | Un răspuns SE Visible în pagină | întrebarea lui (nu cuvântul de căutare cu același număr), subiectul ca grup, citările, competitorul legat pe domeniu, totalul pe platformă; grupul arhivei cu același număr își păstrează numele |
 | C1 | Adminul altui client | nu citește întrebarea, întrebările urmărite sau răspunsurile (`42501`) |
+| I1 | Ultima zi a arhivei, căutată de colector în răspunsuri, citări și prezențe | fiecare tabelă are index pe (client, brand, zi); pe citări indexul lipsea și întrebarea depășea limita de timp (CF-28) |
 | Colector | Doi clienți, fiecare cu cheia lui | fiecare cerere poartă cheia clientului ei; toate rândurile rămân în clientul și brandul lor |
 | Colector | Arhiva altui brand sau a altui client | nu mută ziua de început a brandului colectat |
 | Colector | Cheia API | doar în antetul `Authorization`; nu apare în URL, în rezultate sau în `sync_runs` |
@@ -558,7 +559,7 @@ Tot aici: `63_demo_tenant.test.sql` (G5: contul demonstrativ poartă sursele noi
 | Colector | Răspuns cu HTML, `<script>` sau link `javascript:` | textul salvat pentru afișare nu le conține; citările sunt doar adrese `http(s)` |
 | Colector | Id de răspuns cu `/` sau alte caractere | respins înainte de a ajunge în adresa cererii |
 
-**Neverificat:** nicio rulare pe un cont SE Visible real (colector scris din documentație); migrația pe baza din staging.
+**Neverificat:** o rulare încheiată pe un cont SE Visible real (prima, pe 30 dec. 2026, s-a oprit la citirea arhivei de citări, înainte de orice scriere: CF-28); migrația pe baza din staging.
 
 ## CF, etapa 2. SE Ranking: cuvinte din două surse (`supabase/tests/database/67_seranking_keyword_sources.test.sql`, `connectors/seranking/seranking.test.ts`)
 

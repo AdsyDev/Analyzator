@@ -10,7 +10,7 @@ Sursa: documentația publică „SE Visible API” (https://seranking.com/api/se
 
 - Bază: `https://api.seranking.com/v1/se-visible`. Autentificare: antetul `Authorization: Token <cheie API>`, cu cheia contului SE Ranking.
 - Un proiect (UUID) urmărește un brand principal, pe una sau mai multe locații și platforme. De el țin brandurile (principalul și competitorii, cu aliasuri), subiectele, întrebările și rezultatele (un rezultat = un răspuns al unei platforme la o întrebare).
-- Listele sunt paginate (`limit`, `offset`, `total`). Listele de valori repetă cheia (`model_types=a&model_types=b`). Perioada e obligatorie: `date_range[0][from]`, `date_range[0][to]`.
+- Listele sunt paginate (`limit`, `offset`, `total`). Listele de valori se trimit cu paranteze (`model_types[]=a&model_types[]=b`, la fel `location_ids[]`); cheia repetată fără paranteze e respinsă cu `422` („The model types field must be an array.”, confirmat pe contul real la 30 dec. 2026). Perioada e obligatorie: `date_range[0][from]`, `date_range[0][to]`.
 - Erori: `401` (cheie lipsă sau greșită), `403` (cheie bună, acțiune nepermisă), `404`, `422`. Limita de cereri nu e documentată separat pentru SE Visible; colectorul ține ritmul SE Ranking (cel mult 4 pe secundă, reîncercare la `429` și `5xx`).
 - `avg_position` al unui rezultat: locul brandului principal între brandurile numite în răspuns; `0` când răspunsul nu îl menționează.
 - Un proiect se verifică zilnic (un răspuns pe întrebare și platformă) sau săptămânal (trei).
@@ -38,7 +38,7 @@ Sursa: documentația publică „SE Visible API” (https://seranking.com/api/se
 | `GET /projects/{id}/engines` | platformele urmărite de proiect | 1 pe brand |
 | `GET /projects/{id}/locations` | locațiile proiectului | 1 pe brand |
 | `GET /projects/{id}/prompts?group_mode=prompt&date_range…` | întrebările urmărite: text, subiect, semnul de brand | 1 la 1.000 de întrebări |
-| `GET /projects/{id}/prompts/{întrebare}/results?date_range…&model_types=…` | răspunsurile unei întrebări în fereastră: text, poziție, sentiment | 1 pe întrebare |
+| `GET /projects/{id}/prompts/{întrebare}/results?date_range…&model_types[]=…` | răspunsurile unei întrebări în fereastră: text, poziție, sentiment | 1 pe întrebare |
 | `GET /projects/{id}/prompts/{întrebare}/results/{rezultat}` | citările (`urls`) și brandurile (`brands`) unui răspuns | 1 pe răspuns nou cu citări sau branduri |
 
 Plafon de siguranță: 6.000 de cereri pe rulare și client. Ce nu încape rămâne pentru rularea următoare (vezi „Reluarea”).
@@ -59,7 +59,8 @@ Aceleași tabele ca arhiva (decizia CF-20), cu `source_id` = conexiunea `sevisib
 | `ai_brand_observations` | …răspuns, `observed_domain` | prezența brandului și a fiecărui competitor urmărit |
 
 - **Arhiva nu se atinge și nu se dublează (CF-20).** Se scriu doar zile de după ultima zi scrisă pentru brand de o altă conexiune (în răspunsuri, citări sau prezențe). Citirea ei filtrează explicit pe `tenant_id` și `brand_id`.
-- **Fereastra.** Ultimele 14 zile până ieri (Europe/Bucharest). La prima rulare a unui brand, până la 30 de zile în urmă, dar niciodată peste zilele arhivei.
+- **Fereastra.** Ultimele 14 zile până ieri (Europe/Bucharest). La prima rulare a unui brand, până la 30 de zile în urmă, dar niciodată peste zilele arhivei. Ziua de azi intră doar când SE Visible o declară încheiată: apare în `check_dates`, proiectul e în starea `success`, iar `check.processed_percent` e 100 (decizia CF-30); un câmp lipsă înseamnă „nu se știe”, deci nu intră.
+- **Fără verificări în fereastră.** Dacă `check_dates` nu are nicio zi în fereastră, răspunsurile nu se cer (SE Visible ar refuza cu `400`, „No checks found for the given date range”) și rularea nu are eroare: o notă spune ultima zi verificată și, pentru ziua de azi, cât e procesat. Dacă `check_dates` lipsește din răspuns, răspunsurile se cer ca de obicei.
 - **Ziua unui răspuns** e data din `created_at`, așa cum o dă furnizorul (fusul lui nu e documentat).
 - **Un răspuns pe întrebare, platformă și zi.** E cheia tabelelor și unitatea tuturor ratelor. Dintre mai multe răspunsuri ale aceleiași zile (proiect săptămânal, cu trei răspunsuri pe verificare) rămâne primul: după numărul rulării (`request_number`), apoi după oră. Câte au rămas nesalvate apare ca notă în rulare. Un proiect cu mai multe locații se colectează doar pe prima (cea mai veche), cu notă.
 - **Platformele (CF-22).** Doar cele patru ale produsului: `chatgpt` → `openai`, `google_gemini` → `gemini`, `perplexity`, `google_ai_overview`. Google AI Mode și Copilot nu se colectează și apar ca notă. Dispozitivul e `none` la toate.
@@ -102,11 +103,17 @@ După scriere, colectorul cheamă `refresh_ai_daily` pentru client și brand (to
 
 ## Teste
 
-- `connectors/sevisible/sevisible.test.ts` (34): exemplele din documentație (`tests/fixtures/sevisible/docs-derived`), regulile de normalizare, colectarea cap-coadă pe o bază în memorie (arhiva neatinsă, a doua rulare fără detalii și fără rescrieri, răspuns schimbat, fără cheie, `401` și `403`, client demonstrativ, doi clienți cu chei diferite, detaliu eșuat, plafon atins, proiect săptămânal, mai multe locații, formă schimbată, lista proiectelor împachetată).
-- `supabase/tests/database/68_sevisible_prompts.test.sql`: întrebările AI nu devin cuvinte de căutare; întrebarea, subiectul, citările și competitorii unui răspuns SE Visible în pagină; accesul între clienți.
+- `connectors/sevisible/sevisible.test.ts` (36): exemplele din documentație (`tests/fixtures/sevisible/docs-derived`), regulile de normalizare, colectarea cap-coadă pe o bază în memorie (arhiva neatinsă, a doua rulare fără detalii și fără rescrieri, răspuns schimbat, fără cheie, `401` și `403`, client demonstrativ, doi clienți cu chei diferite, detaliu eșuat, plafon atins, proiect săptămânal, mai multe locații, formă schimbată, lista proiectelor împachetată, proiect fără verificări în fereastră, ziua de azi doar când e încheiată).
+- `supabase/tests/database/68_sevisible_prompts.test.sql`: indexurile pe zi ale celor trei tabele AI (căutarea arhivei); întrebările AI nu devin cuvinte de căutare; întrebarea, subiectul, citările și competitorii unui răspuns SE Visible în pagină; accesul între clienți.
 - Coloanele rândurilor scrise de colector au fost comparate cu tabelele reale pe baza locală (toate există).
 
 ## De confirmat la prima rulare reală
+
+**Prima rulare reală (30 dec. 2026)** s-a oprit înainte de orice cerere către SE Visible pentru branduri și înainte de orice scriere: căutarea ultimei zile din arhiva de citări (`ai_citations`, alt `source_id`, cea mai nouă zi) a depășit limita de timp a bazei (`57014`), fiindcă tabela nu avea index pe zi. Migrația `20261230090000_ai_citations_brand_crawl_idx.sql` îl adaugă (decizia CF-28). Lista proiectelor și cheia au fost acceptate; punctele de mai jos rămân de confirmat la rularea următoare.
+
+**A doua rulare (30 dec. 2026, după CF-28)** a trecut de arhivă la toate cele cinci branduri: proiectul, brandurile, platformele, locațiile și întrebările au forma documentată (întrebările și subiectele s-au scris). Lista de răspunsuri a fost respinsă cu `422`: lista platformelor trebuie trimisă cu paranteze (`model_types[]`). Platformele `google_ai_mode` și `copilot` există în proiecte și rămân necolectate (CF-22).
+
+**A treia rulare (30 dec. 2026, după CF-29):** parametrii au fost acceptați, dar lista de răspunsuri a fost refuzată cu `400`, „No checks found for the given date range”: proiectele erau abia adăugate, fără nicio verificare până ieri. De aici regulile „Fără verificări în fereastră” și ziua de azi (CF-30).
 
 1. Forma reală a răspunsurilor și a parametrilor (`date_range[0][from]`, cheile repetate) și dacă 30 de zile încap într-o cerere de rezultate. La SE Ranking două rute au venit altfel decât în documentație (15 dec. 2026), așa că lista proiectelor se citește și împachetată (`items`, `data`, `projects`), atât în colector, cât și la alegerea proiectului din aplicație; acolo un răspuns cu altă formă spune ce câmpuri au venit (doar nume).
 2. `avg_position` al unui singur răspuns: exemplul documentat are `1.5`. Dacă valorile reale nu sunt întregi, poziția rămâne goală (prezența și ratele nu depind de ea).
