@@ -373,7 +373,9 @@ async function runBrand(deps: SevisibleDeps, client: SerankingClient, conn: Conn
     if (!nothingNew && models.length > 0) {
       const promptIds = prompts.rows.map((r) => String(r.keyword_id)).sort((a, b) => Number(a) - Number(b))
       for (const promptId of promptIds) {
-        const res = await getAllPages<Result>(client, ROUTES.results(projectId, promptId), { ...range, model_types: models, ...(locationId ? { location_ids: [locationId] } : {}) }, 'results', ResultSchema)
+        // Listele de valori se trimit cu paranteze (`model_types[]=a&model_types[]=b`): cheia repetată fără paranteze e respinsă
+        // cu 422, „The model types field must be an array.” (prima rulare reală, 30 dec. 2026).
+        const res = await getAllPages<Result>(client, ROUTES.results(projectId, promptId), { ...range, 'model_types[]': models, ...(locationId ? { 'location_ids[]': [locationId] } : {}) }, 'results', ResultSchema)
         if (!res.ok) {
           listingComplete = false
           pushOnce(res.failure ? httpError(res.failure, 'results') : invalidPayload('results', res.payload))

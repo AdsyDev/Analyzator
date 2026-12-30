@@ -345,7 +345,9 @@ describe('colectarea SE Visible', () => {
       assert.ok(c.url.startsWith('https://api.seranking.com/v1/se-visible/'))
     }
     const list = new URL(calls.find((c) => c.url.includes('/prompts/101/results?'))!.url)
-    assert.deepEqual([list.searchParams.get('date_range[0][from]'), list.searchParams.get('date_range[0][to]'), list.searchParams.getAll('model_types'), list.searchParams.get('location_ids')], ['2026-12-18', '2026-12-19', ['chatgpt', 'google_gemini'], null])
+    assert.deepEqual([list.searchParams.get('date_range[0][from]'), list.searchParams.get('date_range[0][to]'), list.searchParams.getAll('model_types[]'), list.searchParams.get('location_ids[]')], ['2026-12-18', '2026-12-19', ['chatgpt', 'google_gemini'], null])
+    // Lista platformelor se trimite cu paranteze; cheia repetată fără paranteze e respinsă de SE Visible cu 422 (30 dec. 2026).
+    assert.deepEqual([list.searchParams.getAll('model_types'), list.search.includes('model_types%5B%5D=chatgpt&model_types%5B%5D=google_gemini')], [[], true])
     // Detaliul se cere doar unde există citări sau branduri: nu și pentru răspunsul gol al întrebării 102.
     assert.deepEqual(detailCalls(calls).map((c) => decodeURIComponent(new URL(c.url).pathname.split('/').pop()!)), [
       'r_101_google_gemini_2026-12-18', 'r_101_chatgpt_2026-12-18', 'r_101_google_gemini_2026-12-19', 'r_101_chatgpt_2026-12-19',
@@ -477,7 +479,7 @@ describe('colectarea SE Visible', () => {
     const f = routes({ locations: json({ locations: [{ id: LOCATION, country_code: 'RO' }, { id: second, country_code: 'MD' }] }) })
     const { db } = setup()
     const { outcomes, calls } = await run(db, f)
-    assert.deepEqual(new URL(calls.find((c) => c.url.includes('/prompts/101/results?'))!.url).searchParams.getAll('location_ids'), [LOCATION])
+    assert.deepEqual(new URL(calls.find((c) => c.url.includes('/prompts/101/results?'))!.url).searchParams.getAll('location_ids[]'), [LOCATION])
     assert.ok(notes(outcomes[0]!.errors).some((n) => /proiectul are 2 locații; se colectează doar prima \(RO\)/.test(n)))
   })
 
