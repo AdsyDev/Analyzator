@@ -54,7 +54,7 @@ Repetă pasul 3 pentru fiecare brand.
 
 ## 4. Pornește colectarea
 
-- **Manual, ca să vezi date azi:** GitHub → Actions → **seranking-daily**, respectiv **sevisible-daily** → Run workflow.
+- **Manual, ca să vezi date azi:** GitHub → Actions → **seranking-daily**, respectiv **sevisible-daily** → Run workflow. La **sevisible-daily**, opțiunea „include_today” ia și ziua de azi dacă SE Visible încă o procesează: ziua apare parțial și se completează singură la rulările următoare.
 - **Automat:** în fiecare zi la 06:30 (poziții) și 07:00 (răspunsuri AI), ora României, după ce variabilele `CONNECTOR_SERANKING_ENABLED` și `CONNECTOR_SEVISIBLE_ENABLED` sunt `true` (vezi [README](README.md), „Înainte de prima sursă”).
 
 Prima rulare aduce până la 90 de zile de poziții și până la 30 de zile de răspunsuri AI, dar niciodată zile pe care istoricul le are deja.

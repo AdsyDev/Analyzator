@@ -7,7 +7,10 @@ import { collectSevisible } from './collect-core.ts'
 
 async function main(): Promise<void> {
   const db = new SupabaseRest(supabaseConfigFromEnv(process.env))
-  const outcomes = await collectSevisible({ db })
+  // Doar rularea manuală o poate cere (fluxul nu o transmite la rulările programate): ziua de azi, cu verificarea în curs.
+  const includeTodayInProgress = process.env.SEVISIBLE_INCLUDE_TODAY_IN_PROGRESS === 'true'
+  if (includeTodayInProgress) console.log('Rulare la cerere: ziua de azi se ia și dacă verificarea ei e în curs în SE Visible.')
+  const outcomes = await collectSevisible({ db, includeTodayInProgress })
   let failed = 0
   for (const o of outcomes) {
     const real = o.errors.filter((e) => !e.code.startsWith('parser_'))

@@ -163,8 +163,8 @@ function setup(o: { credential?: 'unverified' | 'missing' | 'invalid' | null; co
   return { db, validations, refreshes }
 }
 
-const run = (db: FakeDb, f = routes(), maxCalls?: number) =>
-  collectSevisible({ db, fetch: f.fetch, sleep: noSleep().sleep, now: () => NOW, random: () => 0.5, ...(maxCalls ? { maxCalls } : {}) }).then((outcomes) => ({ outcomes, calls: f.calls }))
+const run = (db: FakeDb, f = routes(), maxCalls?: number, includeTodayInProgress = false) =>
+  collectSevisible({ db, fetch: f.fetch, sleep: noSleep().sleep, now: () => NOW, random: () => 0.5, includeTodayInProgress, ...(maxCalls ? { maxCalls } : {}) }).then((outcomes) => ({ outcomes, calls: f.calls }))
 const own = (db: FakeDb, table: string, conn = CONN) => db.tables[table]!.filter((r) => r.source_id === conn)
 const real = <E extends { code: string }>(errors: E[]): E[] => errors.filter((e) => !e.code.startsWith('parser_'))
 const notes = (errors: Array<{ code: string; message: string }>) => errors.filter((e) => e.code === 'parser_note').map((e) => e.message)
@@ -523,6 +523,54 @@ describe('colectarea SE Visible', () => {
       assert.deepEqual(own(db, 'ai_answers').map((a) => a.crawl_at), ['2026-12-19'], 'răspunsul de azi nu se scrie cât verificarea nu e încheiată')
       assert.equal(db.tables.sync_runs![0]!.period_end, '2026-12-19')
     }
+  })
+
+  // Decizia CF-31 (30 dec. 2026): patru proiecte noi au rămas ore întregi la 95–97% procesat; la cerere, ziua se ia așa cum e.
+  test('la cerere, ziua de azi intră și cu verificarea în curs: notă, zi neacoperită, completată la rularea următoare', async () => {
+    const TODAY = '2026-12-20'
+    const todays = [result(101, 'chatgpt', TODAY)]
+    const inProgress = (check_dates: string[], percent = 95) =>
+      routes({
+        project: json({ ...DETAILS, check_dates, check: { processed_percent: percent } }),
+        results: (_u, m) => {
+          const items = Number(m[1]) === 101 ? todays : []
+          return json({ items, total: items.length })
+        },
+      })
+    const to = (calls: Array<{ url: string }>) => new URL(calls.find((c) => c.url.includes('/prompts/101/results?'))!.url).searchParams.get('date_range[0][to]')
+
+    // Proiect nou: singura zi verificată e cea de azi, în curs.
+    const { db } = setup()
+    const first = await run(db, inProgress([TODAY]), undefined, true)
+    const o = first.outcomes[0]!
+    assert.deepEqual([o.status, real(o.errors)], ['succeeded', []])
+    assert.equal(to(first.calls), TODAY)
+    assert.deepEqual(own(db, 'ai_answers').map((a) => [a.crawl_at, a.engine]), [[TODAY, 'openai']])
+    assert.ok(notes(o.errors).some((n) => /ziua de azi \(2026-12-20\) e colectată parțial, la cerere: 95% procesat în SE Visible; se completează la rulările următoare/.test(n)), notes(o.errors).join(' | '))
+    const runs = db.tables.sync_runs!
+    assert.equal(runs[runs.length - 1]!.period_end, TODAY)
+    assert.deepEqual(runs[runs.length - 1]!.coverage, { ai_answers: { expected_days: 1, covered_days: 0, coverage: 0 } }, 'ziua parțială nu se numără ca acoperită')
+
+    // Rularea următoare, cu verificarea încheiată: apare și răspunsul care lipsea, fără dubluri.
+    todays.push(result(101, 'google_gemini', TODAY, { avg_position: 0, sentiment: null, has_urls: false }))
+    await run(db, inProgress([TODAY], 100))
+    assert.deepEqual(own(db, 'ai_answers').map((a) => [a.crawl_at, a.engine]).sort(), [[TODAY, 'gemini'], [TODAY, 'openai']])
+    assert.deepEqual(runs[runs.length - 1]!.coverage, { ai_answers: { expected_days: 1, covered_days: 1, coverage: 1 } })
+
+    // Fără cerere, aceeași zi în curs nu se atinge; cu cerere, dar cu ziua neîncepută, la fel.
+    for (const [dates, ask] of [[[TODAY], false], [[], true]] as const) {
+      const other = setup()
+      const r = await run(other.db, inProgress([...dates]), undefined, ask)
+      assert.equal(r.calls.filter((c) => c.url.includes('/results')).length, 0)
+      assert.equal(own(other.db, 'ai_answers').length, 0)
+      assert.equal(other.db.tables.sync_runs![0]!.period_end, '2026-12-19')
+    }
+  })
+
+  test('fluxul zilnic: ziua în curs se poate cere doar la o rulare manuală', () => {
+    const workflow = readFileSync(new URL('../../.github/workflows/sevisible-daily.yml', import.meta.url), 'utf8')
+    assert.match(workflow, /include_today:\n\s+description: 'Doar manual[^\n]+\n\s+type: boolean\n\s+default: false/)
+    assert.ok(workflow.includes("SEVISIBLE_INCLUDE_TODAY_IN_PROGRESS: ${{ github.event_name == 'workflow_dispatch' && format('{0}', inputs.scheduled) != 'true' && format('{0}', inputs.include_today) == 'true' }}"))
   })
 
   test('mai multe locații: se colectează doar prima, cu notă', async () => {

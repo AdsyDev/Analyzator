@@ -31,6 +31,10 @@ on:
         description: 'Pornită de programatorul extern (analyzator-scheduler); respectă comutatorul sursei. La o rulare manuală rămâne nebifat.'
         type: boolean
         default: false
+      include_today:
+        description: 'Doar manual: ia și ziua de azi, chiar dacă verificarea ei e în curs în SE Visible (zi parțială, completată la rulările următoare).'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -66,6 +70,9 @@ jobs:
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          # Ziua de azi cu verificarea în curs: doar la o rulare manuală care o cere. Programatorul extern (scheduled) și
+          # cron-ul de rezervă nu o pot porni (decizia CF-31).
+          SEVISIBLE_INCLUDE_TODAY_IN_PROGRESS: ${{ github.event_name == 'workflow_dispatch' && format('{0}', inputs.scheduled) != 'true' && format('{0}', inputs.include_today) == 'true' }}
         run: |
           if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_SERVICE_ROLE_KEY" ]; then
             echo "::error::Lipsesc secretele SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY în environment-ul ${{ inputs.environment || 'staging' }}."
