@@ -10,7 +10,7 @@ Sursa: documentația publică „SE Visible API” (https://seranking.com/api/se
 
 - Bază: `https://api.seranking.com/v1/se-visible`. Autentificare: antetul `Authorization: Token <cheie API>`, cu cheia contului SE Ranking.
 - Un proiect (UUID) urmărește un brand principal, pe una sau mai multe locații și platforme. De el țin brandurile (principalul și competitorii, cu aliasuri), subiectele, întrebările și rezultatele (un rezultat = un răspuns al unei platforme la o întrebare).
-- Listele sunt paginate (`limit`, `offset`, `total`). Listele de valori repetă cheia (`model_types=a&model_types=b`). Perioada e obligatorie: `date_range[0][from]`, `date_range[0][to]`.
+- Listele sunt paginate (`limit`, `offset`, `total`). Listele de valori se trimit cu paranteze (`model_types[]=a&model_types[]=b`, la fel `location_ids[]`); cheia repetată fără paranteze e respinsă cu `422` („The model types field must be an array.”, confirmat pe contul real la 30 dec. 2026). Perioada e obligatorie: `date_range[0][from]`, `date_range[0][to]`.
 - Erori: `401` (cheie lipsă sau greșită), `403` (cheie bună, acțiune nepermisă), `404`, `422`. Limita de cereri nu e documentată separat pentru SE Visible; colectorul ține ritmul SE Ranking (cel mult 4 pe secundă, reîncercare la `429` și `5xx`).
 - `avg_position` al unui rezultat: locul brandului principal între brandurile numite în răspuns; `0` când răspunsul nu îl menționează.
 - Un proiect se verifică zilnic (un răspuns pe întrebare și platformă) sau săptămânal (trei).
@@ -38,7 +38,7 @@ Sursa: documentația publică „SE Visible API” (https://seranking.com/api/se
 | `GET /projects/{id}/engines` | platformele urmărite de proiect | 1 pe brand |
 | `GET /projects/{id}/locations` | locațiile proiectului | 1 pe brand |
 | `GET /projects/{id}/prompts?group_mode=prompt&date_range…` | întrebările urmărite: text, subiect, semnul de brand | 1 la 1.000 de întrebări |
-| `GET /projects/{id}/prompts/{întrebare}/results?date_range…&model_types=…` | răspunsurile unei întrebări în fereastră: text, poziție, sentiment | 1 pe întrebare |
+| `GET /projects/{id}/prompts/{întrebare}/results?date_range…&model_types[]=…` | răspunsurile unei întrebări în fereastră: text, poziție, sentiment | 1 pe întrebare |
 | `GET /projects/{id}/prompts/{întrebare}/results/{rezultat}` | citările (`urls`) și brandurile (`brands`) unui răspuns | 1 pe răspuns nou cu citări sau branduri |
 
 Plafon de siguranță: 6.000 de cereri pe rulare și client. Ce nu încape rămâne pentru rularea următoare (vezi „Reluarea”).
@@ -109,6 +109,8 @@ După scriere, colectorul cheamă `refresh_ai_daily` pentru client și brand (to
 ## De confirmat la prima rulare reală
 
 **Prima rulare reală (30 dec. 2026)** s-a oprit înainte de orice cerere către SE Visible pentru branduri și înainte de orice scriere: căutarea ultimei zile din arhiva de citări (`ai_citations`, alt `source_id`, cea mai nouă zi) a depășit limita de timp a bazei (`57014`), fiindcă tabela nu avea index pe zi. Migrația `20261230090000_ai_citations_brand_crawl_idx.sql` îl adaugă (decizia CF-28). Lista proiectelor și cheia au fost acceptate; punctele de mai jos rămân de confirmat la rularea următoare.
+
+**A doua rulare (30 dec. 2026, după CF-28)** a trecut de arhivă la toate cele cinci branduri: proiectul, brandurile, platformele, locațiile și întrebările au forma documentată (întrebările și subiectele s-au scris). Lista de răspunsuri a fost respinsă cu `422`: lista platformelor trebuie trimisă cu paranteze (`model_types[]`). Platformele `google_ai_mode` și `copilot` există în proiecte și rămân necolectate (CF-22).
 
 1. Forma reală a răspunsurilor și a parametrilor (`date_range[0][from]`, cheile repetate) și dacă 30 de zile încap într-o cerere de rezultate. La SE Ranking două rute au venit altfel decât în documentație (15 dec. 2026), așa că lista proiectelor se citește și împachetată (`items`, `data`, `projects`), atât în colector, cât și la alegerea proiectului din aplicație; acolo un răspuns cu altă formă spune ce câmpuri au venit (doar nume).
 2. `avg_position` al unui singur răspuns: exemplul documentat are `1.5`. Dacă valorile reale nu sunt întregi, poziția rămâne goală (prezența și ratele nu depind de ea).
