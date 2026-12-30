@@ -5,7 +5,7 @@ import { useMissingOnPage } from '../../components/MissingData'
 import { StatCard } from '../../components/StatCard'
 import { TrendChart } from '../../components/TrendChart'
 import type { AsyncState } from '../../data/useAsync'
-import type { ChartSeries } from '../../lib/chartData'
+import { SERIES_COLORS, type ChartSeries } from '../../lib/chartData'
 import { formatDate, formatDayMonth, formatInteger, formatMetricValue } from '../../lib/format'
 import { useLayout } from '../../routing/AppLayout'
 import { Resolved } from '../shared/Resolved'
@@ -209,10 +209,10 @@ function ShareHeatmap({ data, showReasons }: { data: CompetitionChannels; showRe
 }
 
 /**
- * Culorile seriilor urmează entitatea, în ordinea din set: brandul în accent, competitorii în cerneluri neutre. Peste
- * trei serii, următoarele reiau cernelurile cu linie întreruptă, ca să nu apară nuanțe care nu se disting pe tema închisă.
+ * Culorile seriilor urmează entitatea, în ordinea din set: brandul în Azur, competitorii în culorile
+ * următoare ale paletei. Dacă setul are mai mulți competitori decât culori, următorii reiau paleta cu linie întreruptă.
  */
-const COMPETITOR_INKS = ['var(--text)', 'var(--s3)']
+const COMPETITOR_INKS = SERIES_COLORS.slice(1)
 
 /** „Evoluția share of voice în AI”: brandul și competitorii, la fiecare colectare din perioadă. */
 function AiShareTrend({ data, className }: { data: CompetitionChannels; className?: string }) {
@@ -223,7 +223,7 @@ function AiShareTrend({ data, className }: { data: CompetitionChannels; classNam
     if (!e) return []
     if (e.kind === 'brand') return [{ key: e.id, name: e.name, color: 'var(--accent)', values: s.values }]
     const i = competitor++
-    return [{ key: e.id, name: `${e.name} (${e.label})`, color: COMPETITOR_INKS[i % COMPETITOR_INKS.length] ?? 'var(--text)', dashed: i >= COMPETITOR_INKS.length, values: s.values }]
+    return [{ key: e.id, name: `${e.name} (${e.label})`, color: COMPETITOR_INKS[i % COMPETITOR_INKS.length] ?? 'var(--s2)', dashed: i >= COMPETITOR_INKS.length, values: s.values }]
   })
   const missing = data.entities.filter((e) => !data.ai_trend.series.some((s) => s.entity_id === e.id))
   const notes = [

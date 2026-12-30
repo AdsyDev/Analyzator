@@ -39,11 +39,9 @@ export interface TrendChartProps {
   onRetry?: () => void
   /** Motivul când sursa lipsește (status not_connected/unavailable al seriilor). */
   unavailableReason?: string | null
-  /** Curbe netede între puncte (macheta din propunere); valorile și golurile rămân aceleași. */
-  smooth?: boolean
-  /** Puncte la primul și la ultimul punct al fiecărei serii pline și eticheta ultimei valori a seriei principale. */
+  /** Punct gol la început și punct plin la capătul fiecărei serii pline, cu ultima valoare a seriei principale scrisă lângă el. */
   endMarkers?: boolean
-  /** Umple, în degrade, aria de sub seria principală. Golurile rămân goluri. */
+  /** Umple cu o tentă plină, fără degrade, aria de sub seria principală. Golurile rămân goluri. */
   area?: boolean
   /**
    * Cel mai rar ritm de colectare așteptat, în zile (7 pentru AI, decizia D-15). Peste 1, fiecare serie își ia pragul
@@ -68,7 +66,7 @@ export interface TrendChartProps {
   dateSpanDays?: number
 }
 
-export function TrendChart({ title, series, labels, height = 240, format = 'int', note, loading = false, error = null, onRetry, unavailableReason = null, smooth = false, endMarkers = false, area = false, cadenceDays = 1, step, legend = true, dates, dateSpanDays = 1 }: TrendChartProps) {
+export function TrendChart({ title, series, labels, height = 240, format = 'int', note, loading = false, error = null, onRetry, unavailableReason = null, endMarkers = false, area = false, cadenceDays = 1, step, legend = true, dates, dateSpanDays = 1 }: TrendChartProps) {
   const long = (i: number) => step?.longLabels?.[i] ?? labels[i]
   const [hidden, setHidden] = useState<Record<string, boolean>>({})
   const [hover, setHover] = useState<number | null>(null)
@@ -118,12 +116,12 @@ export function TrendChart({ title, series, labels, height = 240, format = 'int'
   const Y = (v: number) => height - ((v - min) / span) * height
 
   const pointsOf = (values: Array<number | null>, idx: number[]) => idx.map((i) => ({ x: X(i), y: Y(values[i] as number) }))
-  const pathFor = (values: Array<number | null>) => continuousRuns(values, stepOf(values)).map((idx) => linePath(pointsOf(values, idx), smooth)).join(' ')
+  const pathFor = (values: Array<number | null>) => continuousRuns(values, stepOf(values)).map((idx) => linePath(pointsOf(values, idx))).join(' ')
   /** Aria de sub linie, pe fiecare porțiune continuă: linia, apoi închiderea pe baza graficului. */
   const areaFor = (values: Array<number | null>) =>
     continuousRuns(values, stepOf(values))
       .filter((idx) => idx.length > 1)
-      .map((idx) => `${linePath(pointsOf(values, idx), smooth)} L${X(idx[idx.length - 1]!).toFixed(1)} ${height} L${X(idx[0]!).toFixed(1)} ${height} Z`)
+      .map((idx) => `${linePath(pointsOf(values, idx))} L${X(idx[idx.length - 1]!).toFixed(1)} ${height} L${X(idx[0]!).toFixed(1)} ${height} Z`)
       .join(' ')
   /** Primul și ultimul punct cu valoare al unei serii. */
   const endsOf = (values: Array<number | null>) => {
@@ -208,7 +206,7 @@ export function TrendChart({ title, series, labels, height = 240, format = 'int'
                   aria-pressed={on}
                   onClick={() => setHidden((h) => ({ ...h, [s.key]: !h[s.key] }))}
                   className={cn(
-                    'inline-flex h-7 items-center gap-2 whitespace-nowrap rounded-[10px] border border-border px-2.5 text-[12.5px] font-medium transition-colors',
+                    'inline-flex h-7 items-center gap-2 whitespace-nowrap rounded-full border border-border px-3 text-[12.5px] font-medium transition-colors',
                     on ? 'bg-surface text-text' : 'bg-transparent text-text-3',
                   )}
                 >
@@ -313,15 +311,7 @@ export function TrendChart({ title, series, labels, height = 240, format = 'int'
             })}
             <svg viewBox={`0 0 1000 ${height}`} preserveAspectRatio="none" aria-hidden="true" className="absolute inset-0 size-full overflow-visible">
               {area && primary && !primary.dashed && (
-                <>
-                  <defs>
-                    <linearGradient id={`${uid}-area`} x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" style={{ stopColor: primary.color, stopOpacity: 0.28 }} />
-                      <stop offset="100%" style={{ stopColor: primary.color, stopOpacity: 0 }} />
-                    </linearGradient>
-                  </defs>
-                  <path data-testid="chart-area" d={areaFor(primary.values)} stroke="none" fill={`url(#${uid}-area)`} />
-                </>
+                <path data-testid="chart-area" d={areaFor(primary.values)} stroke="none" fillOpacity={0.08} style={{ fill: primary.color }} />
               )}
               {[...visible].reverse().map((s, j, arr) => (
                 <path
@@ -341,25 +331,28 @@ export function TrendChart({ title, series, labels, height = 240, format = 'int'
               .filter((s) => !s.dashed)
               .flatMap((s) =>
                 dotsOf(s.values).map((i) => (
-                  <span key={`${s.key}-dot-${i}`} aria-hidden="true" data-testid="chart-point" className="pointer-events-none absolute -ml-[3.5px] -mt-[3.5px] size-[7px] rounded-full ring-2 ring-surface" style={{ left: `${xp(i)}%`, top: Y(s.values[i] as number), background: s.color }} />
+                  <span key={`${s.key}-dot-${i}`} aria-hidden="true" data-testid="chart-point" className="pointer-events-none absolute -ml-1 -mt-1 size-2 rounded-full border-2 bg-surface" style={{ left: `${xp(i)}%`, top: Y(s.values[i] as number), borderColor: s.color }} />
                 )),
               )}
             {endMarkers &&
               visible
                 .filter((s) => !s.dashed)
                 .flatMap((s) =>
-                  endsOf(s.values).map((i) => (
-                    <span key={`${s.key}-${i}`} aria-hidden="true" data-testid="chart-end-marker" className="pointer-events-none absolute -ml-[5px] -mt-[5px] size-2.5 rounded-full ring-2 ring-surface" style={{ left: `${xp(i)}%`, top: Y(s.values[i] as number), background: s.color }} />
+                  endsOf(s.values).map((i, k, ends) => (
+                    <span key={`${s.key}-${i}`} aria-hidden="true" data-testid="chart-end-marker" className={cn('pointer-events-none absolute rounded-full border-2', k === ends.length - 1 ? '-ml-1.5 -mt-1.5 size-3' : '-ml-1 -mt-1 size-2 bg-surface')} style={{ left: `${xp(i)}%`, top: Y(s.values[i] as number), borderColor: s.color, background: k === ends.length - 1 ? s.color : undefined }} />
                   )),
                 )}
             {endMarkers && hi === null && primary && !primary.dashed && (() => {
               const last = endsOf(primary.values).at(-1)
               if (last === undefined) return null
-              // Lângă marginea de sus, eticheta coboară sub punct, ca să nu iasă din grafic.
               const top = Y(primary.values[last] as number)
+              // Eticheta stă de partea liberă: sub punct când linia coboară spre el sau când punctul e lângă marginea de sus. Fără
+              // fundal: un dreptunghi peste linie ar arăta ca un gol în date. Pe telefon nu are loc lângă etichetele evenimentelor.
+              const before = primary.values[last - 1] ?? null
+              const below = top < 26 || (before !== null && Y(before) < top)
               return (
-                <span aria-hidden="true" className={cn('pointer-events-none absolute -translate-x-full whitespace-nowrap', top < 36 ? 'translate-y-[10px]' : '-translate-y-[calc(100%+10px)]', 'rounded-md border border-border-strong bg-surface-2 px-2 py-1 font-mono text-[11px] text-text')} style={{ left: `${xp(last)}%`, top }}>
-                  {labels[last]} · {fmtValue(primary.values[last] ?? null, format)}
+                <span aria-hidden="true" className={cn('pointer-events-none absolute -translate-x-full whitespace-nowrap', below ? 'translate-y-[10px]' : '-translate-y-[calc(100%+10px)]', 'px-1 text-[15px] font-medium leading-tight max-sm:hidden tabular-nums text-text [text-shadow:0_0_4px_var(--surface),0_0_4px_var(--surface)]')} style={{ left: `${xp(last)}%`, top }}>
+                  {fmtValue(primary.values[last] ?? null, format)}
                 </span>
               )
             })()}

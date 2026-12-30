@@ -63,7 +63,7 @@ function Report({ brand, ctx, withKeys }: { brand: Brand; ctx: QueryContext; wit
 
   return (
     <article aria-label="Raport de perioadă" className="flex flex-col gap-5">
-      <section aria-label="Antetul raportului" className="flex flex-wrap items-start gap-4 rounded-xl border border-border bg-surface p-4 shadow-1 sm:p-5">
+      <section aria-label="Antetul raportului" className="flex flex-wrap items-start gap-4 rounded-xl border border-border bg-surface p-4 sm:p-5">
         <dl className="grid min-w-0 flex-1 basis-72 grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-[13px]">
           <dt className="text-text-2">Brand</dt>
           <dd className="font-semibold">{brand.name}{brand.tenant_name ? ` · ${brand.tenant_name}` : ''}</dd>
@@ -94,7 +94,7 @@ function Report({ brand, ctx, withKeys }: { brand: Brand; ctx: QueryContext; wit
         )}
       </Section>
 
-      <Section id="report-insights" title="Analize publicate" description="Interpretările echipei AdSymphony pentru perioada aleasă, cu recomandările și acțiunile lor.">
+      <Section id="report-insights" title="Analize publicate" description="Interpretările echipei Analyzator pentru perioada aleasă, cu recomandările și acțiunile lor.">
         <Resolved state={insights.state} onRetry={insights.reload} loadingLabel="Se încarcă analizele" skeletonClass="h-40">
           {(list) => {
             const published = list.filter((i) => i.status === 'published')
@@ -144,7 +144,7 @@ function IndicatorTable({ title, keys, items, byKey }: { title: string; keys: re
               <tr key={key} className="border-b border-border last:border-b-0" data-status={m?.status ?? 'not_connected'}>
                 <th scope="row" className="px-4 py-2 text-left font-medium">{byKey.get(key)?.label ?? 'Indicator fără definiție'}</th>
                 <td className="px-4 py-2 text-right tabular-nums">{v?.hasValue ? v.valueText : <span className="text-text-3">Fără date</span>}</td>
-                <td className="px-4 py-2 text-right tabular-nums">{v?.deltaText ?? <span className="text-text-3">N/A</span>}</td>
+                <td className="px-4 py-2 text-right tabular-nums">{v?.deltaText ?? <span className="text-text-3">Fără date</span>}</td>
                 <td className="px-4 py-2 text-[12.5px] text-text-2">{m && v ? stateText(v, !agency && m.status === 'stale') : 'Fără date'}</td>
               </tr>
             )

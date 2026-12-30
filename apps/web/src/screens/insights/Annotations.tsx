@@ -56,7 +56,7 @@ export function AnnotationsSection({ brand, agencyView }: { brand: Brand; agency
     <Section
       id="annotations"
       title="Adnotări pe grafice"
-      description={agencyView ? 'Evenimentele notate de echipă, care apar ca linii verticale pe graficele de evoluție.' : 'Evenimentele notate de echipa AdSymphony, care apar ca linii verticale pe graficele de evoluție.'}
+      description={agencyView ? 'Evenimentele notate de echipă, care apar ca linii verticale pe graficele de evoluție.' : 'Evenimentele notate de echipa Analyzator, care apar ca linii verticale pe graficele de evoluție.'}
     >
       <Resolved state={initial.state} onRetry={initial.reload} loadingLabel="Se încarcă adnotările" skeletonClass="h-40">
         {(first) => {

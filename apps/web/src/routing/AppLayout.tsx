@@ -233,14 +233,14 @@ export function AppLayout() {
         urlBrand && (module?.exportReport || module?.assistantPanel) ? (
           <div className="flex flex-wrap items-center gap-3 print:hidden">
             {module.exportReport && (
-              <Link to={{ pathname: brandPath(urlBrand.id, 'reports'), search: sharedSearch(params) }} className="inline-flex h-9 items-center rounded-full border border-text px-4 text-[13.5px] font-semibold transition-colors hover:bg-text hover:text-bg">
+              <Link to={{ pathname: brandPath(urlBrand.id, 'reports'), search: sharedSearch(params) }} className="inline-flex min-h-11 items-center rounded-full bg-accent-btn px-5 py-2 text-[15px] font-medium text-on-accent transition-colors hover:bg-accent-btn-hover">
                 Exportă raportul
               </Link>
             )}
             {module.assistantPanel && (
-              <label htmlFor={AI_SWITCH_ID} className="flex h-9 cursor-pointer items-center gap-2 rounded-full border border-border-strong bg-surface px-3.5 text-[13.5px] font-semibold hover:bg-surface-2">
+              <label htmlFor={AI_SWITCH_ID} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-border bg-surface px-4 text-[14px] font-medium hover:bg-surface-2">
                 <input id={AI_SWITCH_ID} type="checkbox" role="switch" aria-checked={aiOpen} checked={aiOpen} onChange={(e) => setAiOpen(e.target.checked)} className="peer sr-only" />
-                <span aria-hidden="true" className="relative h-5 w-9 rounded-full bg-neutral-soft transition-colors after:absolute after:left-0.5 after:top-0.5 after:size-4 after:rounded-full after:bg-[var(--text-2)] after:transition-transform peer-checked:bg-accent peer-checked:after:translate-x-4 peer-checked:after:bg-[var(--on-accent)] peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2" />
+                <span aria-hidden="true" className="relative h-5 w-9 rounded-full bg-neutral-soft transition-colors after:absolute after:left-0.5 after:top-0.5 after:size-4 after:rounded-full after:bg-[var(--text-2)] after:transition-transform peer-checked:bg-accent-btn peer-checked:after:translate-x-4 peer-checked:after:bg-[var(--on-accent)] peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2" />
                 AI insights
               </label>
             )}

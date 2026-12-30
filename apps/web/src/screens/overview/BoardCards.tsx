@@ -20,18 +20,18 @@ import { definitionText } from '../shared/slots'
 import { AI_TREND_KEY, MIN_REVIEWED_FOR_SENTIMENT, ORGANIC_TREND_KEY } from './slots'
 
 /**
- * Cardurile de sub indicatori, în compoziția din machetă: evoluția vizibilității AI, vizibilitatea pe platforme, SEO și
+ * Cardurile de sub indicatori, în compoziția din machetă: evoluția vizibilității AI, vizibilitatea pe asistenți, SEO și
  * trafic, Social listening și Competitori. Niciun card nu calculează: arată valorile venite de la server și starea lor.
  */
-function Card({ id, title, description, action, children, className }: { id: string; title: string; description?: string; action?: ReactNode; children: ReactNode; className?: string }) {
+export function Card({ id, title, description, action, children, className }: { id: string; title: string; description?: string; action?: ReactNode; children: ReactNode; className?: string }) {
   return (
     <MissingScope label={title}>
       {(hidden) => (
-    <section hidden={hidden} aria-labelledby={id} className={`az-rise flex min-w-0 flex-col gap-3 rounded-xl border border-border bg-surface px-4 py-[18px] sm:px-5 print:break-inside-avoid ${className ?? ''}`}>
-      <header className="flex flex-wrap items-start gap-2">
-        <div className="min-w-0 flex-1">
-          <h2 id={id} className="font-display text-[21px] leading-[1.15]">{title}</h2>
-          {description && <p className="mt-1 text-[13px] leading-snug text-text-2">{description}</p>}
+    <section hidden={hidden} aria-labelledby={id} className={`az-rise flex min-w-0 flex-col gap-3 rounded-xl border border-border bg-surface px-4 py-[18px] sm:px-6 sm:py-6 print:break-inside-avoid ${className ?? ''}`}>
+      <header className="flex flex-wrap items-start gap-x-2 gap-y-3">
+        <div className="min-w-0 flex-1 basis-40">
+          <h2 id={id} className="font-display text-[22px] leading-[1.2]">{title}</h2>
+          {description && <p className="mt-1 text-[14px] leading-snug text-text-3">{description}</p>}
         </div>
         {action}
       </header>
@@ -41,20 +41,20 @@ function Card({ id, title, description, action, children, className }: { id: str
     </MissingScope>
   )
 }
-const more = (to: string, label: string) => (
-  <Link to={to} className="text-[12.5px] font-medium text-accent-text hover:underline">
+export const more = (to: string, label: string) => (
+  <Link to={to} className="text-[14px] font-medium text-accent-text hover:underline">
     {label}
   </Link>
 )
-const skeleton = (label: string, h = 'h-32') => <div role="status" aria-label={label} className={`${h} rounded-xl bg-skeleton`} />
+export const skeleton = (label: string, h = 'h-32') => <div role="status" aria-label={label} className={`${h} rounded-xl bg-skeleton`} />
 
 /** O bară orizontală cu valoare în procente. Lățimea e valoarea însăși (0–100), nu o normalizare. */
 function Bar({ label, pct, text, highlight = false }: { label: string; pct: number | null; text: string; highlight?: boolean }) {
   return (
     <li className={`grid grid-cols-[minmax(0,7.5rem)_minmax(0,1fr)_auto] items-center gap-3 rounded-lg px-2 py-1.5 text-[13px] ${highlight ? 'bg-accent-soft font-semibold text-accent-text' : ''}`}>
       <span className="truncate">{label}</span>
-      <span aria-hidden="true" className="h-2 overflow-hidden rounded-full bg-neutral-soft">
-        {pct !== null && <span className="block h-full rounded-full bg-accent" style={{ width: `${Math.min(100, Math.max(0, pct))}%` }} />}
+      <span aria-hidden="true" className="h-2.5 overflow-hidden rounded-r-[4px] bg-neutral-soft">
+        {pct !== null && <span className="block h-full rounded-r-[4px] bg-accent" style={{ width: `${Math.min(100, Math.max(0, pct))}%` }} />}
       </span>
       <span className={`tabular-nums ${pct === null ? 'text-text-3' : ''}`}>{text}</span>
     </li>
@@ -74,7 +74,7 @@ function QuickPeriod({ ctx }: { ctx: QueryContext }) {
       {QUICK_PERIODS.map((p) => {
         const on = ctx.period.preset === p.preset
         return (
-          <button key={p.preset} type="button" aria-pressed={on} onClick={() => changeFilters({ period: resolvePeriod(p.preset) })} className={`h-7 rounded-lg px-2.5 text-[12px] font-semibold transition-colors ${on ? 'bg-accent-soft text-accent-text' : 'text-text-2 hover:text-text'}`}>
+          <button key={p.preset} type="button" aria-pressed={on} onClick={() => changeFilters({ period: resolvePeriod(p.preset) })} className={`h-7 rounded-full px-3 text-[12.5px] font-medium transition-colors ${on ? 'bg-accent-soft text-accent-text' : 'text-text-2 hover:text-text'}`}>
             {p.label}
           </button>
         )
@@ -102,8 +102,6 @@ export function AiTrendCard({ ctx, trends, label, onRetry, href }: { ctx: QueryC
         series={chart.series}
         height={220}
         format="pct"
-        smooth
-        area
         endMarkers
         cadenceDays={AI_CADENCE_DAYS}
         loading={trends.status === 'loading'}
@@ -116,33 +114,33 @@ export function AiTrendCard({ ctx, trends, label, onRetry, href }: { ctx: QueryC
   )
 }
 
-/** Platformele cunoscute care nu au niciun rând în răspunsul perioadei. */
+/** Asistenții cunoscuți care nu au niciun rând în răspunsul perioadei. */
 const missingEngines = (data: AiEngineStat[]) => (Object.keys(AI_ENGINE_LABELS) as Array<keyof typeof AI_ENGINE_LABELS>).filter((k) => !data.some((e) => e.engine === k)).map((k) => AI_ENGINE_LABELS[k])
 
 export function PlatformsCard({ state, onRetry, href }: { state: AsyncState<ProviderResult<AiEngineStat[]>>; onRetry: () => void; href: string }) {
   let body
-  if (state.status === 'loading') body = skeleton('Se încarcă vizibilitatea pe platforme', 'h-40')
+  if (state.status === 'loading') body = skeleton('Se încarcă vizibilitatea pe asistenți', 'h-40')
   else if (state.status === 'failed') body = <ProviderProblem result={{ kind: 'error', message: state.message }} onRetry={onRetry} />
   else if (state.value.kind !== 'ready') body = <ProviderProblem result={state.value} onRetry={onRetry} />
-  else if (state.value.data.length === 0) body = <p className="text-[13px] text-text-2">Niciun engine cu răspunsuri colectate în perioada aleasă.</p>
+  else if (state.value.data.length === 0) body = <p className="text-[13px] text-text-2">Niciun asistent cu răspunsuri colectate în perioada aleasă.</p>
   else {
     body = (
       <>
         {/* Rândurile se împart pe înălțimea cardului (egală cu a graficului de alături), fără gol dedesubt. */}
-        <ul aria-label="AI Mention Rate, pe platformă" className="flex flex-1 flex-col justify-around gap-1">
+        <ul aria-label="AI Mention Rate, pe asistent" className="flex flex-1 flex-col justify-around gap-1">
           {[...state.value.data]
             .sort((a, b) => (b.mention_rate ?? -1) - (a.mention_rate ?? -1))
             .map((e) => (
-              <li key={e.engine} className="flex flex-col gap-1 rounded-lg px-2 py-1.5 text-[13px]">
-                <div className="grid grid-cols-[minmax(0,7.5rem)_minmax(0,1fr)_auto] items-center gap-3">
-                  <span className="truncate font-medium">{AI_ENGINE_LABELS[e.engine]}</span>
-                  <span aria-hidden="true" className="h-2 overflow-hidden rounded-full bg-neutral-soft">
-                    {e.mention_rate !== null && <span className="block h-full rounded-full bg-accent" style={{ width: `${Math.min(100, Math.max(0, e.mention_rate))}%` }} />}
-                  </span>
-                  <span className={`tabular-nums ${e.mention_rate === null ? 'text-text-3' : 'font-semibold'}`}>{formatMetricValue(e.mention_rate, 'percent') ?? 'Fără date'}</span>
+              <li key={e.engine} className="flex flex-col gap-1.5 py-1.5 text-[14px]">
+                <div className="flex items-baseline justify-between gap-3">
+                  <span className="truncate">{AI_ENGINE_LABELS[e.engine]}</span>
+                  <span className={`tabular-nums ${e.mention_rate === null ? 'text-text-3' : 'font-medium'}`}>{formatMetricValue(e.mention_rate, 'percent') ?? 'Fără date'}</span>
                 </div>
+                <span aria-hidden="true" className="h-2.5 overflow-hidden rounded-r-[4px] bg-neutral-soft">
+                  {e.mention_rate !== null && <span className="block h-full rounded-r-[4px] bg-accent" style={{ width: `${Math.min(100, Math.max(0, e.mention_rate))}%` }} />}
+                </span>
                 {/* Numărul de răspunsuri și variația vin de la server; lipsa variației se spune, nu se arată ca zero. */}
-                <p className="text-[11.5px] leading-snug text-text-2 tabular-nums">
+                <p className="font-mono text-[12px] leading-snug text-text-3 tabular-nums">
                   {formatCount(e.valid_answers, 'răspuns valid', 'răspunsuri valide')} · {e.delta_pp === null ? 'fără comparație' : `${formatAbsoluteChange(e.delta_pp, 'percent')} față de comparație`}
                 </p>
               </li>
@@ -155,7 +153,7 @@ export function PlatformsCard({ state, onRetry, href }: { state: AsyncState<Prov
     )
   }
   return (
-    <Card id="ai-platforms" title="Vizibilitate pe platforme AI" description="Mention rate pe fiecare platformă, din răspunsurile valide ale perioadei, cu variația față de perioada de comparație." action={more(href, 'Platforme')}>
+    <Card id="ai-platforms" title="Pe asistenți AI" description="Mention rate pe fiecare asistent." action={more(href, 'Toate')}>
       {body}
     </Card>
   )
@@ -220,11 +218,11 @@ export function SeoTrafficCard({ metrics, definitions, trends, onRetry, onRetryT
   )
 }
 
-// Culorile din machetă: pozitivul pe accent, neutrul gri, negativul pe violet. Eticheta scrisă poartă sensul, nu culoarea.
+// Culorile de stare din ghid: pozitiv, neutru gri, negativ. Eticheta scrisă poartă sensul, nu culoarea.
 const SENTIMENT = [
-  { key: 'positive', label: 'Pozitiv', color: 'var(--accent)' },
-  { key: 'neutral', label: 'Neutru', color: 'var(--text-3)' },
-  { key: 'negative', label: 'Negativ', color: 'var(--lav)' },
+  { key: 'positive', label: 'Pozitiv', color: 'var(--pos)' },
+  { key: 'neutral', label: 'Neutru', color: 'var(--c2)' },
+  { key: 'negative', label: 'Negativ', color: 'var(--neg)' },
 ] as const
 
 /** Inel cu distribuția sentimentului. Arcele folosesc ponderile venite de la server; fără revizuiri, inelul rămâne gol. */
@@ -328,7 +326,7 @@ export function CompetitorsCard({ matrix, onRetry, href }: { matrix: AsyncState<
     const row = positionRows(m).find((p) => p.dimension === 'ai')?.row
     if (!row) body = <p className="text-[13px] text-text-2">Matricea de Competiție nu are un indicator AI pentru acest brand.</p>
     else {
-      description = `Brand / ${row.label}. Ce nu este disponibil rămâne N/A, nu zero.`
+      description = `Brand / ${row.label}. „Fără date” nu înseamnă zero.`
       const rows = m.entities.map((e) => ({ e, cell: row.cells[e.id] })).sort((a, b) => (b.cell?.value ?? -1) - (a.cell?.value ?? -1))
       // De ce lipsește o valoare: motivul celulei, venit de la server, grupat pe competitori (decizia BX).
       const why = new Map<string, string[]>()
@@ -338,14 +336,14 @@ export function CompetitorsCard({ matrix, onRetry, href }: { matrix: AsyncState<
           <ul aria-label={`Competitori după ${row.label}`} className="flex flex-col gap-0.5">
             {rows.map(({ e, cell }) => {
               const value = cell?.value ?? null
-              return <Bar key={e.id} label={e.name} highlight={e.kind === 'brand'} pct={cell?.unit === 'percent' ? value : null} text={value === null ? 'N/A' : (formatMetricValue(value, cell!.unit) ?? 'N/A')} />
+              return <Bar key={e.id} label={e.name} highlight={e.kind === 'brand'} pct={cell?.unit === 'percent' ? value : null} text={value === null ? 'Fără date' : (formatMetricValue(value, cell!.unit) ?? 'Fără date')} />
             })}
           </ul>
           {why.size > 0 && (
             <ul aria-label="De ce lipsesc valori" className="flex flex-col gap-1 text-[12px] leading-snug text-text-2">
               {[...why].map(([reason, names]) => (
                 <li key={reason}>
-                  <span className="font-medium text-text">N/A la {names.join(', ')}:</span> {reason}
+                  <span className="font-medium text-text">Fără date la {names.join(', ')}:</span> {reason}
                 </li>
               ))}
             </ul>

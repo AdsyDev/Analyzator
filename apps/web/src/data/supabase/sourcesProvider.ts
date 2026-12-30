@@ -190,7 +190,7 @@ export function createSupabaseSources(client: DataClient, now: () => Date = () =
     dataStatus: (brandId) =>
       guarded(async () => {
         const { data, error } = await client.rpc('brand_data_status', { p_brand_id: brandId })
-        if (error) throw new Error(error.code === '42501' ? 'Starea datelor este disponibilă doar echipei agenției cu acces la acest brand.' : QUERY_FAILED)
+        if (error) throw new Error(error.code === '42501' ? 'Starea datelor este disponibilă doar echipei Analyzator cu acces la acest brand.' : QUERY_FAILED)
         const parsed = parseDataStatus(data)
         if (!parsed) throw new SourceContractError('Răspuns brand_data_status invalid')
         return parsed
@@ -200,7 +200,7 @@ export function createSupabaseSources(client: DataClient, now: () => Date = () =
     setupGaps: (brandId) =>
       guarded(async () => {
         const { data, error } = await client.rpc('brand_setup_gaps', { p_brand_id: brandId })
-        if (error) throw new Error(error.code === '42501' ? 'Lista „De configurat” este disponibilă doar echipei agenției cu acces la acest brand.' : QUERY_FAILED)
+        if (error) throw new Error(error.code === '42501' ? 'Lista „De configurat” este disponibilă doar echipei Analyzator cu acces la acest brand.' : QUERY_FAILED)
         const parsed = parseSetupGaps(data)
         if (!parsed) throw new SourceContractError('Răspuns brand_setup_gaps invalid')
         return parsed

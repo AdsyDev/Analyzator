@@ -103,7 +103,7 @@ function GoogleKeyCard({ tenantId, connection, onChanged }: { tenantId: TenantId
   const otherAccount = check?.ok && connection && check.clientEmail !== connection.external_account_id
 
   return (
-    <article aria-label="Cheia Google a clientului" className="flex flex-col gap-4 rounded-xl border border-border bg-surface p-4 shadow-1">
+    <article aria-label="Cheia Google a clientului" className="flex flex-col gap-4 rounded-xl border border-border bg-surface p-4">
       <CardHeader title="Google (GA4 și Search Console)" subtitle="O cheie de service account pentru toate site-urile clientului." connection={connection} />
       {email && (
         <div className="flex flex-col gap-1.5 rounded-lg bg-surface-2 px-3 py-2.5">
@@ -259,7 +259,7 @@ function TokenAccountCard({ spec, tenantId, connection, onChanged }: { spec: Tok
   }
 
   return (
-    <article aria-label={spec.aria} className="flex flex-col gap-4 rounded-xl border border-border bg-surface p-4 shadow-1">
+    <article aria-label={spec.aria} className="flex flex-col gap-4 rounded-xl border border-border bg-surface p-4">
       <CardHeader title={spec.title} subtitle={spec.subtitle} connection={connection} />
       {connection && (
         <p className="text-[12.5px] text-text-2">
@@ -361,7 +361,7 @@ function OAuthAccountCard({ spec, tenantId, connection, onChanged }: { spec: OAu
   }
 
   return (
-    <article aria-label={spec.aria} className="flex flex-col gap-4 rounded-xl border border-border bg-surface p-4 shadow-1">
+    <article aria-label={spec.aria} className="flex flex-col gap-4 rounded-xl border border-border bg-surface p-4">
       <CardHeader title={spec.title} subtitle={spec.subtitle} connection={connection} />
       {connection && (
         <p className="text-[12.5px] text-text-2">

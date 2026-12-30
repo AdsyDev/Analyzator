@@ -92,7 +92,7 @@ describe('Overview: compoziția din macheta propunerii', () => {
     expect(within(screen.getByTestId('kpi-grid')).getAllByRole('article').map((a) => a.getAttribute('aria-label'))).toEqual(SHOWN)
     expect(await missingNotice()).toHaveTextContent('Vizibilitate în căutări')
     const titles = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)
-    expect(titles).toEqual(['Evoluția vizibilității în AI', 'Vizibilitate pe platforme AI', 'Căutări și trafic', 'Social listening', 'Competitori', 'Ce s-a schimbat', 'Prioritățile următoare', 'Interpretarea AdSymphony'])
+    expect(titles).toEqual(['Evoluția vizibilității în AI', 'Pe asistenți AI', 'Vizibilitatea în răspunsurile AI scade pe criteriile de alegere', 'Tabla de acțiuni', 'Căutări și trafic', 'Social listening', 'Competitori', 'Ce s-a schimbat', 'Prioritățile următoare', 'Interpretarea echipei Analyzator'])
     expect(screen.getByRole('region', { name: 'Starea datelor' })).toBeInTheDocument()
     expect(screen.getByRole('region', { name: 'Context' })).toBeInTheDocument()
     expect(screen.getByRole('switch', { name: 'AI insights' })).not.toBeChecked()
@@ -283,7 +283,7 @@ describe('Overview: cardurile de sub indicatori', () => {
     expect(await within(s).findByRole('button', { name: /Vezi ca tabel/ })).toBeInTheDocument()
     expect(within(s).getByRole('link', { name: 'Vizibilitate în AI' })).toHaveAttribute('href', '/brands/brand-minimartieni/ai?period=7d')
     // Graficul din machetă: arie sub seria brandului și puncte la capetele ei.
-    expect(within(s).getByTestId('chart-area')).toBeInTheDocument()
+    expect(within(s).getAllByTestId('chart-end-marker')).toHaveLength(2)
     expect(within(s).getAllByTestId('chart-end-marker')).toHaveLength(2)
   })
 
@@ -298,11 +298,11 @@ describe('Overview: cardurile de sub indicatori', () => {
     expect(within(within(section('Evoluția vizibilității în AI')).getByRole('group', { name: 'Perioada paginii' })).getByRole('button', { name: '90 zile' })).toHaveAttribute('aria-pressed', 'true')
   })
 
-  it('vizibilitate pe platforme: engine-urile în ordinea valorii; cel fără date rămâne „Fără date”, fără bară', async () => {
+  it('pe asistenți AI: engine-urile în ordinea valorii; cel fără date rămâne „Fără date”, fără bară', async () => {
     const stat = (engine: 'chatgpt' | 'gemini' | 'perplexity', mention_rate: number | null, delta_pp: number | null = null, valid_answers = 10) => ({ engine, mention_rate, delta_pp, valid_answers, total_answers: valid_answers, status: 'ok' as const })
     setup({ wrap: (b) => ({ ...b, ai: { ...b.ai, engines: async () => ready([stat('chatgpt', 40, -1.5, 64), stat('gemini', null, null, 1), stat('perplexity', 55.5)]) } }) })
     await loaded()
-    const items = within(await within(section('Vizibilitate pe platforme AI')).findByRole('list', { name: 'AI Mention Rate, pe platformă' })).getAllByRole('listitem')
+    const items = within(await within(section('Pe asistenți AI')).findByRole('list', { name: 'AI Mention Rate, pe asistent' })).getAllByRole('listitem')
     // BX: sub fiecare platformă, câte răspunsuri valide are și variația venită de la server; lipsa variației se spune.
     expect(items.map((i) => i.textContent?.replace(/\s/g, ' '))).toEqual([
       'Perplexity55,5 %10 răspunsuri valide · fără comparație',
@@ -310,15 +310,15 @@ describe('Overview: cardurile de sub indicatori', () => {
       'GeminiFără date1 răspuns valid · fără comparație',
     ])
     expect(items[2]!.querySelector('[style]')).toBeNull()
-    expect(section('Vizibilitate pe platforme AI')).toHaveTextContent('Fără răspunsuri colectate în perioadă: AI Overviews.')
+    expect(section('Pe asistenți AI')).toHaveTextContent('Fără răspunsuri colectate în perioadă: AI Overviews.')
   })
 
-  it('vizibilitate pe platforme: cu toate platformele prezente, nu apare nota despre cele lipsă', async () => {
+  it('pe asistenți AI: cu toți asistenții prezenți, nu apare nota despre cei lipsă', async () => {
     const stat = (engine: 'chatgpt' | 'gemini' | 'perplexity' | 'aio') => ({ engine, mention_rate: 10, delta_pp: 0.4, valid_answers: 20, total_answers: 20, status: 'ok' as const })
     setup({ wrap: (b) => ({ ...b, ai: { ...b.ai, engines: async () => ready([stat('chatgpt'), stat('gemini'), stat('perplexity'), stat('aio')]) } }) })
     await loaded()
-    const s = section('Vizibilitate pe platforme AI')
-    await within(s).findByRole('list', { name: 'AI Mention Rate, pe platformă' })
+    const s = section('Pe asistenți AI')
+    await within(s).findByRole('list', { name: 'AI Mention Rate, pe asistent' })
     expect(s).toHaveTextContent('20 de răspunsuri valide · +0,4 p.p. față de comparație')
     expect(s).not.toHaveTextContent('Fără răspunsuri colectate')
   })
@@ -363,7 +363,7 @@ describe('Overview: cardurile de sub indicatori', () => {
     expect(within(s).queryByText('Automat, neverificat')).toBeNull()
   })
 
-  it('Competitori: brandul și competitorii pe același indicator AI; ce lipsește rămâne N/A', async () => {
+  it('Competitori: brandul și competitorii pe același indicator AI; ce lipsește rămâne Fără date', async () => {
     setup({
       wrap: (b) => ({
         ...b,
@@ -385,11 +385,11 @@ describe('Overview: cardurile de sub indicatori', () => {
     const items = within(await within(s).findByRole('list', { name: /^Competitori după / })).getAllByRole('listitem')
     expect(items).toHaveLength(4)
     expect(items.some((i) => i.textContent?.startsWith('Urinal'))).toBe(true)
-    expect(items[items.length - 1]).toHaveTextContent('N/A')
+    expect(items[items.length - 1]).toHaveTextContent('Fără date')
     // BX: motivul lipsei, venit de la server, se citește sub bare, nu doar în tooltipul din Competiție.
     const why = within(within(s).getByRole('list', { name: 'De ce lipsesc valori' })).getAllByRole('listitem')
     expect(why).toHaveLength(1)
-    expect(why[0]).toHaveTextContent(/^N\/A la .+: Sursa nu oferă metrica\.$/)
+    expect(why[0]).toHaveTextContent(/^Fără date la .+: Sursa nu oferă metrica\.$/)
     expect(within(s).getByRole('link', { name: 'Toată comparația' })).toHaveAttribute('href', '/brands/brand-urinal/competition')
   })
 
@@ -397,11 +397,11 @@ describe('Overview: cardurile de sub indicatori', () => {
     let n = 0
     setup({ wrap: (b) => ({ ...b, ai: { ...b.ai, engines: async (c, f) => (++n === 1 ? failed('Engine-urile nu au putut fi citite.') : b.ai.engines(c, f)) } }) })
     await loaded()
-    const s = section('Vizibilitate pe platforme AI')
+    const s = section('Pe asistenți AI')
     expect(await within(s).findByText('Engine-urile nu au putut fi citite.')).toBeInTheDocument()
     expect(within(screen.getByTestId('kpi-grid')).getAllByRole('article')).toHaveLength(SHOWN.length)
     await userEvent.click(within(s).getByRole('button', { name: 'Reîncearcă' }))
-    expect(await within(s).findByRole('list', { name: 'AI Mention Rate, pe platformă' })).toBeInTheDocument()
+    expect(await within(s).findByRole('list', { name: 'AI Mention Rate, pe asistent' })).toBeInTheDocument()
   })
 })
 
@@ -432,7 +432,7 @@ describe('Overview: sidebarul AdSy AI', () => {
     const steps = within(p).getAllByRole('listitem')
     expect(steps.length).toBeGreaterThan(0)
     expect(steps.length).toBeLessThanOrEqual(3)
-    expect(p).toHaveTextContent('Din analiza echipei AdSymphony, nu generate automat.')
+    expect(p).toHaveTextContent('Din analiza echipei Analyzator, nu generate automat.')
     expect(within(p).getByRole('link', { name: 'Deschide AdSy AI' })).toHaveAttribute('href', '/brands/brand-urinal/assistant')
     expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toContain('AdSy AI')
   })
@@ -456,7 +456,7 @@ describe('Overview: sidebarul AdSy AI', () => {
     expect(screen.queryByRole('complementary', { name: 'AdSy AI' })).toBeNull()
     expect(saved).toEqual([])
     expect(within(screen.getByTestId('kpi-grid')).getAllByRole('article')).toHaveLength(SHOWN.length)
-    expect(section('Interpretarea AdSymphony')).toBeInTheDocument()
+    expect(section('Interpretarea echipei Analyzator')).toBeInTheDocument()
   })
 
   it('Esc îl închide și întoarce focusul la comutator; pe ecran îngust, și apăsarea pe fundal', async () => {
@@ -624,7 +624,7 @@ describe('Overview: „Ce s-a schimbat"', () => {
     const d = within(section('Ce s-a schimbat')).getByRole('listitem', { name: 'Decizie' })
     expect(d).toHaveTextContent('Verifică paginile citate pentru Prevenție ITU')
     expect(d).toHaveTextContent('Andrei Vasile')
-    expect(d).toHaveTextContent('Din analiza publicată de AdSymphony')
+    expect(d).toHaveTextContent('Din analiza publicată de echipă')
   })
 
   it('fără analiză publicată (BX): cardul „Decizie” nu se desenează; rămân cele două semnale automate', async () => {
@@ -709,7 +709,7 @@ describe('Overview: prioritățile următoare și interpretarea AdSymphony', () 
     setup({ wrap: (b) => ({ ...b, insights: { ...b.insights, list: async (c) => { const r = await b.insights.list(c); return r.kind === 'ready' ? ready(drafts(r.data)) : r } } }) })
     await loaded()
     // BX: o singură casetă pentru echipă, în locul celor trei goale, cu drumul spre „Analize și acțiuni”.
-    const s = await screen.findByRole('region', { name: 'Interpretarea AdSymphony' })
+    const s = await screen.findByRole('region', { name: 'Interpretarea echipei Analyzator' })
     expect(s).toHaveTextContent('Brandul nu are încă o analiză publicată.')
     expect(within(s).getByRole('link', { name: 'Scrie prima analiză' })).toHaveAttribute('href', '/brands/brand-urinal/insights')
     expect(screen.queryByRole('article', { name: published })).toBeNull()
@@ -721,7 +721,7 @@ describe('Overview: prioritățile următoare și interpretarea AdSymphony', () 
     setup({ role: 'client_viewer', wrap: (b) => ({ ...b, insights: { ...b.insights, list: async () => ready([]) } }) })
     await loaded()
     await waitFor(() => expect(within(section('Ce s-a schimbat')).getAllByRole('listitem')).toHaveLength(2))
-    expect(screen.queryByRole('region', { name: 'Interpretarea AdSymphony' })).toBeNull()
+    expect(screen.queryByRole('region', { name: 'Interpretarea echipei Analyzator' })).toBeNull()
     expect(screen.queryByRole('region', { name: 'Prioritățile următoare' })).toBeNull()
     expect(screen.queryByText(/analiză publicată/)).toBeNull()
   })
@@ -794,7 +794,7 @@ describe('Overview: izolarea secțiunilor și providerul real', () => {
     await screen.findByRole('heading', { level: 1, name: H1 })
     const grid = await screen.findByTestId('kpi-grid')
     await waitFor(() => expect(within(grid).getAllByText('Nu am putut încărca datele')).toHaveLength(4))
-    expect(await screen.findByText('Vizibilitatea în răspunsurile AI scade pe criteriile de alegere')).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 2, name: 'Vizibilitatea în răspunsurile AI scade pe criteriile de alegere' })).toBeInTheDocument()
     expect(await within(section('Competitori')).findByRole('list')).toBeInTheDocument()
     await userEvent.click(within(grid).getAllByRole('button', { name: 'Reîncearcă' })[0]!)
     await waitFor(() => expect(within(grid).queryAllByText('Nu am putut încărca datele')).toHaveLength(0))

@@ -52,7 +52,7 @@ export function StatCard({ label, definition, valueText, deltaText = null, delta
 
   return (
     // Sub `sm` (telefon), compact ca KpiCard: eticheta și starea sus, valoarea și variația jos.
-    <article aria-label={label} data-status={status} className="flex h-full flex-col gap-3 rounded-xl border border-border bg-surface px-4 pb-3 pt-4 shadow-1 max-sm:grid max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:items-start max-sm:gap-x-3 max-sm:gap-y-2 max-sm:pt-3">
+    <article aria-label={label} data-status={status} className="flex h-full flex-col gap-3 rounded-xl border border-border bg-surface px-[22px] pb-4 pt-5 max-sm:px-4 max-sm:grid max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:items-start max-sm:gap-x-3 max-sm:gap-y-2 max-sm:pt-3">
       <div className="flex min-h-5 flex-wrap items-center gap-1.5 max-sm:col-start-1 max-sm:row-start-1 max-sm:min-h-6">
         {(category || detail) && (
           <span className="flex basis-full items-center justify-between gap-2 max-sm:hidden">
@@ -60,7 +60,7 @@ export function StatCard({ label, definition, valueText, deltaText = null, delta
             {detail && <span className="flex-none">{detail}</span>}
           </span>
         )}
-        <span className="text-[13px] font-semibold leading-snug text-text-2">{label}</span>
+        <span className="text-[14px] font-medium leading-snug text-text-2">{label}</span>
         <InfoTip>{definition}</InfoTip>
       </div>
       {loading ? (
@@ -79,15 +79,15 @@ export function StatCard({ label, definition, valueText, deltaText = null, delta
       ) : (
         <div className="flex flex-1 flex-col gap-1.5 max-sm:col-span-2 max-sm:row-start-2">
           <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
-            <span className="font-display text-[28px] font-semibold leading-none tracking-[-0.02em] tabular-nums max-sm:text-[24px]">{valueText}</span>
+            <span className="font-display text-[36px] leading-none tabular-nums max-sm:text-[28px]">{valueText}</span>
             {deltaText && Icon && (
-              <span className={cn('inline-flex items-center gap-0.5 whitespace-nowrap text-[13px] font-semibold leading-none tabular-nums', tone)}>
+              <span className={cn('inline-flex items-center gap-0.5 whitespace-nowrap text-[14px] font-medium leading-none tabular-nums', tone)}>
                 <Icon size={12} weight="bold" aria-hidden="true" />
                 {deltaText}
               </span>
             )}
           </div>
-          {compareLabel && deltaText && <span className="text-[12px] leading-tight text-text-2 max-sm:hidden">{compareLabel}</span>}
+          {compareLabel && deltaText && <span className="font-mono text-[12px] leading-tight text-text-3 max-sm:hidden">{compareLabel}</span>}
           {note && (
             <p className="flex items-start gap-1.5 text-[12px] leading-snug text-text-2">
               {status === 'partial' && <WarningIcon size={13} className="mt-px flex-none text-warn-text" aria-hidden="true" />}

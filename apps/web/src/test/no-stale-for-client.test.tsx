@@ -115,7 +115,7 @@ describe('clientul nu vede mesajele despre date întârziate (decizia AV)', () =
     expect(within(container).getByText('Parțial')).toBeInTheDocument()
   })
 
-  it('tabelul de comparație: o celulă întârziată fără valoare rămâne „N/A”, fără motiv, pentru client', () => {
+  it('tabelul de comparație: o celulă întârziată fără valoare rămâne „Fără date”, fără motiv, pentru client', () => {
     const cell = metric({ status: 'stale', value: null, absolute_change: null, relative_change: null, data_as_of: '2026-11-24' })
     const table = (agency: boolean) =>
       render(
@@ -127,7 +127,7 @@ describe('clientul nu vede mesajele despre date întârziate (decizia AV)', () =
     expect(shown()).toMatch(STALE_TEXT)
     agency.unmount()
     table(false)
-    expect(screen.getAllByText(/N\/A/).length).toBeGreaterThan(0)
+    expect(screen.getAllByText(/Fără date/).length).toBeGreaterThan(0)
     expect(shown()).not.toMatch(STALE_TEXT)
   })
 })

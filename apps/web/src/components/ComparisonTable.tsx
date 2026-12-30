@@ -127,7 +127,7 @@ function CellValue({ row, column, best }: { row: ComparisonRow; column: Comparis
     </span>
   ) : (
     <span title={reason ?? undefined} className="text-text-3">
-      N/A
+      Fără date
       {reason && <span className="sr-only">: {reason}</span>}
     </span>
   )
@@ -199,7 +199,7 @@ export function ComparisonTable({ caption, columns, groups, setVersion, effectiv
                       }
                       fields={columns.map((c) => ({
                         key: c.key,
-                        label: <span className={cn(c.kind === 'brand' && 'font-semibold text-lav-text')}>{c.full}</span>,
+                        label: <span className={cn(c.kind === 'brand' && 'font-semibold text-accent-text')}>{c.full}</span>,
                         value: (
                           <span className={cn(best === c.key && 'font-semibold text-accent-text')}>
                             <CellValue row={r} column={c} best={best} />
@@ -214,7 +214,7 @@ export function ComparisonTable({ caption, columns, groups, setVersion, effectiv
           ))}
         </div>
       ) : (
-        <div className="scroll-x relative rounded-xl border border-border shadow-1">
+        <div className="scroll-x relative rounded-xl border border-border">
           <table className="w-full border-collapse text-[13px]">
             <caption className="sr-only">{caption}</caption>
             <thead>
@@ -222,7 +222,7 @@ export function ComparisonTable({ caption, columns, groups, setVersion, effectiv
                 {/* Prima coloană rămâne pe loc la derularea orizontală (telefon): metrica e mereu lângă valori. */}
                 <th scope="col" className="sticky left-0 z-[1] bg-surface-2 px-4 py-2.5 text-left text-[12px] font-semibold">Metrică</th>
                 {columns.map((c) => (
-                  <th key={c.key} scope="col" title={c.full} className={cn('px-4 py-2.5 text-right text-[12px] font-semibold', c.kind === 'brand' && 'text-lav-text')}>
+                  <th key={c.key} scope="col" title={c.full} className={cn('px-4 py-2.5 text-right text-[12px] font-semibold', c.kind === 'brand' && 'text-accent-text')}>
                     <span aria-hidden="true">{c.short}</span>
                     <span className="sr-only">{c.full}</span>
                   </th>
@@ -265,7 +265,7 @@ export function ComparisonTable({ caption, columns, groups, setVersion, effectiv
       <div className="flex flex-col gap-1 text-[12px] leading-snug text-text-2">
         {anyBest && <p>Cea mai bună valoare pe rând e marcată doar când toate celulele rândului au date complete.</p>}
         {reasons.map((r) => (
-          <p key={r}>N/A: {r}</p>
+          <p key={r}>Fără date: {r}</p>
         ))}
         {partials.map((r) => (
           <p key={r}>Date parțiale: {r}</p>

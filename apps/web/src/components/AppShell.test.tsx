@@ -115,9 +115,11 @@ describe('AppShell', () => {
     expect(within(nav).getByRole('link', { name: 'Paid media' })).toHaveAttribute('href', '/brands/b1/paid?period=7d')
   })
 
-  it('linia ondulată de sub bara de sus e decor, ascunsă cititoarelor de ecran', () => {
+  it('contururile din bara laterală sunt decor, ascunse cititoarelor de ecran; sigla are nume', () => {
     setup()
-    expect(screen.getByTestId('scroll-wave')).toHaveAttribute('aria-hidden', 'true')
+    const side = screen.getByRole('navigation', { name: 'Module' }).closest('aside')!
+    expect(side.querySelector('img[alt=""]')).toHaveAttribute('aria-hidden', 'true')
+    expect(within(side).getByRole('img', { name: 'Analyzator' })).toBeInTheDocument()
   })
 
   it('agency_admin vede Administrare', () => {

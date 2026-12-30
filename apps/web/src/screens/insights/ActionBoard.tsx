@@ -20,10 +20,10 @@ import { ACTION_STEP } from './InsightEditor'
  * fără butoane, și doar acțiunile pe care i le dă serverul.
  */
 
-const COLUMNS: ReadonlyArray<{ state: Exclude<BoardState, 'cancelled'>; title: string; empty: (days: number) => string }> = [
-  { state: 'open', title: 'Deschise', empty: () => 'Nicio acțiune deschisă.' },
-  { state: 'in_progress', title: 'În lucru', empty: () => 'Nicio acțiune în lucru.' },
-  { state: 'closed', title: 'Încheiate', empty: (days) => `Nicio acțiune încheiată în ultimele ${days} de zile.` },
+const COLUMNS: ReadonlyArray<{ state: Exclude<BoardState, 'cancelled'>; title: string; tint: string; empty: (days: number) => string }> = [
+  { state: 'open', title: 'Deschise', tint: 'bg-warn-soft text-warn-text', empty: () => 'Nicio acțiune deschisă.' },
+  { state: 'in_progress', title: 'În lucru', tint: 'bg-accent-soft text-accent-text', empty: () => 'Nicio acțiune în lucru.' },
+  { state: 'closed', title: 'Încheiate', tint: 'bg-pos-soft text-pos-text', empty: (days) => `Nicio acțiune încheiată în ultimele ${days} de zile.` },
 ]
 const STATE_LABEL: Record<BoardState, { label: string; tone: ChipTone }> = {
   open: { label: 'Deschisă', tone: 'neutral' },
@@ -81,9 +81,9 @@ function Board({ board: d, onStep, busy }: { board: ActionBoard; onStep: Props['
           const total = d.counts[col.state]
           return (
             <section key={col.state} aria-labelledby={`board-${col.state}`} data-testid="board-column" data-state={col.state} className="flex min-w-0 flex-col gap-2.5 rounded-xl bg-surface-2 p-3">
-              <h3 id={`board-${col.state}`} className="flex items-baseline justify-between gap-2 px-0.5 text-[15px] font-semibold">
+              <h3 id={`board-${col.state}`} className={`flex items-center justify-between gap-2 rounded-lg px-3.5 py-2.5 text-[15px] font-medium ${col.tint}`}>
                 {col.title}
-                <span className="text-[12.5px] font-normal tabular-nums text-text-2" aria-label={`${formatInteger(total)} ${total === 1 ? 'acțiune' : 'acțiuni'}`}>
+                <span className="text-[20px] leading-none tabular-nums" aria-label={`${formatInteger(total)} ${total === 1 ? 'acțiune' : 'acțiuni'}`}>
                   {formatInteger(total)}
                 </span>
               </h3>
@@ -111,7 +111,7 @@ function Notes({ board: d }: { board: ActionBoard }) {
     <div className="flex flex-col gap-1 text-[12.5px] leading-snug text-text-2">
       <p>{`„Deschise” și „În lucru” arată starea de acum. „Încheiate” sunt acțiunile încheiate în ultimele ${d.window.days} de zile. Tabla nu depinde de perioada aleasă în pagină.`}</p>
       {d.counts.cancelled > 0 && <p>{d.counts.cancelled === 1 ? 'O acțiune anulată în aceeași perioadă apare doar în tabel.' : `${formatInteger(d.counts.cancelled)} acțiuni anulate în aceeași perioadă apar doar în tabel.`}</p>}
-      {!d.can_edit && <p>Doar echipa agenției mută acțiunile dintr-o coloană în alta.</p>}
+      {!d.can_edit && <p>Doar echipa Analyzator mută acțiunile dintr-o coloană în alta.</p>}
     </div>
   )
 }
@@ -134,7 +134,7 @@ function Card({ action: a, canEdit, onStep, busy }: { action: BoardAction; canEd
   const row = 'contents'
   const dt = 'text-text-2'
   return (
-    <li data-testid="board-card" className="flex flex-col gap-2 rounded-lg border border-border bg-surface p-3 shadow-1">
+    <li data-testid="board-card" className="flex flex-col gap-2 rounded-lg border border-border bg-surface p-3">
       <div className="flex flex-wrap items-start gap-1.5">
         <h4 className="min-w-0 flex-1 basis-40 text-[13.5px] font-semibold leading-snug">{a.title}</h4>
         {a.overdue && <StatusChip tone="neg">Întârziată</StatusChip>}

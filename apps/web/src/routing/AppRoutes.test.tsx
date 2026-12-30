@@ -105,12 +105,12 @@ describe('rute de brand', () => {
 
   it.each([
     ['overview', 'Imaginea completă a brandului', /Vizibilitate, reputație și oportunități într-un singur loc/],
-    ['ai', 'Vizibilitate în AI', /răspunsurile asistenților AI/],
+    ['ai', 'Ce spun asistenții AI despre brand', /Aceleași întrebări, puse în fiecare săptămână/],
     ['seo', 'Căutări și SEO', /Prezența în Google/],
     ['traffic', 'Trafic și conversii', /Ce se întâmplă după click/],
-    ['listening', 'Social listening', /sentimentul verificat de echipa AdSymphony/],
+    ['listening', 'Social listening', /sentimentul verificat de echipa Analyzator/],
     ['competition', 'Competiție', /setul de competitori/],
-    ['insights', 'Analize și acțiuni', /Interpretările echipei AdSymphony/],
+    ['insights', 'Ce am aflat și ce e de făcut', /echipa scrie concluzia, atașează dovezile/],
   ])('modulul %s are titlul și subtitlul din design', async (segment, title, subtitle) => {
     setup(`/brands/brand-urinal/${segment}`)
     expect(await screen.findByRole('heading', { level: 1, name: title })).toBeInTheDocument()
@@ -119,7 +119,7 @@ describe('rute de brand', () => {
 
   it('titlul documentului conține modulul și brandul', async () => {
     setup('/brands/brand-urinal/ai')
-    await screen.findByRole('heading', { level: 1, name: 'Vizibilitate în AI' })
+    await screen.findByRole('heading', { level: 1, name: 'Ce spun asistenții AI despre brand' })
     expect(document.title).toBe('Vizibilitate în AI · Urinal · Analyzator')
   })
 
@@ -229,7 +229,7 @@ describe('filtre în URL', () => {
 
   it('un filtru care nu aparține modulului nu are efect (device pe AI)', async () => {
     setup('/brands/brand-urinal/ai?device=mobile')
-    await screen.findByRole('heading', { level: 1, name: 'Vizibilitate în AI' })
+    await screen.findByRole('heading', { level: 1, name: 'Ce spun asistenții AI despre brand' })
     expect(screen.queryByRole('group', { name: 'Filtre active' })).toBeNull()
   })
 
@@ -425,7 +425,7 @@ describe('previzualizare: rol comutabil', () => {
 describe('accesibilitate', () => {
   it('„Sari la conținut" duce la zona principală', async () => {
     setup('/brands/brand-urinal/ai')
-    await screen.findByRole('heading', { level: 1, name: 'Vizibilitate în AI' })
+    await screen.findByRole('heading', { level: 1, name: 'Ce spun asistenții AI despre brand' })
     expect(screen.getByRole('link', { name: 'Sari la conținut' })).toHaveAttribute('href', '#main')
   })
 })

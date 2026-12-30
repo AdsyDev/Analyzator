@@ -63,10 +63,19 @@ const CHIPS: Array<[string, string]> = [
   ['--text-2', '--neutral-soft'],
   ['--pv', '--pv-soft'],
 ]
-/** Perechi fixe: butoanele pline, bara laterală, elementul activ din meniu. */
+/** Perechi fixe: butoanele, bara laterală, elementul activ din meniu, analiza lunii și treptele scării de intensitate folosite cu text (1-5). */
 const PAIRS: Array<[string, string]> = [
   ['--on-accent', '--accent-btn'],
-  ['--on-accent', '--accent'],
+  ['--on-accent', '--accent-btn-hover'],
+  ['--accent-btn', '--surface'],
+  ['--hero-text', '--hero-bg'],
+  ['--hero-soft', '--hero-bg'],
+  ['--hero-label', '--hero-bg'],
+  ['--on-q', '--q1'],
+  ['--on-q', '--q2'],
+  ['--on-q', '--q3'],
+  ['--on-q', '--q4'],
+  ['--on-q-strong', '--q5'],
   ['--side-text', '--side-bg'],
   ['--side-text-strong', '--side-bg'],
   ['--side-label', '--side-bg'],

@@ -50,7 +50,7 @@ const gapColumns: Column<CompetitionGap>[] = [
 
 function Matrix({ state, onRetry }: { state: AsyncState<ProviderResult<CompetitionMatrix>>; onRetry: () => void }) {
   return (
-    <Section id="matrix" title="Matricea comparativă" description="Brandul și competitorii validați, pe aceleași definiții și perioade. N/A înseamnă că metrica nu este disponibilă pentru acea entitate; nu este zero.">
+    <Section id="matrix" title="Matricea comparativă" description="Brandul și competitorii validați, pe aceleași definiții și perioade. „Fără date” înseamnă că metrica nu este disponibilă pentru acea entitate; nu este zero.">
       <Resolved state={state} onRetry={onRetry} loadingLabel="Se încarcă matricea" skeletonClass="h-80">
         {(m) => {
           const { columns, groups } = toComparison(m)

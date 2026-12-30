@@ -96,7 +96,7 @@ describe('FilterBar', () => {
     const { onChange, onReset } = setup(value)
     const group = screen.getByRole('group', { name: 'Filtre active' })
     expect(within(group).getByText('Ultimele 7 zile')).toBeInTheDocument()
-    expect(within(group).getByText('vs anul trecut')).toBeInTheDocument()
+    expect(within(group).getByText('față de anul trecut')).toBeInTheDocument()
     expect(within(group).getByText('Device: Mobil')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Elimină filtrul Device: Mobil' }))
     expect(onChange).toHaveBeenCalledWith({ filters: { device: 'all' } })
@@ -129,7 +129,7 @@ describe('FilterBar', () => {
     it('rezumatul are perioada, intervalul, comparația și câte filtre sunt active (cât chipurile)', () => {
       setup({ ...base, filters: { device: 'mobile' } })
       const btn = screen.getByRole('button', { name: /^Filtre:/ })
-      expect(btn).toHaveAccessibleName(/Ultimele 28 de zile, 8 sept\.?\s-\s5 oct\.?\s2026, vs perioada anterioară, 1 filtru activ$/)
+      expect(btn).toHaveAccessibleName(/Ultimele 28 de zile, 8 sept\.?\s-\s5 oct\.?\s2026, față de perioada anterioară, 1 filtru activ$/)
       expect(btn).toHaveAttribute('aria-haspopup', 'dialog')
       cleanup()
       setup({ ...base, period: { preset: '7d', from: '2026-09-29', to: '2026-10-05' }, filters: { device: 'mobile' } })

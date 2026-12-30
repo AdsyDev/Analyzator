@@ -10,6 +10,7 @@ import { sharedSearch } from '../../lib/period'
 import { useLayout, type LayoutContext } from '../../routing/AppLayout'
 import { AssistantPanel } from './AssistantPanel'
 import { AiTrendCard, CompetitorsCard, ListeningCard, PlatformsCard, SeoTrafficCard } from './BoardCards'
+import { ActionCounts, MonthHero } from './MonthCards'
 import { ContextBar } from './ContextBar'
 import { EvidenceHost, type EvidenceTarget } from '../shared/EvidenceHost'
 import { LatestInsight, Opportunities } from './InsightSections'
@@ -21,7 +22,7 @@ const ALL_ENGINES = { engine: null, group: null } as const
 
 /**
  * Overview, în compoziția din macheta propunerii („Imaginea completă a brandului”): șase indicatori, evoluția
- * vizibilității AI și vizibilitatea pe platforme, apoi SEO și trafic, Social listening și Competitori. AdSy AI e un
+ * vizibilității AI și vizibilitatea pe asistenți, analiza lunii lângă tabla de acțiuni, apoi SEO și trafic, Social listening și Competitori. AdSy AI e un
  * sidebar în dreapta, deschis din comutatorul „AI insights” de lângă titlu; nu e prezent permanent. Dedesubt rămân „Ce s-a schimbat”, prioritățile și interpretarea echipei. Toate datele vin prin provideri;
  * fiecare secțiune are stările ei de încărcare, eroare și starea „fără sursă” (decizia AG), deci o sursă lentă nu blochează restul.
  * Nu există un scor general de brand și nicio valoare demonstrativă.
@@ -43,6 +44,7 @@ function OverviewContent({ brand, ctx, user, aiPanel }: { brand: Brand; ctx: Que
   const { byKey, loaded: registryLoaded } = useDefinitions(TREND_KEYS)
   const trends = useTrends(ctx, TREND_KEYS)
   const insights = useAsync(() => providers.insights.list(ctx), [providers, key])
+  const actions = useAsync(() => providers.insights.summary(brand.id), [providers, brand.id])
   const sentiment = useAsync(() => providers.mentions.sentiment(ctx), [providers, key])
   const matrix = useAsync(() => providers.competition.matrix(ctx), [providers, key])
   const engines = useAsync(() => providers.ai.engines(ctx, ALL_ENGINES), [providers, key])
@@ -67,6 +69,11 @@ function OverviewContent({ brand, ctx, user, aiPanel }: { brand: Brand; ctx: Que
         <div className="grid grid-cols-1 gap-5 @5xl:grid-cols-3">
           <AiTrendCard ctx={ctx} trends={trends.state} label={byKey.get(AI_TREND_KEY)?.label ?? 'Share of voice în AI'} onRetry={trends.reload} href={href('ai')} />
           <PlatformsCard state={engines.state} onRetry={engines.reload} href={href('ai')} />
+        </div>
+        {/* Dacă una dintre cele două nu are ce arăta, cealaltă ia tot rândul. */}
+        <div className="grid grid-cols-1 gap-5 empty:hidden @4xl:grid-cols-3 @4xl:*:first:col-span-2 @4xl:*:only:col-span-3 @4xl:[&:has(>[hidden])>*]:col-span-3">
+          <MonthHero state={insights.state} href={href('insights')} />
+          <ActionCounts state={actions.state} onRetry={actions.reload} href={href('insights')} />
         </div>
         <div className="grid grid-cols-1 gap-5 @4xl:grid-cols-3">
           <SeoTrafficCard metrics={metrics.state} definitions={byKey} trends={trends.state} onRetry={metrics.reload} onRetryTrends={trends.reload} href={href('seo')} />

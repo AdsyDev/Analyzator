@@ -1,4 +1,3 @@
-import { useId } from 'react'
 import { continuousRuns, linePath } from '../lib/chartPath'
 
 interface SparklineProps {
@@ -11,11 +10,10 @@ interface SparklineProps {
 }
 
 /**
- * Linie mică, netedă, cu arie în degrade și punct pe ultima valoare. E o ilustrare a formei seriei: nu are axe și nu
+ * Linie mică, dreaptă între puncte, cu arie palidă și punct pe ultima valoare. E o ilustrare a formei seriei: nu are axe și nu
  * calculează nimic. Valorile exacte stau în graficul complet al modulului, spre care duce cardul.
  */
 export function Sparkline({ label, values, color = 'var(--accent)', height = 72 }: SparklineProps) {
-  const uid = useId()
   const present = values.filter((v): v is number => v !== null && v !== undefined)
   if (present.length === 0) return null
   const n = values.length
@@ -28,22 +26,16 @@ export function Sparkline({ label, values, color = 'var(--accent)', height = 72 
 
   // Porțiunile continue: fiecare are linia ei și aria ei, ca un gol să rămână gol.
   const runs = continuousRuns(values)
-  const line = (idx: number[]) => linePath(idx.map((i) => ({ x: X(i), y: Y(values[i] as number) })), true)
+  const line = (idx: number[]) => linePath(idx.map((i) => ({ x: X(i), y: Y(values[i] as number) })))
   const lastRun = runs[runs.length - 1]!
   const last = lastRun[lastRun.length - 1]!
 
   return (
     <div role="img" aria-label={label} className="relative w-full" style={{ height }}>
       <svg viewBox={`0 0 1000 ${height}`} preserveAspectRatio="none" aria-hidden="true" className="absolute inset-0 size-full overflow-visible">
-        <defs>
-          <linearGradient id={`${uid}-fill`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" style={{ stopColor: color, stopOpacity: 0.3 }} />
-            <stop offset="100%" style={{ stopColor: color, stopOpacity: 0 }} />
-          </linearGradient>
-        </defs>
         {runs.map((idx) => (
           <g key={idx[0]}>
-            {idx.length > 1 && <path d={`${line(idx)} L${X(idx[idx.length - 1]!).toFixed(1)} ${height} L${X(idx[0]!).toFixed(1)} ${height} Z`} stroke="none" fill={`url(#${uid}-fill)`} />}
+            {idx.length > 1 && <path d={`${line(idx)} L${X(idx[idx.length - 1]!).toFixed(1)} ${height} L${X(idx[0]!).toFixed(1)} ${height} Z`} stroke="none" fillOpacity={0.08} style={{ fill: color }} />}
             <path d={line(idx)} fill="none" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" style={{ stroke: color }} />
           </g>
         ))}

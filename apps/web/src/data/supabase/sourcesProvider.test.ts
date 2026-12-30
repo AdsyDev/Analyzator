@@ -335,9 +335,9 @@ describe('sources.dataStatus (supabase, decizia AY)', () => {
   })
 
   it('refuzul serverului (42501: client sau fără acces la brand) e spus ca atare', async () => {
-    const { client } = fakeDataClient({ rpc: () => ({ error: { code: '42501', message: 'Starea datelor este disponibilă doar echipei agenției' } }) })
+    const { client } = fakeDataClient({ rpc: () => ({ error: { code: '42501', message: 'Starea datelor este disponibilă doar echipei Analyzator' } }) })
     const r = await createSupabaseSources(client, NOW).dataStatus(BRAND)
-    expect(r).toEqual({ kind: 'error', message: 'Starea datelor este disponibilă doar echipei agenției cu acces la acest brand.' })
+    expect(r).toEqual({ kind: 'error', message: 'Starea datelor este disponibilă doar echipei Analyzator cu acces la acest brand.' })
   })
 
   it('un răspuns în afara contractului e eroare, nu date ghicite', async () => {

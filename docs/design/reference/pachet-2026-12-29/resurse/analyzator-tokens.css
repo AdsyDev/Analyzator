@@ -1,0 +1,123 @@
+/* Analyzator: tokenuri de design pentru aplicație și site. Generat din tokens.json, 28 dec. 2026. */
+/* Fonturi: Geologica (100-900) și IBM Plex Mono (400, 500), de la Google Fonts. */
+@import url('https://fonts.googleapis.com/css2?family=Geologica:wght@100..900&family=IBM+Plex+Mono:wght@400;500&display=swap');
+
+:root, [data-theme="light"] {
+  --deep: #0214C0; /* Albastru adânc. Culoarea principală: fonduri pline, butoane, logo. Text alb pe el: 11,3:1. */
+  --violet: #9460F5; /* Violet. Semnătura brandului: coperți, final, evidențieri mari. Text alb doar de la 24 px în sus (4,0:1). */
+  --azure: #0358DA; /* Azur. Linkuri, elemente interactive, prima serie din grafice. */
+  --ink: #0A0E2A; /* Cerneală. Culoarea de scris pe hârtie: #0A0E2A în tema Luminos, albă în tema Noapte. Pe Violet, textul mic rămâne #0A0E2A în ambele teme. */
+  --night: #070B3A; /* Noapte. Fonduri închise liniștite: meniul aplicației, subsolul site-ului. */
+  --paper: #FFFFFF; /* Hârtie. Fondul pe care se citește: pagini și carduri. Albă în tema Luminos, #10164F în tema Noapte. */
+  --white: #FFFFFF; /* Alb. Textul și logoul de pe fondurile pline: Albastru adânc, Violet și Noapte. Nu se schimbă între teme. */
+  --surface-page: #F5F6FB; /* Ceață. Fondul paginilor de lucru din aplicație și al secțiunilor alternate. */
+  --surface-card: #FFFFFF; /* Fondul cardurilor. Aceeași valoare ca paper. */
+  --surface-sunken: #ECEEF7; /* Abur. Șine de bare, etichete neutre, zone adâncite. */
+  --line: #DDE1EE; /* Linie. Borduri de 1 px și separatoare. */
+  --text: #0A0E2A; /* Textul principal pe surface-page și surface-card. Aceeași valoare ca ink. */
+  --text-soft: #3A4160; /* Text secundar, paragrafe de sprijin. */
+  --text-muted: #5E6685; /* Piatră. Note și etichete; cel mai deschis gri permis pentru text (5,6:1 pe alb). */
+  --action: #0214C0; /* Fondul butonului principal. */
+  --on-action: #FFFFFF; /* Textul de pe butonul principal. */
+  --lavender: #EFE8FF; /* Lavandă. Fond de evidențiere, bannerul de date demonstrative. */
+  --highlight-text: #6E3FE0; /* Text violet mic pe fond deschis (6,1:1 pe alb). */
+  --ice: #E3EDFF; /* Gheață. Fond de evidențiere albastru, starea „în lucru”. */
+  --positive: #0E9F6E; /* Stare pozitivă, marcaj. Mereu cu pictogramă și cuvânt. */
+  --positive-text: #0B7A55; /* Text pentru starea pozitivă și pentru creșteri. */
+  --positive-bg: #E3F6EE; /* Fondul etichetei pozitive. */
+  --warning: #D98A00; /* Stare de atenție, marcaj. */
+  --warning-text: #8A5A00; /* Text pentru starea de atenție. */
+  --warning-bg: #FFF3D6; /* Fondul etichetei de atenție. */
+  --negative: #E0364F; /* Stare negativă, marcaj. */
+  --negative-text: #B4233A; /* Text pentru starea negativă și pentru scăderi. */
+  --negative-bg: #FDE8EC; /* Fondul etichetei negative. */
+  --series-1: #0358DA; /* Seria 1, Azur. Mereu brandul clientului. */
+  --series-2: #C98200; /* Seria 2, Ocru. */
+  --series-3: #9460F5; /* Seria 3, Violet. */
+  --series-4: #0A9B82; /* Seria 4, Jad. */
+  --series-5: #D9482B; /* Seria 5, Coral. */
+  --series-6: #B83DBA; /* Seria 6, Magenta. Peste șase serii, restul se adună în „Altele”. */
+  --seq-1: #EEF0FF; /* Intensitate, treapta cea mai mică (sub 15%). */
+  --seq-2: #D3D8FF; /* Intensitate, treapta 2. */
+  --seq-3: #AEB5FB; /* Intensitate, treapta 3. */
+  --seq-4: #858EF2; /* Intensitate, treapta 4. */
+  --seq-5: #5A63E4; /* Intensitate, treapta 5. De aici în sus textul din celulă este alb. */
+  --seq-6: #2E38D2; /* Intensitate, treapta 6. */
+  --seq-7: #0214C0; /* Intensitate, treapta cea mai mare. */
+  --shadow-screen: 0 30px 80px rgba(7, 11, 58, 0.28); /* Numai pentru o captură de aplicație așezată pe fond închis. Cardurile nu au umbră. */
+}
+
+[data-theme="dark"] {
+  --azure: #4C8DFF;
+  --ink: #FFFFFF;
+  --paper: #10164F;
+  --surface-page: #070B3A;
+  --surface-card: #10164F;
+  --surface-sunken: #0B1044;
+  --line: #2A3170;
+  --text: #FFFFFF;
+  --text-soft: #C9CEE8;
+  --text-muted: #9AA3CC;
+  --action: #FFFFFF;
+  --on-action: #0214C0;
+  --lavender: #2A1F66;
+  --highlight-text: #B9A2FF;
+  --ice: #12205E;
+  --positive: #2DC08D;
+  --positive-text: #5ADBAA;
+  --positive-bg: #0D3A36;
+  --warning: #E3A008;
+  --warning-text: #F2C14E;
+  --warning-bg: #3D2E0A;
+  --negative: #F0607A;
+  --negative-text: #FF9DAD;
+  --negative-bg: #4A1420;
+  --series-1: #4C8DFF;
+  --series-2: #C98A0E;
+  --series-3: #9B78FA;
+  --series-4: #15AD9A;
+  --series-5: #E5593A;
+  --series-6: #C766C9;
+  --seq-1: #141A5A;
+  --seq-2: #1E2678;
+  --seq-3: #2B349C;
+  --seq-4: #3F49C4;
+  --seq-6: #858EF2;
+  --seq-7: #C3C8FF;
+}
+
+:root {
+  --space-1: 4px; /* Distanța dintre o pictogramă și textul ei. */
+  --space-2: 8px; /* Între etichete alăturate. */
+  --space-3: 12px; /* Între butoanele dintr-un rând. */
+  --space-4: 16px; /* Între carduri. */
+  --space-6: 24px; /* Marginea interioară a cardurilor; între blocurile unei pagini. */
+  --space-10: 40px; /* Marginea laterală a conținutului din aplicație. */
+  --space-16: 64px; /* Între coloanele mari de pe site. */
+  --space-28: 112px; /* Între secțiunile site-ului. */
+  --radius-sm: 10px; /* Câmpuri și rânduri de stare. */
+  --radius-md: 16px; /* Carduri din aplicație. */
+  --radius-lg: 20px; /* Panouri mari pe site. */
+  --radius-pill: 999px; /* Butoane și etichete. */
+  --contour-fine: 1.5px; /* Curbele hărții fine. */
+  --contour-index: 3px; /* Curba principală, la fiecare a patra. */
+  --contour-signature: 9px; /* Curbele semnăturii de pe coperți. */
+  --font-display: "Geologica", Arial, sans-serif;
+  --font-mono: "IBM Plex Mono", Consolas, "Courier New", monospace;
+}
+
+/* Titluri */
+.display-xl { font-family: var(--font-display); font-size: 80px; line-height: 1.02; font-weight: 300; letter-spacing: -0.02em; }
+.display-l { font-family: var(--font-display); font-size: 52px; line-height: 1.08; font-weight: 400; letter-spacing: -0.02em; }
+.title-page { font-family: var(--font-display); font-size: 44px; line-height: 1.08; font-weight: 300; letter-spacing: -0.02em; }
+.title-card { font-family: var(--font-display); font-size: 22px; line-height: 1.25; font-weight: 500; }
+
+/* Text */
+.lead { font-family: var(--font-display); font-size: 20px; line-height: 1.55; font-weight: 400; }
+.body { font-family: var(--font-display); font-size: 17px; line-height: 1.6; font-weight: 400; }
+.body-ui { font-family: var(--font-display); font-size: 15px; line-height: 1.5; font-weight: 400; }
+.metric { font-family: var(--font-display); font-size: 40px; line-height: 1.05; font-weight: 500; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+
+/* Etichete */
+.eyebrow { font-family: var(--font-mono); font-size: 13px; line-height: 1.2; font-weight: 500; letter-spacing: 0.12em; text-transform: uppercase; }
+.data-note { font-family: var(--font-mono); font-size: 12px; line-height: 1.5; font-weight: 400; }

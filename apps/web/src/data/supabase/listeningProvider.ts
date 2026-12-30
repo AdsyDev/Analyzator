@@ -22,7 +22,7 @@ import {
 } from '../../contracts'
 import type { DataClient } from './dataClient'
 import { QUERY_FAILED } from './dataClient'
-import { parseActionBoard, parseAnnotations, parseInsightsSummary } from './parsePortfolio'
+import { parseActionBoard, parseAnnotations, parseInsightsSummary, teamRole } from './parsePortfolio'
 import { todayBucharest } from '../../lib/period'
 
 const CONTRACT = 'Răspunsul serverului nu respectă contractul așteptat. Reîncearcă sau anunță echipa tehnică.'
@@ -263,7 +263,7 @@ export function createSupabaseMentions(client: DataClient): MentionsProvider {
         .insert({ brand_id: brandId, entity_type: item.kind, entity_ref: item.id, text_snapshot: '-' })
         .select('id, entity_type, entity_ref, flagged_at, flagged_by, status')
         .single()
-      if (error) return failed(error.code === '42501' ? 'Doar echipa agenției poate marca pentru farmacovigilență.' : 'Marcarea nu a reușit. Reîncearcă.')
+      if (error) return failed(error.code === '42501' ? 'Doar echipa Analyzator poate marca pentru farmacovigilență.' : 'Marcarea nu a reușit. Reîncearcă.')
       const r = data as { id: string; entity_ref: string; flagged_at: string; flagged_by: string; status: string }
       if (typeof r?.flagged_by !== 'string' || typeof r.flagged_at !== 'string') return failed(CONTRACT)
       return ready<PvFlag>({ id: r.id, item: { kind: item.kind, id: r.entity_ref }, flagged_at: r.flagged_at, flagged_by: short(r.flagged_by), notified: false, status: PV_STATUS[r.status] ?? 'pending' })
@@ -299,7 +299,7 @@ export function createSupabaseInsights(client: DataClient): InsightsProvider {
       if (!Array.isArray(data)) return failed(CONTRACT)
       const list = data as Insight[]
       if (list.some((i) => !(INSIGHT_STATUSES as readonly string[]).includes(i.status) || !Array.isArray(i.evidence) || !Array.isArray(i.actions))) return failed(CONTRACT)
-      return ready(list)
+      return ready(list.map((i) => ({ ...i, author: { ...i.author, role: teamRole(i.author.role) }, actions: i.actions.map((a) => ({ ...a, owner: { ...a.owner, role: teamRole(a.owner.role) } })) })))
     },
 
     async summary(brandId) {
@@ -439,14 +439,14 @@ export function createSupabaseInsights(client: DataClient): InsightsProvider {
       if (!error) return ready(null)
       if (error.code === '23505') return failed('Există deja o adnotare cu această etichetă în aceeași zi.')
       if (error.code === '23514' || error.code === '23502') return failed('Adnotarea are nevoie de o dată și de o etichetă de cel mult 30 de caractere.')
-      if (error.code === '42501') return failed('Doar echipa agenției poate nota evenimente pe grafice.')
+      if (error.code === '42501') return failed('Doar echipa Analyzator poate nota evenimente pe grafice.')
       return failed('Adnotarea nu a putut fi salvată. Reîncearcă.')
     },
 
     async removeAnnotation(brand, id) {
       const { error } = await client.from('annotations').delete().eq('tenant_id', brand.tenant_id).eq('brand_id', brand.id).eq('id', id)
       if (!error) return ready(null)
-      return failed(error.code === '42501' ? 'Doar echipa agenției poate șterge adnotări.' : 'Adnotarea nu a putut fi ștearsă. Reîncearcă.')
+      return failed(error.code === '42501' ? 'Doar echipa Analyzator poate șterge adnotări.' : 'Adnotarea nu a putut fi ștearsă. Reîncearcă.')
     },
   }
 }

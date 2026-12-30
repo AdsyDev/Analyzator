@@ -58,7 +58,7 @@ function SocialContent({ brand, ctx, canImport }: { brand: Brand; ctx: QueryCont
 
   return (
     <div className="flex flex-col gap-5">
-      <p className="flex flex-wrap items-center gap-x-5 gap-y-1 rounded-xl border border-border bg-surface px-4 py-3 text-[12.5px] text-text-2 shadow-1">
+      <p className="flex flex-wrap items-center gap-x-5 gap-y-1 rounded-xl border border-border bg-surface px-4 py-3 text-[12.5px] text-text-2">
         <span>Date până la <span className="font-mono text-[12px] text-text">{formatDate(s.data_as_of)}</span></span>
         <span>Importat la <span className="font-mono text-[12px] text-text">{formatDateTime(s.imported_at)}</span></span>
       </p>

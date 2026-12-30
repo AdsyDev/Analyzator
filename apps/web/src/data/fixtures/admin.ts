@@ -178,7 +178,7 @@ export function createAdminFixtures({ now, getRole, getUserId, allowed, terms = 
     // Aceleași reguli ca RLS și ca `brand_terms_status`: clientul e refuzat, scriu administratorul agenției și strategistul.
     brandTerms: async (brandId) => {
       if (!allowed.has(brandId)) return failed('Acces refuzat la acest spațiu de brand.')
-      if (getRole() === 'client_viewer') return failed('Termenii de brand sunt disponibili doar echipei agenției cu acces la acest brand.')
+      if (getRole() === 'client_viewer') return failed('Termenii de brand sunt disponibili doar echipei Analyzator cu acces la acest brand.')
       return ready(terms.status(brandId, ['agency_admin', 'strategist'].includes(getRole())))
     },
     addBrandTerm: async (brand, competitor, term) => {

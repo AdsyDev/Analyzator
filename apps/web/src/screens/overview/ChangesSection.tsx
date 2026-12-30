@@ -137,7 +137,7 @@ export function ChangesSection({ metrics, definitions, insights, onOpenMetric, o
           ['Termen', next.due ? <span className="font-mono text-[12px]">{formatDate(next.due)}</span> : 'nesetat'],
           ['Sursă', `Analiza „${latest.title}”`],
         ]}
-        confirmation={{ label: 'Din analiza publicată de AdSymphony', tone: 'pos' }}
+        confirmation={{ label: 'Din analiza publicată de echipă', tone: 'pos' }}
         action={
           evidence ? (
             <button type="button" className={linkCls} onClick={() => onOpenEvidence(evidence.evidence_query, evidence.label)}>

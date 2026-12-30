@@ -48,16 +48,19 @@ export function InsightCard({ insight, agencyView = false, onOpenEvidence, recom
   const status = INSIGHT_STATUS_LABELS[insight.status]
 
   return (
-    <article aria-label={insight.title} data-status={insight.status} className="flex flex-col gap-3 rounded-xl border border-border bg-surface p-4 shadow-1 sm:p-5">
-      <header className="flex items-start gap-3">
-        <h3 className="flex-1 font-display text-[20px] leading-snug">{insight.title}</h3>
+    <article aria-label={insight.title} data-status={insight.status} className="flex flex-col gap-4 rounded-xl border border-border bg-surface px-4 py-5 sm:px-[26px] sm:py-6">
+      <header className="flex flex-wrap items-start gap-3">
+        <div className="min-w-0 flex-1 basis-64">
+          <p className="eyebrow mb-2.5 text-lav-text">Analiza perioadei</p>
+          <h3 className="max-w-[34ch] text-[22px] font-normal leading-[1.25] sm:text-[28px]">{insight.title}</h3>
+        </div>
         {insight.origin === 'adsy_ai' && <StatusChip tone="lav">Generată de AdSy AI</StatusChip>}
         {agencyView && <StatusChip tone={status.tone}>{status.label}</StatusChip>}
       </header>
       {insight.origin === 'adsy_ai' && (
         <p className="rounded-lg bg-lav-soft px-3 py-2 text-[12.5px] leading-snug text-text">
           {insight.status === 'published' || insight.status === 'superseded'
-            ? 'Ciorna a fost scrisă de AdSy AI din indicatorii perioadei, apoi revizuită și publicată de echipa AdSymphony.'
+            ? 'Ciorna a fost scrisă de AdSy AI din indicatorii perioadei, apoi revizuită și publicată de echipa Analyzator.'
             : 'Ciornă scrisă de AdSy AI din indicatorii perioadei. Cifrele sunt verificate față de dovezile citate; interpretarea și recomandările sunt ipoteze până le revizuiește echipa.'}
         </p>
       )}
@@ -76,7 +79,7 @@ export function InsightCard({ insight, agencyView = false, onOpenEvidence, recom
           </>
         )}
       </div>
-      <p className="text-[13.5px] leading-relaxed text-text">{insight.summary}</p>
+      <p className="max-w-[75ch] text-[15px] leading-relaxed text-text">{insight.summary}</p>
       {insight.evidence.length > 0 && (
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-[12px] font-semibold text-text-2">Dovezi atașate</span>
@@ -85,7 +88,7 @@ export function InsightCard({ insight, agencyView = false, onOpenEvidence, recom
               key={`${e.label}-${e.evidence_query.metric_key}-${e.evidence_query.period.start}`}
               type="button"
               onClick={() => onOpenEvidence?.(e.evidence_query)}
-              className="rounded-full border border-border px-2.5 py-1 text-[12px] font-medium text-accent-text hover:bg-accent-soft"
+              className="rounded-full border border-border px-3 py-1.5 text-[13px] font-medium text-accent-text hover:bg-accent-soft"
             >
               {e.label}
             </button>
@@ -97,7 +100,7 @@ export function InsightCard({ insight, agencyView = false, onOpenEvidence, recom
           <span className="text-[12px] font-semibold text-text-2">Recomandări</span>
           <ol className="flex flex-col gap-2">
             {insight.recommendations!.map((r) => (
-              <li key={r.id} className="rounded-lg border border-border px-3 py-2 text-[13px] leading-snug">
+              <li key={r.id} className="rounded-xl border border-border px-4 py-3.5 text-[14px] leading-snug">
                 <span className="font-medium text-text">{r.action}</span>
                 <span className="mt-0.5 block text-[12.5px] text-text-2">
                   <span className="text-text-3">Problema:</span> {r.problem} <span className="text-text-3">Beneficiu așteptat:</span> {r.expected_benefit}
@@ -110,7 +113,7 @@ export function InsightCard({ insight, agencyView = false, onOpenEvidence, recom
         </div>
       )}
       {insight.limits && (
-        <p className="rounded-lg bg-neutral-soft px-3 py-2 text-[12.5px] leading-snug text-text-2">
+        <p className="rounded-lg bg-lav-soft px-4 py-3 text-[13.5px] leading-snug text-text-2">
           <strong className="font-semibold text-text">Limite:</strong> {insight.limits}
         </p>
       )}

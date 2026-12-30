@@ -1,4 +1,3 @@
-import { ChartBarIcon, ChatCircleTextIcon, RobotIcon, SmileyIcon, StackIcon, TrophyIcon, type Icon } from '@phosphor-icons/react'
 import { Link } from 'react-router-dom'
 import type { AutoSentiment, Brand, CompetitionMatrix, MetricDefinition, MetricsBundle, ProviderResult, SentimentDistribution } from '../../contracts'
 import { KpiTile } from '../../components/KpiTile'
@@ -32,15 +31,6 @@ interface Props {
   matrix: AsyncState<ProviderResult<CompetitionMatrix>>
   onRetry: () => void
   onOpen: (target: EvidenceTarget) => void
-}
-
-const ICONS: Record<string, Icon> = {
-  ai_sov: RobotIcon,
-  ai_mention_rate: ChatCircleTextIcon,
-  seomonitor_visibility_latest: StackIcon,
-  sentiment_positive: SmileyIcon,
-  gsc_clicks: ChartBarIcon,
-  competitive_position: TrophyIcon,
 }
 
 /**
@@ -78,28 +68,27 @@ export function OverviewKpis({ brand, search, metrics, definitions, registryLoad
   const viewOf = useMetricView()
   const items = metrics.status === 'done' ? metrics.value.items : []
   return (
-    // Pe rândul lat, cardurile desenate își împart toată lățimea: un card fără sursă nu lasă o coloană goală (decizia BX).
-    <div className="grid grid-cols-2 gap-2.5 sm:gap-3 @3xl:grid-cols-3 @7xl:grid-flow-col @7xl:auto-cols-fr @7xl:grid-cols-none" data-testid="kpi-grid">
+    // Trei coloane, ca în machetă. Cu cinci carduri (unul fără sursă), rândul al doilea se împarte în două: nu rămâne o coloană goală (decizia BX).
+    <div className="grid grid-cols-2 gap-2.5 sm:gap-4 @3xl:grid-cols-6 @3xl:*:col-span-2 @3xl:[&>:nth-child(4):nth-last-child(2)]:col-span-3 @3xl:[&>:nth-child(5):last-child]:col-span-3 @3xl:[&>:nth-child(4):last-child]:col-span-6" data-testid="kpi-grid">
       {OVERVIEW_CARDS.map((card) => {
         const detail = (
-          <Link to={`${brandPath(brand.id, card.module)}${search}`} className="text-[11.5px] font-medium text-accent-text hover:underline" aria-label={`${card.category}: ${card.detailLabel}`}>
+          <Link to={`${brandPath(brand.id, card.module)}${search}`} className="text-[14px] font-medium text-accent-text hover:underline" aria-label={`${card.category}: ${card.detailLabel}`}>
             {card.detailLabel}
           </Link>
         )
-        const icon = ICONS[card.key] ?? ChartBarIcon
 
         if (card.kind === 'sentiment') {
           const g = gate(sentiment)
-          if ('tile' in g) return <KpiTile key={card.key} icon={icon} title={card.category} label={SENTIMENT_LABEL} definition={SENTIMENT_DEFINITION} detail={detail} onRetry={onRetry} {...g.tile} />
+          if ('tile' in g) return <KpiTile key={card.key} title={card.category} label={SENTIMENT_LABEL} definition={SENTIMENT_DEFINITION} detail={detail} onRetry={onRetry} {...g.tile} />
           const s = g.data
           const has = s.total > 0 && s.shares.positive !== null
           // Sub pragul de mențiuni revizuite: sentimentul automat, cu numele și avertismentul lui (deciziile BX și BY).
           const below = s.total < MIN_REVIEWED_FOR_SENTIMENT
-          if (below && autoSentiment === 'loading') return <KpiTile key={card.key} icon={icon} title={card.category} label={AUTO_SENTIMENT_LABEL} definition={AUTO_DEFINITION} detail={detail} state="loading" valueText={null} />
+          if (below && autoSentiment === 'loading') return <KpiTile key={card.key} title={card.category} label={AUTO_SENTIMENT_LABEL} definition={AUTO_DEFINITION} detail={detail} state="loading" valueText={null} />
           if (below && autoSentiment !== null && autoSentiment !== 'loading' && autoSentiment.shares.positive !== null) {
             return (
               <KpiTile
-                key={card.key} icon={icon} title={card.category} label={AUTO_SENTIMENT_LABEL} definition={AUTO_DEFINITION} detail={detail} state="ready" status="ok"
+                key={card.key} title={card.category} label={AUTO_SENTIMENT_LABEL} definition={AUTO_DEFINITION} detail={detail} state="ready" status="ok"
                 valueText={formatMetricValue(autoSentiment.shares.positive, 'percent')}
                 sub={`${formatInteger(autoSentiment.positive)} pozitive din ${formatInteger(autoSentiment.total)} cu sentiment automat${s.unreviewed > 0 ? ` · ${formatInteger(s.unreviewed)} nerevizuite` : ''}`}
                 caveat={`Automat, neverificat. Revizuite: ${formatInteger(s.total)} din minimum ${MIN_REVIEWED_FOR_SENTIMENT}.`}
@@ -108,7 +97,7 @@ export function OverviewKpis({ brand, search, metrics, definitions, registryLoad
           }
           return (
             <KpiTile
-              key={card.key} icon={icon} title={card.category} label={SENTIMENT_LABEL} definition={SENTIMENT_DEFINITION} detail={detail} state="ready" status={has ? 'ok' : 'unavailable'}
+              key={card.key} title={card.category} label={SENTIMENT_LABEL} definition={SENTIMENT_DEFINITION} detail={detail} state="ready" status={has ? 'ok' : 'unavailable'}
               valueText={has ? formatMetricValue(s.shares.positive, 'percent') : null}
               sub={has ? `${formatInteger(s.positive)} din ${formatInteger(s.total)} revizuite${s.unreviewed > 0 ? ` · ${formatInteger(s.unreviewed)} nerevizuite` : ''}` : null}
               // Sub prag și fără sentiment automat de arătat: procentul revizuit rămâne, cu rezerva lui.
@@ -120,11 +109,11 @@ export function OverviewKpis({ brand, search, metrics, definitions, registryLoad
 
         if (card.kind === 'position') {
           const g = gate(matrix)
-          if ('tile' in g) return <KpiTile key={card.key} icon={icon} title={card.category} label={POSITION_LABEL} definition={POSITION_DEFINITION} detail={detail} onRetry={onRetry} {...g.tile} />
+          if ('tile' in g) return <KpiTile key={card.key} title={card.category} label={POSITION_LABEL} definition={POSITION_DEFINITION} detail={detail} onRetry={onRetry} {...g.tile} />
           const row = positionRows(g.data).find((p) => p.dimension === 'ai')
           return (
             <KpiTile
-              key={card.key} icon={icon} title={card.category} label={POSITION_LABEL} definition={POSITION_DEFINITION} detail={detail} state="ready" status={row?.rank ? 'ok' : 'unavailable'}
+              key={card.key} title={card.category} label={POSITION_LABEL} definition={POSITION_DEFINITION} detail={detail} state="ready" status={row?.rank ? 'ok' : 'unavailable'}
               valueText={row?.rank ? `#${row.rank.place} din ${row.rank.of}` : null}
               sub={row?.rank ? `După ${row.row.label}.` : null}
               emptyTitle="Fără clasament" emptyReason={row?.rankReason ?? 'Matricea de Competiție nu are un indicator AI.'}
@@ -140,7 +129,7 @@ export function OverviewKpis({ brand, search, metrics, definitions, registryLoad
         return (
           <KpiTile
             key={card.key}
-            icon={icon}
+           
             title={card.category}
             label={label}
             definition={definitionText(def)}

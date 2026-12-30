@@ -12,7 +12,7 @@ import { Section } from '../shared/Section'
  * schimbă locul între ele de la o perioadă la alta își păstrează culorile. Lista surselor vine doar de la server.
  * Trei culori (serverul trimite cel mult trei surse cu linie proprie; restul vin adunate și se spun în text).
  */
-const COLORS = ['var(--accent)', 'var(--text)', 'var(--s3)']
+const COLORS = ['var(--accent)', 'var(--s2)', 'var(--s3)']
 
 export function aiSeriesColors(domains: readonly string[]): Map<string, string> {
   const ordered = [...domains].sort((a, b) => a.localeCompare(b))

@@ -122,15 +122,15 @@ describe('issueText: o problemă deschisă, în cuvinte simple', () => {
     expect(issueText(issue('no_data'), sample).text).toBe('Sursa e conectată, dar nu a adus nicio zi cu date. Nu afișăm zero în locul lor.')
   })
 
-  it('platformele AI lipsă poartă numele din aplicație; o cheie necunoscută rămâne cum a venit', () => {
+  it('asistenții AI lipsă poartă numele din aplicație; o cheie necunoscută rămâne cum a venit', () => {
     expect(issueText(issue('ai_engines_missing'), sample)).toEqual({
       id: 'ai_engines_missing:ai',
       kind: 'setup',
-      title: '2 platforme AI nu sunt colectate',
+      title: '2 asistenți AI nu sunt colectați',
       text: 'Perplexity și AI Overviews: niciun răspuns valid în ultimele 28 de zile.',
     })
     const one = issueText({ code: 'ai_engines_missing', key: 'ai', engines: ['openai'] }, sample)
-    expect(one.title).toBe('O platformă AI nu este colectată')
+    expect(one.title).toBe('Un asistent AI nu este colectat')
     expect(one.text).toMatch(/^ChatGPT: /)
     expect(issueText({ code: 'ai_engines_missing', key: 'ai', engines: ['motor_nou'] }, sample).text).toMatch(/^motor_nou: /)
   })

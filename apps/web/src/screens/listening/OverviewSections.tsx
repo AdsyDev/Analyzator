@@ -11,6 +11,7 @@ import { InfoTip } from '../../components/ui/InfoTip'
 import { Tabs } from '../../components/ui/Tabs'
 import type { AsyncState } from '../../data/useAsync'
 import { changeDirection, formatAbsoluteChange, formatDayMonth, formatDuration, formatInteger, formatMetricValue, formatRelativeChange } from '../../lib/format'
+import { seriesColor } from '../../lib/chartData'
 import { platformLabel } from '../../lib/platform'
 import { Resolved } from '../shared/Resolved'
 import { Section } from '../shared/Section'
@@ -27,8 +28,6 @@ function derive<T>(state: AsyncState<ProviderResult<ListeningOverview>>, pick: (
 }
 
 /** Culorile entităților și ale rețelelor: brandul are accentul, competitorii și celelalte rețele urmează paleta graficelor. */
-const PALETTE = ['var(--accent)', 'var(--lav)', 'var(--s3)', 'var(--s4)', 'var(--c3)', 'var(--c1)']
-const colorAt = (i: number) => PALETTE[i % PALETTE.length] ?? 'var(--accent)'
 
 export { platformLabel }
 
@@ -49,7 +48,7 @@ export function SentimentBar({ s, label, className = 'h-2.5' }: { s: Pick<AutoSe
 /** Eticheta care spune de unde vine sentimentul: automat, din Planable, neverificat (deciziile AI, B). */
 export function AutoChip() {
   return (
-    <span title="Sentiment dat automat la colectare, neverificat de un om din echipa AdSymphony">
+    <span title="Sentiment dat automat la colectare, neverificat de un om din echipa Analyzator">
       <StatusChip tone="lav">Automat, neverificat</StatusChip>
     </span>
   )
@@ -155,7 +154,7 @@ export function AutoSentimentCard({ state }: { state: AsyncState<ProviderResult<
   if (missing) return null
   const s = o?.auto_sentiment
   return (
-    <article aria-label="Sentiment automat" data-status={s && s.total > 0 ? 'ok' : 'unavailable'} className="flex h-full flex-col gap-3 rounded-xl border border-border bg-surface px-4 pb-3 pt-4 shadow-1">
+    <article aria-label="Sentiment automat" data-status={s && s.total > 0 ? 'ok' : 'unavailable'} className="flex h-full flex-col gap-3 rounded-xl border border-border bg-surface px-4 pb-3 pt-4">
       {/* Cu cinci carduri pe rând, eticheta „automat” nu mai încape lângă titlu: trece dedesubt, nu iese din card. */}
       <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
         <span className="whitespace-nowrap text-[13px] font-semibold leading-snug text-text-2">Sentiment automat</span>
@@ -217,7 +216,7 @@ export function MentionsPerDay({ state, onRetry }: { state: AsyncState<ProviderR
           const series =
             view === 'total'
               ? [{ key: 'total', name: 'Mențiuni', color: 'var(--accent)', values: o.series }]
-              : top.map((p, i) => ({ key: p.platform, name: platformLabel(p.platform), color: colorAt(i), values: p.values }))
+              : top.map((p, i) => ({ key: p.platform, name: platformLabel(p.platform), color: seriesColor(i), values: p.values }))
           return (
             <div className="flex flex-col gap-4">
               <TrendChart
@@ -225,7 +224,6 @@ export function MentionsPerDay({ state, onRetry }: { state: AsyncState<ProviderR
                 labels={labels}
                 dates={o.days}
                 series={series}
-                smooth
                 area={view === 'total'}
                 endMarkers={view === 'total'}
                 note={view === 'platforms' && o.platforms.length > MAX_PLATFORM_SERIES ? `Graficul arată primele ${MAX_PLATFORM_SERIES} rețele; toate sunt în lista de mai jos.` : undefined}
@@ -234,10 +232,10 @@ export function MentionsPerDay({ state, onRetry }: { state: AsyncState<ProviderR
                 <ul aria-label="Mențiuni pe rețea" className="grid grid-cols-1 gap-x-6 gap-y-2 sm:grid-cols-2">
                   {o.platforms.map((p, i) => (
                     <li key={p.platform} className="flex items-center gap-3 text-[13px]">
-                      <span aria-hidden="true" className="size-2.5 flex-none rounded-full" style={{ background: colorAt(i) }} />
+                      <span aria-hidden="true" className="size-2.5 flex-none rounded-full" style={{ background: seriesColor(i) }} />
                       <span className="w-28 flex-none truncate font-medium">{platformLabel(p.platform)}</span>
                       <span className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-neutral-soft">
-                        <span className="block h-full rounded-full" style={{ width: `${p.share ?? 0}%`, background: colorAt(i) }} />
+                        <span className="block h-full rounded-full" style={{ width: `${p.share ?? 0}%`, background: seriesColor(i) }} />
                       </span>
                       <span className="w-12 text-right tabular-nums text-text-2">{formatInteger(p.mentions)}</span>
                       <span className="w-14 text-right font-semibold tabular-nums">{pct(p.share) ?? '—'}</span>
@@ -304,7 +302,7 @@ function MatrixCell({ c, unit }: { c: CompetitionCell | null; unit: 'count' | 'p
   if (!c || c.value === null) {
     return (
       <span className="text-text-3" title={c?.reason ?? 'Fără date pentru perioada selectată.'}>
-        N/A
+        Fără date
       </span>
     )
   }
@@ -317,7 +315,7 @@ function MatrixCell({ c, unit }: { c: CompetitionCell | null; unit: 'count' | 'p
 }
 
 function CompetitionBody({ c, brandPath }: { c: ListeningCompetition; brandPath: string }) {
-  const colorOf = (id: string) => colorAt(Math.max(0, c.entities.findIndex((e) => e.id === id)))
+  const colorOf = (id: string) => seriesColor(Math.max(0, c.entities.findIndex((e) => e.id === id)))
   const brand = c.entities.find((e) => e.kind === 'brand')
   const sovReady = c.entities.every((e) => e.share_of_voice?.value !== null && e.share_of_voice?.value !== undefined)
   return (
@@ -425,7 +423,7 @@ function CompetitionBody({ c, brandPath }: { c: ListeningCompetition; brandPath:
 /** Competiția în Listening: mențiuni, share of voice, sentiment automat și rețele, pe brand și competitori. */
 export function CompetitionListening({ state, onRetry, competitionPath }: { state: AsyncState<ProviderResult<ListeningOverview>>; onRetry: () => void; competitionPath: string }) {
   return (
-    <Section id="listening-competition" title="Competiție în listening" description="Brandul și competitorii din set, pe aceleași cuvinte urmărite și aceeași perioadă. N/A înseamnă că lipsesc datele pentru acel competitor, nu zero.">
+    <Section id="listening-competition" title="Competiție în listening" description="Brandul și competitorii din set, pe aceleași cuvinte urmărite și aceeași perioadă. „Fără date” înseamnă că lipsesc datele pentru acel competitor, nu zero.">
       <Resolved state={derive(state, (o) => o.competition, 'Brandul nu are un set de competitori în vigoare la sfârșitul perioadei.')} onRetry={onRetry} loadingLabel="Se încarcă comparația" skeletonClass="h-64">
         {(c) => <CompetitionBody c={c} brandPath={competitionPath} />}
       </Resolved>

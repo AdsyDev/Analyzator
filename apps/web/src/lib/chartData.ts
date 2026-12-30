@@ -12,7 +12,9 @@ export interface ChartSeries {
   values: Array<number | null>
 }
 
-const PALETTE = ['var(--accent)', 'var(--lav)', 'var(--s3)', 'var(--s4)']
+/** Ordinea fixă a seriilor din ghidul de design (decizia CG): Azur, Ocru, Violet, Jad, Coral, Magenta. Brandul e mereu prima. */
+export const SERIES_COLORS = ['var(--accent)', 'var(--s2)', 'var(--s3)', 'var(--s4)', 'var(--s5)', 'var(--s6)'] as const
+export const seriesColor = (i: number): string => SERIES_COLORS[i % SERIES_COLORS.length] ?? 'var(--accent)'
 
 /** Adaptează seriile din provider la grafic. Seriile unui răspuns au aceleași date, în aceeași ordine. */
 export function toChartSeries(trends: readonly TrendSeries[]): { labels: string[]; dates: string[]; series: ChartSeries[] } {
@@ -21,7 +23,7 @@ export function toChartSeries(trends: readonly TrendSeries[]): { labels: string[
   const series = trends.map<ChartSeries>((t, i) => ({
     key: t.metric_key,
     name: t.label,
-    color: PALETTE[i % PALETTE.length] ?? 'var(--accent)',
+    color: seriesColor(i),
     values: t.points.map((p) => p.value),
   }))
   // Zilele punctelor, ISO: cu ele, graficul își așază evenimentele notate (decizia BB).

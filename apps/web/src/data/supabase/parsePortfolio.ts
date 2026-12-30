@@ -63,6 +63,9 @@ export function parseInsightsSummary(d: unknown): InsightsSummary | null {
   return { as_of: d.as_of, window: { days: w.days, from: w.from, to: w.to }, published: d.published, actions: { open: a.open, in_progress: a.in_progress, closed: a.closed, overdue: a.overdue } }
 }
 
+/** Serverul își numește echipa „Echipa agenției”; în aplicație, numele aprobat e „Echipa Analyzator” (decizia CG). */
+export const teamRole = (role: string): string => (role === 'Echipa agenției' ? 'Echipa Analyzator' : role)
+
 const PERSON = (v: unknown): v is Person => isRecord(v) && typeof v.id === 'string' && typeof v.name === 'string' && v.name !== '' && typeof v.role === 'string'
 const isText = (v: unknown): v is string => typeof v === 'string' && v.trim() !== ''
 const isTextOrNull = (v: unknown): v is string | null => v === null || typeof v === 'string'
@@ -87,7 +90,7 @@ function parseBoardAction(v: unknown, asOf: string): BoardAction | null {
   const i = v.insight
   if (!isRecord(i) || !isText(i.id) || !isText(i.title) || !(INSIGHT_STATUSES as readonly unknown[]).includes(i.status)) return null
   return {
-    id: v.id, title: v.title, state, stage, owner: { id: v.owner.id, name: v.owner.name, role: v.owner.role }, due: v.due, overdue: v.overdue,
+    id: v.id, title: v.title, state, stage, owner: { id: v.owner.id, name: v.owner.name, role: teamRole(v.owner.role) }, due: v.due, overdue: v.overdue,
     priority: v.priority as BoardAction['priority'], effort: v.effort, tracked_metric: t === null ? null : { metric_key: (t as { metric_key: string }).metric_key, label: (t as { label: string }).label },
     result_note: v.result_note, implemented_at: v.implemented_at, insight: { id: i.id, title: i.title, status: i.status as BoardAction['insight']['status'] },
   }
@@ -126,7 +129,7 @@ export function parseAnnotations(d: unknown): AnnotationList | null {
     // O adnotare scrisă are autor; schimbarea setului de competitori nu are.
     if (v.kind === 'note' ? !PERSON(v.author) : v.author !== null) return null
     const author = v.kind === 'note' ? (v.author as Person) : null
-    annotations.push({ id: v.id, kind: v.kind, date: v.date, label: v.label, modules: v.modules as ChartAnnotation['modules'], author: author ? { id: author.id, name: author.name, role: author.role } : null })
+    annotations.push({ id: v.id, kind: v.kind, date: v.date, label: v.label, modules: v.modules as ChartAnnotation['modules'], author: author ? { id: author.id, name: author.name, role: teamRole(author.role) } : null })
   }
   if (new Set(annotations.map((a) => a.id)).size !== annotations.length) return null
   if (annotations.filter((a) => a.kind === 'note').length !== Math.min(d.total, d.limit)) return null

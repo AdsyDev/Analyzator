@@ -19,8 +19,8 @@ const coverageOf = (s: AiEngineStat) => (s.status === 'unavailable' || s.status 
 /** „Mention Rate pe engine": ratele vin calculate de provider din răspunsurile valide; cardul filtrează restul paginii. */
 export function EngineCards({ state, onRetry, selected, onSelect }: Props) {
   return (
-    <Section id="engines" title="Mention rate pe platformă" description="Procentul de răspunsuri valide în care apare brandul. Apasă pe o platformă ca să filtrezi restul paginii.">
-      <Resolved state={state} onRetry={onRetry} loadingLabel="Se încarcă platformele">
+    <Section id="engines" title="Pe asistenți AI" description="Mention rate: procentul de răspunsuri valide în care apare brandul. Apasă pe un asistent ca să filtrezi restul paginii.">
+      <Resolved state={state} onRetry={onRetry} loadingLabel="Se încarcă asistenții AI">
         {(stats) => (
           <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
             {stats.map((s) => {
@@ -32,16 +32,16 @@ export function EngineCards({ state, onRetry, selected, onSelect }: Props) {
                     type="button"
                     aria-pressed={on}
                     onClick={() => onSelect(on ? null : s.engine)}
-                    className={cn('flex h-full w-full flex-col gap-2 rounded-xl border bg-surface-2 p-4 text-left transition-colors hover:border-border-strong', on ? 'border-accent ring-2 ring-[var(--ring)]' : 'border-border')}
+                    className={cn('flex h-full w-full flex-col gap-2 rounded-xl border bg-surface p-4 text-left transition-colors hover:border-border-strong', on ? 'border-accent-btn ring-1 ring-accent-btn' : 'border-border')}
                   >
-                    <span className="flex items-center gap-2 text-[13px] font-semibold text-text-2">
-                      <span aria-hidden="true" className="grid size-6 place-items-center rounded-md bg-accent-soft font-mono text-[10px] font-semibold text-accent-text">{AI_ENGINE_LABELS[s.engine].slice(0, 2).toUpperCase()}</span>
+                    <span className="flex items-center gap-2 text-[14px] font-medium text-text-2">
+                      <span aria-hidden="true" className="grid size-6 place-items-center rounded-full bg-accent-soft font-mono text-[10px] font-semibold text-accent-text">{AI_ENGINE_LABELS[s.engine].slice(0, 2).toUpperCase()}</span>
                       {AI_ENGINE_LABELS[s.engine]}
                     </span>
                     <span className="flex items-baseline gap-2.5">
-                      <span className="font-display text-[28px] font-semibold leading-none tabular-nums">{formatMetricValue(s.mention_rate, 'percent') ?? 'Fără date'}</span>
+                      <span className="font-display text-[30px] leading-none tabular-nums">{formatMetricValue(s.mention_rate, 'percent') ?? 'Fără date'}</span>
                       {s.delta_pp !== null && (
-                        <span className={cn('text-[12.5px] font-semibold tabular-nums', s.delta_pp > 0 ? 'text-pos-text' : s.delta_pp < 0 ? 'text-neg-text' : 'text-text-2')}>{formatAbsoluteChange(s.delta_pp, 'percent')}</span>
+                        <span className={cn('text-[13px] font-medium tabular-nums', s.delta_pp > 0 ? 'text-pos-text' : s.delta_pp < 0 ? 'text-neg-text' : 'text-text-2')}>{formatAbsoluteChange(s.delta_pp, 'percent')}</span>
                       )}
                     </span>
                     <span className="flex items-center gap-2 text-[12px] text-text-2">

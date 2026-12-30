@@ -381,7 +381,7 @@ function PeopleTable({ list, brands, selfId, onChanged }: { list: AccessPerson[]
         </span>
       ),
     },
-    { key: 'since', header: 'Din', sortValue: (p) => p.since, render: (p) => <span className="font-mono text-[12px]">{formatDate(p.since.slice(0, 10))}</span> },
+    { key: 'since', header: 'Din', sortValue: (p) => p.since, render: (p) => <span className="whitespace-nowrap font-mono text-[12px]">{formatDate(p.since.slice(0, 10))}</span> },
     {
       key: 'status',
       header: 'Status',

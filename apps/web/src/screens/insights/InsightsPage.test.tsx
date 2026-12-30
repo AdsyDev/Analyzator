@@ -16,7 +16,7 @@ const boardCards = () => within(board()).findAllByTestId('board-card')
 describe('Analize și acțiuni — vederea agenției', () => {
   it('arată toate cele patru statusuri, cu badge', async () => {
     renderApp({ route: URINAL })
-    await pageReady('Analize și acțiuni')
+    await pageReady('Ce am aflat și ce e de făcut')
     const list = await cards()
     expect(list.map((c) => c.getAttribute('data-status')).sort()).toEqual(['draft', 'in_review', 'published', 'superseded'])
     expect(within(list.find((c) => c.getAttribute('data-status') === 'in_review')!).getByText('În review')).toBeInTheDocument()
@@ -24,7 +24,7 @@ describe('Analize și acțiuni — vederea agenției', () => {
 
   it('filtrul pe status restrânge analizele; tabla de acțiuni nu depinde de el', async () => {
     renderApp({ route: URINAL })
-    await pageReady('Analize și acțiuni')
+    await pageReady('Ce am aflat și ce e de făcut')
     await cards()
     expect(await boardCards()).toHaveLength(3)
     await userEvent.click(screen.getByRole('tab', { name: /^Publicat \(1\)/ }))
@@ -39,7 +39,7 @@ describe('Analize și acțiuni — vederea agenției', () => {
 describe('Analize și acțiuni — vederea clientului', () => {
   it('doar analizele publicate, fără badge de status și fără filtru pe status', async () => {
     renderApp({ route: URINAL, role: 'client_viewer' })
-    await pageReady('Analize și acțiuni')
+    await pageReady('Ce am aflat și ce e de făcut')
     const list = await cards()
     expect(list.map((c) => c.getAttribute('data-status'))).toEqual(['published'])
     expect(within(list[0]!).queryByText('Publicat')).toBeNull()
@@ -55,7 +55,7 @@ describe('Analize și acțiuni — vederea clientului', () => {
       role: 'client_viewer',
       wrap: (b) => ({ ...b, insights: { ...b.insights, list: async (ctx) => { const r = await b.insights.list({ ...ctx }); return r } } }),
     })
-    await pageReady('Analize și acțiuni')
+    await pageReady('Ce am aflat și ce e de făcut')
     expect((await cards()).every((c) => c.getAttribute('data-status') === 'published')).toBe(true)
   })
 })
@@ -68,7 +68,7 @@ describe('Analize și acțiuni — ciorne generate de AdSy AI', () => {
 
   it('echipa cere o ciornă: apare în listă ca ciornă, marcată „Generată de AdSy AI”, cu avertismentul de revizuire', async () => {
     renderApp({ route: URINAL })
-    await pageReady('Analize și acțiuni')
+    await pageReady('Ce am aflat și ce e de făcut')
     const before = (await cards()).length
     await userEvent.click(await generateButton())
     expect(await screen.findByText(/Ciorna e în listă, marcată „Generată de AdSy AI”/)).toHaveAttribute('role', 'status')
@@ -86,7 +86,7 @@ describe('Analize și acțiuni — ciorne generate de AdSy AI', () => {
 
   it('ciorna generată trece prin același review: după publicare rămâne marcată, cu textul „revizuită și publicată de echipa”', async () => {
     renderApp({ route: URINAL })
-    await pageReady('Analize și acțiuni')
+    await pageReady('Ce am aflat și ce e de făcut')
     await userEvent.click(await generateButton())
     await screen.findByText(/Ciorna e în listă/)
     const draft = () => cards().then((l) => l.find((c) => within(c).queryByText('Generată de AdSy AI'))!)
@@ -96,13 +96,13 @@ describe('Analize și acțiuni — ciorne generate de AdSy AI', () => {
     await screen.findByText(/metricile citate au fost înghețate/)
     const published = await draft()
     expect(published).toHaveAttribute('data-status', 'published')
-    expect(published).toHaveTextContent('revizuită și publicată de echipa AdSymphony')
+    expect(published).toHaveTextContent('revizuită și publicată de echipa Analyzator')
   })
 
   it('clientul nu are butonul și nu cere setările AdSy AI din această pagină', async () => {
     const calls: string[] = []
     renderApp({ route: URINAL, role: 'client_viewer', wrap: (b) => ({ ...b, assistant: { ...b.assistant, settings: async (id) => (calls.push(id), b.assistant.settings(id)) } }) })
-    await pageReady('Analize și acțiuni')
+    await pageReady('Ce am aflat și ce e de făcut')
     await cards()
     expect(screen.queryByRole('button', { name: 'Generează ciornă' })).toBeNull()
     expect(calls).toEqual([])
@@ -115,7 +115,7 @@ describe('Analize și acțiuni — ciorne generate de AdSy AI', () => {
       (s: AiSettings) => ({ ...s, can_generate: false }),
     ]) {
       renderApp({ route: URINAL, wrap: withSettings(change) })
-      await pageReady('Analize și acțiuni')
+      await pageReady('Ce am aflat și ce e de făcut')
       await cards()
       expect(screen.queryByRole('button', { name: 'Generează ciornă' })).toBeNull()
       cleanup()
@@ -124,7 +124,7 @@ describe('Analize și acțiuni — ciorne generate de AdSy AI', () => {
 
   it('cu providerul real neconectat pentru AdSy AI, pagina rămâne întreagă, fără buton', async () => {
     renderApp({ route: URINAL, wrap: (b) => ({ ...b, assistant: createSupabaseProviders().assistant }) })
-    await pageReady('Analize și acțiuni')
+    await pageReady('Ce am aflat și ce e de făcut')
     expect((await cards()).length).toBeGreaterThan(0)
     expect(screen.queryByRole('button', { name: 'Generează ciornă' })).toBeNull()
   })
@@ -141,7 +141,7 @@ describe('Analize și acțiuni — ciorne generate de AdSy AI', () => {
     ]
     for (const [status, text] of cases) {
       renderApp({ route: URINAL, wrap: withResult(status) })
-      await pageReady('Analize și acțiuni')
+      await pageReady('Ce am aflat și ce e de făcut')
       const before = (await cards()).length
       await userEvent.click(await generateButton())
       expect(await screen.findByRole('alert')).toHaveTextContent(text)
@@ -152,15 +152,15 @@ describe('Analize și acțiuni — ciorne generate de AdSy AI', () => {
   })
 
   it('eroarea serverului apare ca mesaj, nu ca ciornă', async () => {
-    renderApp({ route: URINAL, wrap: (b) => ({ ...b, assistant: { ...b.assistant, generateInsight: async () => ({ kind: 'error' as const, message: 'Doar echipa agenției poate cere o ciornă.' }) } }) })
-    await pageReady('Analize și acțiuni')
+    renderApp({ route: URINAL, wrap: (b) => ({ ...b, assistant: { ...b.assistant, generateInsight: async () => ({ kind: 'error' as const, message: 'Doar echipa Analyzator poate cere o ciornă.' }) } }) })
+    await pageReady('Ce am aflat și ce e de făcut')
     await userEvent.click(await generateButton())
-    expect(await screen.findByRole('alert')).toHaveTextContent('Doar echipa agenției poate cere o ciornă.')
+    expect(await screen.findByRole('alert')).toHaveTextContent('Doar echipa Analyzator poate cere o ciornă.')
   })
 
   it('pe aceleași date, a doua cerere spune că ciorna există deja', async () => {
     renderApp({ route: URINAL, wrap: (b) => ({ ...b, assistant: { ...b.assistant, generateInsight: async () => ({ kind: 'ready' as const, data: { status: 'ok' as const, insight_id: 'x', existing: true, blocked_by: null } }) } }) })
-    await pageReady('Analize și acțiuni')
+    await pageReady('Ce am aflat și ce e de făcut')
     await userEvent.click(await generateButton())
     expect(await screen.findByText(/există deja o ciornă generată/)).toHaveAttribute('role', 'status')
   })
@@ -192,7 +192,7 @@ describe('Analize și acțiuni — ciorne generate de AdSy AI', () => {
   it('previzualizarea: clientul nu poate cere o ciornă', async () => {
     const p = createFixtureProviders({ getRole: () => 'client_viewer' })
     const r = await p.assistant.generateInsight({ brandId: 'brand-urinal', period: resolvePeriod('28d'), comparison: 'previous', filters: {} })
-    expect(r).toEqual({ kind: 'error', message: 'Doar echipa agenției poate cere o ciornă.' })
+    expect(r).toEqual({ kind: 'error', message: 'Doar echipa Analyzator poate cere o ciornă.' })
     const s2 = await p.assistant.settings('brand-urinal')
     expect(s2.kind === 'ready' && s2.data.can_generate).toBe(false)
   })
@@ -234,7 +234,7 @@ describe('Analize și acțiuni — răspunsul clientului și discuția', () => {
   it('clientul acceptă o recomandare: pleacă doar recomandarea și răspunsul; cardul arată „Acceptată de client”', async () => {
     const { wrap, state } = withFeedback()
     renderApp({ route: URINAL, role: 'client_viewer', wrap })
-    await pageReady('Analize și acțiuni')
+    await pageReady('Ce am aflat și ce e de făcut')
     const card = await published()
     expect(within(card).queryByText(/de client/)).toBeNull() // fără răspuns nu apare nimic: lipsa nu e acceptare
     await userEvent.click(within(card).getByRole('button', { name: 'Acceptă' }))
@@ -248,7 +248,7 @@ describe('Analize și acțiuni — răspunsul clientului și discuția', () => {
   it('„Solicită ajustare” cere un motiv; cu motiv, cererea apare pe recomandare, cu textul ei', async () => {
     const { wrap, state } = withFeedback()
     renderApp({ route: URINAL, role: 'client_viewer', wrap })
-    await pageReady('Analize și acțiuni')
+    await pageReady('Ce am aflat și ce e de făcut')
     await userEvent.click(within(await published()).getByRole('button', { name: 'Solicită ajustare' }))
     const dialog = await screen.findByRole('dialog', { name: 'Solicită ajustare' })
     await userEvent.click(within(dialog).getByRole('button', { name: 'Trimite cererea' }))
@@ -265,7 +265,7 @@ describe('Analize și acțiuni — răspunsul clientului și discuția', () => {
   it('refuzul serverului rămâne în dialog, cu mesajul lui, și nimic nu se schimbă pe card', async () => {
     const { wrap } = withFeedback({ fail: 'Recomandare inexistentă sau fără acces.' })
     renderApp({ route: URINAL, role: 'client_viewer', wrap })
-    await pageReady('Analize și acțiuni')
+    await pageReady('Ce am aflat și ce e de făcut')
     await userEvent.click(within(await published()).getByRole('button', { name: 'Solicită ajustare' }))
     const dialog = await screen.findByRole('dialog', { name: 'Solicită ajustare' })
     await userEvent.type(within(dialog).getByLabelText('Ce ai vrea schimbat'), 'Altceva.')
@@ -277,7 +277,7 @@ describe('Analize și acțiuni — răspunsul clientului și discuția', () => {
   it('echipa vede răspunsul clientului, dar nu are butoanele lui', async () => {
     const { wrap } = withFeedback({ response: { response: 'adjustment_requested', comment: 'Vrem alt termen.', at: '2026-11-10T09:00:00+02:00', by: 'Utilizator 30000000', own: false } })
     renderApp({ route: URINAL, wrap })
-    await pageReady('Analize și acțiuni')
+    await pageReady('Ce am aflat și ce e de făcut')
     const card = await published()
     expect(within(card).getByText('Ajustare cerută de client')).toBeInTheDocument()
     expect(card).toHaveTextContent('Utilizator 30000000')
@@ -289,7 +289,7 @@ describe('Analize și acțiuni — răspunsul clientului și discuția', () => {
   it('discuția: clientul scrie un comentariu și îl vede ca al lui; nu apare sub ciorne', async () => {
     const { wrap, state } = withFeedback()
     renderApp({ route: URINAL, role: 'client_viewer', wrap })
-    await pageReady('Analize și acțiuni')
+    await pageReady('Ce am aflat și ce e de făcut')
     await published()
     expect(discussion()).toHaveTextContent('Niciun comentariu încă.')
     expect(within(discussion()).getByRole('button', { name: 'Trimite comentariul' })).toBeDisabled()
@@ -305,13 +305,13 @@ describe('Analize și acțiuni — răspunsul clientului și discuția', () => {
   it('echipa vede comentariile clientului etichetate „Client”, fără nume, și poate răspunde; ciornele nu au discuție', async () => {
     const { wrap, state } = withFeedback({ comments: [{ id: 'c-0', body: 'Putem muta termenul?', created_at: '2026-11-10T09:00:00+02:00', author_role: 'client', author: 'Utilizator 30000000', own: false }, { id: 'c-1', body: 'Da, discutăm joi.', created_at: '2026-11-10T11:00:00+02:00', author_role: 'agency', author: 'Utilizator 30000002', own: false }] })
     renderApp({ route: URINAL, wrap })
-    await pageReady('Analize și acțiuni')
+    await pageReady('Ce am aflat și ce e de făcut')
     await cards()
     expect(screen.getAllByRole('region', { name: /^Discuție: / })).toHaveLength(1) // doar analiza publicată; nu ciorna, nu cea în review, nu cea înlocuită
     const items = within(discussion()).getAllByRole('listitem')
     expect(items.map((i) => i.getAttribute('data-author'))).toEqual(['client', 'agency'])
     expect(items[0]).toHaveTextContent('Client')
-    expect(items[1]).toHaveTextContent('Echipa AdSymphony')
+    expect(items[1]).toHaveTextContent('Echipa Analyzator')
     expect(discussion()).not.toHaveTextContent('Utilizator 30000000')
     await userEvent.type(within(discussion()).getByRole('textbox'), 'Am mutat termenul.')
     await userEvent.click(within(discussion()).getByRole('button', { name: 'Trimite comentariul' }))
@@ -321,7 +321,7 @@ describe('Analize și acțiuni — răspunsul clientului și discuția', () => {
   it('un comentariu refuzat rămâne în câmp, cu mesajul serverului', async () => {
     const { wrap } = withFeedback({ fail: 'Analiză inexistentă sau fără acces.' })
     renderApp({ route: URINAL, role: 'client_viewer', wrap })
-    await pageReady('Analize și acțiuni')
+    await pageReady('Ce am aflat și ce e de făcut')
     await published()
     await userEvent.type(within(discussion()).getByRole('textbox'), 'Un comentariu')
     await userEvent.click(within(discussion()).getByRole('button', { name: 'Trimite comentariul' }))
@@ -365,7 +365,7 @@ describe('Analize și acțiuni — răspunsul clientului și discuția', () => {
 describe('Analize și acțiuni — stări', () => {
   it('cu providerul real: secțiunea nu apare, pagina o numește cu motivul (decizia AG)', async () => {
     renderApp({ route: URINAL, wrap: (b) => ({ ...b, insights: createSupabaseProviders().insights }) })
-    await pageReady('Analize și acțiuni')
+    await pageReady('Ce am aflat și ce e de făcut')
     expect(await missingWith('Analizele nu sunt încă disponibile pentru acest brand.')).toBeInTheDocument()
   })
 
@@ -377,7 +377,7 @@ describe('Analize și acțiuni — stări', () => {
 
   it('dovezile atașate deschid EvidenceDrawer', async () => {
     renderApp({ route: URINAL })
-    await pageReady('Analize și acțiuni')
+    await pageReady('Ce am aflat și ce e de făcut')
     const published = (await cards()).find((c) => c.getAttribute('data-status') === 'published')!
     await userEvent.click(within(published).getAllByRole('button')[0]!)
     expect(await screen.findByRole('dialog')).toBeInTheDocument()
@@ -396,7 +396,7 @@ describe('Analize și acțiuni: cardurile din macheta din decembrie 2026 (decizi
   it('patru carduri, cu numărătorile serverului; zero rămâne „0”, iar fereastra e spusă pe card', async () => {
     const calls: string[] = []
     renderApp({ route: URINAL, wrap: withSummary(ready(SUMMARY), calls) })
-    await pageReady('Analize și acțiuni')
+    await pageReady('Ce am aflat și ce e de făcut')
     expect(flat(await stat('Analize publicate'))).toMatch(/Analize publicate.*4.*În ultimele 90 de zile\./)
     expect(flat(await stat('Acțiuni deschise'))).toMatch(/Acțiuni deschise.*3/)
     expect(flat(await stat('Acțiuni în lucru'))).toMatch(/Acțiuni în lucru.*2/)
@@ -409,7 +409,7 @@ describe('Analize și acțiuni: cardurile din macheta din decembrie 2026 (decizi
 
   it('fără termene depășite, pagina nu spune nimic despre ele', async () => {
     renderApp({ route: URINAL, wrap: withSummary(ready({ ...SUMMARY, actions: { ...SUMMARY.actions, overdue: 0 } })) })
-    await pageReady('Analize și acțiuni')
+    await pageReady('Ce am aflat și ce e de făcut')
     await stat('Analize publicate')
     expect(screen.queryByText(/termenul depășit/)).toBeNull()
   })
@@ -417,7 +417,7 @@ describe('Analize și acțiuni: cardurile din macheta din decembrie 2026 (decizi
   it('o eroare la citirea numărătorilor rămâne vizibilă, cu „Reîncearcă”; analizele se văd în continuare', async () => {
     let n = 0
     renderApp({ route: URINAL, wrap: (b) => ({ ...b, insights: { ...b.insights, summary: async () => (n++ === 0 ? failed('Nu am putut citi datele.') : ready(SUMMARY)) } }) })
-    await pageReady('Analize și acțiuni')
+    await pageReady('Ce am aflat și ce e de făcut')
     const alert = await screen.findByText('Numărătorile analizelor și acțiunilor nu au putut fi citite.')
     expect(alert.closest('[role=alert]')).not.toBeNull()
     expect(screen.queryByRole('article', { name: 'Analize publicate' })).toBeNull()
@@ -428,7 +428,7 @@ describe('Analize și acțiuni: cardurile din macheta din decembrie 2026 (decizi
 
   it('fără numărători (încă neconectate), cardurile nu se desenează și pagina le numește', async () => {
     renderApp({ route: URINAL, wrap: withSummary(notConnected('Analizele nu sunt încă disponibile pentru acest brand.')) })
-    await pageReady('Analize și acțiuni')
+    await pageReady('Ce am aflat și ce e de făcut')
     const notice = flat(await missingNotice())
     for (const name of ['Analize publicate', 'Acțiuni deschise', 'Acțiuni în lucru', 'Acțiuni încheiate']) {
       expect(notice).toContain(name)
@@ -453,7 +453,7 @@ describe('Analize și acțiuni: cardurile din macheta din decembrie 2026 (decizi
   it('după o scriere reușită, numărătorile se citesc din nou', async () => {
     const calls: string[] = []
     renderApp({ route: URINAL, wrap: (b) => ({ ...b, insights: { ...b.insights, summary: async (id) => (calls.push(id), b.insights.summary(id)) } }) })
-    await pageReady('Analize și acțiuni')
+    await pageReady('Ce am aflat și ce e de făcut')
     await stat('Analize publicate')
     const before = calls.length
     const list = await cards()

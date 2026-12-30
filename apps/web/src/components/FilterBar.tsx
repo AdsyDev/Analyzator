@@ -227,7 +227,7 @@ export function FilterBar({ value, onChange, onReset, filterDefs = [], yearAgoAv
 
   const chips: Array<{ label: string; clear: () => void }> = []
   if (period.preset !== '28d') chips.push({ label: PRESET_LABELS[period.preset], clear: () => onChange({ period: resolvePeriod('28d', now) }) })
-  if (comparison !== 'previous') chips.push({ label: 'vs anul trecut', clear: () => onChange({ comparison: 'previous' }) })
+  if (comparison !== 'previous') chips.push({ label: 'față de anul trecut', clear: () => onChange({ comparison: 'previous' }) })
   for (const def of filterDefs) {
     const v = filters[def.key] ?? def.defaultValue
     if (v !== def.defaultValue) {
@@ -239,7 +239,7 @@ export function FilterBar({ value, onChange, onReset, filterDefs = [], yearAgoAv
   const [sheetOpen, setSheetOpen] = useState(false)
   // Același număr ca al chipurilor de sub buton: perioada, comparația și filtrele modulului diferite de implicit.
   const activeCount = chips.length
-  const triggerCls = 'h-9 rounded-full border border-border bg-surface px-3.5 text-[13.5px] font-medium text-text hover:border-border-strong'
+  const triggerCls = 'h-10 rounded-full border border-border bg-surface px-3.5 text-[13.5px] font-medium text-text hover:border-border-strong'
 
   return (
     <section aria-label="Filtre" className="flex flex-col gap-2.5">
@@ -248,14 +248,14 @@ export function FilterBar({ value, onChange, onReset, filterDefs = [], yearAgoAv
         type="button"
         onClick={() => setSheetOpen(true)}
         aria-haspopup="dialog"
-        aria-label={`Filtre: ${PRESET_LABELS[period.preset]}, ${formatRange(period.from, period.to)}, vs ${COMPARISON_LABELS[comparison]}${activeCount ? `, ${activeFiltersLabel(activeCount)}` : ''}`}
+        aria-label={`Filtre: ${PRESET_LABELS[period.preset]}, ${formatRange(period.from, period.to)}, față de ${COMPARISON_LABELS[comparison]}${activeCount ? `, ${activeFiltersLabel(activeCount)}` : ''}`}
         className="flex min-h-12 w-full items-center gap-3 rounded-xl border border-border bg-surface px-3 py-2 text-left sm:hidden"
       >
         <FunnelSimpleIcon size={18} className="flex-none text-text-2" aria-hidden="true" />
         <span className="min-w-0 flex-1 leading-snug">
           <span className="block text-[13.5px] font-semibold text-text">{PRESET_LABELS[period.preset]}</span>
           <span className="block text-[12px] text-text-2">
-            <span className="font-mono text-[11.5px]">{formatRange(period.from, period.to)}</span> · vs {COMPARISON_LABELS[comparison]}
+            <span className="font-mono text-[11.5px]">{formatRange(period.from, period.to)}</span> · față de {COMPARISON_LABELS[comparison]}
           </span>
         </span>
         <span className="flex flex-none items-center gap-1.5 text-[13px] font-semibold text-accent-text">
@@ -286,9 +286,9 @@ export function FilterBar({ value, onChange, onReset, filterDefs = [], yearAgoAv
             ) : undefined
           }
         />
-        {/* „vs" rămâne lipit de comparație: pe ecrane înguste coboară împreună pe rândul următor. */}
+        {/* „față de" rămâne lipit de comparație: pe ecrane înguste coboară împreună pe rândul următor. */}
         <div className="flex items-center gap-2">
-          <span className="text-[12.5px] text-text-2">vs</span>
+          <span className="text-[13px] text-text-3">față de</span>
           <Menu
             label="Comparație"
             value={comparison}

@@ -156,7 +156,7 @@ export function CompetitorSetDialog({ brand, versions, onClose, onCreated }: { b
       <form id="competitor-set-form" onSubmit={submit} className="flex flex-col gap-5">
         <p className="text-[13px] leading-snug text-text-2">
           {first
-            ? `Primul set de competitori pentru ${brand.name}. Brief-ul cere trei competitori, validați cu Account și Strategie. Domeniul leagă competitorul de răspunsurile AI (fără el, comparația AI rămâne N/A), iar profilurile Planable de datele sociale.`
+            ? `Primul set de competitori pentru ${brand.name}. Brief-ul cere trei competitori, validați cu Account și Strategie. Domeniul leagă competitorul de răspunsurile AI (fără el, comparația AI rămâne „fără date”), iar profilurile Planable de datele sociale.`
             : `Pornește de la v${base?.version ?? versions[0]?.version} (în vigoare). Versiunile sunt imutabile: se creează v${Math.max(...versions.map((v) => v.version)) + 1}, iar istoricul rămâne.`}
         </p>
 

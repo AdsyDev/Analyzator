@@ -8,7 +8,7 @@ import { ShareRing, type RingPart } from '../shared/ShareRing'
 /** Numele și culoarea țin de dispozitiv, nu de locul lui în clasament: aceeași culoare în orice perioadă. */
 export const DEVICE_GROUP: Record<DeviceGroup, { label: string; color: string }> = {
   mobile: { label: 'Mobil', color: 'var(--accent)' },
-  desktop: { label: 'Desktop', color: 'var(--lav)' },
+  desktop: { label: 'Desktop', color: 'var(--s2)' },
   tablet: { label: 'Tabletă', color: 'var(--s3)' },
   other: { label: 'Alte dispozitive', color: 'var(--c3)' },
 }

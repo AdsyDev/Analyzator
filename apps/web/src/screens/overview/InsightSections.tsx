@@ -30,7 +30,7 @@ interface LatestProps {
 
 export function LatestInsight({ state, agencyView, allHref, onRetry, onOpenEvidence }: LatestProps) {
   const link = (
-    <Link to={allHref} className="text-[13px] font-medium text-accent-text hover:underline">
+    <Link to={allHref} className="text-[14px] font-medium text-accent-text hover:underline">
       Vezi toate analizele
     </Link>
   )
@@ -45,12 +45,12 @@ export function LatestInsight({ state, agencyView, allHref, onRetry, onOpenEvide
       // în locul celor trei care spuneau același lucru (decizia, prioritățile și interpretarea).
       if (!agencyView) return null
       return (
-        <Section id="latest-insight" title="Interpretarea AdSymphony" description="Decizia, prioritățile și interpretarea echipei apar aici după prima analiză publicată.">
+        <Section id="latest-insight" title="Interpretarea echipei Analyzator" description="Decizia, prioritățile și interpretarea echipei apar aici după prima analiză publicată.">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             <p className="min-w-0 flex-1 text-[13.5px] leading-snug text-text-2">
               <span className="font-semibold text-text">Brandul nu are încă o analiză publicată.</span> Clientul nu vede această casetă până atunci.
             </p>
-            <Link to={allHref} className="inline-flex h-9 flex-none items-center whitespace-nowrap rounded-full border border-accent-btn bg-accent-btn px-4 text-[13.5px] font-semibold text-on-accent transition-colors hover:border-accent hover:bg-accent">
+            <Link to={allHref} className="inline-flex h-9 flex-none items-center whitespace-nowrap rounded-full border border-accent-btn bg-accent-btn px-4 text-[14px] font-medium text-on-accent transition-colors hover:border-accent-btn-hover hover:bg-accent-btn-hover">
               Scrie prima analiză
             </Link>
           </div>
@@ -60,7 +60,7 @@ export function LatestInsight({ state, agencyView, allHref, onRetry, onOpenEvide
     body = <InsightCard insight={latest} agencyView={agencyView} onOpenEvidence={(q) => onOpenEvidence(q, latest.evidence.find((e) => e.evidence_query === q)?.label ?? q.metric_key)} />
   }
   return (
-    <Section plain id="latest-insight" title="Interpretarea AdSymphony" description="Cea mai recentă analiză publicată de echipă." action={link}>
+    <Section plain id="latest-insight" title="Interpretarea echipei Analyzator" description="Cea mai recentă analiză publicată de echipă." action={link}>
       {body}
     </Section>
   )

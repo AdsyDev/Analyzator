@@ -15,7 +15,7 @@ describe('adnotările ajung pe graficele modulului (decizia BB)', () => {
 
   it('Vizibilitate în AI: doar adnotările pentru toate graficele, nu și cele alese pentru alte pagini', async () => {
     renderApp({ route: '/brands/brand-urinal/ai' })
-    await pageReady('Vizibilitate în AI')
+    await pageReady('Ce spun asistenții AI despre brand')
     await waitFor(() => expect(eventLabels()).toEqual(['Start campanie']))
   })
 

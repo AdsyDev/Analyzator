@@ -26,9 +26,9 @@ describe('lista „De configurat”, în cuvinte (decizia BV)', () => {
   it('competitor fără nimic urmărit: eticheta din Competiție, efectul și ce s-a căutat', () => {
     const t = text({ code: 'competitor_untracked', dimension: 'listening', member: { label: 'C3', name: 'Secom' }, looked_for: ['Secom', 'secom.ro'] })
     expect(t.title).toBe('C3 Secom: niciun cuvânt urmărit')
-    expect(t.text).toContain('mențiunile lui apar ca N/A. S-a căutat: „Secom”, „secom.ro”.')
+    expect(t.text).toContain('mențiunile lui apar ca „fără date”. S-a căutat: „Secom”, „secom.ro”.')
     expect(text({ code: 'competitor_untracked', dimension: 'social', member: { label: 'C1', name: 'Uractiv' }, looked_for: [] }).text).toBe(
-      'În Competiție, social media apare ca N/A. Urmărește profilul în Planable Competitors sau trece în set profilul urmărit deja.',
+      'În Competiție, social media apare ca „fără date”. Urmărește profilul în Planable Competitors sau trece în set profilul urmărit deja.',
     )
   })
 
@@ -36,7 +36,7 @@ describe('lista „De configurat”, în cuvinte (decizia BV)', () => {
     const t = text({ code: 'competitor_no_domain', member: { label: 'C2', name: 'Doppelherz' } })
     expect(t.area).toBe('Competitori')
     expect(t.title).toBe('C2 Doppelherz: fără domeniu în set')
-    expect(t.text).toBe('Fără domeniu, competitorul nu poate fi găsit în răspunsurile AI: în Competiție, vizibilitatea lui în AI apare ca N/A, iar poziția competitivă a brandului se calculează fără el. Adaugă domeniul site-ului său într-o versiune nouă a setului.')
+    expect(t.text).toBe('Fără domeniu, competitorul nu poate fi găsit în răspunsurile AI: în Competiție, vizibilitatea lui în AI apare ca „fără date”, iar poziția competitivă a brandului se calculează fără el. Adaugă domeniul site-ului său într-o versiune nouă a setului.')
     expect(needsCompetitorSet({ ...sample, items: [{ code: 'competitor_no_domain', member: { label: 'C2', name: 'Doppelherz' } }] })).toBe(true)
   })
 

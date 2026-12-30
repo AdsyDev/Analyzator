@@ -38,10 +38,12 @@ import { PORTFOLIO_PATH, ROLE_LABELS, adminItemsFor, adminPath, brandNavGroupsFo
 import { sharedSearch } from '../lib/period'
 import { useTheme } from '../theme/ThemeProvider'
 import { AudienceProvider } from './Audience'
-import { ScrollWave } from './ScrollWave'
+import { Logo } from './Logo'
 import { Avatar } from './ui/Avatar'
 import { BrandMark } from './ui/BrandMark'
 import { Menu } from './ui/Menu'
+import { useIsPhone } from './ui/useIsPhone'
+import contours from '../assets/sig-b.svg'
 
 const ICONS: Record<string, Icon> = {
   SquaresFour: SquaresFourIcon,
@@ -102,17 +104,16 @@ export interface AppShellProps {
 
 function SidebarLink({ item, to, collapsed }: { item: NavItem; to: { pathname: string; search: string } | null; collapsed: boolean }) {
   const Glyph = ICONS[item.icon] ?? SquaresFourIcon
-  // Submeniul (Farmacovigilență sub Listening): indentat și mai mic; restrâns, rămâne doar iconița.
+  // Submeniul (Farmacovigilență sub Listening): indentat și mai mic; restrâns, rămâne doar iconița. Întins, meniul e doar text (macheta).
   // Restrângerea se aplică doar pe desktop (`lg`); pe ecrane mici meniul e un sertar cu etichete întregi.
   const base = cn(
-    'flex items-center gap-2.5 rounded-[9px] font-medium transition-colors',
-    item.parent ? 'h-11 text-[13.5px] lg:h-8 lg:text-[13.5px]' : 'h-11 text-[14.5px] lg:h-[34px]',
-    item.parent ? 'pl-8 pr-2.5' : 'px-2.5',
+    'flex min-h-11 items-center gap-2.5 rounded-lg py-1.5 leading-tight transition-colors lg:min-h-9',
+    item.parent ? 'pl-7 pr-3 text-[14px]' : 'px-3 text-[15px]',
     collapsed && 'lg:justify-center lg:px-0',
   )
   const content = (
     <>
-      <Glyph size={item.parent ? 15 : 17} aria-hidden="true" className="flex-none" />
+      {collapsed && <Glyph size={18} aria-hidden="true" className="hidden flex-none lg:block" />}
       <span className={collapsed ? 'lg:sr-only' : undefined}>{item.label}</span>
     </>
   )
@@ -127,7 +128,7 @@ function SidebarLink({ item, to, collapsed }: { item: NavItem; to: { pathname: s
     <NavLink
       to={to}
       title={collapsed ? item.label : undefined}
-      className={({ isActive }) => cn(base, isActive ? 'bg-[var(--nav-active)] text-[var(--nav-active-text)]' : 'text-side-text hover:bg-[var(--nav-hover)] hover:text-side-strong')}
+      className={({ isActive }) => cn(base, isActive ? 'bg-[var(--nav-active)] font-medium text-[var(--nav-active-text)]' : 'text-side-text hover:bg-[var(--nav-hover)] hover:text-side-strong')}
     >
       {content}
     </NavLink>
@@ -148,7 +149,7 @@ function SyncLine({ to, children }: { to: { pathname: string; search: string } |
 function GroupLabel({ id, collapsed, children }: { id?: string; collapsed: boolean; children: ReactNode }) {
   return (
     <>
-      <p id={id} className={cn('px-2.5 pb-1 pt-3 text-[11px] font-semibold uppercase tracking-[0.16em] text-side-label', collapsed && 'lg:sr-only')}>
+      <p id={id} className={cn('px-3 pb-1.5 pt-4 font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-side-label', collapsed && 'lg:sr-only')}>
         {children}
       </p>
       {collapsed && <span aria-hidden="true" className="mx-3 my-2 hidden border-t border-[var(--side-border)] lg:block" />}
@@ -178,8 +179,8 @@ function UserMenu({ user, roleSwitcher, onSignOut }: Pick<AppShellProps, 'user' 
       <button type="button" aria-label={`Contul ${user.name}`} aria-haspopup="true" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="flex items-center gap-2 rounded-full p-1 hover:bg-neutral-soft lg:pr-3">
         <Avatar name={user.name} tone="accent" />
         <span className="hidden text-left leading-tight lg:block">
-          <span className="block text-[13px] font-semibold">{user.name}</span>
-          <span className="block text-[11.5px] text-text-2">{ROLE_LABELS[user.role]}</span>
+          <span className="block text-[14px] font-medium">{user.name}</span>
+          <span className="block text-[12px] text-text-3">{ROLE_LABELS[user.role]}</span>
         </span>
       </button>
       {open && (
@@ -228,7 +229,7 @@ function UserMenu({ user, roleSwitcher, onSignOut }: Pick<AppShellProps, 'user' 
  */
 function DemoDataNote() {
   return (
-    <p role="note" data-testid="demo-data-note" className="rounded-lg border border-warn/40 bg-warn-soft px-3.5 py-2.5 text-[13px] leading-snug text-warn-text">
+    <p role="note" data-testid="demo-data-note" className="rounded-lg bg-lav-soft px-4 py-3 text-[14px] leading-snug text-text">
       <strong className="font-semibold">Date demonstrative.</strong> Brandul, competitorii și toate cifrele de pe această pagină sunt fictive și servesc doar la prezentarea aplicației.
     </p>
   )
@@ -244,6 +245,8 @@ export function AppShell({ user, brands, brandId, onBrandChange, title, eyebrow,
   const { pathname } = useLocation()
   const [params] = useSearchParams()
   const { theme, toggleTheme } = useTheme()
+  // Filtrele stau în bara de sus, lângă brand; pe telefon coboară în pagină, ca bara să rămână pe un rând.
+  const phone = useIsPhone()
   const search = sharedSearch(params)
   const adminItems = adminItemsFor(user.role)
   // „Administrare” adună ecranele de brand ale grupului (Starea datelor, doar pentru agenție) și paginile de administrare.
@@ -294,16 +297,19 @@ export function AppShell({ user, brands, brandId, onBrandChange, title, eyebrow,
         id={navId}
         aria-label="Navigare principală"
         className={cn(
-          'az-side fixed bottom-0 left-0 top-[var(--banner-h,0px)] z-30 flex w-[min(280px,85vw)] flex-col overflow-y-auto overscroll-contain bg-side px-3.5 pb-4 pt-[22px] text-side-text duration-200 print:hidden',
+          'az-side fixed bottom-0 left-0 top-[var(--banner-h,0px)] z-30 flex w-[min(280px,85vw)] flex-col overflow-hidden bg-side text-side-text duration-200 print:hidden',
           // Deschis: vizibil imediat (focusul intră în sertar). Închis: rămâne vizibil cât alunecă, apoi iese din ordinea de tab.
           navOpen ? 'transition-[width,translate] max-lg:shadow-drawer' : 'transition-[width,translate,visibility] max-lg:invisible max-lg:-translate-x-full',
           collapsed ? 'lg:w-[72px]' : 'lg:w-[var(--side-w)]',
         )}
       >
-        <div className={cn('mb-2 flex h-11 flex-none items-center gap-2.5 px-2.5', collapsed && 'lg:justify-center lg:px-0')}>
-          <span aria-hidden="true" className="size-3 flex-none rounded-full bg-accent-light" />
-          <span className={cn('flex-1 font-display text-[26px] leading-none text-side-strong', collapsed && 'lg:hidden')}>Analyzator</span>
-          <button type="button" onClick={closeNav} aria-label="Închide meniul" className="grid size-10 flex-none place-items-center rounded-[9px] text-side-text hover:bg-[var(--nav-hover)] lg:hidden">
+        {/* Contururile din pachet, decor în spatele meniului. */}
+        <img src={contours} alt="" aria-hidden="true" className="pointer-events-none absolute -bottom-[60px] -left-[120px] w-[620px] max-w-none opacity-[0.14]" />
+        <div className="relative flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-3.5 pb-4 pt-[22px]">
+        <div className={cn('mb-2 flex h-11 flex-none items-center gap-2.5 px-3', collapsed && 'lg:justify-center lg:px-0')}>
+          <span className={cn('flex-1', collapsed && 'lg:hidden')}><Logo /></span>
+          {collapsed && <Logo compact className="hidden lg:block" />}
+          <button type="button" onClick={closeNav} aria-label="Închide meniul" className="grid size-10 flex-none place-items-center rounded-lg text-side-text hover:bg-[var(--nav-hover)] lg:hidden">
             <XIcon size={18} aria-hidden="true" />
           </button>
         </div>
@@ -341,18 +347,18 @@ export function AppShell({ user, brands, brandId, onBrandChange, title, eyebrow,
           onClick={toggleSidebar}
           aria-label={collapsed ? 'Extinde bara laterală' : 'Restrânge bara laterală'}
           aria-expanded={!collapsed}
-          className={cn('mt-3 flex h-9 flex-none items-center gap-2.5 rounded-[9px] border-t border-[var(--side-border)] text-[13px] text-side-text hover:bg-[var(--nav-hover)] hover:text-side-strong max-lg:hidden', collapsed ? 'justify-center' : 'px-2.5')}
+          className={cn('mt-3 flex h-9 flex-none items-center gap-2.5 rounded-lg text-[13px] text-side-text hover:bg-[var(--nav-hover)] hover:text-side-strong max-lg:hidden', collapsed ? 'justify-center' : 'px-2.5')}
         >
           {collapsed ? <CaretDoubleRightIcon size={16} aria-hidden="true" /> : <CaretDoubleLeftIcon size={16} aria-hidden="true" />}
           {!collapsed && <span>Restrânge</span>}
         </button>
+        </div>
       </aside>
 
       {/* La tipărire rămâne doar conținutul paginii: fără meniu, fără bara de sus și fără filtre. */}
       <div className={cn('transition-[margin] duration-200 print:!ml-0 print:!mr-0', collapsed ? 'lg:ml-[72px]' : 'lg:ml-[var(--side-w)]', rightPanel && 'xl:mr-[380px]')}>
-        {/* Pe ecrane mici, linia „Date până la" coboară pe al doilea rând al barei de sus, ca să rămână vizibilă. */}
-        <header className="glass-bar sticky top-[var(--banner-h,0px)] z-20 border-x-0 border-t-0 print:hidden">
-          <div className="flex min-h-14 flex-wrap items-center gap-x-2 px-3 pt-2 sm:gap-x-3 sm:px-8 md:h-14 md:flex-nowrap md:pt-0">
+        <header className="glass-bar sticky top-[var(--banner-h,0px)] z-20 border-0 print:hidden">
+          <div className="flex min-h-14 max-w-[1384px] items-start gap-x-2 px-3 py-2 sm:gap-x-3 sm:px-8 sm:py-3.5">
           <button
             ref={navButton}
             type="button"
@@ -386,7 +392,7 @@ export function AppShell({ user, brands, brandId, onBrandChange, title, eyebrow,
                   </NavLink>
                 ) : undefined
               }
-              triggerClassName="h-10 min-w-0 max-w-[50vw] rounded-full border border-border bg-surface pl-1.5 pr-3.5 text-[14px] font-semibold hover:border-border-strong sm:max-w-none"
+              triggerClassName="h-10 min-w-0 max-w-[50vw] rounded-full border border-border bg-surface pl-2 pr-4 text-[14px] font-medium hover:border-border-strong sm:max-w-none"
               trigger={
                 <>
                   <BrandMark name={current?.name ?? '?'} domain={current?.domain} size="sm" />
@@ -395,50 +401,49 @@ export function AppShell({ user, brands, brandId, onBrandChange, title, eyebrow,
               }
             />
           )}
-          <span className="flex-1" />
-          {/* Proveniența (până când sunt datele, ultimul refresh) e informație de sincronizare: doar pentru agenție (decizia AH). */}
-          {isAgencyRole(user.role) && (
-            <p className="order-last basis-full pb-2 text-[11.5px] text-text-2 md:order-none md:basis-auto md:pb-0 md:text-[12px]">
-              {/* Linia duce la „Starea datelor” a brandului ales (decizia AY), unde stă detaliul pe fiecare canal. */}
-              <SyncLine to={brandId ? { pathname: brandPath(brandId, 'sources'), search } : null}>
-                {dataAsOf || lastRefreshAt ? (
-                  <>
-                    {dataAsOf && (
-                      <>
-                        Date până la <span className="font-mono text-[11.5px] text-text">{formatDate(dataAsOf)}</span>
-                      </>
-                    )}
-                    {dataAsOf && lastRefreshAt && <span aria-hidden="true"> · </span>}
-                    {lastRefreshAt && (
-                      <>
-                        Ultimul refresh <span className="text-text">{formatRelative(lastRefreshAt, now)}</span>
-                      </>
-                    )}
-                  </>
-                ) : (
-                  'Nicio sursă nu a importat date încă'
-                )}
-              </SyncLine>
-            </p>
-          )}
+          {filterBar && !phone ? <div className="min-w-0 flex-1">{filterBar}</div> : <span className="flex-1" />}
           <button type="button" onClick={toggleTheme} aria-label={themeLabel} title={themeLabel} className="grid size-10 flex-none place-items-center rounded-full text-text hover:bg-neutral-soft md:size-9">
             {theme === 'dark' ? <SunIcon size={18} aria-hidden="true" /> : <MoonIcon size={18} aria-hidden="true" />}
           </button>
           <UserMenu user={user} roleSwitcher={roleSwitcher} onSignOut={onSignOut} />
           </div>
-          <ScrollWave />
         </header>
 
-        <main id="main" tabIndex={-1} className="flex max-w-[1384px] flex-col gap-5 px-4 pb-14 pt-6 outline-none sm:px-8 sm:pb-[72px] sm:pt-[34px]">
+        <main id="main" tabIndex={-1} className="flex max-w-[1384px] flex-col gap-5 px-4 pb-14 pt-6 outline-none sm:px-8 sm:pb-[72px] sm:pt-6">
           <div className="flex flex-wrap items-end gap-x-6 gap-y-3">
             <div className="min-w-0 flex-1 basis-80">
-              {eyebrow && <p className="mb-2 text-[12px] font-semibold uppercase tracking-[0.16em] text-accent-text">{eyebrow}</p>}
-              <h1 className="font-display text-[34px] leading-[1.05] md:text-[44px]">{title}</h1>
-              {subtitle && <p className="mt-2.5 max-w-[68ch] text-[15px] leading-normal text-text-2 sm:text-[17px]">{subtitle}</p>}
+              {eyebrow && <p className="eyebrow mb-3 text-accent-text">{eyebrow}</p>}
+              <h1 className="font-title text-[32px] leading-[1.08] md:text-[44px]">{title}</h1>
+              {subtitle && <p className="mt-3 max-w-[640px] text-[15px] leading-normal text-text-2 sm:text-[17px]">{subtitle}</p>}
+              {/* Proveniența (până când sunt datele, ultimul refresh) e informație de sincronizare: doar pentru agenție (decizia AH). */}
+              {isAgencyRole(user.role) && (
+                <p className="mt-3 text-[13px] text-text-3 print:hidden">
+                  {/* Linia duce la „Starea datelor” a brandului ales (decizia AY), unde stă detaliul pe fiecare canal. */}
+                  <SyncLine to={brandId ? { pathname: brandPath(brandId, 'sources'), search } : null}>
+                    {dataAsOf || lastRefreshAt ? (
+                      <>
+                        {dataAsOf && (
+                          <>
+                            Date până la <span className="font-mono text-[12px] text-text-2">{formatDate(dataAsOf)}</span>
+                          </>
+                        )}
+                        {dataAsOf && lastRefreshAt && <span aria-hidden="true"> · </span>}
+                        {lastRefreshAt && (
+                          <>
+                            Ultimul refresh <span className="text-text-2">{formatRelative(lastRefreshAt, now)}</span>
+                          </>
+                        )}
+                      </>
+                    ) : (
+                      'Nicio sursă nu a importat date încă'
+                    )}
+                  </SyncLine>
+                </p>
+              )}
             </div>
             {actions}
           </div>
-          {filterBar && <div className="print:hidden">{filterBar}</div>}
+          {filterBar && phone && <div className="print:hidden">{filterBar}</div>}
           {current?.is_demo && <DemoDataNote />}
           <AudienceProvider agency={isAgencyRole(user.role)}>
             <MissingDataProvider showReason={isAgencyRole(user.role)}>{children}</MissingDataProvider>

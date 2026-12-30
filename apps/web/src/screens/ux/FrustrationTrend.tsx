@@ -25,7 +25,7 @@ export function FrustrationTrend({ state, onRetry, className }: { state: AsyncSt
           // Culoarea ține de indicator, nu de ordinea din listă: un indicator fără valori nu o mută pe a celuilalt.
           const series: ChartSeries[] = [
             { key: 'dead', name: 'Clickuri fără efect', color: 'var(--accent)', values: dead },
-            { key: 'rage', name: 'Clickuri repetate', color: 'var(--text)', values: rage },
+            { key: 'rage', name: 'Clickuri repetate', color: 'var(--s2)', values: rage },
           ].filter((s) => has(s.values))
           const missing = [!has(dead) && 'clickurile fără efect', !has(rage) && 'clickurile repetate'].filter((x): x is string => !!x)
           const gaps = d.weeks.some((w) => w.collected_days === 0)

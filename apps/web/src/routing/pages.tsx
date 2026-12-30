@@ -35,7 +35,7 @@ export function NoBrandsPage() {
     <EmptyState
       icon={<ProhibitIcon size={36} weight="thin" />}
       title="Nu ai acces la niciun spațiu de brand"
-      text="Contul tău nu are încă brandurile alocate. Cere echipei AdSymphony să îți aloce accesul."
+      text="Contul tău nu are încă brandurile alocate. Cere echipei Analyzator să îți aloce accesul."
     />
   )
 }

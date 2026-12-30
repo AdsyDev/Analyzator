@@ -317,7 +317,7 @@ export function createAiFixtures({ allowed, flags, now, getRole }: { allowed: Se
     domainTypes: async (brandId) => {
       if (!allowed.has(brandId)) return denied
       const role = getRole()
-      if (role === 'client_viewer') return failed('Clasificarea domeniilor este disponibilă doar echipei agenției cu acces la acest brand.')
+      if (role === 'client_viewer') return failed('Clasificarea domeniilor este disponibilă doar echipei Analyzator cu acces la acest brand.')
       const domains = citedIn(answersFor(brandId, toFor(brandId)))
         .map<AiDomainRow>((d) => ({ domain: d.domain, ...typeOf(brandId, d.domain, d.owned), manual_type: manualFor(brandId).get(d.domain) ?? null, citations: d.citations, answers: d.answers, last_cited_on: d.last || null }))
         .sort((a, b) => Number(b.type === null) - Number(a.type === null) || b.citations - a.citations || a.domain.localeCompare(b.domain))

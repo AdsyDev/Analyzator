@@ -12,7 +12,7 @@ const matrix = {
 }
 
 describe('createSupabaseCompetition', () => {
-  it('matricea vine din SQL; N/A al competitorului rămâne null cu motivul', async () => {
+  it('matricea vine din SQL; Fără date al competitorului rămâne null cu motivul', async () => {
     const { client } = fakeDataClient({ rpc: () => ({ data: matrix }) })
     const r = await createSupabaseCompetition(client).matrix(ctx)
     expect(r.kind).toBe('ready')

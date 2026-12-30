@@ -183,7 +183,7 @@ function Listing({ data: d, brand, saving, problem, onSave }: { data: AiDomainTy
 
 function Tile({ label, value, note }: { label: string; value: string; note: string }) {
   return (
-    <div data-testid="domain-card" className="flex flex-col rounded-xl border border-border bg-surface px-4 pb-3.5 pt-4 shadow-1">
+    <div data-testid="domain-card" className="flex flex-col rounded-xl border border-border bg-surface px-4 pb-3.5 pt-4">
       <dt className="text-[13px] font-semibold leading-snug text-text-2">{label}</dt>
       <dd className="mt-2 font-display text-[28px] font-semibold leading-none tracking-[-0.02em] tabular-nums max-sm:text-[24px]">{value}</dd>
       <p className="mt-1.5 text-[12px] leading-snug text-text-2">{note}</p>

@@ -29,7 +29,7 @@ async function newDraft(title: string, { complete = true } = {}) {
 describe('editorul de analize (agenție)', () => {
   it('„Analiză nouă”: ciorna salvată apare cu perioada din filtre și dovezile bifate', async () => {
     renderApp({ route: `${PROENZI}?period=custom&from=2026-09-08&to=2026-10-05` })
-    await pageReady('Analize și acțiuni')
+    await pageReady('Ce am aflat și ce e de făcut')
     const card = await newDraft('Trafic în scădere')
     expect(card).toHaveAttribute('data-status', 'draft')
     expect(card).toHaveTextContent('8 sept. - 5 oct. 2026')
@@ -39,7 +39,7 @@ describe('editorul de analize (agenție)', () => {
 
   it('fără titlu nu se salvează; mesajul rămâne în formular', async () => {
     renderApp({ route: PROENZI })
-    await pageReady('Analize și acțiuni')
+    await pageReady('Ce am aflat și ce e de făcut')
     await userEvent.click(await screen.findByRole('button', { name: 'Analiză nouă' }))
     const dlg = await screen.findByRole('dialog', { name: 'Analiză nouă' })
     await userEvent.click(within(dlg).getByRole('button', { name: 'Salvează ciorna' }))
@@ -48,7 +48,7 @@ describe('editorul de analize (agenție)', () => {
 
   it('trimiterea la review a unei ciorne incomplete e refuzată, cu lista a ce lipsește', async () => {
     renderApp({ route: PROENZI })
-    await pageReady('Analize și acțiuni')
+    await pageReady('Ce am aflat și ce e de făcut')
     await newDraft('Ciornă goală', { complete: false })
     await userEvent.click((await steps('Ciornă goală')).getByRole('button', { name: 'Trimite la review' }))
     expect(await screen.findByText('Analiza nu poate fi trimisă la review; lipsesc: constatare, interpretare, limite, dovezi.')).toBeInTheDocument()
@@ -57,7 +57,7 @@ describe('editorul de analize (agenție)', () => {
 
   it('drumul complet: ciornă → editare → review → publicare; după publicare nu se mai editează', async () => {
     renderApp({ route: PROENZI })
-    await pageReady('Analize și acțiuni')
+    await pageReady('Ce am aflat și ce e de făcut')
     await newDraft('Analiză de publicat')
     await userEvent.click((await steps('Analiză de publicat')).getByRole('button', { name: 'Editează' }))
     const dlg = await screen.findByRole('dialog', { name: 'Editează ciorna' })
@@ -82,7 +82,7 @@ describe('editorul de analize (agenție)', () => {
 
   it('returnarea la draft cere un motiv', async () => {
     renderApp({ route: PROENZI })
-    await pageReady('Analize și acțiuni')
+    await pageReady('Ce am aflat și ce e de făcut')
     await newDraft('De returnat')
     await userEvent.click((await steps('De returnat')).getByRole('button', { name: 'Trimite la review' }))
     await waitFor(async () => expect(await article('De returnat')).toHaveAttribute('data-status', 'in_review'))
@@ -97,7 +97,7 @@ describe('editorul de analize (agenție)', () => {
 
   it('account nu poate publica: vede că analiza așteaptă review-ul', async () => {
     renderApp({ route: PROENZI, role: 'account' })
-    await pageReady('Analize și acțiuni')
+    await pageReady('Ce am aflat și ce e de făcut')
     await newDraft('Scrisă de account')
     await userEvent.click((await steps('Scrisă de account')).getByRole('button', { name: 'Trimite la review' }))
     await waitFor(async () => expect(await article('Scrisă de account')).toHaveAttribute('data-status', 'in_review'))
@@ -107,7 +107,7 @@ describe('editorul de analize (agenție)', () => {
 
   it('ștergerea e doar pentru ciorne', async () => {
     renderApp({ route: PROENZI })
-    await pageReady('Analize și acțiuni')
+    await pageReady('Ce am aflat și ce e de făcut')
     await newDraft('De șters')
     await userEvent.click((await steps('De șters')).getByRole('button', { name: 'Șterge ciorna' }))
     await waitFor(() => expect(screen.queryByRole('article', { name: 'De șters' })).toBeNull())
@@ -118,7 +118,7 @@ describe('editorul de analize (agenție)', () => {
 describe('recomandări și versiuni noi (agenție)', () => {
   it('o ciornă primește recomandări cu prioritate; apar în analiză și se pot șterge', async () => {
     renderApp({ route: PROENZI })
-    await pageReady('Analize și acțiuni')
+    await pageReady('Ce am aflat și ce e de făcut')
     await newDraft('Cu recomandări')
     await userEvent.click((await steps('Cu recomandări')).getByRole('button', { name: 'Recomandări (0)' }))
     const dlg = await screen.findByRole('dialog', { name: 'Recomandări' })
@@ -141,7 +141,7 @@ describe('recomandări și versiuni noi (agenție)', () => {
 
   it('o analiză publicată nu se editează: „Versiune nouă” creează o ciornă cu dovezile copiate, iar publicarea ei o înlocuiește pe cea veche', async () => {
     renderApp({ route: URINAL })
-    await pageReady('Analize și acțiuni')
+    await pageReady('Ce am aflat și ce e de făcut')
     const title = 'Vizibilitatea în răspunsurile AI scade pe criteriile de alegere'
     const published = await article(title)
     expect(within(published.closest('li')!).queryByRole('button', { name: 'Editează' })).toBeNull()
@@ -171,7 +171,7 @@ describe('registrul acțiunilor (agenție)', () => {
       users: { ...b.users, people: async () => { const r = await b.users.people(); return r.kind === 'ready' ? { ...r, data: r.data.map((p) => ({ ...p, tenant_id: 'tenant-stada-preview' })) } : r } },
     })
     renderApp({ route: URINAL, wrap: inClientTenant })
-    await pageReady('Analize și acțiuni')
+    await pageReady('Ce am aflat și ce e de făcut')
     const published = await article('Vizibilitatea în răspunsurile AI scade pe criteriile de alegere')
     await userEvent.click(within(published.closest('li')!).getByRole('button', { name: 'Adaugă acțiune' }))
     const dlg = await screen.findByRole('dialog', { name: 'Acțiune nouă' })
@@ -190,7 +190,7 @@ describe('registrul acțiunilor (agenție)', () => {
 
   it('strategistul nu are selector de responsabil', async () => {
     renderApp({ route: URINAL, role: 'strategist' })
-    await pageReady('Analize și acțiuni')
+    await pageReady('Ce am aflat și ce e de făcut')
     const published = await article('Vizibilitatea în răspunsurile AI scade pe criteriile de alegere')
     await userEvent.click(within(published.closest('li')!).getByRole('button', { name: 'Adaugă acțiune' }))
     const dlg = await screen.findByRole('dialog', { name: 'Acțiune nouă' })
@@ -200,7 +200,7 @@ describe('registrul acțiunilor (agenție)', () => {
 
   it('o acțiune nouă are prioritate, efort și KPI urmărit; apoi trece prin coloanele tablei: agreat → în lucru → finalizat → rezultat', async () => {
     renderApp({ route: URINAL })
-    await pageReady('Analize și acțiuni')
+    await pageReady('Ce am aflat și ce e de făcut')
     const published = await article('Vizibilitatea în răspunsurile AI scade pe criteriile de alegere')
     await userEvent.click(within(published.closest('li')!).getByRole('button', { name: 'Adaugă acțiune' }))
     const dlg = await screen.findByRole('dialog', { name: 'Acțiune nouă' })
@@ -236,7 +236,7 @@ describe('registrul acțiunilor (agenție)', () => {
 
   it('anularea cere un motiv', async () => {
     renderApp({ route: URINAL })
-    await pageReady('Analize și acțiuni')
+    await pageReady('Ce am aflat și ce e de făcut')
     const cancel = (await within(section('Tabla de acțiuni')).findAllByRole('button', { name: /^Anulează: / }))[0]!
     await userEvent.click(cancel)
     const dlg = await screen.findByRole('dialog', { name: 'Anulează acțiunea' })
@@ -248,7 +248,7 @@ describe('registrul acțiunilor (agenție)', () => {
 describe('clientul nu are editor', () => {
   it('nu vede „Analiză nouă”, pașii analizelor sau pașii acțiunilor', async () => {
     renderApp({ route: URINAL, role: 'client_viewer' })
-    await pageReady('Analize și acțiuni')
+    await pageReady('Ce am aflat și ce e de făcut')
     await article('Vizibilitatea în răspunsurile AI scade pe criteriile de alegere')
     expect(screen.queryByRole('button', { name: 'Analiză nouă' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Adaugă acțiune' })).toBeNull()
@@ -263,7 +263,7 @@ describe('clientul nu are editor', () => {
 
   it('chiar apelat direct, providerul refuză scrierea pentru client', async () => {
     const { providers } = renderApp({ route: URINAL, role: 'client_viewer' })
-    await pageReady('Analize și acțiuni')
+    await pageReady('Ce am aflat și ce e de făcut')
     const brand = { id: 'brand-urinal', tenant_id: 't', tenant_name: null, is_demo: false, name: 'Urinal', category: null, domain: null }
     const r = await providers.insights.saveDraft(brand, null, { title: 'x', period: { from: '2026-10-01', to: '2026-10-07' }, summary: '', interpretation: '', limits: '', evidence_keys: [] })
     expect(r.kind).toBe('error')

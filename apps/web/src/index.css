@@ -1,12 +1,8 @@
-/* Două familii, găzduite local (fără cereri către terți): EB Garamond pentru titluri și valori mari, DM Sans pentru rest.
+/* Două familii, găzduite local (fără cereri către terți): Geologica pentru interfață, IBM Plex Mono pentru etichete, date și note.
    Ambele au diacritice românești (subsetul latin-ext vine în aceleași fișiere, cu unicode-range). */
-@import "@fontsource/eb-garamond/400.css";
-@import "@fontsource/eb-garamond/500.css";
-@import "@fontsource/eb-garamond/600.css";
-@import "@fontsource/dm-sans/400.css";
-@import "@fontsource/dm-sans/500.css";
-@import "@fontsource/dm-sans/600.css";
-@import "@fontsource/dm-sans/700.css";
+@import "@fontsource-variable/geologica/wght.css";
+@import "@fontsource/ibm-plex-mono/400.css";
+@import "@fontsource/ibm-plex-mono/500.css";
 @import "tailwindcss";
 /* Sursa unică a tokenurilor: docs/design/tokens.css (light + dark). */
 @import "../../../docs/design/tokens.css";
@@ -28,8 +24,8 @@
   --color-accent: var(--accent);
   --color-accent-text: var(--accent-text);
   --color-accent-soft: var(--accent-soft);
-  --color-accent-light: var(--accent-light);
   --color-accent-btn: var(--accent-btn);
+  --color-accent-btn-hover: var(--accent-btn-hover);
   --color-on-accent: var(--on-accent);
   --color-lav: var(--lav);
   --color-lav-text: var(--lav-text);
@@ -54,6 +50,10 @@
   --color-c1: var(--c1);
   --color-c2: var(--c2);
   --color-c3: var(--c3);
+  --color-hero: var(--hero-bg);
+  --color-hero-text: var(--hero-text);
+  --color-hero-soft: var(--hero-soft);
+  --color-hero-label: var(--hero-label);
   --color-side: var(--side-bg);
   --color-side-text: var(--side-text);
   --color-side-strong: var(--side-text-strong);
@@ -62,8 +62,6 @@
   --radius-md: var(--r-md);
   --radius-lg: var(--r-lg);
   --radius-xl: var(--r-xl);
-  --shadow-1: var(--sh-1);
-  --shadow-2: var(--sh-2);
   --shadow-pop: var(--sh-pop);
   --shadow-drawer: var(--sh-drawer);
 }
@@ -89,14 +87,16 @@ button, input, select, textarea { font-family: inherit; }
    `outline-none` de pe elementele focalizate doar din cod (titlul paginii, zona de conținut) să-l poată opri. */
 @layer base {
   :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-  /* Bara laterală e verde pe ambele teme: conturul ia culoarea deschisă a accentului, ca să se vadă pe verde. */
+  /* Bara laterală e închisă pe ambele teme: conturul ia o culoare deschisă, ca să se vadă. */
   .az-side :focus-visible { outline-color: var(--side-label); }
 }
 
-/* Titlurile și valorile mari (clasa font-display) sunt EB Garamond la greutatea 500, oriunde ar fi folosite.
-   Regula e în afara layerelor Tailwind, deci are prioritate față de font-semibold sau font-bold de pe același element. */
-.font-display { font-weight: 500; letter-spacing: -0.01em; }
-/* font-mono nu mai e o familie separată (vezi --f-mono): rămân cifrele tabulare, ca datele să stea aliniate. */
+/* Titlurile și valorile mari (clasa font-display) sunt la greutatea 500, oriunde ar fi folosite; titlul paginii (font-title)
+   e subțire, 300. Regulile sunt în afara layerelor Tailwind, deci au prioritate față de font-semibold sau font-bold. */
+.font-display { font-weight: 500; letter-spacing: -0.015em; }
+.font-title { font-family: var(--f-display); font-weight: 300; letter-spacing: -0.02em; }
+/* Rândul mic de deasupra unui titlu: Plex Mono, majuscule rărite. */
+.eyebrow { font-family: var(--f-mono); font-size: 12px; line-height: 1.2; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; }
 .font-mono { font-variant-numeric: tabular-nums; }
 
 /* Ecrane tactile: iOS mărește pagina la focus pe un câmp cu text sub 16 px, așa că acolo câmpurile au 16 px.
@@ -122,7 +122,7 @@ button, input, select, textarea { font-family: inherit; }
   }
 }
 
-/* Grila de conținut: 12 coloane, spațiu de 20 px. Un bloc ocupă 3, 4, 5, 6, 7, 8 sau 12 coloane;
+/* Grila de conținut: 12 coloane, spațiu de 16 px. Un bloc ocupă 3, 4, 5, 6, 7, 8 sau 12 coloane;
    sub 1100 px toate blocurile trec pe toată lățimea (design.md, Așezare). */
 .az-grid {
   display: grid;
