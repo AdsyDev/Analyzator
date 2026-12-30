@@ -56,7 +56,19 @@ import {
 } from './normalize.ts'
 import { answerKey, refreshAiDaily, upsertAnswers, upsertReturning, type Original } from './write.ts'
 
-export type SevisibleDeps = { db: Db; fetch?: FetchLike; sleep?: Sleep; now?: () => Date; random?: () => number; maxCalls?: number }
+export type SevisibleDeps = {
+  db: Db
+  fetch?: FetchLike
+  sleep?: Sleep
+  now?: () => Date
+  random?: () => number
+  maxCalls?: number
+  /**
+   * Doar la o rulare manuală, la cerere (decizia CF-31): ziua de azi intră și când verificarea ei e încă în curs în
+   * SE Visible. Ziua se scrie cu ce e procesat până acum, cu o notă, și nu se numără ca zi acoperită.
+   */
+  includeTodayInProgress?: boolean
+}
 
 export type SevisibleOutcome = {
   tenant_id: string
@@ -256,7 +268,10 @@ async function runBrand(deps: SevisibleDeps, client: SerankingClient, conn: Conn
   const det = account.ok && account.projects.has(projectId) ? await client.get(ROUTES.project(projectId)) : null
   const details = det?.ok ? parseObject('project', ProjectDetailsSchema, det.payload) : null
   const today = addDaysIso(yesterday, 1)
-  const end = details?.ok && checkFinishedOn(details.value, today) ? today : yesterday
+  const finishedToday = details?.ok === true && checkFinishedOn(details.value, today)
+  /** Ziua de azi luată la cerere, cu verificarea în curs: e începută (apare între zilele verificate), dar nu e declarată încheiată. */
+  const partialToday = !finishedToday && deps.includeTodayInProgress === true && details?.ok === true && (details.value.check_dates ?? []).includes(today)
+  const end = finishedToday || partialToday ? today : yesterday
   const cutover = await archiveLastDate(db, scope, conn.id)
   const firstRun = (await storedAnswers(db, scope, conn.id, null)).size === 0
   const earliest = addDaysIso(end, -((firstRun ? SEVISIBLE_BACKFILL_DAYS : SEVISIBLE_LOOKBACK_DAYS) - 1))
@@ -336,6 +351,9 @@ async function runBrand(deps: SevisibleDeps, client: SerankingClient, conn: Conn
       const percent = details.value.check?.processed_percent
       const progress = last === today ? ` (verificarea de azi: ${typeof percent === 'number' ? `${percent}% procesat` : 'în curs'}; se colectează după ce se încheie)` : ''
       errors.push(note(`SE Visible nu are verificări între ${start} și ${end}; ${last ? `ultima zi verificată: ${last}${progress}` : 'proiectul nu a fost verificat încă'}`, 'results'))
+    } else if (partialToday) {
+      const percent = details.value.check?.processed_percent
+      errors.push(note(`ziua de azi (${today}) e colectată parțial, la cerere: ${typeof percent === 'number' ? `${percent}% procesat` : 'verificare în curs'} în SE Visible; se completează la rulările următoare`, 'results'))
     } else if (end === today) errors.push(note(`verificarea de azi (${today}) e încheiată în SE Visible și intră în colectare`, 'results'))
 
     // 3. Platformele proiectului: doar cele patru ale produsului.
@@ -462,7 +480,8 @@ async function runBrand(deps: SevisibleDeps, client: SerankingClient, conn: Conn
     // 9. Acoperirea: zile cu toate răspunsurile salvate, din zilele în care SE Visible a verificat proiectul.
     const checkDates = details.value.check_dates
     const expectedDays = (checkDates ?? []).filter((d) => isIsoDate(d) && d >= start && d <= end)
-    const coveredDays = new Set(chosen.map((c) => c.day).filter((d) => !incomplete.has(d)))
+    // O zi luată cu verificarea în curs nu e acoperită: îi lipsesc răspunsurile neprocesate încă.
+    const coveredDays = new Set(chosen.map((c) => c.day).filter((d) => !incomplete.has(d) && !(partialToday && d === today)))
     const expected = new Set(expectedDays).size
     const covered = Math.min(coveredDays.size, expected)
     const coverage = !nothingNew && listingComplete && Array.isArray(checkDates) && expected > 0 ? { ai_answers: { expected_days: expected, covered_days: covered, coverage: Math.round((covered / expected) * 10_000) / 10_000 } } : undefined
