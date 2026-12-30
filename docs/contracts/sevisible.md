@@ -103,10 +103,12 @@ După scriere, colectorul cheamă `refresh_ai_daily` pentru client și brand (to
 ## Teste
 
 - `connectors/sevisible/sevisible.test.ts` (34): exemplele din documentație (`tests/fixtures/sevisible/docs-derived`), regulile de normalizare, colectarea cap-coadă pe o bază în memorie (arhiva neatinsă, a doua rulare fără detalii și fără rescrieri, răspuns schimbat, fără cheie, `401` și `403`, client demonstrativ, doi clienți cu chei diferite, detaliu eșuat, plafon atins, proiect săptămânal, mai multe locații, formă schimbată, lista proiectelor împachetată).
-- `supabase/tests/database/68_sevisible_prompts.test.sql`: întrebările AI nu devin cuvinte de căutare; întrebarea, subiectul, citările și competitorii unui răspuns SE Visible în pagină; accesul între clienți.
+- `supabase/tests/database/68_sevisible_prompts.test.sql`: indexurile pe zi ale celor trei tabele AI (căutarea arhivei); întrebările AI nu devin cuvinte de căutare; întrebarea, subiectul, citările și competitorii unui răspuns SE Visible în pagină; accesul între clienți.
 - Coloanele rândurilor scrise de colector au fost comparate cu tabelele reale pe baza locală (toate există).
 
 ## De confirmat la prima rulare reală
+
+**Prima rulare reală (30 dec. 2026)** s-a oprit înainte de orice cerere către SE Visible pentru branduri și înainte de orice scriere: căutarea ultimei zile din arhiva de citări (`ai_citations`, alt `source_id`, cea mai nouă zi) a depășit limita de timp a bazei (`57014`), fiindcă tabela nu avea index pe zi. Migrația `20261230090000_ai_citations_brand_crawl_idx.sql` îl adaugă (decizia CF-28). Lista proiectelor și cheia au fost acceptate; punctele de mai jos rămân de confirmat la rularea următoare.
 
 1. Forma reală a răspunsurilor și a parametrilor (`date_range[0][from]`, cheile repetate) și dacă 30 de zile încap într-o cerere de rezultate. La SE Ranking două rute au venit altfel decât în documentație (15 dec. 2026), așa că lista proiectelor se citește și împachetată (`items`, `data`, `projects`), atât în colector, cât și la alegerea proiectului din aplicație; acolo un răspuns cu altă formă spune ce câmpuri au venit (doar nume).
 2. `avg_position` al unui singur răspuns: exemplul documentat are `1.5`. Dacă valorile reale nu sunt întregi, poziția rămâne goală (prezența și ratele nu depind de ea).

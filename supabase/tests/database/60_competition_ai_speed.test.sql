@@ -143,6 +143,16 @@ select is((select jsonb_agg(g ->> 'id' order by g ->> 'id') from jsonb_array_ele
           'BP4: competitor prezent în ultimul răspuns valid în care brandul lipsește; răspunsul cu brand și eroarea tehnică nu intră');
 
 -- BP5. Citările unui domeniu se citesc prin index și pentru un utilizator autentificat (sub RLS) -------------------------------------
+-- Planul se judecă pe un volum cu statistici (20.000 de citări, 200 de domenii, 100 de zile), ca în producție. Pe cele
+-- câteva rânduri de mai sus, orice index al tabelei costă la fel, iar alegerea dintre indexul pe domeniu și cel pe zi
+-- (decizia CF-28) ar fi întâmplătoare.
+reset role;
+insert into public.ai_citations (tenant_id, brand_id, source_id, engine, device, keyword_id, crawl_at, url, position, is_own_domain, collected_at, payload_hash, schema_version)
+select '10000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000011', '50000000-0000-0000-0000-000000000010', 'openai', 'none', 'volum',
+       current_date - d, 'https://volum' || n || '.test/' || d, 1, false, now(), repeat('a', 64), 't'
+from generate_series(1, 200) n, generate_series(0, 99) d;
+analyze public.ai_citations;
+select tests.authenticate_as('30000000-0000-0000-0000-000000000004');
 set local enable_seqscan = off;
 select matches(pg_temp.plan($q$select 1 from public.ai_citations c
     where c.tenant_id = '10000000-0000-0000-0000-000000000001' and c.brand_id = '20000000-0000-0000-0000-000000000011'

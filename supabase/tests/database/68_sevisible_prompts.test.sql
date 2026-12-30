@@ -103,6 +103,17 @@ select is(public.brand_ai_answer('20000000-0000-0000-0000-000000000011', 'a00000
 select is((select (e ->> 'total_answers')::int from jsonb_array_elements(public.brand_ai_engines('20000000-0000-0000-0000-000000000011', pg_temp.t(7), pg_temp.t(0)) -> 'engines') e where e ->> 'engine' = 'chatgpt'), 1,
   'A5: răspunsul intră în totalurile pe platformă ale perioadei');
 
+-- ===== I. Ultima zi a arhivei se găsește din index (decizia CF-28) ===================================================================
+-- Colectorul întreabă ultima zi scrisă de altă conexiune în cele trei tabele; fără index pe zi, întrebarea pe citări a
+-- depășit limita de timp la prima rulare reală (30 dec. 2026).
+
+select has_index('public', 'ai_citations', 'ai_citations_brand_crawl_idx', array['tenant_id', 'brand_id', 'crawl_at', 'source_id'],
+  'I1: citările au index pe (client, brand, zi, conexiune)');
+select has_index('public', 'ai_answers', 'ai_answers_brand_crawl_idx', array['tenant_id', 'brand_id', 'crawl_at', 'engine'],
+  'I1: răspunsurile au index pe (client, brand, zi, motor)');
+select has_index('public', 'ai_brand_observations', 'ai_brand_observations_brand_crawl_idx', array['tenant_id', 'brand_id', 'crawl_at', 'engine'],
+  'I1: prezențele au index pe (client, brand, zi, motor)');
+
 -- ===== C. Nimic nu trece între clienți ======================================================================================================
 
 select tests.authenticate_as('30000000-0000-0000-0000-000000000011');
