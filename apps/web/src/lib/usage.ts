@@ -51,6 +51,9 @@ export function usagePath(pathname: string): string {
   return /^\/admin(?:\/[a-z-]+)?$/.test(path) ? path : '/alta-pagina'
 }
 
+/** Adrese care doar trimit mai departe (`AppRoutes`): se măsoară pagina la care ajung, altfel intrarea s-ar număra dublu. */
+const REDIRECTS = ['/', '/brands/', '/admin']
+
 function page(pathname: string) {
   const path = usagePath(pathname)
   // Titlul paginii conține numele brandului: în locul lui se trimite tot ruta.
@@ -68,7 +71,7 @@ let lastPath: string | null = null
 /** Pornește măsurarea sau, dacă merge deja, notează pagina nouă. Prima vizualizare o trimite containerul la pornire. */
 export function trackPage(pathname: string): void {
   const current = page(pathname)
-  if (current.page_title === lastPath) return
+  if (current.page_title === lastPath || REDIRECTS.includes(current.page_title)) return
   lastPath = current.page_title
   if (loaded) {
     gtag('set', current)

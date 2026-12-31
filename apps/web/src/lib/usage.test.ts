@@ -60,4 +60,21 @@ describe('pornirea containerului', () => {
     expect(document.head.querySelectorAll('script')).toHaveLength(1)
     expect(JSON.stringify(commands())).not.toMatch(/secret|alt-brand/)
   })
+
+  it('adresele care doar trimit mai departe nu se măsoară: intrarea în aplicație e o singură vizualizare', async () => {
+    const { trackPage } = await import('./usage')
+    for (const path of ['/', '/brands/secret', '/admin', '/admin/']) trackPage(path)
+    expect(window.dataLayer).toBeUndefined()
+    expect(document.head.querySelectorAll('script')).toHaveLength(0)
+
+    trackPage('/brands/secret/overview')
+    const started = commands()
+    expect(started[2]).toEqual(['set', { page_location: 'https://app.analyzator.ro/brands/overview', page_title: '/brands/overview', page_referrer: '' }])
+    trackPage('/admin')
+    expect(commands()).toHaveLength(started.length)
+    trackPage('/admin/clients')
+    expect(commands().filter((c) => Array.isArray(c) && c[0] === 'event')).toEqual([
+      ['event', 'page_view', { page_location: 'https://app.analyzator.ro/admin/clients', page_title: '/admin/clients', page_referrer: '' }],
+    ])
+  })
 })
