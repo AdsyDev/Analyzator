@@ -1500,13 +1500,14 @@ Cerut de proprietarul produsului (30 dec. 2026). Continuă CG-1. Machetă și te
 | # | Subiect | Hotărâre | Detalii |
 |---|---|---|---|
 | CI-1 | Unde stă | `apps/site` (fișiere statice, fără build) și `server/site` (Worker-ul `analyzator-site`) | Nu împarte cod, chei sau date cu aplicația. |
-| CI-2 | Resurse externe | Una singură: statisticile Cloudflare Web Analytics. Fonturile sunt servite de site; politica de securitate (CSP) nu permite altceva | Cerut de proprietarul produsului (31 dec. 2026). Fără cookie-uri, fără formulare. Scriptul îl adaugă Cloudflare, la nivel de domeniu. |
+| CI-2 | Resurse externe | Statisticile Cloudflare Web Analytics, fără cookie-uri, și Google Tag Manager, doar cu acord (CI-9). Fonturile sunt servite de site; politica de securitate (CSP) nu permite altceva | Cerut de proprietarul produsului (31 dec. 2026). Fără formulare. Scriptul Cloudflare îl adaugă Cloudflare, la nivel de domeniu. |
 | CI-3 | Cifrele din exemple | Rămân cele aprobate în pachet, din contul demonstrativ, scrise în pagină | Fiecare exemplu spune „Contul demo” și că brandul e fictiv. Nu se citește nimic din baza de date. |
 | CI-4 | Adresele vechi | `/auth/login` și `/login` trimit la `app.analyzator.ro/login`; `/dashboard`, cu subpaginile lui, trimite la `app.analyzator.ro`; `www` trimite la domeniul simplu | |
 | CI-5 | Lansarea | Întâi pe adresa de probă, neindexată; domeniile se adaugă printr-un PR separat | Lansat la 31 dec. 2026. Cloudflare nu înlocuiește înregistrările DNS existente (cod 100117): A-ul vechi al domeniului și CNAME-ul `www` s-au șters de mână, apoi s-a reluat publicarea. `dev`, emailul și `app` nu au fost atinse. |
 | CI-6 | „Cere o prezentare” | Rămâne legat de telefonul din pachet, cu numărul scris lângă buton | Pe desktop, un link de telefon nu spune nimic fără număr. Confirmat de proprietarul produsului pentru lansare (31 dec. 2026). |
 | CI-7 | Linkurile legale | Paginile AdSymphony de termeni și NIS2, din specificația din pachetul anterior | Confirmate de proprietarul produsului (31 dec. 2026): se deschid paginile de pe adsymphony.ro. |
 | CI-8 | SEO și asistenți AI | Tot site-ul e deschis roboților, inclusiv celor AI; date structurate (schema.org) și `llms.txt` | Cerut de proprietarul produsului (31 dec. 2026). Ambele repetă doar textul de pe pagină; testul pică dacă se schimbă doar unul. La o schimbare de text se actualizează și `lastmod` din `sitemap.xml`. |
+| CI-9 | Google Tag Manager și cookie-uri | `GTM-TMJBTJGW` (GA4 `G-ZP7LMTXQGR`), pe toate paginile, prin `consent.js`; containerul se cere de la Google abia după „Accept” | Cerut de proprietarul produsului (31 dec. 2026). Acordul e doar pentru statistici; semnalele de reclame rămân refuzate. „Refuz” și „Accept” arată la fel, alegerea ține 6 luni și se schimbă din subsol. Fără `<noscript>`, fiindcă ar ocoli acordul. O etichetă nouă în container, alta decât GA4, cere și schimbarea CSP și a textului din banner. |
 
 Teste: `server/site/site.test.ts`. Pași: `docs/runbook.md`, „Site-ul de prezentare”.
 

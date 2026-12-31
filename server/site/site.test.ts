@@ -3,6 +3,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { describe, it } from 'node:test'
 import { fileURLToPath } from 'node:url'
+import { runInNewContext } from 'node:vm'
 import { handleSite } from './site.ts'
 import * as entry from './worker.ts'
 
@@ -71,9 +72,12 @@ describe('paginile site-ului', () => {
     for (const page of pages) assert.doesNotMatch(read(page), /<style|\sstyle=|<script(?![^>]*(?:\bsrc=|type="application\/ld\+json"))|\son\w+=/)
     const headers = read('_headers')
     assert.match(headers, /default-src 'none'/)
-    assert.doesNotMatch(headers, /unsafe-|\*\./)
-    // Singura resursă din afară: statisticile Cloudflare, fără cookie-uri (decizia CI-2).
-    assert.deepEqual([...headers.matchAll(/https?:\/\/[^\s;]+/g)].map((m) => m[0]), ['https://static.cloudflareinsights.com', 'https://cloudflareinsights.com'])
+    assert.doesNotMatch(headers, /unsafe-/)
+    // Singurele resurse din afară: statisticile Cloudflare (CI-2) și Google Analytics, după acord (CI-9).
+    assert.deepEqual([...new Set([...headers.matchAll(/https?:\/\/[^\s;]+/g)].map((m) => m[0]))].sort(), [
+      'https://*.analytics.google.com', 'https://*.google-analytics.com', 'https://cloudflareinsights.com',
+      'https://static.cloudflareinsights.com', 'https://www.googletagmanager.com',
+    ])
   })
 
   it('titlul aprobat, iar linkurile din pagină au unde să ducă', () => {
@@ -132,5 +136,98 @@ describe('paginile site-ului', () => {
       { pattern: 'www.analyzator.ro', custom_domain: true },
     ])
     assert.ok(readdirSync(PUBLIC).includes('404.html'))
+  })
+})
+
+describe('Google Tag Manager și acordul pentru cookie-uri (decizia CI-9)', () => {
+  type El = { tag: string; textContent: string; className: string; src?: string; children: El[]; click: () => void }
+
+  /** Pagina, redusă la ce folosește consent.js. */
+  function open(stored?: { choice: string; at: number }, cookie = '') {
+    const store = new Map(stored ? [['analyzator-cookies', JSON.stringify(stored)]] : [])
+    const written: string[] = []
+    let reloads = 0
+    const make = (tag: string): El => {
+      const on: (() => void)[] = []
+      const e = {
+        tag, textContent: '', className: '', children: [] as El[],
+        append: (...x: El[]) => { e.children.push(...x) }, setAttribute: () => {}, focus: () => {},
+        addEventListener: (_: string, f: () => void) => { on.push(f) }, click: () => on.forEach((f) => f()),
+        remove: () => { body.children = body.children.filter((c) => c !== e) },
+      }
+      return e
+    }
+    const body = make('body'), head = make('head'), settings = make('button')
+    const window: { dataLayer?: ArrayLike<unknown>[] } = {}
+    const context = {
+      window, Date, JSON,
+      location: { hostname: 'analyzator.ro', reload: () => { reloads++ } },
+      localStorage: { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => { store.set(k, v) } },
+      document: {
+        head, body, createElement: make, querySelectorAll: () => [settings],
+        get cookie() { return cookie }, set cookie(v: string) { written.push(v) },
+      },
+      get dataLayer() { return window.dataLayer },
+    }
+    runInNewContext(read('consent.js'), context)
+    const all = (e: El): El[] => [e, ...e.children.flatMap(all)]
+    return {
+      gtm: () => head.children.map((c) => c.src), banner: () => body.children.length === 1,
+      press: (label: string) => all(body).find((e) => e.tag === 'button' && e.textContent === label)!.click(),
+      settings, written, reloads: () => reloads,
+      choice: () => (JSON.parse(store.get('analyzator-cookies') ?? 'null') as { choice: string } | null)?.choice,
+      layer: () => Array.from(window.dataLayer!, (x) => JSON.parse(JSON.stringify(Array.from(x).length ? Array.from(x) : x)) as unknown),
+    }
+  }
+  const URL_GTM = 'https://www.googletagmanager.com/gtm.js?id=GTM-TMJBTJGW'
+  const DAY = 86_400_000
+
+  it('codul e în <head>, pe toate paginile, cu butonul de schimbare a alegerii', () => {
+    for (const page of readdirSync(PUBLIC).filter((f) => f.endsWith('.html'))) {
+      const html = read(page)
+      assert.match(html.slice(0, html.indexOf('</head>')), /<script src="\/consent\.js" defer><\/script>/, page)
+      assert.match(html, /data-cookies/, page)
+    }
+  })
+
+  it('la prima vizită: banner, totul refuzat, nicio cerere spre Google', () => {
+    const p = open()
+    assert.equal(p.banner(), true)
+    assert.deepEqual(p.gtm(), [])
+    assert.deepEqual(p.layer(), [['consent', 'default', { ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', analytics_storage: 'denied' }]])
+  })
+
+  it('„Refuz” ține minte alegerea și nu încarcă nimic', () => {
+    const p = open()
+    p.press('Refuz')
+    assert.deepEqual([p.banner(), p.gtm(), p.choice(), p.reloads()], [false, [], 'no', 0])
+    assert.equal(open({ choice: 'no', at: Date.now() }).banner(), false)
+  })
+
+  it('„Accept” permite doar statisticile, apoi încarcă GTM o singură dată', () => {
+    const p = open()
+    p.press('Accept')
+    assert.deepEqual([p.banner(), p.gtm(), p.choice()], [false, [URL_GTM], 'yes'])
+    assert.deepEqual(p.layer()[1], ['consent', 'update', { analytics_storage: 'granted' }])
+    p.settings.click()
+    p.press('Accept')
+    assert.deepEqual(p.gtm(), [URL_GTM])
+  })
+
+  it('alegerea se cere din nou după 6 luni', () => {
+    assert.deepEqual(open({ choice: 'yes', at: Date.now() - 179 * DAY }).gtm(), [URL_GTM])
+    const old = open({ choice: 'yes', at: Date.now() - 181 * DAY })
+    assert.deepEqual([old.banner(), old.gtm()], [true, []])
+  })
+
+  it('retragerea acordului șterge cookie-urile Google Analytics și oprește containerul', () => {
+    const p = open({ choice: 'yes', at: Date.now() }, '_ga=1; _ga_ZP7LMTXQGR=2; alt=3')
+    p.settings.click()
+    p.press('Refuz')
+    assert.equal(p.reloads(), 1)
+    assert.equal(p.choice(), 'no')
+    assert.ok(p.written.includes('_ga=; path=/; max-age=0; domain=.analyzator.ro'))
+    assert.ok(p.written.some((c) => c.startsWith('_ga_ZP7LMTXQGR=')))
+    assert.ok(!p.written.some((c) => c.startsWith('alt=')))
   })
 })
