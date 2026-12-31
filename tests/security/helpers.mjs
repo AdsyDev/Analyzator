@@ -56,8 +56,22 @@ export function userToken(sub, extra = {}) {
   return signJwt({ sub, role: 'authenticated', aud: 'authenticated', aal: 'aal2', iat: now, exp: now + 3600, ...extra })
 }
 
+/**
+ * `fetch` cu o conexiune nouă la fiecare cerere. Node refolosește conexiunile; dacă Supabase local o închide pe cea veche
+ * chiar atunci, cererea pică cu „fetch failed” fără să fi ajuns la server, iar testul e roșu fără nicio problemă de acces.
+ * Cererea nu se repetă: un eșec rămâne eșec, dar cu motivul lui în mesaj.
+ */
+export async function fetchLocal(url, { headers, ...init } = {}) {
+  try {
+    return await fetch(url, { ...init, headers: { ...headers, Connection: 'close' } })
+  } catch (e) {
+    const { pathname } = new URL(url)
+    throw new Error(`${init.method ?? 'GET'} ${pathname}: ${e.message} (${e.cause?.code ?? e.cause?.message ?? 'motiv necunoscut'})`, { cause: e })
+  }
+}
+
 export async function req(path, { token, method = 'GET', body, headers = {} } = {}) {
-  const res = await fetch(`${API_URL}${path}`, {
+  const res = await fetchLocal(`${API_URL}${path}`, {
     method,
     headers: {
       apikey: ANON_KEY,
