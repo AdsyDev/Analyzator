@@ -5,7 +5,7 @@
 // de service nu sunt apelabile din client. Vezi docs/security-tests.md (excepția E10 și secțiunea H).
 import { test, describe, before, after } from 'node:test'
 import assert from 'node:assert/strict'
-import { API_URL, ANON_KEY, SERVICE_ROLE_KEY, U, T1, T2, B1A, B2A, userToken, req, rest, asService } from './helpers.mjs'
+import { API_URL, ANON_KEY, SERVICE_ROLE_KEY, U, T1, T2, B1A, B2A, userToken, fetchLocal, req, rest, asService } from './helpers.mjs'
 
 const FN = '/functions/v1/users'
 const RUN = Date.now()
@@ -25,7 +25,7 @@ const people = async (token) => {
   return r.json.people
 }
 const admin = (path, init = {}) =>
-  fetch(`${API_URL}/auth/v1/admin/${path}`, {
+  fetchLocal(`${API_URL}/auth/v1/admin/${path}`, {
     ...init,
     headers: { apikey: SERVICE_ROLE_KEY, Authorization: `Bearer ${SERVICE_ROLE_KEY}`, 'Content-Type': 'application/json' },
   })
@@ -211,7 +211,7 @@ describe('H3. Contul creat direct, cu parolă temporară (E-5)', () => {
 
     const mailpit = process.env.MAILPIT_URL ?? process.env.INBUCKET_URL
     if (mailpit) {
-      const mails = await (await fetch(`${mailpit}/api/v1/search?query=${encodeURIComponent(`to:${CREATED_EMAIL}`)}`)).json()
+      const mails = await (await fetchLocal(`${mailpit}/api/v1/search?query=${encodeURIComponent(`to:${CREATED_EMAIL}`)}`)).json()
       assert.equal(mails.messages_count ?? mails.total ?? 0, 0, 'niciun email trimis')
     }
 

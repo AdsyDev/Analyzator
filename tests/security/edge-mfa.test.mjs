@@ -5,7 +5,7 @@
 import { test, describe, before, after } from 'node:test'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { API_URL, ANON_KEY, SERVICE_ROLE_KEY, U, T1, T2, B1A, TABLES, userToken, req, rest, asService } from './helpers.mjs'
+import { API_URL, ANON_KEY, SERVICE_ROLE_KEY, U, T1, T2, B1A, TABLES, userToken, fetchLocal, req, rest, asService } from './helpers.mjs'
 import { totp } from '../../scripts/totp.ts'
 
 const RUN = Date.now()
@@ -16,7 +16,7 @@ const aal1 = (id) => userToken(id, { aal: 'aal1' })
 const users = (body, token) => req('/functions/v1/users', { method: 'POST', body, token })
 const signIn = (password) => req('/auth/v1/token?grant_type=password', { method: 'POST', body: { email: EMAIL, password } })
 const admin = async (path, method = 'GET', body) => {
-  const res = await fetch(`${API_URL}/auth/v1/admin/${path}`, { method, headers: { apikey: SERVICE_ROLE_KEY, Authorization: `Bearer ${SERVICE_ROLE_KEY}`, 'Content-Type': 'application/json' }, body: body && JSON.stringify(body) })
+  const res = await fetchLocal(`${API_URL}/auth/v1/admin/${path}`, { method, headers: { apikey: SERVICE_ROLE_KEY, Authorization: `Bearer ${SERVICE_ROLE_KEY}`, 'Content-Type': 'application/json' }, body: body && JSON.stringify(body) })
   return { status: res.status, json: await res.json().catch(() => null) }
 }
 // Lista superadminilor se scrie doar din SQL, deci și aici, direct în baza locală.
