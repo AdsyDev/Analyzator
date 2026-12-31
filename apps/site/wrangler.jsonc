@@ -10,8 +10,8 @@
     "not_found_handling": "404-page",
     "run_worker_first": true
   },
-  // La publicare, Wrangler leagă singur cele două adrese și le înlocuiește înregistrările DNS (decizia CI-5). Celelalte
-  // înregistrări ale domeniului (`dev`, email, `app`) nu sunt atinse.
+  // Cele două adrese se leagă la publicare doar dacă nu au deja înregistrări DNS puse de mână: altfel Cloudflare refuză
+  // (cod 100117) și publicarea pică. Celelalte înregistrări ale domeniului (`dev`, email, `app`) nu sunt atinse (CI-5).
   "routes": [
     { "pattern": "analyzator.ro", "custom_domain": true },
     { "pattern": "www.analyzator.ro", "custom_domain": true }
