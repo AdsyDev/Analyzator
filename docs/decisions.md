@@ -1551,7 +1551,7 @@ Cerut de proprietarul produsului (31 dec. 2026). Container `GTM-TMJBTJGW`, cu GA
 | CL-1 | Acordul | GTM se încarcă doar după „Accept”; până atunci nu pleacă nicio cerere spre Google | Consent Mode: doar `analytics_storage` e acordat; stocarea și datele pentru reclame rămân refuzate. Refuzul oprește și șterge cookie-urile `_ga`. |
 | CL-2 | O singură alegere | Cookie-ul `az_consent` (`da` / `nu`, 180 de zile), comun pentru `analyzator.ro` și `app.analyzator.ro` | Se schimbă din „Cookie-uri”: în subsolul site-ului și în meniul contului din aplicație. |
 | CL-3 | Unde se măsoară | Doar pe `analyzator.ro` și `app.analyzator.ro` | Nu pe adresa de probă, în staging, în previzualizare sau local. |
-| CL-4 | Ce pleacă din aplicație | Doar ruta (`/brands/ai`), și ca adresă, și ca titlu | Fără identificatorul sau numele brandului, fără filtre, fără hash (acolo stau tokenurile din linkurile de invitație și resetare). |
+| CL-4 | Ce pleacă din aplicație | Doar ruta (`/brands/ai`), și ca adresă, și ca titlu | Fără identificatorul sau numele brandului, fără filtre, fără hash (acolo stau tokenurile din linkurile de invitație și resetare). Adresele care doar trimit mai departe (`/`, `/brands/<id>`, `/admin`) nu se măsoară: se numără pagina la care ajung. |
 | CL-5 | Module blocate în aplicație | Datele personale citite din pagină (email, telefon, adresă), formularele, linkurile externe, descărcările, căutările, istoricul, derularea și video | Containerul le are pornite. Lista: `BLOCKED_TAGS` din `apps/web/src/lib/usage.ts`. **Un tag nou adăugat în GTM rulează și în aplicație**: se verifică întâi ce trimite și, la nevoie, se adaugă în listă. |
 
 Teste: `server/site/site.test.ts`, `apps/web/src/lib/usage.test.ts`, `apps/web/src/components/UsageConsent.test.tsx`.
