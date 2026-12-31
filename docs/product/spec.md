@@ -793,7 +793,7 @@ Separarea clienților este o condiție de funcționare. Supabase documentează R
 
 Cerințe de implementare
 
-- Acces pe invitație; fără signup public. Revocarea se aplică și sesiunilor existente, exporturilor și linkurilor semnate la următoarea verificare. MFA pentru administratorii agenției.
+- Acces pe invitație; fără signup public. Revocarea se aplică și sesiunilor existente, exporturilor și linkurilor semnate la următoarea verificare. MFA pentru toți utilizatorii (decizia CK).
 
 - Toate tabelele expuse au RLS și granturi minime. Dacă workerul folosește service role, verifică explicit tenantul și maparea sursei; folosirea cheii în browser este interzisă. Funcțiile cu privilegii ridicate nu acceptă tenant_id neverificat.
 

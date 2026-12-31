@@ -1523,3 +1523,20 @@ Cerut de proprietarul produsului (30 dec. 2026): un produs nou la STADA, Lecigon
 | CJ-4 | Datele | În `disease_reports`, sub RLS, încărcate prin fluxul manual `disease-report` | Contract: `docs/contracts/disease-report.md`. |
 | CJ-5 | Portofoliul | Doar spațiile Brand intelligence | Un raport nu are indicatorii comparați acolo. |
 | CJ-6 | Seria Google Trends | Valorile săptămânale sunt citite din graficul PDF-ului | Mediile lor (55,7 și 55,5) coincid cu cele tipărite în raport. |
+
+
+## CK — Autentificarea în doi pași și resetările de superadmin (2026-12-31)
+
+Cerut de proprietarul produsului (31 dec. 2026): 2FA pentru toți utilizatorii, cu Google sau Microsoft Authenticator, și resetarea parolei altor utilizatori de către un superadmin.
+
+| # | Subiect | Hotărâre | Detalii |
+|---|---|---|---|
+| CK-1 | Cine | Toți utilizatorii, obligatoriu, inclusiv clienții și cei cu sesiune deschisă | La prima intrare după publicare, fiecare scanează un cod QR. Nu există amânare. |
+| CK-2 | Metoda | TOTP din Supabase Auth: orice aplicație de autentificare | Fără SMS și fără dependențe noi. |
+| CK-3 | Când se cere codul | La fiecare autentificare cu parolă, nu la fiecare deschidere | Cu „Ține-mă minte”, sesiunea rămâne trecută de al doilea pas. |
+| CK-4 | Unde se impune | Pe server: `api_gate.require_mfa` înaintea fiecărei cereri la API-ul de date și `_shared/mfa.ts` în funcțiile server | Ecranul doar cere codul. O sesiune cu parolă, dar fără cod, primește 403 peste tot. |
+| CK-5 | Superadminul | Drept separat de `agency_admin`, în `private.superadmins`, dat doar din SQL | `agency_admin` e un rol pe client, iar același cont poate fi în mai mulți clienți: cu el, administratorul unui client ar putea prelua contul altcuiva. Superadminul lucrează doar în clienții în care e și `agency_admin`. |
+| CK-6 | Parola resetată | Temporară, generată în aplicație, afișată o singură dată și schimbată obligatoriu la prima intrare | Ca la E-5; funcționează fără email. Sesiunile vechi se închid. |
+| CK-7 | Telefon pierdut | Superadminul poate reseta și 2FA (adăugat la cerere) | Fără el, un telefon pierdut ar fi cerut intervenție în Supabase. Resetarea parolei nu atinge 2FA. |
+
+Contract: `docs/contracts/users.md`. Teste: `docs/security-tests.md`, secțiunea CK.

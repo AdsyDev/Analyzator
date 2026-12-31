@@ -114,6 +114,27 @@ export function createSupabaseBackend(client: SupabaseClient, storage: { setReme
       const { error: refreshError } = await client.auth.refreshSession()
       return toError(refreshError)
     },
+    async mfaStatus() {
+      const level = await client.auth.mfa.getAuthenticatorAssuranceLevel()
+      if (level.error) throw new Error(level.error.message)
+      if (level.data.currentLevel === 'aal2') return { passed: true, factorId: null }
+      // `listFactors` citește contul de pe server: sesiunea păstrată în browser poate avea o listă veche.
+      const { data, error } = await client.auth.mfa.listFactors()
+      if (error) throw new Error(error.message)
+      return { passed: false, factorId: data.totp[0]?.id ?? null }
+    },
+    async enrollMfa() {
+      const existing = await client.auth.mfa.listFactors()
+      if (existing.error) return toError(existing.error)!
+      for (const f of existing.data.all) if (f.status !== 'verified') await client.auth.mfa.unenroll({ factorId: f.id })
+      const { data, error } = await client.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'Analyzator', issuer: 'Analyzator' })
+      if (error) return toError(error)!
+      return { factorId: data.id, qr: data.totp.qr_code, secret: data.totp.secret }
+    },
+    async verifyMfa(factorId, code) {
+      const { error } = await client.auth.mfa.challengeAndVerify({ factorId, code })
+      return toError(error)
+    },
     async memberships(): Promise<Membership[]> {
       // RLS: utilizatorul vede doar propriile membership-uri; `revoked_at is null` exclude accesul revocat.
       const { data, error } = await client.from('memberships').select('role, tenants(name)').is('revoked_at', null)

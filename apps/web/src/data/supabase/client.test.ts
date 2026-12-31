@@ -176,3 +176,32 @@ describe('createSupabaseBackend (adaptor peste un client fals)', () => {
     expect(s.setRemember).toHaveBeenCalledWith(false)
   })
 })
+
+describe('adaptorul 2FA (CK)', () => {
+  const setup = (level: string, factors: Array<{ id: string; status: string }>) => {
+    const calls: unknown[] = []
+    const mfa = {
+      getAuthenticatorAssuranceLevel: async () => ({ data: { currentLevel: level }, error: null }),
+      listFactors: async () => (calls.push('list'), { data: { all: factors, totp: factors.filter((f) => f.status === 'verified') }, error: null }),
+      unenroll: async (a: { factorId: string }) => (calls.push(['unenroll', a.factorId]), { error: null }),
+      enroll: async () => (calls.push('enroll'), { data: { id: 'nou', totp: { qr_code: 'qr', secret: 's' } }, error: null }),
+      challengeAndVerify: async (a: unknown) => (calls.push(['verify', a]), { error: { status: 422, code: 'mfa_verification_failed', message: 'x' } }),
+    }
+    return { calls, b: createSupabaseBackend({ auth: { mfa } } as never, { setRemember: () => {} }) }
+  }
+
+  it('aal2 trece fără altă cerere; aal1 citește aplicația confirmată de pe server', async () => {
+    const done = setup('aal2', [])
+    expect(await done.b.mfaStatus()).toEqual({ passed: true, factorId: null })
+    expect(done.calls).toEqual([])
+    expect(await setup('aal1', [{ id: 'a', status: 'unverified' }]).b.mfaStatus()).toEqual({ passed: false, factorId: null })
+    expect(await setup('aal1', [{ id: 'b', status: 'verified' }]).b.mfaStatus()).toEqual({ passed: false, factorId: 'b' })
+  })
+
+  it('configurarea șterge doar încercările neconfirmate; codul greșit păstrează codul de eroare', async () => {
+    const { b, calls } = setup('aal1', [{ id: 'a', status: 'unverified' }, { id: 'b', status: 'verified' }])
+    expect(await b.enrollMfa()).toEqual({ factorId: 'nou', qr: 'qr', secret: 's' })
+    expect(calls).toEqual(['list', ['unenroll', 'a'], 'enroll'])
+    expect(await b.verifyMfa('nou', '123456')).toMatchObject({ code: 'mfa_verification_failed' })
+  })
+})

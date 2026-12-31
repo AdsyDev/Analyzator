@@ -8,6 +8,7 @@
 import { restImportDb } from '../_shared/csv-import/rest-db.ts'
 import { dispatchPvNotifications, type NotifyEnv } from '../_shared/notifications/queue.ts'
 import { ALLOWED_HEADERS } from '../_shared/cors.ts'
+import { MFA_REQUIRED, passedMfa } from '../_shared/mfa.ts'
 
 export type HandlerEnv = { supabaseUrl: string; serviceRoleKey: string; anonKey: string; allowedOrigin?: string } & NotifyEnv
 export type HandlerDeps = { env: HandlerEnv; fetch: (input: string, init?: RequestInit) => Promise<Response>; now: () => Date; db?: ReturnType<typeof restImportDb> }
@@ -33,6 +34,7 @@ export async function handle(req: Request, deps: HandlerDeps): Promise<Response>
     if (!who.ok) return json(env, 401, { error: 'Sesiune invalidă sau expirată.' })
     const user = (await who.json()) as { id?: unknown }
     if (typeof user.id !== 'string' || !/^[0-9a-f-]{36}$/i.test(user.id)) return json(env, 401, { error: 'Sesiune invalidă.' })
+    if (!passedMfa(auth)) return json(env, 403, { error: MFA_REQUIRED })
 
     let body: { action?: unknown }
     try {

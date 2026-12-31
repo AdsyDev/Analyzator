@@ -359,3 +359,47 @@ describe('passwordStrength', () => {
     expect(passwordStrength(pw)).toBe(expected)
   })
 })
+
+describe('al doilea pas (CK)', () => {
+  const session: BackendSession = { userId: 'u1', email: 'elena@stada.example', fullName: 'Elena' }
+  const memberships = [{ role: 'client_viewer' as const, organization: 'STADA' }]
+
+  it('configurarea: cod QR, cheia ca text, apoi codul de 6 cifre duce în aplicație', async () => {
+    const { auth, api } = real({ session, memberships, mfa: { passed: false, factorId: null } })
+    renderLogin(auth)
+    expect(await screen.findByRole('heading', { name: 'Protejează-ți contul' })).toHaveFocus()
+    expect(await screen.findByRole('img', { name: /Cod QR/ })).toBeInTheDocument()
+    expect(screen.getByLabelText('Cheia de configurare')).toHaveTextContent('ABCDEFGHIJKLMNOP')
+    await userEvent.type(screen.getByLabelText('Cod de 6 cifre'), '12a3 4567')
+    expect(screen.getByLabelText('Cod de 6 cifre')).toHaveValue('123456')
+    await userEvent.click(screen.getByRole('button', { name: 'Activează și intră' }))
+    expect(await screen.findByText('în aplicație')).toBeInTheDocument()
+    expect(api.calls).toContainEqual(['verify', 'f-nou', '123456'])
+  })
+
+  it('codul la intrare: un cod incomplet nu pleacă; unul greșit e golit, cu mesaj', async () => {
+    const { auth, api } = real({ session, memberships, mfa: { passed: false, factorId: 'f1' } })
+    api.verifyError = { status: 422, code: 'mfa_verification_failed', message: 'x' }
+    renderLogin(auth)
+    const input = await screen.findByLabelText('Cod de 6 cifre')
+    await userEvent.type(input, '123{Enter}')
+    expect(screen.getByRole('alert')).toHaveTextContent(AUTH_MESSAGES.invalid_code)
+    expect(api.calls.some((c) => c[0] === 'verify')).toBe(false)
+    await userEvent.type(input, '456{Enter}')
+    await waitFor(() => expect(input).toHaveValue(''))
+    expect(screen.getByRole('alert')).toHaveTextContent(AUTH_MESSAGES.invalid_code)
+    await userEvent.click(screen.getByRole('button', { name: 'Folosește alt cont' }))
+    expect(await screen.findByRole('heading', { name: 'Bine ai revenit' })).toBeInTheDocument()
+  })
+
+  it('serverul nu dă codul QR: mesaj și reîncercare, fără să se poată trece mai departe', async () => {
+    const { auth, api } = real({ session, memberships, mfa: { passed: false, factorId: null } })
+    api.enrollError = { status: 422, code: 'mfa_totp_enroll_not_enabled', message: 'x' }
+    renderLogin(auth)
+    expect(await screen.findByRole('alert')).toHaveTextContent(AUTH_MESSAGES.mfa_unavailable)
+    expect(screen.getByRole('button', { name: 'Activează și intră' })).toBeDisabled()
+    api.enrollError = null
+    await userEvent.click(screen.getByRole('button', { name: 'Încearcă din nou' }))
+    expect(await screen.findByRole('img', { name: /Cod QR/ })).toBeInTheDocument()
+  })
+})

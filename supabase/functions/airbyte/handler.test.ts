@@ -1,6 +1,7 @@
 import { test, describe, beforeEach } from 'node:test'
 import assert from 'node:assert/strict'
 import { handle, INSPECT_DAILY_LIMIT, type HandlerDeps } from './handler.ts'
+import { fakeJwt } from '../_shared/test-token.ts'
 import { PgError, type PgSession, type PgTarget } from './inspect.ts'
 
 const ADMIN = '30000000-0000-0000-0000-000000000001'
@@ -83,7 +84,7 @@ function deps(): HandlerDeps {
   }
 }
 
-async function call(body: unknown, jwt: string | null = 'jwt-admin') {
+async function call(body: unknown, jwt: string | null = fakeJwt('jwt-admin')) {
   const req = new Request('http://fn.test/airbyte', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...(jwt ? { Authorization: `Bearer ${jwt}` } : {}) },
@@ -99,7 +100,7 @@ const restCalls = (path: string) => state.calls.filter((c) => c.url.includes(`/r
 
 beforeEach(() => {
   state = {
-    users: { 'jwt-admin': ADMIN, 'jwt-strategist': STRATEGIST, 'jwt-outsider': OUTSIDER },
+    users: { [fakeJwt('jwt-admin')]: ADMIN, [fakeJwt('jwt-strategist')]: STRATEGIST, [fakeJwt('jwt-outsider')]: OUTSIDER },
     admins: new Set([ADMIN]),
     members: new Set([ADMIN, STRATEGIST]),
     connection: { id: CONN, tenant_id: T1, brand_id: null, provider: 'airbyte_postgres', status: 'active', credential_status: 'unverified' },
@@ -113,6 +114,12 @@ beforeEach(() => {
 })
 
 describe('autentificare, autorizare și validarea cererii', () => {
+  test('fără al doilea pas (aal1): 403', async () => {
+    const jwt = fakeJwt('jwt-admin', 'aal1')
+    state.users[jwt] = ADMIN
+    assert.equal((await inspectCall(jwt)).status, 403)
+  })
+
   test('fără JWT: 401, fără query', async () => {
     const r = await call({ action: 'inspect', connection_id: CONN }, null)
     assert.equal(r.status, 401)
@@ -127,13 +134,13 @@ describe('autentificare, autorizare și validarea cererii', () => {
     assert.equal((await handle(new Request('http://fn.test/airbyte'), deps())).status, 405)
   })
   test('membru fără rol de agency_admin: 403, fără conexiune la Postgres', async () => {
-    const r = await inspectCall('jwt-strategist')
+    const r = await inspectCall(fakeJwt('jwt-strategist'))
     assert.equal(r.status, 403)
     assert.equal(state.targets.length, 0)
     assert.equal(restCalls('rpc/get_source_token').length, 0)
   })
   test('utilizator din alt tenant: 404 (nu confirmăm existența conexiunii)', async () => {
-    const r = await inspectCall('jwt-outsider')
+    const r = await inspectCall(fakeJwt('jwt-outsider'))
     assert.equal(r.status, 404)
     assert.equal(restCalls('rpc/get_source_token').length, 0)
   })
@@ -211,7 +218,7 @@ describe('inspecția', () => {
       resolved = true
       return []
     }
-    const res = await handle(new Request('http://fn.test/airbyte', { method: 'POST', headers: { Authorization: 'Bearer jwt-admin' }, body: JSON.stringify({ action: 'inspect', connection_id: CONN }) }), d)
+    const res = await handle(new Request('http://fn.test/airbyte', { method: 'POST', headers: { Authorization: `Bearer ${fakeJwt('jwt-admin')}` }, body: JSON.stringify({ action: 'inspect', connection_id: CONN }) }), d)
     assert.equal(((await res.json()) as Record<string, unknown>).outcome, 'host_not_allowed')
     assert.equal(resolved, false)
   })

@@ -387,7 +387,7 @@ Ultima rulare: 7 oct 2026, 13/13 mutații prinse.
 
 - **Gateway-ul hosted:** CORS și limita de mărime a corpului pentru Edge Functions sunt verificate doar local.
 - **Scriptul `set-source-token.ts` cu login real pe staging:** testat doar local (vezi S5).
-- **MFA pentru `agency_admin`** (spec cap. 28): nu e configurat; scriptul folosește login cu parolă.
+- **MFA:** obligatoriu pentru toți din 31 dec. 2026 (secțiunea CK); scriptul cere și codul 2FA.
 
 - **Vault și logurile pe staging (hosted):** Drepturile lui `postgres` pe `vault.*` și absența tokenului din logurile Postgres sunt verificate doar local. Pe staging: repetă testul cap-coadă și caută tokenul de test în Logs Explorer.
 - **Două validări simultane** pot trece amândouă de verificarea bugetului (fără blocare). Impactul e de cel mult un apel peste buget; acceptat pentru pilot.
@@ -583,3 +583,17 @@ Decizia CF-17: un brand are cuvinte din arhivă și din SE Ranking, iar numerele
 
 
 **Neverificat:** rularea migrației pe baza din staging (numărul real de conexiuni și tokenuri SEOmonitor); suita `tests/security` rulează doar în CI.
+
+
+## CK. Autentificarea în doi pași și resetările (`tests/security/edge-mfa.test.mjs`, `supabase/tests/database/70_mfa_superadmin.test.sql`)
+
+- **Poarta:** `api_gate.require_mfa`, legată prin `pgrst.db_pre_request`, refuză cu 403 orice cerere REST, RPC sau GraphQL a unei sesiuni fără `aal2`. RLS rămâne neschimbat. Funcțiile server verifică același câmp după ce GoTrue validează tokenul. Storage și Realtime nu trec prin poartă, dar nu au nicio politică; garda A16 pică dacă apare una fără verificarea `aal`.
+- **Excepție E10, extinsă:** `is_superadmin` și `authorize_account_reset`, doar service_role. Lista `private.superadmins` nu poate fi citită sau scrisă nici de service_role.
+
+| ID | Vector | Rezultat așteptat |
+|---|---|---|
+| CK1 | Sesiune `aal1` sau fără `aal`, ca `agency_admin`: toate tabelele, RPC, scriere, GraphQL, funcțiile server | 403, nimic citit sau scris; cu `aal2` merge |
+| CK2 | Cod greșit; doar parola la un cont cu 2FA: date, factor nou, ștergerea factorului, schimbarea parolei | refuzate; codul bun dă acces |
+| CK3 | Resetări cerute de `agency_admin` fără drept, strateg, admin din alt client, `aal1`; superadmin pe alt client sau pe sine | refuz, contul neatins; resetarea permisă închide sesiunile vechi, păstrează 2FA și lasă audit fără parolă |
+
+**Riscuri acceptate:** la prima configurare, cine are parola configurează aplicația. Un superadmin care resetează și parola, și 2FA poate intra în contul persoanei; ambele resetări rămân în audit. Un token emis înaintea unei resetări rămâne valabil la API-ul de date cel mult o oră.

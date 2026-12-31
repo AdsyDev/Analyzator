@@ -1,6 +1,7 @@
 import { test, describe, beforeEach } from 'node:test'
 import assert from 'node:assert/strict'
 import { planableCompetitors, rankDomains } from './competitors.ts'
+import { fakeJwt } from '../_shared/test-token.ts'
 import { handle, type HandlerDeps } from './handler.ts'
 
 // Răspunsurile Planable sunt construite după specificația OpenAPI publică (citită 23 nov. 2026), neconfirmate pe date reale.
@@ -165,7 +166,7 @@ function fakeFetch(): HandlerDeps['fetch'] {
       return r
     }
     if (url === `${env.supabaseUrl}/auth/v1/user`) {
-      const id = { 'jwt-admin': ADMIN, 'jwt-strategist': STRATEGIST }[(headers.Authorization ?? '').replace(/^Bearer /, '')]
+      const id = { [fakeJwt('jwt-admin')]: ADMIN, [fakeJwt('jwt-strategist')]: STRATEGIST }[(headers.Authorization ?? '').replace(/^Bearer /, '')]
       return id ? ok({ id }) : ok({}, 401)
     }
     assert.equal(headers.Authorization, 'Bearer service-key', 'apelurile REST folosesc service role')
@@ -195,7 +196,7 @@ function fakeFetch(): HandlerDeps['fetch'] {
   }
 }
 
-async function call(body: unknown, jwt = 'jwt-admin') {
+async function call(body: unknown, jwt = fakeJwt('jwt-admin')) {
   const req = new Request('http://fn.test/source-credentials', { method: 'POST', headers: { Authorization: `Bearer ${jwt}` }, body: JSON.stringify(body) })
   const res = await handle(req, { env, fetch: fakeFetch(), now: () => new Date('2026-11-23T10:00:00Z') })
   const text = await res.text()
@@ -293,7 +294,7 @@ describe('competitor_suggestions', () => {
   })
 
   test('strategist: 403; brand străin sau inexistent: 404 cu același mesaj; brand_id invalid: 400', async () => {
-    assert.equal((await call({ action: 'competitor_suggestions', brand_id: B1 }, 'jwt-strategist')).status, 403)
+    assert.equal((await call({ action: 'competitor_suggestions', brand_id: B1 }, fakeJwt('jwt-strategist'))).status, 403)
     state.members.delete(ADMIN)
     state.admins.delete(ADMIN)
     const foreign = await call({ action: 'competitor_suggestions', brand_id: B1 })

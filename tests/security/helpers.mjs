@@ -50,9 +50,10 @@ export function signJwt(payload, secret = JWT_SECRET, header = { alg: 'HS256', t
   return `${unsigned}.${sig}`
 }
 
+/** Sesiune completă (parolă și cod 2FA). Pentru una fără al doilea pas: `userToken(id, { aal: 'aal1' })`. */
 export function userToken(sub, extra = {}) {
   const now = Math.floor(Date.now() / 1000)
-  return signJwt({ sub, role: 'authenticated', aud: 'authenticated', iat: now, exp: now + 3600, ...extra })
+  return signJwt({ sub, role: 'authenticated', aud: 'authenticated', aal: 'aal2', iat: now, exp: now + 3600, ...extra })
 }
 
 export async function req(path, { token, method = 'GET', body, headers = {} } = {}) {
