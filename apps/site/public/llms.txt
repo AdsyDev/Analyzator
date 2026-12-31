@@ -1,0 +1,72 @@
+# Analyzator
+
+> Măsurăm cum apare brandul tău în răspunsurile AI, în căutări, pe site și în social media. În fiecare lună afli ce s-a schimbat și ce e de făcut.
+
+Analyzator este un serviciu de brand intelligence al AdSymphony, agenție full-service de marketing digital și publicitate, înființată în 1993.
+
+## Ce măsurăm
+
+- **Vizibilitate:** Cât de des apare brandul tău în răspunsurile asistenților AI, ce surse sunt citate, ce caută oamenii în Google și dacă site-ul tău poate fi citit de motoarele de căutare și de asistenți.
+- **Site:** De unde vin vizitatorii, inclusiv din asistenții AI, ce fac pe site și pe ce pagini se blochează.
+- **Comunicare:** Ce publici, ce se spune despre tine și despre categoria ta, cum se cheltuie bugetul de reclame. Tonul fiecărei mențiuni, pozitiv, neutru sau negativ, este verificat de un om din echipă.
+- **Piață:** Unde apare competiția și tu lipsești: în răspunsurile AI, în căutări, în conversații și în social media.
+- **Decizii:** Locul în care datele devin plan: concluzia lunii, recomandările echipei și tabla de acțiuni, cu responsabil și termen.
+
+## Cum lucrăm
+
+- **Stabilim ce măsurăm** (la început): Pornim de la o discuție: brandul, competitorii, categoria și întrebările care contează pentru tine. Configurăm măsurătorile pe situația ta.
+- **Măsurăm** (în fiecare săptămână): Punem aceleași întrebări în ChatGPT, Gemini, Perplexity și în AI Overviews din Google. În paralel urmărim căutările, site-ul, social media, conversațiile și reclamele.
+- **Interpretăm** (în fiecare lună): Echipa scrie analiza lunii: ce s-a schimbat, de ce și ce recomandăm. Fiecare concluzie are dovezile atașate.
+- **Trecem la fapte** (continuu): Accepți recomandarea sau ceri o ajustare. Acțiunile intră pe o tablă, cu responsabil și termen, iar la închidere notăm efectul observat.
+
+## Ce primești
+
+- **Analiza lunară:** Interpretarea echipei noastre, cu recomandări și acțiuni. Este partea pe care nu o face nicio aplicație.
+- **Tabla de acțiuni:** Ce am convenit să facem, cine răspunde și până când. Rămâne la vedere până se închide.
+- **Acces în aplicație:** Toate ecranele și toate dovezile, oricând vrei să verifici o cifră sau să pregătești o ședință.
+- **Rapoarte:** Pe perioada pe care o alegi, în PDF și CSV. Dacă ai mai multe branduri, le vezi împreună în portofoliu.
+
+## Întrebări frecvente
+
+### Este o aplicație sau un serviciu?
+
+Un serviciu. Aplicația este locul în care vezi datele. Valoarea stă în măsurătorile configurate pentru brandul tău și în analiza pe care echipa noastră o scrie în fiecare lună.
+
+### Ce asistenți AI urmăriți?
+
+ChatGPT, Gemini, Perplexity și AI Overviews din Google. Punem aceleași întrebări în fiecare săptămână, ca să poți compara o săptămână cu alta.
+
+### Pot verifica cifrele?
+
+Da. Fiecare cifră se deschide și îți arată ce înseamnă, cum se calculează și din ce date provine. Vezi inclusiv textul fiecărui răspuns AI, cu brandurile menționate și sursele citate.
+
+### Urmăriți și competitorii?
+
+Da, cu aceleași definiții și pe aceeași perioadă ca pentru brandul tău, pe patru canale: răspunsuri AI, căutări, conversații și social media.
+
+### Cât costă?
+
+Depinde de ce măsurăm: câte branduri, câți competitori, câte întrebări. Primești o ofertă după prima discuție, când știm amândoi ce are sens să urmărim.
+
+### În cât timp văd primele rezultate?
+
+Rezultatele se văd din primele ore, însă pentru a fi valide din punct de vedere statistic este nevoie să constituim o masă critică suficientă de date. Masa critică se stabilește în funcție de fiecare proiect, în funcție de obiectivele pe care le avem.
+
+### Ce trebuie să vă dau ca să începeți?
+
+Nu avem nevoie de acces pentru o primă analiză și o primă discuție. Oferta o putem face fără să avem acces la platforme sau date.
+
+### Pot lucra cu voi dacă am deja o agenție?
+
+Da, serviciul de brand intelligence este independent de serviciile agenției. Este un serviciu de cartografiere integrată a prezenței brandului în mediul digital și ajută la decizii strategice și planificare.
+
+## Contact și linkuri
+
+- Telefon: +40 725 933 033
+- [Site](https://analyzator.ro/)
+- [Autentificare clienți](https://app.analyzator.ro)
+- [AdSymphony](https://adsymphony.ro/)
+- [Termeni și condiții](https://adsymphony.ro/termeni-si-conditii/)
+- [Conformitate NIS2](https://adsymphony.ro/conformitate-nis2-la-adsymphony/)
+
+Cifrele din exemplele de pe site vin din contul demo: brandul și cifrele sunt fictive.

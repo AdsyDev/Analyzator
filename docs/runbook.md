@@ -48,7 +48,7 @@ Build-ul de staging și cel de producție se fac fără `VITE_DESIGN_PREVIEW`: v
 
 ## Site-ul de prezentare: `analyzator.ro` (decizia CI)
 
-Site static în `apps/site/public`, fără build, fără chei și fără Supabase. Worker-ul `analyzator-site` (`server/site`) face redirecționările și ține adresa de probă în afara motoarelor de căutare. Local: `npx wrangler dev --config apps/site/wrangler.jsonc`.
+Site static în `apps/site/public`, fără build, fără chei și fără Supabase. Worker-ul `analyzator-site` (`server/site`) face redirecționările și ține adresa de probă în afara motoarelor de căutare. Local: `npx wrangler dev --config apps/site/wrangler.jsonc --local-protocol https` (fără https, redirecționarea spre https se repetă la nesfârșit).
 
 **Pasul 1, adresa de probă:** Cloudflare → Workers & Pages → Create → Import a repository → `AdsyDev/Analyzator`. Numele proiectului: exact `analyzator-site`. Ramura: `main`, fără build-uri pentru alte ramuri. Root directory: `/`. Build command: gol. Deploy command: `npx wrangler deploy --config apps/site/wrangler.jsonc`. Build watch paths: `apps/site/*`, `server/site/*`. Nicio variabilă. Site-ul apare pe `analyzator-site.<subdomeniu>.workers.dev`.
 

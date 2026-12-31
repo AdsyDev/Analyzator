@@ -1,3 +1,5 @@
+# Tot site-ul poate fi citit de motoarele de căutare și de asistenții AI.
+# Rezumat pentru asistenți: https://analyzator.ro/llms.txt
 User-agent: *
 Allow: /
 
