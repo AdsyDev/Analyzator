@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { AuthProvider } from './auth/AuthContext'
+import { UsageConsent } from './components/UsageConsent'
 import { ToastProvider } from './components/ui/Toast'
 import { CachedDataProviders } from './data/DataProvidersContext'
 import type { AppEnvironment } from './environment'
@@ -31,6 +32,7 @@ export function App({ env }: { env: AppEnvironment }) {
             )}
             <ScrollToTop />
             <AppRoutes />
+            <UsageConsent />
           </ToastProvider>
         </CachedDataProviders>
       </AuthProvider>

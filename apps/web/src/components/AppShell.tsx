@@ -36,6 +36,7 @@ import { MissingDataProvider } from './MissingData'
 import { NavLink, useLocation, useSearchParams } from 'react-router-dom'
 import type { Brand, IsoDate, IsoDateTime, ProviderResult, Role, SessionUser } from '../contracts'
 import { ROLES, isAgencyRole, isDiseaseBrand } from '../contracts'
+import { askUsageConsent, usageMeasured } from '../lib/usage'
 import { cn } from '../lib/cn'
 import { formatDate, formatRelative } from '../lib/format'
 import { PORTFOLIO_PATH, ROLE_LABELS, adminItemsFor, adminPath, brandNavGroupsFor, brandPath, type NavItem } from '../lib/navigation'
@@ -221,6 +222,18 @@ function UserMenu({ user, roleSwitcher, onSignOut }: Pick<AppShellProps, 'user' 
                 ))}
               </div>
             </fieldset>
+          )}
+          {usageMeasured() && (
+            <button
+              type="button"
+              onClick={() => {
+                setOpen(false)
+                askUsageConsent()
+              }}
+              className="mt-2 w-full rounded-lg px-2.5 py-2 text-left text-[13px] hover:bg-neutral-soft"
+            >
+              Cookie-uri
+            </button>
           )}
           <button type="button" onClick={onSignOut} className="mt-2 w-full rounded-lg px-2.5 py-2 text-left text-[13px] hover:bg-neutral-soft">
             Ieși din cont

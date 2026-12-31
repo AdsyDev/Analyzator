@@ -175,3 +175,9 @@ footer{background:var(--night);color:#C9CEE8;padding:44px 0;font-size:15px}
 .miss h1{font-size:clamp(36px,5vw,64px);line-height:1.05;font-weight:300;margin:18px 0 20px}
 .miss p{color:var(--s700);max-width:560px}
 .miss .btn{margin-top:32px}
+
+/* Acordul pentru cookie-uri (decizia CL). Cele două butoane arată la fel: refuzul nu e mai greu de găsit decât acordul. */
+.consent{position:fixed;left:16px;right:16px;bottom:16px;z-index:3;max-width:560px;padding:20px 22px;background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:18px;box-shadow:0 18px 50px rgba(7,11,58,.28);font-size:16px;line-height:1.5}
+.consent div{display:flex;gap:10px;margin-top:16px}
+.consent .btn{border:0;cursor:pointer;font-size:15px;padding:13px 24px}
+.f-in button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-decoration:underline;text-underline-offset:4px}

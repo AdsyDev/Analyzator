@@ -71,9 +71,42 @@ describe('paginile site-ului', () => {
     for (const page of pages) assert.doesNotMatch(read(page), /<style|\sstyle=|<script(?![^>]*(?:\bsrc=|type="application\/ld\+json"))|\son\w+=/)
     const headers = read('_headers')
     assert.match(headers, /default-src 'none'/)
-    assert.doesNotMatch(headers, /unsafe-|\*\./)
-    // Singura resursă din afară: statisticile Cloudflare, fără cookie-uri (decizia CI-2).
-    assert.deepEqual([...headers.matchAll(/https?:\/\/[^\s;]+/g)].map((m) => m[0]), ['https://static.cloudflareinsights.com', 'https://cloudflareinsights.com'])
+    assert.doesNotMatch(headers, /unsafe-/)
+    // Singurele resurse din afară: statisticile Cloudflare (CI-2) și GTM cu GA4, după acord (CL).
+    assert.deepEqual([...new Set([...headers.matchAll(/https?:\/\/[^\s;]+/g)].map((m) => m[0]))].sort(), [
+      'https://*.analytics.google.com',
+      'https://*.google-analytics.com',
+      'https://cloudflareinsights.com',
+      'https://static.cloudflareinsights.com',
+      'https://www.googletagmanager.com',
+    ])
+  })
+
+  it('GTM se încarcă doar din consent.js, după acord, pe toate paginile (decizia CL)', () => {
+    for (const page of pages) {
+      const html = read(page)
+      assert.match(html, /<script src="\/consent\.js" async><\/script>/)
+      assert.doesNotMatch(html, /googletagmanager|gtag|G-ZP7LMTXQGR/)
+    }
+    assert.match(read('index.html'), /<button type="button" id="cookies" hidden>Cookie-uri<\/button>/)
+
+    const run = (hostname: string, cookie: string) => {
+      const loaded: string[] = []
+      const document = {
+        cookie,
+        readyState: 'loading',
+        addEventListener: () => {},
+        createElement: () => ({ src: '' }),
+        head: { append: (s: { src: string }) => loaded.push(s.src) },
+      }
+      const window = { dataLayer: [] as unknown[] }
+      new Function('document', 'location', 'window', 'dataLayer', read('consent.js'))(document, { hostname }, window, window.dataLayer)
+      return loaded
+    }
+    assert.deepEqual(run('analyzator.ro', ''), [])
+    assert.deepEqual(run('analyzator.ro', 'az_consent=nu'), [])
+    assert.deepEqual(run('analyzator.ro', 'az_consent=da'), ['https://www.googletagmanager.com/gtm.js?id=GTM-TMJBTJGW'])
+    assert.deepEqual(run('analyzator-site.example.workers.dev', 'az_consent=da'), [])
   })
 
   it('titlul aprobat, iar linkurile din pagină au unde să ducă', () => {
