@@ -36,6 +36,12 @@ describe('adresele site-ului de prezentare (decizia CI)', () => {
     assert.equal(r.headers.get('location'), 'https://analyzator.ro/pagina?a=1')
   })
 
+  it('http trimite la https', async () => {
+    const r = await ask('http://analyzator.ro/?a=1')
+    assert.equal(r.status, 301)
+    assert.equal(r.headers.get('location'), 'https://analyzator.ro/?a=1')
+  })
+
   it('doar domeniul public se indexează; adresa de probă nu', async () => {
     assert.equal((await ask('https://analyzator.ro/')).headers.get('x-robots-tag'), null)
     const probe = await ask('https://analyzator-site.example.workers.dev/')
@@ -62,10 +68,12 @@ describe('paginile site-ului', () => {
   })
 
   it('nu au stiluri sau scripturi în pagină: politica de securitate le-ar bloca', () => {
-    for (const page of pages) assert.doesNotMatch(read(page), /<style|\sstyle=|<script(?![^>]*\bsrc=)|\son\w+=/)
+    for (const page of pages) assert.doesNotMatch(read(page), /<style|\sstyle=|<script(?![^>]*(?:\bsrc=|type="application\/ld\+json"))|\son\w+=/)
     const headers = read('_headers')
     assert.match(headers, /default-src 'none'/)
-    assert.doesNotMatch(headers, /unsafe-inline|https?:/)
+    assert.doesNotMatch(headers, /unsafe-|\*\./)
+    // Singura resursă din afară: statisticile Cloudflare, fără cookie-uri (decizia CI-2).
+    assert.deepEqual([...headers.matchAll(/https?:\/\/[^\s;]+/g)].map((m) => m[0]), ['https://static.cloudflareinsights.com', 'https://cloudflareinsights.com'])
   })
 
   it('titlul aprobat, iar linkurile din pagină au unde să ducă', () => {
@@ -79,6 +87,40 @@ describe('paginile site-ului', () => {
     const html = read('index.html')
     assert.match(html, /Exemplu din contul demo\. Brandul și competitorii sunt fictivi\./)
     assert.match(html, /Contul demo\. Brandul și cifrele sunt fictive\./)
+  })
+
+  it('datele structurate și llms.txt spun exact ce scrie pe pagină (decizia CI-8)', () => {
+    const html = read('index.html')
+    const text = (x: string) => x.replace(/<[^>]+>/g, '').trim()
+    const faq = [...html.matchAll(/<summary>(.*?)<\/summary><p>(.*?)<\/p>/g)].map((m) => [text(m[1]!), text(m[2]!)])
+    assert.equal(faq.length, 8)
+
+    type Node = { '@type': string | string[]; '@id': string; mainEntity?: { name: string; acceptedAnswer: { text: string } }[]; description?: string }
+    const graph = (JSON.parse(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(html)![1]!) as { '@graph': Node[] })['@graph']
+    const page = graph.find((n) => n['@type'].includes('FAQPage'))!
+    assert.deepEqual(page.mainEntity!.map((q) => [q.name, q.acceptedAnswer.text]), faq)
+    const description = /name="description" content="([^"]+)"/.exec(html)![1]!
+    assert.equal(graph.find((n) => n['@type'] === 'Service')!.description, description)
+
+    const llms = read('llms.txt')
+    assert.ok(llms.includes(description))
+    for (const [q, a] of faq) assert.ok(llms.includes(`### ${q}\n\n${a}\n`), q)
+    const visible = text(html.slice(html.indexOf('<main'))).replace(/\s+/g, ' ')
+    const points = [...llms.matchAll(/^- \*\*.+?\*\*(?: \([^)]*\):)? (.+)$/gm)].map((m) => m[1]!)
+    assert.equal(points.length, 13)
+    for (const point of points) assert.ok(visible.includes(point), point)
+  })
+
+  it('motoarele de căutare și asistenții AI pot citi site-ul: robots.txt, sitemap, adresa canonică', () => {
+    const robots = read('robots.txt')
+    assert.match(robots, /^User-agent: \*\nAllow: \/$/m)
+    assert.doesNotMatch(robots, /Disallow/)
+    assert.match(robots, /^Sitemap: https:\/\/analyzator\.ro\/sitemap\.xml$/m)
+    assert.match(read('sitemap.xml'), /<loc>https:\/\/analyzator\.ro\/<\/loc><lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/)
+    const html = read('index.html')
+    assert.match(html, /<link rel="canonical" href="https:\/\/analyzator\.ro\/">/)
+    assert.doesNotMatch(html, /noindex/)
+    assert.equal([...html.matchAll(/<h1\b/g)].length, 1)
   })
 
   it('Worker-ul leagă doar analyzator.ro și www, nu adresa aplicației (decizia CI-5)', () => {

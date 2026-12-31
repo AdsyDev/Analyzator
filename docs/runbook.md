@@ -48,14 +48,14 @@ Build-ul de staging și cel de producție se fac fără `VITE_DESIGN_PREVIEW`: v
 
 ## Site-ul de prezentare: `analyzator.ro` (decizia CI)
 
-Site static în `apps/site/public`, fără build, fără chei și fără Supabase. Worker-ul `analyzator-site` (`server/site`) face redirecționările și ține adresa de probă în afara motoarelor de căutare. Local: `npx wrangler dev --config apps/site/wrangler.jsonc`.
+Site static în `apps/site/public`, fără build, fără chei și fără Supabase. Worker-ul `analyzator-site` (`server/site`) face redirecționările și ține adresa de probă în afara motoarelor de căutare. Local: `npx wrangler dev --config apps/site/wrangler.jsonc --local-protocol https` (fără https, redirecționarea spre https se repetă la nesfârșit).
 
 **Pasul 1, adresa de probă:** Cloudflare → Workers & Pages → Create → Import a repository → `AdsyDev/Analyzator`. Numele proiectului: exact `analyzator-site`. Ramura: `main`, fără build-uri pentru alte ramuri. Root directory: `/`. Build command: gol. Deploy command: `npx wrangler deploy --config apps/site/wrangler.jsonc`. Build watch paths: `apps/site/*`, `server/site/*`. Nicio variabilă. Site-ul apare pe `analyzator-site.<subdomeniu>.workers.dev`.
 
 **Pasul 2, lansarea pe domeniu:**
 
 1. Notează înregistrările DNS actuale ale `analyzator.ro` și `www` (A, AAAA, CNAME) și ce servesc: sunt drumul de întoarcere. **MX și TXT nu se ating**: de ele depinde emailul.
-2. Domeniile stau în `routes`, în `apps/site/wrangler.jsonc`, și se leagă la prima publicare după merge. **În Workers Builds, Wrangler înlocuiește fără să întrebe** domeniul și înregistrările DNS existente pentru cele două adrese, deci merge-ul PR-ului care le adaugă este lansarea.
+2. Domeniile stau în `routes`, în `apps/site/wrangler.jsonc`, și se leagă la prima publicare după merge. **Cloudflare nu înlocuiește înregistrările DNS existente**: publicarea pică cu „already has externally managed DNS records” (cod 100117). Șterge de mână doar A-ul pentru `analyzator.ro` și CNAME-ul `www`, apoi apasă imediat Retry build; între timp site-ul e indisponibil cam un minut.
 3. Verifică: `https://analyzator.ro` dă 200 fără `X-Robots-Tag`; `https://www.analyzator.ro` dă 301 spre domeniul simplu; `https://analyzator.ro/auth/login` dă 301 spre `https://app.analyzator.ro/login`; emailul funcționează.
 
 Întoarcere: scoate domeniile din Worker (Settings → Domains & Routes), pune la loc înregistrările notate, apoi scoate `routes` din configurare printr-un PR; altfel următoarea publicare le leagă din nou. Serverul vechi rămâne pornit câteva zile după lansare.

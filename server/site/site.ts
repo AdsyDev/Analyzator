@@ -20,7 +20,10 @@ export async function handleSite(request: Request, assets: Env['ASSETS']): Promi
   if (path === '/dashboard' || path.startsWith('/dashboard/')) return Response.redirect(`${APP}/`, 301)
   const target = TO_APP[path]
   if (target) return Response.redirect(target + url.search, 301)
-  if (url.hostname === `www.${SITE_HOST}`) return Response.redirect(`https://${SITE_HOST}${url.pathname}${url.search}`, 301)
+  // O singură adresă pentru motoarele de căutare: fără www și cu https.
+  if (url.hostname === `www.${SITE_HOST}` || (url.hostname === SITE_HOST && url.protocol === 'http:')) {
+    return Response.redirect(`https://${SITE_HOST}${url.pathname}${url.search}`, 301)
+  }
 
   const found = await assets.fetch(request)
   if (url.hostname === SITE_HOST) return found
