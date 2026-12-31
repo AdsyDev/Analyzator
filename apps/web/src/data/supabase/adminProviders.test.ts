@@ -266,3 +266,19 @@ describe('termenii de brand (decizia BA)', () => {
     expect(await createSupabaseConfig(denied.client).removeBrandTerm(brand, 't1')).toEqual({ kind: 'error', message: 'Doar administratorul agenției și strategistul pot schimba termenii de brand.' })
   })
 })
+
+describe('resetările superadminului (CK)', () => {
+  it('trimit doar persoana, clientul și parola; un răspuns în afara contractului e eroare', async () => {
+    const fake = fakeDataClient({ invoke: (_n, body) => ({ data: { status: (body as { action: string }).action === 'reset_mfa' ? 'mfa_reset' : 'password_reset' } }) })
+    const users = createSupabaseUsers(fake.client)
+    expect((await users.resetPassword(T, 'u-2', 'Temporara#1')).kind).toBe('ready')
+    expect((await users.resetMfa(T, 'u-2')).kind).toBe('ready')
+    expect(fake.invocations.map((i) => i.body)).toEqual([
+      { action: 'reset_password', tenant_id: T, user_id: 'u-2', password: 'Temporara#1' },
+      { action: 'reset_mfa', tenant_id: T, user_id: 'u-2' },
+    ])
+    const odd = createSupabaseUsers(fakeDataClient({ invoke: () => ({ data: {} }) }).client)
+    expect((await odd.resetPassword(T, 'u-2', 'Temporara#1')).kind).toBe('error')
+    expect((await odd.resetMfa(T, 'u-2')).kind).toBe('error')
+  })
+})

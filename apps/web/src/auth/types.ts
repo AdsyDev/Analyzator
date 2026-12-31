@@ -8,6 +8,10 @@ export type AuthState =
   | { status: 'signed_out' }
   /** Invitație acceptată, resetare cerută sau parolă temporară: există o sesiune, dar utilizatorul trebuie să-și aleagă parola. */
   | { status: 'password_setup'; kind: PasswordSetupKind; email: string }
+  /** Parola e bună, dar contul nu are încă aplicația de autentificare: o configurează acum, obligatoriu (CK). */
+  | { status: 'mfa_enroll'; email: string }
+  /** Parola e bună; mai trebuie codul din aplicația de autentificare. */
+  | { status: 'mfa_challenge'; email: string }
   | { status: 'signed_in'; user: SessionUser }
 
 /**
@@ -22,11 +26,17 @@ export type AuthErrorCode =
   | 'no_access'
   | 'expired_link'
   | 'session_expired'
+  | 'invalid_code'
+  | 'enrollment_expired'
+  | 'mfa_unavailable'
   | 'network'
   | 'unavailable'
   | 'unknown'
 
 export type AuthResult = { ok: true } | { ok: false; code: AuthErrorCode }
+
+/** Datele de configurare ale aplicației de autentificare: codul QR (data URL) și aceeași cheie, ca text. */
+export type MfaEnrollment = { ok: true; qr: string; secret: string } | { ok: false; code: AuthErrorCode }
 
 export interface SignInInput {
   email: string
@@ -58,6 +68,10 @@ export interface AuthSource {
   requestPasswordReset: (email: string) => Promise<AuthResult>
   /** Alegerea parolei după invitație, resetare sau parola temporară. */
   completePasswordSetup: (input: { fullName?: string; password: string }) => Promise<AuthResult>
+  /** Codul QR de scanat în starea `mfa_enroll`. Apelurile repetate întorc același cod, cât timp e valabil. */
+  startMfaEnrollment: () => Promise<MfaEnrollment>
+  /** Codul din aplicație, la configurare sau la intrare. */
+  verifyMfa: (code: string) => Promise<AuthResult>
   preview?: PreviewAuthControls
 }
 

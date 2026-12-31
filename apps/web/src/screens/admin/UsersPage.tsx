@@ -296,6 +296,7 @@ function PeopleTable({ list, brands, selfId, onChanged }: { list: AccessPerson[]
   const toast = useToast()
   const [busy, setBusy] = useState<string | null>(null)
   const [confirm, setConfirm] = useState<AccessPerson | null>(null)
+  const [reset, setReset] = useState<{ person: AccessPerson; what: 'password' | 'mfa' } | null>(null)
   const anonymous = list.some((p) => p.name === null && p.email === null)
   const resend = (p: AccessPerson) =>
     run(
@@ -403,6 +404,16 @@ function PeopleTable({ list, brands, selfId, onChanged }: { list: AccessPerson[]
                 Retrimite invitația
               </Button>
             )}
+            {p.can_reset && p.user_id !== selfId && (p.last_sign_in_at !== null || p.temporary_password) && (
+              <>
+                <Button variant="ghost" disabled={busy === key(p)} onClick={() => setReset({ person: p, what: 'password' })} aria-label={`Resetează parola pentru ${personLabel(p)}`}>
+                  Resetează parola
+                </Button>
+                <Button variant="ghost" disabled={busy === key(p)} onClick={() => setReset({ person: p, what: 'mfa' })} aria-label={`Resetează 2FA pentru ${personLabel(p)}`}>
+                  Resetează 2FA
+                </Button>
+              </>
+            )}
             {p.user_id !== selfId && (
               <Button variant="ghost" onClick={() => setConfirm(p)} aria-label={`Revocă accesul pentru ${personLabel(p)}`}>
                 Revocă
@@ -426,6 +437,33 @@ function PeopleTable({ list, brands, selfId, onChanged }: { list: AccessPerson[]
     <div className="flex flex-col gap-3">
       {anonymous && <p className="rounded-lg bg-warn-soft px-3 py-2 text-[12.5px] leading-snug text-warn-text">Pentru unele persoane contul nu are nici nume, nici email. Identifică persoana după id înainte de a schimba un rol.</p>}
       <SortableTable caption="Persoane cu acces" columns={columns} rows={list} rowKey={key} pageSize={10} emptyText="Nicio persoană." />
+      {reset?.what === 'password' && <ResetPasswordDialog person={reset.person} onClose={() => setReset(null)} onDone={onChanged} />}
+      <Dialog
+        open={reset?.what === 'mfa'}
+        onClose={() => setReset(null)}
+        title="Resetezi autentificarea în doi pași?"
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setReset(null)}>Anulează</Button>
+            <Button
+              variant="primary"
+              onClick={() => {
+                const p = reset?.person
+                setReset(null)
+                if (p) void run(p, () => providers.users.resetMfa(p.tenant_id, p.user_id), 'Autentificarea în doi pași a fost resetată.')
+              }}
+            >
+              Resetează 2FA
+            </Button>
+          </>
+        }
+      >
+        {reset && (
+          <p className="text-[13.5px] leading-relaxed">
+            Codurile din aplicația de pe telefonul persoanei {personLabel(reset.person)} nu vor mai merge. La următoarea intrare, cu parola, va configura din nou aplicația. Verifică întâi că cererea vine chiar de la ea.
+          </p>
+        )}
+      </Dialog>
       <Dialog
         open={confirm !== null}
         onClose={() => setConfirm(null)}
@@ -453,5 +491,64 @@ function PeopleTable({ list, brands, selfId, onChanged }: { list: AccessPerson[]
         )}
       </Dialog>
     </div>
+  )
+}
+
+/** Parola nouă se generează aici, se trimite o singură dată și rămâne pe ecran doar până la închiderea ferestrei. */
+function ResetPasswordDialog({ person, onClose, onDone }: { person: AccessPerson; onClose: () => void; onDone: () => void }) {
+  const providers = useProviders()
+  const toast = useToast()
+  const [password] = useState(() => generatePassword())
+  const [busy, setBusy] = useState(false)
+  const [done, setDone] = useState(false)
+
+  async function submit() {
+    setBusy(true)
+    const r = await providers.users.resetPassword(person.tenant_id, person.user_id, password)
+    setBusy(false)
+    if (r.kind !== 'ready') return toast(r.kind === 'error' ? r.message : r.reason)
+    setDone(true)
+    onDone()
+  }
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(password)
+      toast('Parola a fost copiată.')
+    } catch {
+      toast('Parola nu a putut fi copiată. Selecteaz-o și copiaz-o manual.')
+    }
+  }
+
+  return (
+    <Dialog
+      open
+      onClose={onClose}
+      title={done ? 'Parola a fost resetată' : 'Resetezi parola?'}
+      footer={
+        done ? (
+          <>
+            <Button variant="ghost" onClick={() => void copy()}>Copiază parola</Button>
+            <Button variant="primary" onClick={onClose}>Am transmis parola</Button>
+          </>
+        ) : (
+          <>
+            <Button variant="ghost" onClick={onClose}>Anulează</Button>
+            <Button variant="primary" loading={busy} onClick={() => void submit()}>Resetează parola</Button>
+          </>
+        )
+      }
+    >
+      {done ? (
+        <div className="flex flex-col gap-3 text-[13.5px] leading-relaxed">
+          <p>Transmite-i persoanei {personLabel(person)} parola temporară pe un canal sigur. La prima intrare își alege una nouă.</p>
+          <p className="select-all font-mono" aria-label="Parola temporară">{password}</p>
+          <p className="text-[12.5px] text-text-2">După ce închizi fereastra, parola nu mai poate fi afișată.</p>
+        </div>
+      ) : (
+        <p className="text-[13.5px] leading-relaxed">
+          Parola actuală a persoanei {personLabel(person)} nu va mai merge și va trebui să intre din nou, pe toate dispozitivele. Primești o parolă temporară, pe care i-o transmiți tu. Autentificarea în doi pași rămâne neschimbată.
+        </p>
+      )}
+    </Dialog>
   )
 }

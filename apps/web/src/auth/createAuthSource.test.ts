@@ -297,3 +297,84 @@ describe('createAuthSource: parola temporară (cont creat de administrator, E-5)
     expect(a.getSnapshot().status).toBe('signed_in')
   })
 })
+
+describe('al doilea pas (CK)', () => {
+  const memberships = [{ role: 'client_viewer' as const, organization: 'STADA' }]
+  const boot = async (init: Parameters<typeof fakeAuthBackend>[0], over = {}) => {
+    const fb = fakeAuthBackend({ session: SESSION, memberships, ...init })
+    const a = createAuthSource(fb.backend, { ...opts, ...over })
+    await flush()
+    return { ...fb, a }
+  }
+
+  it('cont cu aplicație configurată: cere codul, apoi intră', async () => {
+    const { a, api } = await boot({ mfa: { passed: false, factorId: 'f1' } })
+    expect(a.getSnapshot()).toEqual({ status: 'mfa_challenge', email: SESSION.email })
+    expect(await a.verifyMfa('123456')).toEqual({ ok: true })
+    expect(api.calls).toContainEqual(['verify', 'f1', '123456'])
+    expect(a.getSnapshot().status).toBe('signed_in')
+  })
+
+  it('cont fără aplicație: configurarea e obligatorie; codul QR e același la apeluri repetate', async () => {
+    const { a, api } = await boot({ mfa: { passed: false, factorId: null } })
+    expect(a.getSnapshot().status).toBe('mfa_enroll')
+    const [x, y] = await Promise.all([a.startMfaEnrollment(), a.startMfaEnrollment()])
+    expect(x).toEqual(y)
+    expect(api.calls.filter((c) => c[0] === 'enroll')).toHaveLength(1)
+    // Revenirea în filă reia evenimentul de sesiune: ecranul și codul QR rămân.
+    api.emit('SIGNED_IN', SESSION)
+    await flush()
+    expect(a.getSnapshot().status).toBe('mfa_enroll')
+    expect(await a.verifyMfa('123456')).toEqual({ ok: true })
+    expect(api.calls).toContainEqual(['verify', 'f-nou', '123456'])
+    expect(a.getSnapshot().status).toBe('signed_in')
+  })
+
+  it('cod greșit, prea multe încercări, fără rețea: mesajul potrivit, starea rămâne', async () => {
+    const { a, api } = await boot({ mfa: { passed: false, factorId: 'f1' } })
+    for (const [err, code] of [
+      [{ status: 422, code: 'mfa_verification_failed', message: 'x' }, 'invalid_code'],
+      [{ status: 429, message: 'x' }, 'rate_limited'],
+      [{ message: 'x' }, 'network'],
+    ] as const) {
+      api.verifyError = err
+      expect(await a.verifyMfa('000000')).toEqual({ ok: false, code })
+      expect(a.getSnapshot().status).toBe('mfa_challenge')
+    }
+  })
+
+  it('2FA resetat între timp: trece la configurarea din nou', async () => {
+    const { a, api } = await boot({ mfa: { passed: false, factorId: 'f1' } })
+    api.verifyError = { status: 404, code: 'mfa_factor_not_found', message: 'x' }
+    api.mfa = { passed: false, factorId: null }
+    expect(await a.verifyMfa('123456')).toEqual({ ok: false, code: 'enrollment_expired' })
+    expect(a.getSnapshot().status).toBe('mfa_enroll')
+  })
+
+  it('ordinea: codul înaintea parolei noi la un cont cu 2FA; parola înaintea configurării la un cont fără', async () => {
+    const reset = await boot({ mfa: { passed: false, factorId: 'f1' } }, { initialLink: 'recovery' })
+    expect(reset.a.getSnapshot().status).toBe('mfa_challenge')
+    await reset.a.verifyMfa('123456')
+    expect(reset.a.getSnapshot()).toMatchObject({ status: 'password_setup', kind: 'recovery' })
+
+    const fresh = await boot({ session: { ...SESSION, mustChangePassword: true }, mfa: { passed: false, factorId: null } })
+    expect(fresh.a.getSnapshot()).toMatchObject({ status: 'password_setup', kind: 'temporary' })
+    await fresh.a.completePasswordSetup({ password: 'Parola-mea-noua-1' })
+    expect(fresh.a.getSnapshot().status).toBe('mfa_enroll')
+  })
+
+  it('starea 2FA necitită: fără acces; ieșirea din cont uită codul acceptat', async () => {
+    const { a, api, backend } = await boot({ mfa: { passed: false, factorId: 'f1' } })
+    await a.verifyMfa('123456')
+    await a.signOut()
+    api.mfa = { passed: false, factorId: 'f1' }
+    await a.signIn({ email: 'x@y.ro', password: 'p', remember: true })
+    expect(a.getSnapshot().status).toBe('mfa_challenge')
+
+    api.mfaThrows = true
+    api.setSession(SESSION)
+    const b = createAuthSource(backend, opts)
+    await flush()
+    expect(b.getSnapshot().status).toBe('signed_out')
+  })
+})

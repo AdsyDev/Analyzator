@@ -1,11 +1,13 @@
 // Funcția server pentru persoanele cu acces (E-4, excepția E10). Independentă de runtime (doar fetch), testabilă în Node.
 //
-// POST { action: "identities" } → 200 { people: [{ tenant_id, user_id, email, full_name, last_sign_in_at }] }
+// POST { action: "identities" } → 200 { people: [{ tenant_id, user_id, email, full_name, last_sign_in_at, temporary_password, can_reset }] }
 //   doar tenanții în care apelantul e agency_admin activ (filtrul e în `tenant_people_for`).
 // POST { action: "invite", tenant_id, email, full_name?, role, brand_ids }
 //   → 200 { status: "invited" | "access_granted" | "resent", user_id }
 // POST { action: "create", tenant_id, email, full_name?, role, brand_ids, password } → 200 { status: "created", user_id }
 // POST { action: "change_temporary_password", password } → 200 { status: "password_changed" }
+// POST { action: "reset_password", tenant_id, user_id, password } → 200 { status: "password_reset" }   (superadmin)
+// POST { action: "reset_mfa", tenant_id, user_id } → 200 { status: "mfa_reset" }                       (superadmin)
 //
 // Invitația: doar agency_admin activ al tenantului (verificat aici și din nou în `grant_invited_access`). Contul nou sau
 // neactivat primește invitația Supabase pe email; un cont activ primește doar accesul; o persoană deja în listă,
@@ -17,8 +19,15 @@
 // parola unui cont existent nu se schimbă niciodată de aici. La prima intrare, persoana își alege parola prin
 // `change_temporary_password`: parola se schimbă cu sesiunea ei (GoTrue refuză aceeași parolă), abia apoi se șterge
 // marcajul. Parolele nu apar în răspunsuri, în audit sau în loguri.
+//
+// 2FA (CK): toate acțiunile cer o sesiune `aal2`, în afară de `change_temporary_password`, care precede configurarea
+// aplicației de autentificare. Pentru un cont cu 2FA activ, GoTrue refuză singur schimbarea parolei dintr-o sesiune `aal1`.
+//
+// Resetările (CK): doar un superadmin, în clienții în care e și agency_admin (`authorize_account_reset` verifică și scrie
+// auditul înainte de modificare). Parola nouă e temporară: persoana o schimbă obligatoriu la prima intrare.
 
 import { ALLOWED_HEADERS } from '../_shared/cors.ts'
+import { MFA_REQUIRED, passedMfa } from '../_shared/mfa.ts'
 
 export type HandlerEnv = {
   supabaseUrl: string
@@ -73,7 +82,7 @@ function json(env: HandlerEnv, status: number, body: unknown): Response {
 type Invite = { tenantId: string; email: string; fullName: string | null; role: (typeof ROLES)[number]; brandIds: string[] }
 type NewAccount = Invite & { password: string }
 /** Utilizatorul sesiunii, citit din GoTrue (nu din JWT): marcajul de parolă temporară e cel curent. */
-type Actor = { id: string; temporaryPassword: boolean; authorization: string }
+type Actor = { id: string; temporaryPassword: boolean; authorization: string; mfa: boolean }
 
 export async function handle(req: Request, deps: HandlerDeps): Promise<Response> {
   const { env } = deps
@@ -89,10 +98,13 @@ export async function handle(req: Request, deps: HandlerDeps): Promise<Response>
       throw new HttpError(400, 'Corp JSON invalid.')
     }
     const action = (body as { action?: unknown } | null)?.action
+    if (action === 'change_temporary_password') return json(env, 200, await changeTemporaryPassword(deps, actor, body))
+    if (!actor.mfa) throw new HttpError(403, MFA_REQUIRED, 'mfa_required')
     if (action === 'identities') return json(env, 200, await identities(deps, actor.id))
     if (action === 'invite') return json(env, 200, await invitePerson(deps, actor.id, parse(body)))
     if (action === 'create') return json(env, 200, await createAccount(deps, actor.id, parseAccount(body)))
-    if (action === 'change_temporary_password') return json(env, 200, await changeTemporaryPassword(deps, actor, body))
+    if (action === 'reset_password') return json(env, 200, await resetPassword(deps, actor.id, body))
+    if (action === 'reset_mfa') return json(env, 200, await resetMfa(deps, actor.id, body))
     throw new HttpError(400, 'Acțiune necunoscută.')
   } catch (err) {
     if (err instanceof HttpError) return json(env, err.status, err.code ? { error: err.message, code: err.code } : { error: err.message })
@@ -108,6 +120,8 @@ type Identity = {
   full_name: string | null
   last_sign_in_at: string | null
   temporary_password: boolean
+  /** Actorul e superadmin și poate reseta parola și 2FA ale acestei persoane. */
+  can_reset: boolean
 }
 
 /**
@@ -116,6 +130,7 @@ type Identity = {
  */
 async function identities(deps: HandlerDeps, actorId: string): Promise<{ people: Identity[] }> {
   const rows = await rest<Identity[]>(deps, 'rpc/tenant_people_for', { method: 'POST', body: JSON.stringify({ p_actor_user_id: actorId }) })
+  const superadmin = rows.length > 0 && (await rest<boolean>(deps, 'rpc/is_superadmin', { method: 'POST', body: JSON.stringify({ p_user_id: actorId }) })) === true
   return {
     people: rows.map((r) => ({
       tenant_id: r.tenant_id,
@@ -124,6 +139,7 @@ async function identities(deps: HandlerDeps, actorId: string): Promise<{ people:
       full_name: r.full_name,
       last_sign_in_at: r.last_sign_in_at,
       temporary_password: r.temporary_password === true,
+      can_reset: superadmin && r.user_id !== actorId,
     })),
   }
 }
@@ -172,7 +188,7 @@ async function authenticate(req: Request, { env, fetch }: HandlerDeps): Promise<
   if (!res.ok) throw new HttpError(401, 'Sesiune invalidă sau expirată.')
   const user = (await res.json()) as { id?: unknown; app_metadata?: Record<string, unknown> | null }
   if (typeof user.id !== 'string' || !UUID.test(user.id)) throw new HttpError(401, 'Sesiune invalidă.')
-  return { id: user.id, temporaryPassword: user.app_metadata?.must_change_password === true, authorization: auth }
+  return { id: user.id, temporaryPassword: user.app_metadata?.must_change_password === true, authorization: auth, mfa: passedMfa(auth) }
 }
 
 /** Codul de eroare GoTrue (`error_code` în API-ul nou, `code` text în cel vechi); gol dacă lipsește. */
@@ -388,4 +404,66 @@ async function changeTemporaryPassword(deps: HandlerDeps, actor: Actor, body: un
   })
   if (!cleared.ok) throw new Error(`clear flag: ${cleared.status}`)
   return { status: 'password_changed' }
+}
+
+// --- Resetările făcute de un superadmin (CK) ---------------------------------------------------------------------
+
+type ResetAction = 'user_password_reset' | 'user_mfa_reset'
+
+function parseTarget(body: unknown): { tenantId: string; userId: string } {
+  const b = (body ?? {}) as Record<string, unknown>
+  if (typeof b.tenant_id !== 'string' || !UUID.test(b.tenant_id)) throw new HttpError(400, 'tenant_id invalid.')
+  if (typeof b.user_id !== 'string' || !UUID.test(b.user_id)) throw new HttpError(400, 'user_id invalid.')
+  return { tenantId: b.tenant_id.toLowerCase(), userId: b.user_id.toLowerCase() }
+}
+
+const RESET_REFUSALS: Record<string, [number, string]> = {
+  forbidden: [403, 'Doar un superadmin poate reseta parola sau autentificarea în doi pași a altei persoane.'],
+  self: [409, 'Pentru propriul cont folosește „Ai uitat parola?” la autentificare sau cere altui superadmin.'],
+  not_found: [404, 'Persoana nu are acces activ la acest client.'],
+  not_activated: [409, 'Persoana nu și-a activat încă contul. Retrimite-i invitația.'],
+  no_mfa: [409, 'Persoana nu are autentificarea în doi pași configurată. O configurează la următoarea intrare.'],
+}
+
+/** Dreptul și auditul, atomic, înaintea modificării contului. */
+async function authorizeReset(deps: HandlerDeps, actorId: string, target: { tenantId: string; userId: string }, action: ResetAction): Promise<void> {
+  const verdict = await rest<string>(deps, 'rpc/authorize_account_reset', {
+    method: 'POST',
+    body: JSON.stringify({ p_actor_user_id: actorId, p_tenant_id: target.tenantId, p_user_id: target.userId, p_action: action }),
+  })
+  if (verdict === 'ok') return
+  const refusal = RESET_REFUSALS[verdict]
+  if (!refusal) throw new Error('reset: verdict necunoscut')
+  throw new HttpError(refusal[0], refusal[1], verdict)
+}
+
+/** Parolă temporară nouă pentru un cont existent. GoTrue închide toate sesiunile contului; 2FA rămâne neschimbat. */
+async function resetPassword(deps: HandlerDeps, actorId: string, body: unknown) {
+  const target = parseTarget(body)
+  const password = parsePassword((body as Record<string, unknown>).password, 'Parola temporară')
+  await authorizeReset(deps, actorId, target, 'user_password_reset')
+  const res = await deps.fetch(`${deps.env.supabaseUrl}/auth/v1/admin/users/${target.userId}`, {
+    method: 'PUT',
+    headers: serviceHeaders(deps.env),
+    body: JSON.stringify({ password, app_metadata: { must_change_password: true } }),
+  })
+  if (res.status === 422 || res.status === 400) {
+    throw new HttpError(422, 'Parola temporară nu respectă cerințele serverului de autentificare (lungime sau tipuri de caractere).', 'weak_password')
+  }
+  if (!res.ok) throw new Error(`reset password: ${res.status}`)
+  return { status: 'password_reset' }
+}
+
+/** Șterge aplicația de autentificare a persoanei (telefon pierdut sau schimbat); la următoarea intrare configurează alta. */
+async function resetMfa(deps: HandlerDeps, actorId: string, body: unknown) {
+  const target = parseTarget(body)
+  await authorizeReset(deps, actorId, target, 'user_mfa_reset')
+  const base = `${deps.env.supabaseUrl}/auth/v1/admin/users/${target.userId}/factors`
+  const res = await deps.fetch(base, { headers: serviceHeaders(deps.env) })
+  if (!res.ok) throw new Error(`factors: ${res.status}`)
+  for (const f of (await res.json()) as Array<{ id: string }>) {
+    const gone = await deps.fetch(`${base}/${f.id}`, { method: 'DELETE', headers: serviceHeaders(deps.env) })
+    if (!gone.ok && gone.status !== 404) throw new Error(`delete factor: ${gone.status}`)
+  }
+  return { status: 'mfa_reset' }
 }

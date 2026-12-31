@@ -21,6 +21,7 @@
 // răspunsuri, în jurnal sau în prompt.
 
 import { ALLOWED_HEADERS } from '../_shared/cors.ts'
+import { MFA_REQUIRED, passedMfa } from '../_shared/mfa.ts'
 import {
   buildContext, CHAT_METRIC_KEYS, DRAFT_SCHEMA, draftPrompt, GENERATE_PROMPT_VERSION, GENERATE_SYSTEM_PROMPT, hasMetricValues, MAX_QUESTION, PROMPT_VERSION, RESPONSE_SCHEMA, sha256Hex,
   SYSTEM_PROMPT, userPrompt, verifyAnswer, verifyDraft, MAX_DOCUMENT_FRAGMENTS, type Answer, type ChatContext, type DocumentRow, type Draft, type InsightRow, type MetricRow, type Period,
@@ -78,6 +79,7 @@ async function authenticate(req: Request, { env, fetch }: HandlerDeps): Promise<
   if (!res.ok) throw new HttpError(401, 'Sesiune invalidă sau expirată.')
   const user = (await res.json()) as { id?: unknown }
   if (typeof user.id !== 'string' || !UUID.test(user.id)) throw new HttpError(401, 'Sesiune invalidă.')
+  if (!passedMfa(auth)) throw new HttpError(403, MFA_REQUIRED)
   return { id: user.id, authorization: auth }
 }
 

@@ -1,7 +1,7 @@
-import type { AuthBackend, BackendError, BackendEvent, BackendSession, Membership } from '../auth/createAuthSource'
+import type { AuthBackend, BackendError, BackendEvent, BackendSession, Membership, MfaStatus } from '../auth/createAuthSource'
 
 /** Backend fals pentru testele de autentificare: fără rețea, cu apelurile înregistrate. */
-export function fakeAuthBackend(init: { session?: BackendSession | null; memberships?: Membership[] } = {}) {
+export function fakeAuthBackend(init: { session?: BackendSession | null; memberships?: Membership[]; mfa?: MfaStatus } = {}) {
   let session: BackendSession | null = init.session ?? null
   let handler: ((e: BackendEvent, s: BackendSession | null) => void) | null = null
   const calls: Array<[string, ...unknown[]]> = []
@@ -14,6 +14,11 @@ export function fakeAuthBackend(init: { session?: BackendSession | null; members
     updateError: null as BackendError | null,
     /** Rezultatul funcției server la schimbarea parolei temporare; la succes, sesiunea pierde marcajul. */
     replaceError: null as BackendError | null,
+    /** Implicit, sesiunea a trecut deja de al doilea pas. */
+    mfa: init.mfa ?? ({ passed: true, factorId: null } as MfaStatus),
+    mfaThrows: false,
+    enrollError: null as BackendError | null,
+    verifyError: null as BackendError | null,
     membershipsThrows: false,
     sessionAfterSignIn: null as BackendSession | null,
     calls,
@@ -54,6 +59,20 @@ export function fakeAuthBackend(init: { session?: BackendSession | null; members
       calls.push(['replaceTemporary', password])
       if (api.replaceError) return api.replaceError
       if (session) session = { ...session, mustChangePassword: false }
+      return null
+    },
+    mfaStatus: async () => {
+      if (api.mfaThrows) throw new Error('rețea')
+      return api.mfa
+    },
+    enrollMfa: async () => {
+      calls.push(['enroll'])
+      return api.enrollError ?? { factorId: 'f-nou', qr: 'data:image/svg+xml;utf-8,<svg/>', secret: 'ABCDEFGHIJKLMNOP' }
+    },
+    verifyMfa: async (factorId, code) => {
+      calls.push(['verify', factorId, code])
+      if (api.verifyError) return api.verifyError
+      api.mfa = { passed: true, factorId: null }
       return null
     },
     memberships: async () => {

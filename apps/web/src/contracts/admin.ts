@@ -26,6 +26,8 @@ export interface AccessPerson {
   last_sign_in_at: IsoDateTime | null
   /** Contul creat de administrator, cu parola temporară încă neschimbată (E-5). */
   temporary_password: boolean
+  /** Utilizatorul curent e superadmin și poate reseta parola și 2FA ale acestei persoane (CK). Decide serverul. */
+  can_reset: boolean
   brands: PersonBrandAccess[]
 }
 
@@ -69,6 +71,10 @@ export interface UsersProvider {
   invite(input: NewInvite): Promise<ProviderResult<InviteResult>>
   /** Creează contul unei persoane fără cont, cu parolă temporară, schimbată obligatoriu la prima intrare. Doar `agency_admin`. */
   createAccount(input: NewAccount): Promise<ProviderResult<AccountResult>>
+  /** Pune o parolă temporară unui cont existent și îi închide sesiunile. Doar superadmin. */
+  resetPassword(tenantId: TenantId, userId: string, password: string): Promise<ProviderResult<null>>
+  /** Șterge aplicația de autentificare a persoanei; o configurează din nou la următoarea intrare. Doar superadmin. */
+  resetMfa(tenantId: TenantId, userId: string): Promise<ProviderResult<null>>
 }
 
 export interface CompetitorMember {

@@ -383,3 +383,44 @@ describe('generatePassword', () => {
     expect(generatePassword()).not.toBe(generatePassword())
   })
 })
+
+describe('resetările superadminului (CK)', () => {
+  it('parola: confirmare, apoi parola temporară afișată o singură dată; rândul arată „Parolă temporară”', async () => {
+    renderApp({ route: URL })
+    await pageReady('Utilizatori')
+    await userEvent.click(within(await row('Elena Dobre')).getByRole('button', { name: 'Resetează parola pentru Elena Dobre' }))
+    const ask = await screen.findByRole('dialog', { name: 'Resetezi parola?' })
+    await userEvent.click(within(ask).getByRole('button', { name: 'Resetează parola' }))
+    const done = await screen.findByRole('dialog', { name: 'Parola a fost resetată' })
+    expect(within(done).getByLabelText('Parola temporară').textContent).toHaveLength(16)
+    await waitFor(async () => expect(within(await row('Elena Dobre')).getByText('Parolă temporară')).toBeInTheDocument())
+    expect(screen.getByRole('dialog', { name: 'Parola a fost resetată' })).toBeInTheDocument()
+    await userEvent.click(within(done).getByRole('button', { name: 'Am transmis parola' }))
+    expect(screen.queryByLabelText('Parola temporară')).toBeNull()
+  })
+
+  it('2FA: cere confirmare', async () => {
+    renderApp({ route: URL })
+    await pageReady('Utilizatori')
+    await userEvent.click(within(await row('Elena Dobre')).getByRole('button', { name: 'Resetează 2FA pentru Elena Dobre' }))
+    const ask = await screen.findByRole('dialog', { name: 'Resetezi autentificarea în doi pași?' })
+    await userEvent.click(within(ask).getByRole('button', { name: 'Resetează 2FA' }))
+    expect(await screen.findByText('Autentificarea în doi pași a fost resetată.')).toBeInTheDocument()
+  })
+
+  it('pe propriul rând, butoanele nu apar', async () => {
+    renderApp({ route: URL })
+    await pageReady('Utilizatori')
+    expect(within(await row('Ioana Popescu')).queryByRole('button', { name: /Resetează/ })).toBeNull()
+  })
+
+  it('administrator obișnuit: niciun buton de resetare', async () => {
+    renderApp({
+      route: URL,
+      wrap: (b) => ({ ...b, users: { ...b.users, people: async () => { const r = await b.users.people(); return r.kind === 'ready' ? ready(r.data.map((p) => ({ ...p, can_reset: false }))) : r } } }),
+    })
+    await pageReady('Utilizatori')
+    await row('Elena Dobre')
+    expect(screen.queryByRole('button', { name: /Resetează (parola|2FA)/ })).toBeNull()
+  })
+})

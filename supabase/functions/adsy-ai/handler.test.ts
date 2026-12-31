@@ -2,10 +2,12 @@ import { test, describe, beforeEach } from 'node:test'
 import assert from 'node:assert/strict'
 import { bucharestMonthStart, comparisonPeriod, handle, MAX_USER_REQUESTS_PER_DAY, parseChat, type HandlerDeps } from './handler.ts'
 import { GEMINI_HOST } from './gemini.ts'
+import { fakeJwt } from '../_shared/test-token.ts'
 import { GENERATE_PROMPT_VERSION, PROMPT_VERSION } from './contract.ts'
 
 // Răspunsurile modelului sunt simulate după forma generateContent din SDK-ul oficial: neconfirmate pe un cont real.
 
+const USER_JWT = fakeJwt('user-jwt')
 const USER = '30000000-0000-0000-0000-000000000004'
 const T1 = '10000000-0000-0000-0000-000000000001'
 const T2 = '10000000-0000-0000-0000-000000000002'
@@ -121,13 +123,13 @@ function fakeFetch(): HandlerDeps['fetch'] {
 
 beforeEach(() => {
   state = {
-    token: 'user-jwt', access: true, settings: { policyChat: true, prefChat: true, cap: 2_000_000, generation: true, display: true, prefDisplay: true, canGenerate: true },
+    token: USER_JWT, access: true, settings: { policyChat: true, prefChat: true, cap: 2_000_000, generation: true, display: true, prefDisplay: true, canGenerate: true },
     metricValue: 21611, insights: [], documents: [], drafts: [], links: [], recs: [], failWrite: null, requests: [], model: () => modelAnswer(), calls: [],
   }
 })
 
 const deps = (over: Partial<typeof env> = {}): HandlerDeps => ({ env: { ...env, ...over }, fetch: fakeFetch(), now: () => NOW, wait: async () => undefined })
-const call = async (body: unknown, d: HandlerDeps = deps(), token: string | null = 'user-jwt') => {
+const call = async (body: unknown, d: HandlerDeps = deps(), token: string | null = USER_JWT) => {
   const res = await handle(new Request('http://fn.test/adsy-ai', { method: 'POST', headers: token ? { authorization: `Bearer ${token}` } : {}, body: JSON.stringify(body) }), d)
   return { status: res.status, body: (await res.json()) as Record<string, unknown> }
 }
@@ -136,6 +138,12 @@ const modelCalls = () => state.calls.filter((c) => c.url.startsWith(GEMINI_HOST)
 const dataCalls = () => state.calls.filter((c) => /brand_metrics|brand_insights|brand_document_search|\/brands|metric_definitions/.test(c.url))
 
 describe('adsy-ai: poarta', () => {
+  test('fără al doilea pas (aal1): 403, nimic altceva', async () => {
+    state.token = fakeJwt('user-jwt', 'aal1')
+    assert.equal((await call(chat(), deps(), state.token)).status, 403)
+    assert.equal(state.calls.length, 1)
+  })
+
   test('fără sesiune sau cu sesiune invalidă: 401, nimic altceva', async () => {
     assert.equal((await call(chat(), deps(), null)).status, 401)
     assert.equal((await call(chat(), deps(), 'alt-token')).status, 401)
@@ -215,7 +223,7 @@ describe('adsy-ai: chat', () => {
 
   test('datele se citesc cu sesiunea utilizatorului; cheia de service scrie doar jurnalul; cheia modelului merge doar la Google', async () => {
     await call(chat())
-    for (const c of dataCalls()) assert.deepEqual([c.headers.Authorization, c.headers.apikey], ['Bearer user-jwt', 'anon-key'], c.url)
+    for (const c of dataCalls()) assert.deepEqual([c.headers.Authorization, c.headers.apikey], [`Bearer ${USER_JWT}`, 'anon-key'], c.url)
     const service = state.calls.filter((c) => c.headers.Authorization === 'Bearer service-key')
     assert.ok(service.length > 0 && service.every((c) => new URL(c.url).pathname === '/rest/v1/ai_requests'))
     for (const c of service.filter((x) => x.method === 'GET')) assert.match(c.url, new RegExp(`tenant_id=eq\\.${T1}`), 'fiecare citire cu cheia de service are tenantul în filtru')
@@ -225,7 +233,7 @@ describe('adsy-ai: chat', () => {
     assert.ok(!m!.headers.Authorization, 'sesiunea utilizatorului nu pleacă spre model')
     const others = state.calls.filter((c) => !c.url.startsWith(GEMINI_HOST))
     assert.ok(!JSON.stringify(others).includes('GEMINI-SECRET'), 'cheia modelului nu ajunge în Supabase')
-    assert.ok(!JSON.stringify(m!.body).includes('service-key') && !JSON.stringify(m!.body).includes('user-jwt') && !JSON.stringify(m!.body).includes('GEMINI-SECRET'), 'promptul nu conține secrete')
+    assert.ok(!JSON.stringify(m!.body).includes('service-key') && !JSON.stringify(m!.body).includes(USER_JWT) && !JSON.stringify(m!.body).includes('GEMINI-SECRET'), 'promptul nu conține secrete')
   })
 
   test('modelul nu primește unelte; întrebarea stă în secțiunea ei, instrucțiunile în systemInstruction', async () => {
@@ -337,7 +345,7 @@ describe('adsy-ai: documente aprobate în context', () => {
     state.documents = [FRAGMENT]
     await call(chat({ question: 'Ce spune prospectul despre doză?' }))
     const search = state.calls.find((c) => c.url.includes('rpc/brand_document_search'))!
-    assert.deepEqual([search.headers.Authorization, search.headers.apikey], ['Bearer user-jwt', 'anon-key'])
+    assert.deepEqual([search.headers.Authorization, search.headers.apikey], [`Bearer ${USER_JWT}`, 'anon-key'])
     assert.deepEqual(search.body, { p_brand_id: B1, p_query: 'Ce spune prospectul despre doză?', p_on: null, p_limit: 5 })
     const prompt = JSON.stringify(modelCalls()[0]!.body)
     assert.ok(prompt.includes('doc:60000000-0000-0000-0000-000000000001') && prompt.includes('Doza recomandată pentru adulți'))
@@ -423,7 +431,7 @@ describe('adsy-ai: ciorne generate', () => {
     const log = state.requests[0]!
     assert.deepEqual([log.task, log.status, log.user_id, log.question, log.total_tokens], ['generate_insight', 'ok', USER, null, 1800])
     // Scrierile în tabelele de analize se fac cu sesiunea utilizatorului, niciodată cu cheia de service.
-    for (const c of state.calls.filter((x) => /insights|evidence_links|recommendations/.test(x.url))) assert.equal(c.headers.Authorization, 'Bearer user-jwt', c.url)
+    for (const c of state.calls.filter((x) => /insights|evidence_links|recommendations/.test(x.url))) assert.equal(c.headers.Authorization, `Bearer ${USER_JWT}`, c.url)
     assert.ok(!('insight_transitions' in r.body) && !state.calls.some((c) => c.url.includes('insight_transitions')), 'nimic nu se trimite la review și nimic nu se publică de aici')
   })
 

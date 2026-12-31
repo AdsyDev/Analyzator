@@ -6,15 +6,17 @@ Rolurile și accesul la branduri se citesc și se modifică în continuare prin 
 
 ## Acțiuni
 
-Toate sunt `POST /functions/v1/users` cu JWT-ul utilizatorului. Actorul e utilizatorul sesiunii (`/auth/v1/user`), niciodată un câmp din corp.
+Toate sunt `POST /functions/v1/users` cu JWT-ul utilizatorului. Sesiunea trebuie să fi trecut de al doilea pas (`aal2`), altfel 403, `code: "mfa_required"`; singura excepție e `change_temporary_password`, care precede configurarea 2FA. Actorul e utilizatorul sesiunii (`/auth/v1/user`), niciodată un câmp din corp.
 
 ### `{ action: "identities" }`
 
-Răspuns `200 { people: [{ tenant_id, user_id, email, full_name, last_sign_in_at, temporary_password }] }`, doar pentru membrii tenanților în care actorul e `agency_admin` activ, într-un tenant activ. Pentru orice alt rol, lista e goală (fără eroare). Rândurile revocate apar și ele, ca în lista de acces.
+Răspuns `200 { people: [{ tenant_id, user_id, email, full_name, last_sign_in_at, temporary_password, can_reset }] }`, doar pentru membrii tenanților în care actorul e `agency_admin` activ, într-un tenant activ. Pentru orice alt rol, lista e goală (fără eroare). Rândurile revocate apar și ele, ca în lista de acces.
 
 - `full_name`: `full_name` sau `name` din metadatele contului, cel mult 120 de caractere. E declarat de persoană; null dacă lipsește.
 - `last_sign_in_at`: null = persoana nu a intrat încă (invitație neacceptată sau cont creat, nefolosit).
 - `temporary_password`: `true` doar dacă `app_metadata.must_change_password` e exact `true` (contul creat direct, cu parola temporară încă neschimbată). Interfața arată „Parolă temporară”, fără „Retrimite invitația”.
+
+- `can_reset`: `true` doar dacă actorul e superadmin și persoana e altcineva (CK).
 
 ### `{ action: "invite", tenant_id, email, full_name?, role, brand_ids }`
 
@@ -49,6 +51,15 @@ Prima parolă aleasă de persoană după crearea directă. Doar pentru propriul 
 - **Schimbare:** `PUT /auth/v1/user` cu **sesiunea persoanei**: GoTrue aplică politica de parole, refuză aceeași parolă (422, `code: "same_password"`) și păstrează sesiunea curentă. Sesiune refuzată: 401, `code: "session_expired"`.
 - **Marcaj:** abia după ce parola s-a schimbat, `PUT /auth/v1/admin/users/{id}` cu `app_metadata: { must_change_password: null }` (cheia de service) șterge marcajul.
 - **Răspuns:** `200 { status: "password_changed" }`. Clientul reîmprospătează sesiunea, care nu mai poartă marcajul.
+
+### `{ action: "reset_password", tenant_id, user_id, password }` și `{ action: "reset_mfa", tenant_id, user_id }` (CK)
+
+Doar un superadmin (`private.superadmins`), în clienții în care e și `agency_admin` activ, pentru altă persoană cu acces activ acolo.
+
+- **Autorizare și audit:** `authorize_account_reset` verifică și scrie `user_password_reset` sau `user_mfa_reset` înainte de modificare. Dacă GoTrue refuză apoi modificarea, evenimentul rămâne, ca încercare.
+- **Refuzuri** (`code`): `forbidden` 403, `not_found` 404, `self` 409, `not_activated` 409 (invitație neacceptată), `no_mfa` 409.
+- **Parola:** validată ca la `create`; devine temporară (`must_change_password: true`). GoTrue închide sesiunile contului; un token deja emis mai e valabil la API-ul de date până expiră (cel mult o oră). 2FA nu se schimbă. Răspuns: `200 { status: "password_reset" }`.
+- **2FA:** se șterg factorii persoanei; îi configurează din nou la următoarea intrare. Răspuns: `200 { status: "mfa_reset" }`.
 
 Erorile cu un `code` stabil îl trimit lângă mesaj: `{ error, code }`. Celelalte trimit doar `{ error }`.
 

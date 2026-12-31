@@ -13,6 +13,7 @@ import { isSource, templateCsv } from '../_shared/csv-import/contracts.ts'
 import { restImportDb } from '../_shared/csv-import/rest-db.ts'
 import { assertUuid, batchReport, confirmImport, ImportError, loadBatch, previewImport, type ImportDb } from '../_shared/csv-import/service.ts'
 import { ALLOWED_HEADERS } from '../_shared/cors.ts'
+import { MFA_REQUIRED, passedMfa } from '../_shared/mfa.ts'
 
 export type HandlerEnv = { supabaseUrl: string; serviceRoleKey: string; anonKey: string; allowedOrigin?: string }
 export type HandlerDeps = { env: HandlerEnv; fetch: (input: string, init?: RequestInit) => Promise<Response>; now: () => Date; db?: ImportDb }
@@ -109,6 +110,7 @@ async function authenticate({ env, fetch }: HandlerDeps, authHeader: string): Pr
   const user = (await res.json()) as { id?: unknown }
   if (typeof user.id !== 'string') throw new ImportError(401, 'invalid_session', 'Sesiune invalidă.')
   assertUuid(user.id, 'user_id')
+  if (!passedMfa(authHeader)) throw new ImportError(403, 'mfa_required', MFA_REQUIRED)
   return user.id
 }
 

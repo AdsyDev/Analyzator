@@ -253,7 +253,7 @@ describe('memoria rezultatelor (decizia BN)', () => {
       paid: ['deleteBudget', 'saveBudget'],
       search: ['addIndexUrl', 'removeIndexUrl'],
       sources: expect.arrayContaining(['createConnection', 'createTenantConnection', 'setToken', 'validate']),
-      users: expect.arrayContaining(['createAccount', 'invite', 'setBrandAccess', 'setMembershipActive', 'setRole']),
+      users: expect.arrayContaining(['createAccount', 'invite', 'resetMfa', 'resetPassword', 'setBrandAccess', 'setMembershipActive', 'setRole']),
     })
     // Listele numesc doar metode care există.
     for (const lists of [CACHED_READS, LIVE_READS] as const) {

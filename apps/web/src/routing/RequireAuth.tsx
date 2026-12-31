@@ -8,8 +8,8 @@ export function RequireAuth() {
   if (state.status === 'loading') {
     return <div role="status" aria-label="Se verifică sesiunea" className="grid min-h-screen place-items-center text-[13px] text-text-2">Se verifică sesiunea…</div>
   }
-  // Fără sesiune sau cu parola încă nealeasă (invitație, resetare, parolă temporară): spre ecranul de autentificare.
-  if (state.status === 'signed_out' || state.status === 'password_setup') {
+  // Fără sesiune, cu parola încă nealeasă sau fără al doilea pas (cod sau configurare): spre ecranul de autentificare.
+  if (state.status !== 'signed_in') {
     return <Navigate to="/login" replace state={{ from: { pathname: location.pathname, search: location.search } }} />
   }
   return <Outlet />

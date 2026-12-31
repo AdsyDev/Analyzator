@@ -1,5 +1,6 @@
 import { test, describe, beforeEach } from 'node:test'
 import assert from 'node:assert/strict'
+import { fakeJwt } from '../_shared/test-token.ts'
 import { handle, type HandlerDeps } from './handler.ts'
 
 const ADMIN = '30000000-0000-0000-0000-000000000001'
@@ -63,7 +64,7 @@ function fakeFetch(): HandlerDeps['fetch'] {
   }
 }
 
-async function call(body: unknown, jwt: string | null = 'jwt-admin') {
+async function call(body: unknown, jwt: string | null = fakeJwt('jwt-admin')) {
   const req = new Request('http://fn.test/source-credentials', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...(jwt ? { Authorization: `Bearer ${jwt}` } : {}) },
@@ -79,7 +80,7 @@ const restCalls = (path: string) => state.calls.filter((c) => c.url.includes(`/r
 
 beforeEach(() => {
   state = {
-    users: { 'jwt-admin': ADMIN, 'jwt-strategist': STRATEGIST },
+    users: { [fakeJwt('jwt-admin')]: ADMIN, [fakeJwt('jwt-strategist')]: STRATEGIST },
     admins: new Set([ADMIN]),
     members: new Set([ADMIN, STRATEGIST]),
     connection: { id: CONN, tenant_id: T1, brand_id: B1, provider: 'clarity', status: 'active', credential_status: 'unverified' },
@@ -90,6 +91,13 @@ beforeEach(() => {
 })
 
 describe('autentificare și validarea cererii', () => {
+  test('fără al doilea pas (aal1): 403, tokenul nu se scrie', async () => {
+    const jwt = fakeJwt('jwt-admin', 'aal1')
+    state.users[jwt] = ADMIN
+    const r = await call({ action: 'set_token', connection_id: CONN, token: SECRET }, jwt)
+    assert.equal(r.status, 403)
+  })
+
   test('fără JWT: 401', async () => {
     const r = await call({ action: 'validate', connection_id: CONN }, null)
     assert.equal(r.status, 401)
@@ -133,13 +141,13 @@ describe('set_token', () => {
     assert.equal(clarityCalls().length, 0, 'setarea nu consumă bugetul')
   })
   test('strategist: 403, RPC-ul nu e apelat', async () => {
-    const r = await call({ action: 'set_token', connection_id: CONN, token: SECRET }, 'jwt-strategist')
+    const r = await call({ action: 'set_token', connection_id: CONN, token: SECRET }, fakeJwt('jwt-strategist'))
     assert.equal(r.status, 403)
     assert.equal(restCalls('rpc/').length, 0)
   })
   test('utilizator fără niciun rol în tenantul conexiunii: 404 (nu confirmă existența)', async () => {
-    state.users['jwt-alt-tenant'] = '30000000-0000-0000-0000-000000000011'
-    const r = await call({ action: 'set_token', connection_id: CONN, token: SECRET }, 'jwt-alt-tenant')
+    state.users[fakeJwt('jwt-alt-tenant')] = '30000000-0000-0000-0000-000000000011'
+    const r = await call({ action: 'set_token', connection_id: CONN, token: SECRET }, fakeJwt('jwt-alt-tenant'))
     assert.equal(r.status, 404)
     assert.equal(restCalls('rpc/').length, 0)
   })
@@ -223,7 +231,7 @@ describe('validate', () => {
   })
 
   test('strategist: 403, nu consumă bugetul', async () => {
-    const r = await call({ action: 'validate', connection_id: CONN }, 'jwt-strategist')
+    const r = await call({ action: 'validate', connection_id: CONN }, fakeJwt('jwt-strategist'))
     assert.equal(r.status, 403)
     assert.equal(clarityCalls().length, 0)
   })
@@ -333,8 +341,8 @@ describe('SE Ranking și SE Visible: cheia clientului (decizia CF, etapa 4)', ()
 
   test('strategist: nici testul, nici listarea (403); cheia nu e citită', async () => {
     state.connection = key()
-    assert.equal((await call({ action: 'validate', connection_id: CONN }, 'jwt-strategist')).status, 403)
-    assert.equal((await call({ action: 'list_accounts', connection_id: CONN, kind: 'seranking' }, 'jwt-strategist')).status, 403)
+    assert.equal((await call({ action: 'validate', connection_id: CONN }, fakeJwt('jwt-strategist'))).status, 403)
+    assert.equal((await call({ action: 'list_accounts', connection_id: CONN, kind: 'seranking' }, fakeJwt('jwt-strategist'))).status, 403)
     assert.equal(restCalls('rpc/get_source_token').length, 0)
     assert.equal(provider().length, 0)
   })
@@ -359,7 +367,7 @@ describe('list_accounts (selectorul din pagina site-ului)', () => {
 
   test('strategist: 403, cheia nu e citită', async () => {
     state.connection = tenantPlanable()
-    const r = await call({ action: 'list_accounts', connection_id: CONN, kind: 'planable' }, 'jwt-strategist')
+    const r = await call({ action: 'list_accounts', connection_id: CONN, kind: 'planable' }, fakeJwt('jwt-strategist'))
     assert.equal(r.status, 403)
     assert.equal(restCalls('rpc/get_source_token').length, 0)
   })

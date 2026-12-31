@@ -32,6 +32,7 @@ interface IdentityRow {
   full_name: string | null
   last_sign_in_at: string | null
   temporary_password?: boolean
+  can_reset?: boolean
 }
 
 async function currentUserId(client: DataClient): Promise<string | null> {
@@ -87,6 +88,7 @@ export function createSupabaseUsers(client: DataClient): UsersProvider {
           email: who?.email ?? null,
           last_sign_in_at: who?.last_sign_in_at ?? null,
           temporary_password: who?.temporary_password === true,
+          can_reset: who?.can_reset === true,
           brands: access.filter((x) => x.tenant_id === r.tenant_id && x.user_id === r.user_id).map((x) => ({ brand_id: x.brand_id, active: x.revoked_at === null })),
         })
       }
@@ -111,6 +113,18 @@ export function createSupabaseUsers(client: DataClient): UsersProvider {
       const d = data as { status?: unknown; user_id?: unknown } | null
       if (!d || d.status !== 'created' || typeof d.user_id !== 'string') return failed(CONTRACT)
       return ready({ status: 'created' as const, user_id: d.user_id })
+    },
+
+    async resetPassword(tenantId, userId, password) {
+      const { data, error } = await client.functions.invoke('users', { body: { action: 'reset_password', tenant_id: tenantId, user_id: userId, password } })
+      if (error) return failed(await functionError(error))
+      return (data as { status?: unknown } | null)?.status === 'password_reset' ? ready(null) : failed(CONTRACT)
+    },
+
+    async resetMfa(tenantId, userId) {
+      const { data, error } = await client.functions.invoke('users', { body: { action: 'reset_mfa', tenant_id: tenantId, user_id: userId } })
+      if (error) return failed(await functionError(error))
+      return (data as { status?: unknown } | null)?.status === 'mfa_reset' ? ready(null) : failed(CONTRACT)
     },
 
     async setRole(tenantId, userId, role) {
