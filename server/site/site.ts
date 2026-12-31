@@ -15,7 +15,10 @@ const TO_APP: Readonly<Record<string, string>> = {
 
 export async function handleSite(request: Request, assets: Env['ASSETS']): Promise<Response> {
   const url = new URL(request.url)
-  const target = TO_APP[url.pathname.replace(/\/+$/, '')]
+  const path = url.pathname.replace(/\/+$/, '')
+  // Vechiul dashboard avea subpagini care nu există în aplicație: toate duc la prima ei pagină.
+  if (path === '/dashboard' || path.startsWith('/dashboard/')) return Response.redirect(`${APP}/`, 301)
+  const target = TO_APP[path]
   if (target) return Response.redirect(target + url.search, 301)
   if (url.hostname === `www.${SITE_HOST}`) return Response.redirect(`https://${SITE_HOST}${url.pathname}${url.search}`, 301)
 

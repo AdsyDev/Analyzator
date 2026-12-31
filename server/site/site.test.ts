@@ -21,6 +21,15 @@ describe('adresele site-ului de prezentare (decizia CI)', () => {
     }
   })
 
+  it('vechiul dashboard, cu orice subpagină, duce la aplicație; o cale doar asemănătoare nu', async () => {
+    for (const path of ['/dashboard', '/dashboard/', '/dashboard/brand/1?a=1']) {
+      const r = await ask(`https://analyzator.ro${path}`)
+      assert.equal(r.status, 301)
+      assert.equal(r.headers.get('location'), 'https://app.analyzator.ro/')
+    }
+    assert.equal((await ask('https://analyzator.ro/dashboards')).status, 200)
+  })
+
   it('www trimite la domeniul simplu, cu calea și parametrii păstrați', async () => {
     const r = await ask('https://www.analyzator.ro/pagina?a=1')
     assert.equal(r.status, 301)
