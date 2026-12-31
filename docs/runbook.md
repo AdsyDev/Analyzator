@@ -60,6 +60,14 @@ Site static în `apps/site/public`, fără build, fără chei și fără Supabas
 
 Întoarcere: scoate domeniile din Worker (Settings → Domains & Routes), pune la loc înregistrările notate, apoi scoate `routes` din configurare printr-un PR; altfel următoarea publicare le leagă din nou. Serverul vechi rămâne pornit câteva zile după lansare.
 
+## Google Tag Manager și GA4 (decizia CL)
+
+Container `GTM-TMJBTJGW`, cu GA4 `G-ZP7LMTXQGR`, pe `analyzator.ro` (`apps/site/public/consent.js`) și `app.analyzator.ro` (`apps/web/src/lib/usage.ts`). Se încarcă doar după „Accept”.
+
+- **Verificare după publicare:** deschide site-ul într-o fereastră privată, apasă „Accept” și caută vizita în GA4 → Realtime. Fără acord nu apare nimic, deci cifrele din GA4 sunt mai mici decât traficul real; totalul fără cookie-uri e în Cloudflare Web Analytics.
+- **Înainte de un tag nou în GTM:** rulează și în aplicație, unde sunt date de client. Vezi CL-5. Pe site, un domeniu nou trebuie adăugat și în CSP (`apps/site/public/_headers`).
+- TXT-ul `google-site-verification` din DNS nu se șterge: ține verificarea din Search Console.
+
 ## Programatorul colectărilor (decizia BJ)
 
 Rulările programate de GitHub pornesc cu ore întregi întârziere (8 până la 23 de ore, măsurat în noiembrie și decembrie 2026). Colectările rămân în GitHub Actions, dar ora o dă un Worker Cloudflare, `analyzator-scheduler`, care le pornește prin `workflow_dispatch`.

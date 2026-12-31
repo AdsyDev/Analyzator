@@ -1500,7 +1500,7 @@ Cerut de proprietarul produsului (30 dec. 2026). Continuă CG-1. Machetă și te
 | # | Subiect | Hotărâre | Detalii |
 |---|---|---|---|
 | CI-1 | Unde stă | `apps/site` (fișiere statice, fără build) și `server/site` (Worker-ul `analyzator-site`) | Nu împarte cod, chei sau date cu aplicația. |
-| CI-2 | Resurse externe | Una singură: statisticile Cloudflare Web Analytics. Fonturile sunt servite de site; politica de securitate (CSP) nu permite altceva | Cerut de proprietarul produsului (31 dec. 2026). Fără cookie-uri, fără formulare. Scriptul îl adaugă Cloudflare, la nivel de domeniu. |
+| CI-2 | Resurse externe | Statisticile Cloudflare Web Analytics și, din 31 dec. 2026, Google Tag Manager, după acord (decizia CL). Fonturile sunt servite de site; politica de securitate (CSP) nu permite altceva | Cerut de proprietarul produsului (31 dec. 2026). Fără formulare; cookie-uri doar după acord (CL). Scriptul Cloudflare îl adaugă Cloudflare, la nivel de domeniu. |
 | CI-3 | Cifrele din exemple | Rămân cele aprobate în pachet, din contul demonstrativ, scrise în pagină | Fiecare exemplu spune „Contul demo” și că brandul e fictiv. Nu se citește nimic din baza de date. |
 | CI-4 | Adresele vechi | `/auth/login` și `/login` trimit la `app.analyzator.ro/login`; `/dashboard`, cu subpaginile lui, trimite la `app.analyzator.ro`; `www` trimite la domeniul simplu | |
 | CI-5 | Lansarea | Întâi pe adresa de probă, neindexată; domeniile se adaugă printr-un PR separat | Lansat la 31 dec. 2026. Cloudflare nu înlocuiește înregistrările DNS existente (cod 100117): A-ul vechi al domeniului și CNAME-ul `www` s-au șters de mână, apoi s-a reluat publicarea. `dev`, emailul și `app` nu au fost atinse. |
@@ -1523,3 +1523,18 @@ Cerut de proprietarul produsului (30 dec. 2026): un produs nou la STADA, Lecigon
 | CJ-4 | Datele | În `disease_reports`, sub RLS, încărcate prin fluxul manual `disease-report` | Contract: `docs/contracts/disease-report.md`. |
 | CJ-5 | Portofoliul | Doar spațiile Brand intelligence | Un raport nu are indicatorii comparați acolo. |
 | CJ-6 | Seria Google Trends | Valorile săptămânale sunt citite din graficul PDF-ului | Mediile lor (55,7 și 55,5) coincid cu cele tipărite în raport. |
+
+
+## CL — Google Tag Manager și GA4 pe site și în aplicație (2026-12-31)
+
+Cerut de proprietarul produsului (31 dec. 2026). Container `GTM-TMJBTJGW`, cu GA4 `G-ZP7LMTXQGR` în el. Codul GA4 nu se adaugă separat: vizitele s-ar număra dublu.
+
+| # | Subiect | Hotărâre | Detalii |
+|---|---|---|---|
+| CL-1 | Acordul | GTM se încarcă doar după „Accept”; până atunci nu pleacă nicio cerere spre Google | Consent Mode: doar `analytics_storage` e acordat; stocarea și datele pentru reclame rămân refuzate. Refuzul oprește și șterge cookie-urile `_ga`. |
+| CL-2 | O singură alegere | Cookie-ul `az_consent` (`da` / `nu`, 180 de zile), comun pentru `analyzator.ro` și `app.analyzator.ro` | Se schimbă din „Cookie-uri”: în subsolul site-ului și în meniul contului din aplicație. |
+| CL-3 | Unde se măsoară | Doar pe `analyzator.ro` și `app.analyzator.ro` | Nu pe adresa de probă, în staging, în previzualizare sau local. |
+| CL-4 | Ce pleacă din aplicație | Doar ruta (`/brands/ai`), și ca adresă, și ca titlu | Fără identificatorul sau numele brandului, fără filtre, fără hash (acolo stau tokenurile din linkurile de invitație și resetare). |
+| CL-5 | Module blocate în aplicație | Datele personale citite din pagină (email, telefon, adresă), formularele, linkurile externe, descărcările, căutările, istoricul, derularea și video | Containerul le are pornite. Lista: `BLOCKED_TAGS` din `apps/web/src/lib/usage.ts`. **Un tag nou adăugat în GTM rulează și în aplicație**: se verifică întâi ce trimite și, la nevoie, se adaugă în listă. |
+
+Teste: `server/site/site.test.ts`, `apps/web/src/lib/usage.test.ts`, `apps/web/src/components/UsageConsent.test.tsx`.
