@@ -1503,9 +1503,9 @@ Cerut de proprietarul produsului (30 dec. 2026). Continuă CG-1. Machetă și te
 | CI-2 | Resurse externe | Niciuna: fonturile sunt servite de site; politica de securitate (CSP) nu permite altceva | Fără cookie-uri, fără analytics, fără formulare. |
 | CI-3 | Cifrele din exemple | Rămân cele aprobate în pachet, din contul demonstrativ, scrise în pagină | Fiecare exemplu spune „Contul demo” și că brandul e fictiv. Nu se citește nimic din baza de date. |
 | CI-4 | Adresele vechi | `/auth/login` și `/login` trimit la `app.analyzator.ro/login`; `www` trimite la domeniul simplu | |
-| CI-5 | Lansarea | Întâi pe adresa de probă, neindexată; domeniile se adaugă printr-un PR separat | În Workers Builds, Wrangler înlocuiește fără întrebare domeniul și DNS-ul existent. |
-| CI-6 | „Cere o prezentare” | Rămâne legat de telefonul din pachet, cu numărul scris lângă buton | Pe desktop, un link de telefon nu spune nimic fără număr. Un formular sau un email cere o hotărâre a proprietarului. |
-| CI-7 | Linkurile legale | Paginile AdSymphony de termeni și NIS2, din specificația din pachetul anterior | De confirmat înainte de lansare că adresele sunt valabile. |
+| CI-5 | Lansarea | Întâi pe adresa de probă, neindexată; domeniile se adaugă printr-un PR separat | În Workers Builds, Wrangler înlocuiește fără întrebare domeniul și DNS-ul existent. Verificat pe adresa de probă la 31 dec. 2026; domeniile sunt acum în configurare, iar `dev`, emailul și `app` nu sunt atinse. |
+| CI-6 | „Cere o prezentare” | Rămâne legat de telefonul din pachet, cu numărul scris lângă buton | Pe desktop, un link de telefon nu spune nimic fără număr. Confirmat de proprietarul produsului pentru lansare (31 dec. 2026). |
+| CI-7 | Linkurile legale | Paginile AdSymphony de termeni și NIS2, din specificația din pachetul anterior | Confirmate de proprietarul produsului (31 dec. 2026): se deschid paginile de pe adsymphony.ro. |
 
 Teste: `server/site/site.test.ts`. Pași: `docs/runbook.md`, „Site-ul de prezentare”.
 

@@ -72,9 +72,14 @@ describe('paginile site-ului', () => {
     assert.match(html, /Contul demo\. Brandul și cifrele sunt fictive\./)
   })
 
-  it('domeniile nu sunt legate încă: s-ar înlocui ce rulează pe analyzator.ro (decizia CI-5)', () => {
+  it('Worker-ul leagă doar analyzator.ro și www, nu adresa aplicației (decizia CI-5)', () => {
     const active = readFileSync(resolve(ROOT, 'apps/site/wrangler.jsonc'), 'utf8').split('\n').filter((l) => !l.trim().startsWith('//')).join('\n')
-    assert.doesNotMatch(active, /routes|custom_domain/)
+    const config = JSON.parse(active) as { name: string; routes: { pattern: string; custom_domain: boolean }[] }
+    assert.equal(config.name, 'analyzator-site')
+    assert.deepEqual(config.routes, [
+      { pattern: 'analyzator.ro', custom_domain: true },
+      { pattern: 'www.analyzator.ro', custom_domain: true },
+    ])
     assert.ok(readdirSync(PUBLIC).includes('404.html'))
   })
 })

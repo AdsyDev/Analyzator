@@ -55,10 +55,10 @@ Site static în `apps/site/public`, fără build, fără chei și fără Supabas
 **Pasul 2, lansarea pe domeniu:**
 
 1. Notează înregistrările DNS actuale ale `analyzator.ro` și `www` (A, AAAA, CNAME) și ce servesc: sunt drumul de întoarcere. **MX și TXT nu se ating**: de ele depinde emailul.
-2. Adaugă `routes` din comentariul din `apps/site/wrangler.jsonc`, printr-un PR. **În Workers Builds, Wrangler înlocuiește fără să întrebe** domeniul și înregistrările DNS existente pentru cele două adrese, deci merge-ul acelui PR este lansarea.
+2. Domeniile stau în `routes`, în `apps/site/wrangler.jsonc`, și se leagă la prima publicare după merge. **În Workers Builds, Wrangler înlocuiește fără să întrebe** domeniul și înregistrările DNS existente pentru cele două adrese, deci merge-ul PR-ului care le adaugă este lansarea.
 3. Verifică: `https://analyzator.ro` dă 200 fără `X-Robots-Tag`; `https://www.analyzator.ro` dă 301 spre domeniul simplu; `https://analyzator.ro/auth/login` dă 301 spre `https://app.analyzator.ro/login`; emailul funcționează.
 
-Întoarcere: scoate domeniile din Worker (Settings → Domains & Routes) și pune la loc înregistrările notate.
+Întoarcere: scoate domeniile din Worker (Settings → Domains & Routes), pune la loc înregistrările notate, apoi scoate `routes` din configurare printr-un PR; altfel următoarea publicare le leagă din nou. Serverul vechi rămâne pornit câteva zile după lansare.
 
 ## Programatorul colectărilor (decizia BJ)
 

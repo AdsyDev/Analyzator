@@ -10,12 +10,13 @@
     "not_found_handling": "404-page",
     "run_worker_first": true
   },
-  // Doar adresa de probă, deocamdată. Domeniile se adaugă la lansare, printr-un PR separat: în Workers Builds, Wrangler
-  // înlocuiește fără să întrebe domeniul și înregistrările DNS existente, deci ar scoate ce rulează acum pe analyzator.ro.
-  //   "routes": [
-  //     { "pattern": "analyzator.ro", "custom_domain": true },
-  //     { "pattern": "www.analyzator.ro", "custom_domain": true }
-  //   ],
+  // La publicare, Wrangler leagă singur cele două adrese și le înlocuiește înregistrările DNS (decizia CI-5). Celelalte
+  // înregistrări ale domeniului (`dev`, email, `app`) nu sunt atinse.
+  "routes": [
+    { "pattern": "analyzator.ro", "custom_domain": true },
+    { "pattern": "www.analyzator.ro", "custom_domain": true }
+  ],
+  // Adresa de probă rămâne, neindexată, pentru verificări.
   "workers_dev": true,
   "observability": { "enabled": true }
 }
