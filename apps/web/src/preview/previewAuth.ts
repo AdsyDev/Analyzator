@@ -79,6 +79,9 @@ export function createPreviewAuth(initial?: Stored): AuthSource {
       set('client_viewer')
       return { ok: true }
     },
+    // Previzualizarea nu are conturi reale, deci nici al doilea pas.
+    startMfaEnrollment: async () => ({ ok: false, code: 'unavailable' }),
+    verifyMfa: async () => ({ ok: false, code: 'unavailable' }),
     get preview() {
       return {
         role: lastRole,

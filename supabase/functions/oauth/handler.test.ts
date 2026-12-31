@@ -1,6 +1,7 @@
 import { test, describe, beforeEach } from 'node:test'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
+import { fakeJwt } from '../_shared/test-token.ts'
 import { customerId, handle, redirectUri, type HandlerDeps, type HandlerEnv } from './handler.ts'
 
 const ADMIN = '30000000-0000-0000-0000-000000000001'
@@ -29,7 +30,7 @@ function fetchFake(): HandlerDeps['fetch'] {
     if (url.startsWith('https://business-api.tiktok.com/')) return ok(s.tiktok.body, s.tiktok.status)
     if (url === `${env.supabaseUrl}/auth/v1/user`) {
       const jwt = (headers.Authorization ?? '').replace(/^Bearer /, '')
-      return jwt === 'jwt-admin' ? ok({ id: ADMIN }) : jwt === 'jwt-other' ? ok({ id: OTHER }) : ok({ msg: 'x' }, 401)
+      return jwt.startsWith('jwt-admin.') ? ok({ id: ADMIN }) : jwt === fakeJwt('jwt-other') ? ok({ id: OTHER }) : ok({ msg: 'x' }, 401)
     }
     assert.equal(headers.Authorization, 'Bearer service-key')
     const path = decodeURIComponent(url.slice(`${env.supabaseUrl}/rest/v1/`.length))
@@ -76,7 +77,7 @@ function fetchFake(): HandlerDeps['fetch'] {
 let seed = 0
 const deps = (): HandlerDeps => ({ env, fetch: fetchFake(), now: () => now, randomBytes: (n) => Uint8Array.from({ length: n }, (_, i) => (seed * 31 + i * 7 + ++seed) % 256) })
 
-async function startCall(body: Row, jwt: string | null = 'jwt-admin') {
+async function startCall(body: Row, jwt: string | null = fakeJwt('jwt-admin')) {
   const res = await handle(new Request('https://ref.supabase.co/functions/v1/oauth', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(jwt ? { Authorization: `Bearer ${jwt}` } : {}) }, body: JSON.stringify(body) }), deps())
   return { status: res.status, body: (await res.json()) as Row }
 }
@@ -104,6 +105,11 @@ describe('utilitare', () => {
 })
 
 describe('start', () => {
+  test('fără al doilea pas (aal1): 403, niciun state creat', async () => {
+    const r = await startCall({ action: 'start', provider: 'google_ads', tenant_id: T1, account_label: '123-456-7890' }, fakeJwt('jwt-admin', 'aal1'))
+    assert.equal(r.status, 403)
+    assert.equal(s.states.length, 0)
+  })
   test('Google: URL de autorizare cu offline, consent, PKCE S256; se păstrează doar hash-ul state-ului', async () => {
     const r = await startCall({ action: 'start', provider: 'google_ads', tenant_id: T1, account_label: '123-456-7890' })
     assert.equal(r.status, 200)
@@ -135,7 +141,7 @@ describe('start', () => {
 
   test('refuzuri: fără sesiune, fără rol, MCC invalid, furnizor neconfigurat', async () => {
     assert.equal((await startCall({ action: 'start', provider: 'tiktok_ads', tenant_id: T1 }, null)).status, 401)
-    assert.equal((await startCall({ action: 'start', provider: 'tiktok_ads', tenant_id: T1 }, 'jwt-other')).status, 403)
+    assert.equal((await startCall({ action: 'start', provider: 'tiktok_ads', tenant_id: T1 }, fakeJwt('jwt-other'))).status, 403)
     assert.equal((await startCall({ action: 'start', provider: 'google_ads', tenant_id: T1, account_label: 'abc' })).status, 400)
     assert.equal((await startCall({ action: 'start', provider: 'facebook', tenant_id: T1 })).status, 400)
     const saved = env.tiktok

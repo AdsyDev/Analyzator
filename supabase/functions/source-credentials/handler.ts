@@ -8,6 +8,7 @@
 // Tokenul nu apare niciodată în răspuns sau în loguri.
 
 import { ALLOWED_HEADERS } from '../_shared/cors.ts'
+import { MFA_REQUIRED, passedMfa } from '../_shared/mfa.ts'
 import { planableCompetitors, rankDomains } from './competitors.ts'
 import { DISCOVER, DISCOVER_DAILY_LIMIT, SERANKING_KEY_RENEW, SERANKING_SITES_URL, discover, type DiscoverKind } from './discover.ts'
 
@@ -152,6 +153,7 @@ async function authenticate(req: Request, { env, fetch }: HandlerDeps): Promise<
   if (!res.ok) throw new HttpError(401, 'Sesiune invalidă sau expirată.')
   const user = (await res.json()) as { id?: unknown }
   if (typeof user.id !== 'string' || !UUID.test(user.id)) throw new HttpError(401, 'Sesiune invalidă.')
+  if (!passedMfa(auth)) throw new HttpError(403, MFA_REQUIRED)
   return user.id
 }
 

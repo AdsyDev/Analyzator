@@ -2,13 +2,15 @@ import { MoonIcon, SunIcon } from '@phosphor-icons/react'
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Navigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
-import { AUTH_MESSAGES, STRENGTH_LABELS, passwordStrength } from '../auth/messages'
+import { STRENGTH_LABELS, passwordStrength } from '../auth/messages'
 import { MIN_PASSWORD_LENGTH, type AuthErrorCode, type AuthResult } from '../auth/types'
 import contours from '../assets/sig-b.svg'
 import { Logo } from '../components/Logo'
 import { Button } from '../components/ui/Button'
 import { cn } from '../lib/cn'
 import { useTheme } from '../theme/ThemeProvider'
+import { MfaCard } from './MfaCard'
+import { Field, FormError, INPUT } from './loginParts'
 
 interface FromState {
   from?: { pathname?: string; search?: string }
@@ -23,29 +25,6 @@ export function safeFrom(state: unknown): string {
 }
 
 type View = 'signin' | 'reset' | 'sent'
-
-function Field({ label, error, children, htmlFor }: { label: string; htmlFor: string; error?: string | null; children: ReactNode }) {
-  return (
-    <div className="flex flex-col gap-1.5">
-      <label htmlFor={htmlFor} className="text-[14px] font-medium text-text">
-        {label}
-      </label>
-      {children}
-      {error && <p className="text-[12.5px] text-neg-text">{error}</p>}
-    </div>
-  )
-}
-
-const INPUT =
-  'h-10 w-full rounded-[10px] border border-border-strong bg-surface px-3 text-[14px] text-text placeholder:text-text-3 read-only:bg-surface-2 read-only:text-text-2 aria-[invalid=true]:border-neg'
-
-function FormError({ id, code }: { id: string; code: AuthErrorCode | null }) {
-  return code ? (
-    <p id={id} role="alert" className="rounded-lg bg-neg-soft px-3 py-2 text-[13px] text-neg-text">
-      {AUTH_MESSAGES[code]}
-    </p>
-  ) : null
-}
 
 /** Ecranul de autentificare pe invitație. Fără signup: accesul se face doar cu invitație. */
 export function LoginPage() {
@@ -82,7 +61,7 @@ export function LoginPage() {
   const onSignIn = (e: FormEvent) => {
     e.preventDefault()
     if (!email.trim() || !password) return setError('invalid_credentials')
-    void run(() => auth.signIn({ email, password, remember }))
+    void run(() => auth.signIn({ email, password, remember }), () => setPassword(''))
   }
   const onReset = (e: FormEvent) => {
     e.preventDefault()
@@ -102,7 +81,9 @@ export function LoginPage() {
   }
 
   let card: ReactNode
-  if (state.status === 'password_setup') {
+  if (state.status === 'mfa_enroll' || state.status === 'mfa_challenge') {
+    card = <MfaCard key={state.status} mode={state.status === 'mfa_enroll' ? 'enroll' : 'challenge'} email={state.email} heading={heading} />
+  } else if (state.status === 'password_setup') {
     const invite = state.kind === 'invite'
     const temporary = state.kind === 'temporary'
     card = (

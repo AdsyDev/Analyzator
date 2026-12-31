@@ -1,5 +1,6 @@
 import { test, describe, beforeEach } from 'node:test'
 import assert from 'node:assert/strict'
+import { fakeJwt } from '../_shared/test-token.ts'
 import { handle, parse, parseAccount, type HandlerDeps } from './handler.ts'
 
 const ADMIN = '30000000-0000-0000-0000-000000000001'
@@ -25,6 +26,11 @@ type State = {
   temporary: Set<string>
   createResponse: { status: number; error_code?: string }
   passwordResponse: { status: number; error_code?: string }
+  superadmins: Set<string>
+  /** Răspunsul `authorize_account_reset`. */
+  verdict: string
+  factors: string[]
+  adminUpdate: { status: number; error_code?: string }
   calls: Array<{ url: string; method: string; body?: Record<string, unknown>; headers: Record<string, string> }>
 }
 
@@ -52,9 +58,16 @@ function fakeFetch(): HandlerDeps['fetch'] {
       const r = state.createResponse
       return r.status === 200 ? ok({ id: NEW_USER, email: body?.email }) : ok({ code: r.status, error_code: r.error_code, msg: 'refuzat' }, r.status)
     }
+    const factor = /\/auth\/v1\/admin\/users\/[^/]+\/factors(?:\/(.+))?$/.exec(url)
+    if (factor) {
+      if (method === 'GET') return ok(state.factors.map((id) => ({ id })))
+      state.factors = state.factors.filter((id) => id !== factor[1])
+      return ok({})
+    }
     if (url.startsWith(`${env.supabaseUrl}/auth/v1/admin/users/`)) {
       const id = url.slice(`${env.supabaseUrl}/auth/v1/admin/users/`.length)
       if (method === 'PUT') {
+        if (state.adminUpdate.status !== 200) return ok({ error_code: state.adminUpdate.error_code }, state.adminUpdate.status)
         if ((body?.app_metadata as Record<string, unknown> | undefined)?.must_change_password === null) state.temporary.delete(id)
         return ok({ id })
       }
@@ -81,6 +94,8 @@ function fakeFetch(): HandlerDeps['fetch'] {
       // Filtrul real e în SQL; aici: doar adminii primesc rânduri.
       return ok(state.admins.has(String(body?.p_actor_user_id)) ? [{ tenant_id: T1, user_id: STRATEGIST, email: 'strategist.t1@test.local', full_name: null, last_sign_in_at: null, extra: 'x' }] : [])
     }
+    if (path === 'rpc/is_superadmin') return ok(state.superadmins.has(String(body?.p_user_id)))
+    if (path === 'rpc/authorize_account_reset') return ok(state.verdict)
     if (path === 'rpc/find_user_for_invite') return ok(state.account ? [state.account] : [])
     if (path === 'rpc/grant_invited_access') {
       if (state.grantError) return ok({ code: state.grantError.code, message: 'x' }, state.grantError.status)
@@ -91,13 +106,13 @@ function fakeFetch(): HandlerDeps['fetch'] {
 }
 
 const deps = (): HandlerDeps => ({ env, fetch: fakeFetch() })
-const request = (body: unknown, jwt = 'jwt-admin') =>
+const request = (body: unknown, jwt = fakeJwt('jwt-admin')) =>
   new Request('http://fn.test/users', { method: 'POST', headers: { Authorization: `Bearer ${jwt}`, 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
 const valid = (over: Record<string, unknown> = {}) => ({ action: 'invite', tenant_id: T1, email: ' Ana.Noua@Stada.example ', full_name: ' Ana   Nouă ', role: 'client_viewer', brand_ids: [B1, B1], ...over })
 
 beforeEach(() => {
   state = {
-    users: { 'jwt-admin': ADMIN, 'jwt-strategist': STRATEGIST, 'jwt-temp': TEMP_USER },
+    users: { [fakeJwt('jwt-admin')]: ADMIN, [fakeJwt('jwt-strategist')]: STRATEGIST, [fakeJwt('jwt-temp')]: TEMP_USER },
     admins: new Set([ADMIN]),
     members: new Set([ADMIN, STRATEGIST]),
     brands: new Set([B1]),
@@ -107,6 +122,10 @@ beforeEach(() => {
     temporary: new Set([TEMP_USER]),
     createResponse: { status: 200 },
     passwordResponse: { status: 200 },
+    superadmins: new Set(),
+    verdict: 'ok',
+    factors: ['f1', 'f2'],
+    adminUpdate: { status: 200 },
     calls: [],
   }
 })
@@ -119,7 +138,7 @@ describe('users: autentificare și autorizare', () => {
   })
 
   test('strategist: 403, nicio invitație trimisă', async () => {
-    const res = await handle(request(valid(), 'jwt-strategist'), deps())
+    const res = await handle(request(valid(), fakeJwt('jwt-strategist')), deps())
     assert.equal(res.status, 403)
     assert.ok(!state.calls.some((c) => c.url.includes('/auth/v1/invite') || c.url.includes('rpc/')))
   })
@@ -147,13 +166,13 @@ describe('users: identitățile', () => {
   test('actorul autentificat (nu un id din corp) ajunge în tenant_people_for; răspunsul are doar câmpurile din contract', async () => {
     const res = await handle(request({ action: 'identities', p_actor_user_id: STRATEGIST }), deps())
     assert.equal(res.status, 200)
-    assert.deepEqual(await res.json(), { people: [{ tenant_id: T1, user_id: STRATEGIST, email: 'strategist.t1@test.local', full_name: null, last_sign_in_at: null, temporary_password: false }] })
+    assert.deepEqual(await res.json(), { people: [{ tenant_id: T1, user_id: STRATEGIST, email: 'strategist.t1@test.local', full_name: null, last_sign_in_at: null, temporary_password: false, can_reset: false }] })
     const call = state.calls.find((c) => c.url.endsWith('rpc/tenant_people_for'))!
     assert.deepEqual(call.body, { p_actor_user_id: ADMIN })
   })
 
   test('strategist: listă goală, fără eroare care să confirme ceva', async () => {
-    const res = await handle(request({ action: 'identities' }, 'jwt-strategist'), deps())
+    const res = await handle(request({ action: 'identities' }, fakeJwt('jwt-strategist')), deps())
     assert.deepEqual(await res.json(), { people: [] })
   })
 
@@ -268,7 +287,7 @@ describe('users: contul creat direct (E-5)', () => {
   })
 
   test('strategist (403), adminul altui client (404), brand străin (422), parolă scurtă (422): niciun cont creat', async () => {
-    assert.equal((await handle(request(account(), 'jwt-strategist'), deps())).status, 403)
+    assert.equal((await handle(request(account(), fakeJwt('jwt-strategist')), deps())).status, 403)
     assert.equal((await handle(request(account({ brand_ids: [B1, B2] })), deps())).status, 422)
     const short = await handle(request(account({ password: 'scurta1' })), deps())
     assert.equal(short.status, 422)
@@ -305,7 +324,7 @@ describe('users: contul creat direct (E-5)', () => {
 })
 
 describe('users: schimbarea parolei temporare', () => {
-  const change = (password: unknown, jwt = 'jwt-temp') => handle(request({ action: 'change_temporary_password', password }, jwt), deps())
+  const change = (password: unknown, jwt = fakeJwt('jwt-temp')) => handle(request({ action: 'change_temporary_password', password }, jwt), deps())
 
   test('cu marcaj: parola se schimbă cu sesiunea persoanei, apoi marcajul se șterge cu service role', async () => {
     const res = await change('ParolaMea#Noua1')
@@ -314,14 +333,14 @@ describe('users: schimbarea parolei temporare', () => {
     const put = state.calls.findIndex((c) => c.method === 'PUT' && c.url === `${env.supabaseUrl}/auth/v1/user`)
     const clear = state.calls.findIndex((c) => c.method === 'PUT' && c.url === `${env.supabaseUrl}/auth/v1/admin/users/${TEMP_USER}`)
     assert.ok(put >= 0 && clear > put, 'întâi parola, apoi marcajul')
-    assert.equal(state.calls[put]!.headers.Authorization, 'Bearer jwt-temp', 'schimbarea folosește sesiunea persoanei, nu service role')
+    assert.equal(state.calls[put]!.headers.Authorization, `Bearer ${fakeJwt('jwt-temp')}`, 'schimbarea folosește sesiunea persoanei, nu service role')
     assert.deepEqual(state.calls[put]!.body, { password: 'ParolaMea#Noua1' })
     assert.deepEqual(state.calls[clear]!.body, { app_metadata: { must_change_password: null } })
     assert.ok(!state.temporary.has(TEMP_USER))
   })
 
   test('fără marcaj: 409 not_temporary, nicio schimbare (nu ocolește „Am uitat parola”)', async () => {
-    const res = await change('ParolaMea#Noua1', 'jwt-admin')
+    const res = await change('ParolaMea#Noua1', fakeJwt('jwt-admin'))
     assert.equal(res.status, 409)
     assert.equal(((await res.json()) as { code?: string }).code, 'not_temporary')
     assert.ok(!state.calls.some((c) => c.method === 'PUT'))
@@ -344,5 +363,74 @@ describe('users: schimbarea parolei temporare', () => {
     assert.equal(res.status, 401)
     assert.equal(((await res.json()) as { code?: string }).code, 'session_expired')
     assert.ok(state.temporary.has(TEMP_USER))
+  })
+})
+
+describe('users: al doilea pas (CK)', () => {
+  test('sesiune aal1: 403 mfa_required la orice acțiune în afară de schimbarea parolei temporare', async () => {
+    const jwt = fakeJwt('jwt-admin', 'aal1')
+    state.users[jwt] = ADMIN
+    for (const body of [{ action: 'identities' }, valid(), { action: 'create' }, { action: 'reset_password' }, { action: 'reset_mfa' }]) {
+      const res = await handle(request(body, jwt), deps())
+      assert.equal(res.status, 403)
+      assert.equal(((await res.json()) as { code?: string }).code, 'mfa_required')
+    }
+    assert.ok(!state.calls.some((c) => c.headers.Authorization === 'Bearer service-key'))
+  })
+
+  test('parola temporară se schimbă înainte de configurarea 2FA, deci și din aal1', async () => {
+    const jwt = fakeJwt('jwt-temp', 'aal1')
+    state.users[jwt] = TEMP_USER
+    assert.equal((await handle(request({ action: 'change_temporary_password', password: 'ParolaMea#Noua1' }, jwt), deps())).status, 200)
+  })
+})
+
+describe('users: resetările făcute de un superadmin (CK)', () => {
+  const reset = (action: string, over: Record<string, unknown> = {}) => handle(request({ action, tenant_id: T1, user_id: STRATEGIST, password: 'Temporara#Noua1', ...over }), deps())
+  const admin = () => state.calls.filter((c) => c.url.includes('/auth/v1/admin/'))
+
+  test('can_reset: doar pentru superadmin și nu pe propriul rând', async () => {
+    state.superadmins.add(ADMIN)
+    const res = await handle(request({ action: 'identities' }), deps())
+    assert.deepEqual(((await res.json()) as { people: Array<{ can_reset: boolean }> }).people.map((p) => p.can_reset), [true])
+  })
+
+  test('parola: dreptul se verifică cu actorul sesiunii, înaintea modificării; parola devine temporară și nu apare în răspuns', async () => {
+    const res = await reset('reset_password', { p_actor_user_id: STRATEGIST })
+    assert.equal(res.status, 200)
+    assert.deepEqual(await res.json(), { status: 'password_reset' })
+    const auth = state.calls.findIndex((c) => c.url.endsWith('rpc/authorize_account_reset'))
+    assert.deepEqual(state.calls[auth]!.body, { p_actor_user_id: ADMIN, p_tenant_id: T1, p_user_id: STRATEGIST, p_action: 'user_password_reset' })
+    const put = state.calls.findIndex((c) => c.method === 'PUT')
+    assert.ok(put > auth)
+    assert.equal(state.calls[put]!.url, `${env.supabaseUrl}/auth/v1/admin/users/${STRATEGIST}`)
+    assert.deepEqual(state.calls[put]!.body, { password: 'Temporara#Noua1', app_metadata: { must_change_password: true } })
+  })
+
+  test('orice verdict în afară de ok: refuz, contul neatins', async () => {
+    for (const [verdict, status] of [['forbidden', 403], ['self', 409], ['not_found', 404], ['not_activated', 409], ['no_mfa', 409], ['altceva', 500]] as const) {
+      for (const action of ['reset_password', 'reset_mfa']) {
+        state.verdict = verdict
+        assert.equal((await reset(action)).status, status, `${action} ${verdict}`)
+      }
+    }
+    assert.equal(admin().length, 0)
+  })
+
+  test('validare: parolă scurtă 422, id-uri invalide 400, fără urmă în audit; parolă refuzată de GoTrue: 422', async () => {
+    assert.equal((await reset('reset_password', { password: 'scurta' })).status, 422)
+    assert.equal((await reset('reset_password', { user_id: '../x' })).status, 400)
+    assert.equal((await reset('reset_mfa', { tenant_id: 5 })).status, 400)
+    assert.ok(!state.calls.some((c) => c.url.includes('rpc/')))
+    state.adminUpdate = { status: 422, error_code: 'weak_password' }
+    assert.equal((await reset('reset_password')).status, 422)
+  })
+
+  test('2FA: se șterg toți factorii persoanei, parola rămâne', async () => {
+    const res = await reset('reset_mfa')
+    assert.equal(res.status, 200)
+    assert.deepEqual(await res.json(), { status: 'mfa_reset' })
+    assert.deepEqual(state.factors, [])
+    assert.ok(!state.calls.some((c) => c.method === 'PUT'))
   })
 })

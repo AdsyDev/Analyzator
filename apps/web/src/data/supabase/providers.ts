@@ -210,6 +210,8 @@ const users: UsersProvider = {
   setBrandAccess: async () => notConnected('Modificarea accesului nu este încă disponibilă.'),
   invite: async () => notConnected('Invitarea nu este încă disponibilă.'),
   createAccount: async () => notConnected('Crearea conturilor nu este încă disponibilă.'),
+  resetPassword: async () => notConnected('Resetarea conturilor nu este încă disponibilă.'),
+  resetMfa: async () => notConnected('Resetarea conturilor nu este încă disponibilă.'),
 }
 
 const config: ConfigProvider = {

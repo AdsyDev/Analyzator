@@ -32,6 +32,7 @@ export function createAdminFixtures({ now, getRole, getUserId, allowed, terms = 
     email: p.email,
     last_sign_in_at: instantDaysAgo(1),
     temporary_password: false,
+    can_reset: false,
     brands: p.brands.map((brand_id) => ({ brand_id, active: true })),
   }))
   let invited = 0
@@ -41,7 +42,7 @@ export function createAdminFixtures({ now, getRole, getUserId, allowed, terms = 
   const SELF = 'Nu îți poți modifica singur rolul sau accesul.'
 
   const users: UsersProvider = {
-    people: async () => adminOnly() ?? ready(people.map((p) => ({ ...p, brands: p.brands.map((b) => ({ ...b })) }))),
+    people: async () => adminOnly() ?? ready(people.map((p) => ({ ...p, can_reset: p.user_id !== getUserId(), brands: p.brands.map((b) => ({ ...b })) }))),
     setRole: async (tenantId, userId, role) => {
       const denied = adminOnly()
       if (denied) return denied
@@ -100,6 +101,7 @@ export function createAdminFixtures({ now, getRole, getUserId, allowed, terms = 
           email,
           last_sign_in_at: account.last_sign_in_at,
           temporary_password: false,
+          can_reset: false,
           brands: input.brand_ids.map((brand_id) => ({ brand_id, active: true })),
         })
         return ready({ status: 'access_granted' as const, user_id: account.user_id })
@@ -117,10 +119,21 @@ export function createAdminFixtures({ now, getRole, getUserId, allowed, terms = 
         email,
         last_sign_in_at: null,
         temporary_password: false,
+        can_reset: false,
         brands: input.brand_ids.map((brand_id) => ({ brand_id, active: true })),
       })
       return ready({ status: 'invited' as const, user_id })
     },
+    resetPassword: async (tenantId, userId, password) => {
+      const denied = adminOnly()
+      if (denied) return denied
+      const p = find(tenantId, userId)
+      if (!p || userId === getUserId()) return failed('Persoana nu a fost găsită.')
+      if (password.length < 8) return failed('Parola temporară trebuie să aibă cel puțin 8 caractere.')
+      p.temporary_password = true
+      return ready(null)
+    },
+    resetMfa: async (tenantId, userId) => adminOnly() ?? (find(tenantId, userId) ? ready(null) : failed('Persoana nu a fost găsită.')),
     // Fără cont real: persoana apare cu „Parolă temporară”, ca după funcția server. Parola nu se păstrează.
     createAccount: async (input) => {
       const denied = adminOnly()
@@ -145,6 +158,7 @@ export function createAdminFixtures({ now, getRole, getUserId, allowed, terms = 
         email,
         last_sign_in_at: null,
         temporary_password: true,
+        can_reset: false,
         brands: input.brand_ids.map((brand_id) => ({ brand_id, active: true })),
       })
       return ready({ status: 'created' as const, user_id })

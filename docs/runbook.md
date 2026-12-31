@@ -124,7 +124,12 @@ Administrare → Utilizatori (doar `agency_admin`): numele și emailul fiecărei
 - **Cine poate invita:** doar `agency_admin` activ al clientului. Persoana primește rolul și brandurile alese; un cont deja activ primește doar accesul, fără email. Fiecare invitație lasă în `audit_events` evenimentul `user_invited`, cu cine a invitat.
 - Revocarea, rolul și accesul la branduri se schimbă din același tabel, ca până acum.
 - **Cont creat direct, cu parolă temporară (E-5).** În „Adaugă o persoană”, varianta „Creează contul cu parolă temporară” creează contul activ, fără email (merge și fără SMTP). Administratorul alege parola sau apasă „Generează”; parola apare o singură dată, în fereastra de confirmare, și se transmite pe un canal sigur. La prima intrare, persoana e oprită pe „Schimbă parola temporară” până alege o parolă nouă, diferită de cea temporară; până atunci, în tabel apare „Parolă temporară”. Doar pentru adrese fără cont: pentru un cont existent se folosește invitația, care acordă doar accesul. Crearea lasă în `audit_events` evenimentul `user_created`, cu cine a creat contul.
-- **Parola temporară pierdută:** persoana folosește „Am uitat parola” (cere SMTP) sau un administrator șterge contul din Supabase → Authentication → Users și îl creează din nou din aplicație. Contul nu se poate recrea cât timp există.
+- **Parolă uitată sau parolă temporară pierdută:** persoana folosește „Ai uitat parola?” (cere SMTP) sau un superadmin apasă „Resetează parola” în tabel și îi transmite parola temporară.
+- **Autentificarea în doi pași (CK).** Obligatorie pentru toți. În Supabase → Authentication → Multi-Factor, TOTP trebuie să fie activat (Enabled) **înainte** de publicare: fără el nimeni nu poate intra. `supabase/config.toml` se aplică doar local.
+- **Telefon pierdut:** un superadmin verifică cererea cu persoana, apoi apasă „Resetează 2FA”. Dacă singurul superadmin și-a pierdut telefonul, din SQL Editor: `delete from auth.mfa_factors where user_id = (select id from auth.users where email = '<adresa>');`
+- **Superadminii.** Lista se schimbă doar din Supabase → SQL Editor. Persoana trebuie să fie și administrator de agenție la clienții respectivi. Recomandat: cel puțin două persoane.
+  - Adăugare: `insert into private.superadmins (user_id) select id from auth.users where email = '<adresa>';`
+  - Scoatere: `delete from private.superadmins where user_id = (select id from auth.users where email = '<adresa>');`
 
 ## SEOmonitor (oprit) și sursele care îl înlocuiesc
 

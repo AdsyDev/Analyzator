@@ -3,8 +3,9 @@
 //
 //   npm run set-source-token -- --connection <uuid> --email admin@agentie.ro [--validate]
 //
-// Parola și tokenul se citesc din stdin, fără ecou (interactiv) sau ca două linii (pipe):
-//   printf '%s\n%s\n' "$PAROLA" "$TOKEN" | npm run set-source-token -- --connection … --email …
+// Parola, tokenul și codul de 6 cifre din aplicația de autentificare (2FA, CK) se citesc din stdin, fără ecou (interactiv) sau
+// ca trei linii (pipe):
+//   printf '%s\n%s\n%s\n' "$PAROLA" "$TOKEN" "$COD" | npm run set-source-token -- --connection … --email …
 // Nu se acceptă ca argumente, ca să nu rămână în istoricul shell-ului.
 //
 // Mediu: SUPABASE_URL și SUPABASE_ANON_KEY (cheia publică) — din .env.local sau din mediu.
@@ -71,9 +72,10 @@ async function main(): Promise<void> {
   const url = (process.env.SUPABASE_URL ?? fail('Lipsește SUPABASE_URL.')).replace(/\/+$/, '')
   const anonKey = process.env.SUPABASE_ANON_KEY ?? fail('Lipsește SUPABASE_ANON_KEY (cheia publică).')
 
-  const [password, token] = await readSecrets(['Parola contului', 'Tokenul sursei'])
+  const [password, token, code] = await readSecrets(['Parola contului', 'Tokenul sursei', 'Codul din aplicația de autentificare'])
   if (!password) fail('Parolă goală.')
   if (!token?.trim()) fail('Token gol.')
+  if (!/^\d{6}$/.test(code?.trim() ?? '')) fail('Codul 2FA are 6 cifre.')
 
   const login = await fetch(`${url}/auth/v1/token?grant_type=password`, {
     method: 'POST',
@@ -81,7 +83,21 @@ async function main(): Promise<void> {
     body: JSON.stringify({ email, password }),
   })
   if (!login.ok) fail(`Autentificare eșuată (${login.status}).`)
-  const { access_token: accessToken } = (await login.json()) as { access_token?: string }
+  const session = (await login.json()) as { access_token?: string; user?: { factors?: Array<{ id: string; status: string; factor_type: string }> } }
+  if (!session.access_token) fail('Autentificare fără access_token.')
+  const factor = session.user?.factors?.find((f) => f.factor_type === 'totp' && f.status === 'verified')
+  if (!factor) fail('Contul nu are autentificarea în doi pași. Intră întâi în aplicație și configureaz-o.')
+  const auth = async (path: string, body: Record<string, unknown>) => {
+    const res = await fetch(`${url}/auth/v1/factors/${factor.id}/${path}`, {
+      method: 'POST',
+      headers: { apikey: anonKey, Authorization: `Bearer ${session.access_token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    })
+    if (!res.ok) fail(`Codul 2FA nu a fost acceptat (${res.status}).`)
+    return (await res.json()) as { id?: string; access_token?: string }
+  }
+  const challenge = await auth('challenge', {})
+  const { access_token: accessToken } = await auth('verify', { challenge_id: challenge.id, code: code!.trim() })
   if (!accessToken) fail('Autentificare fără access_token.')
 
   const callFunction = async (body: Record<string, unknown>) => {

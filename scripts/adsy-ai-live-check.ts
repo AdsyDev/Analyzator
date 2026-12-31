@@ -13,6 +13,7 @@
 // CHAT_ONLY=true (doar întrebările de chat, cu motivul fiecărei respingeri: pentru diagnostic, cu mai puțini tokeni).
 
 import { randomBytes } from 'node:crypto'
+import { totp } from './totp.ts'
 
 const url = (process.env.SUPABASE_URL ?? '').replace(/\/$/, '')
 const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY ?? ''
@@ -179,8 +180,15 @@ async function main() {
   if (policy.status >= 300) throw new Error(`Politica brandului nu a putut fi pornită (${policy.status}: ${JSON.stringify(policy.json).slice(0, 200)}).`)
 
   const login = await call('/auth/v1/token?grant_type=password', { method: 'POST', body: { email, password } })
-  const token = login.json?.access_token as string | undefined
-  if (login.status !== 200 || !token) throw new Error(`Autentificarea contului temporar a eșuat (${login.status}).`)
+  const passwordOnly = login.json?.access_token as string | undefined
+  if (login.status !== 200 || !passwordOnly) throw new Error(`Autentificarea contului temporar a eșuat (${login.status}).`)
+  // Al doilea pas (CK), ca la orice utilizator: fără el, API-ul de date și funcțiile server răspund 403. Factorul se șterge cu contul.
+  const factor = await call('/auth/v1/factors', { method: 'POST', token: passwordOnly, body: { factor_type: 'totp', friendly_name: 'Verificare' } })
+  if (factor.status !== 200) throw new Error(`2FA nu a putut fi configurat pentru contul temporar (${factor.status}).`)
+  const challenge = await call(`/auth/v1/factors/${factor.json.id}/challenge`, { method: 'POST', token: passwordOnly, body: {} })
+  const verified = await call(`/auth/v1/factors/${factor.json.id}/verify`, { method: 'POST', token: passwordOnly, body: { challenge_id: challenge.json?.id, code: totp(factor.json.totp.secret, Date.now()) } })
+  const token = verified.json?.access_token as string | undefined
+  if (verified.status !== 200 || !token) throw new Error(`Codul 2FA al contului temporar a fost refuzat (${verified.status}).`)
   const fn = (body: Json, t: string = token) => call('/functions/v1/adsy-ai', { method: 'POST', token: t, body })
   /** O întrebare; la o eroare temporară a furnizorului (`model_error`) se mai încearcă o dată, ca un utilizator. */
   // Formulări de urmărit, fără să pice verificarea: țin de stil, nu de fapte, iar modelul nu le respectă la fiecare rulare.

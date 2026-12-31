@@ -7,6 +7,7 @@
 //     și redirecționează înapoi în aplicație, la Administrare → Surse, cu rezultatul. Tokenul nu apare în răspuns.
 
 import { ALLOWED_HEADERS } from '../_shared/cors.ts'
+import { MFA_REQUIRED, passedMfa } from '../_shared/mfa.ts'
 
 export type OAuthProvider = 'google_ads' | 'tiktok_ads'
 
@@ -126,6 +127,7 @@ async function authenticate(req: Request, { env, fetch }: HandlerDeps): Promise<
   if (!res.ok) throw new HttpError(401, 'Sesiune invalidă sau expirată.')
   const user = (await res.json()) as { id?: unknown }
   if (typeof user.id !== 'string' || !UUID.test(user.id)) throw new HttpError(401, 'Sesiune invalidă.')
+  if (!passedMfa(auth)) throw new HttpError(403, MFA_REQUIRED)
   return user.id
 }
 
